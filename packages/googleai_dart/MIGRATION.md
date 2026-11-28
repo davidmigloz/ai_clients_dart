@@ -6,21 +6,28 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Adopting the stable Interactions API
+## Migrating from v13.x to v14.0.0
 
-Gemini Developer API model interactions are generally available on `v1`.
-Google's recent Python and JavaScript SDKs select `v1` by default. In Dart,
-choose the stable version for Interactions with `interactionsApiVersion`.
-Existing clients inherit `apiVersion`, which defaults to `v1beta` on the
-Gemini Developer API. [Gemini API version matrix](https://aistudio.google.com/api-reference/api-versions)
+Handle new cases in exhaustive switches and check nullable file timestamps.
+If you maintain a gateway or match raw requests in tests, review the wire
+changes for the APIs you use.
 
-An existing beta client can keep the same call.
+### 1) Interactions
+
+#### Adopting the stable Interactions API
+
+Set `interactionsApiVersion: ApiVersion.v1` to use stable model interactions.
+Without that override, Interactions uses `apiVersion`. The Gemini Developer
+API default is `v1beta`.
+[Gemini API version matrix](https://aistudio.google.com/api-reference/api-versions)
+
+This client uses the default beta endpoint.
 
 ```dart
 final client = GoogleAIClient.fromEnvironment();
 ```
 
-To move its model interactions to the stable endpoint, set the override.
+This client uses the stable endpoint for model interactions.
 
 ```dart
 final client = GoogleAIClient.fromEnvironment(
@@ -33,11 +40,253 @@ For structured output on `v1`, supply an `InteractionResponseFormatConfig`.
 `ApiVersion.v1beta` for managed agents and other beta-only capabilities.
 [Interactions reference](https://aistudio.google.com/api-reference/interactions-api?api-version=v1)
 
----
+If your gateway or fixture matches stable Interactions requests, update its
+SSE handling. The `v1` client sends `Accept: text/event-stream`, with
+`stream: true` in the create body or `stream=true` in the replay query.
+The beta client still sends `Api-Revision: 2026-05-20` and `alt=sse` for
+streaming. Omit the beta header and query parameter from stable request expectations.
 
-## Upcoming GenerateContent changes for v13.x callers
+`get(includeInput: false)` now sends `include_input=false` explicitly.
+Omit `includeInput` to use the server default.
 
-### Update exhaustive enum switches
+#### Updating Vertex AI Interactions
+
+If your gateway matches the old Vertex AI Interactions route, remove
+`publishers/google` from the path.
+
+```text
+13.1.0
+/v1/projects/{project}/locations/{location}/publishers/google/interactions
+
+14.0.0
+/v1/projects/{project}/locations/{location}/interactions
+```
+
+Add `ServiceTier.deferred` to exhaustive switches over `ServiceTier`.
+Use the Deferred tier with a nonstreaming model request on Vertex AI `v1`
+in `global`. Set both `background: true` and `store: true`.
+Poll a queued interaction until it starts before attaching an SSE stream.
+
+```dart
+// Before
+switch (tier) {
+  case ServiceTier.standard:
+  case ServiceTier.unspecified:
+    return 'standard';
+  case ServiceTier.flex:
+    return 'flex';
+  case ServiceTier.priority:
+    return 'priority';
+}
+
+// After
+switch (tier) {
+  case ServiceTier.standard:
+  case ServiceTier.unspecified:
+    return 'standard';
+  case ServiceTier.flex:
+    return 'flex';
+  case ServiceTier.priority:
+    return 'priority';
+  case ServiceTier.deferred:
+    return 'deferred';
+}
+```
+
+#### Handling Interactions continuation status
+
+Add `InteractionStatus.queued` and `InteractionStatus.requiresContinuation`
+to exhaustive switches. Poll while an interaction is queued. When long decode
+returns `requiresContinuation`, pass the interaction's `continuationToken`
+to `create` or `createStream`.
+
+For a stored interaction, set `previousInteractionId` to the ID that issued
+the token and omit `input`. For a stateless interaction, keep `store: false`
+and resend the original `input`.
+
+```dart
+// Before
+bool shouldPoll(InteractionStatus status) => switch (status) {
+  InteractionStatus.inProgress => true,
+  InteractionStatus.requiresAction ||
+  InteractionStatus.completed ||
+  InteractionStatus.failed ||
+  InteractionStatus.cancelled ||
+  InteractionStatus.incomplete ||
+  InteractionStatus.budgetExceeded => false,
+};
+
+// After
+bool shouldPoll(InteractionStatus status) => switch (status) {
+  InteractionStatus.queued || InteractionStatus.inProgress => true,
+  InteractionStatus.requiresAction ||
+  InteractionStatus.requiresContinuation ||
+  InteractionStatus.completed ||
+  InteractionStatus.failed ||
+  InteractionStatus.cancelled ||
+  InteractionStatus.incomplete ||
+  InteractionStatus.budgetExceeded => false,
+};
+```
+
+Use `resumeStream` with `lastEventId` to replay events from the same
+interaction. Dart create calls submit one request by default.
+Set `automaticContinuation: true` to follow foreground continuation tokens.
+Google's Python and JavaScript SDKs enable automatic continuation by default.
+[Interactions long-decode guide](https://aistudio.google.com/docs/long-decode)
+
+#### Reading Interactions code execution and video tasks
+
+Add `CodeExecutionLanguage.bash` to exhaustive language switches.
+
+```dart
+// Before
+String languageName(CodeExecutionLanguage value) => switch (value) {
+  CodeExecutionLanguage.python => 'Python',
+};
+
+// After
+String languageName(CodeExecutionLanguage value) => switch (value) {
+  CodeExecutionLanguage.python => 'Python',
+  CodeExecutionLanguage.bash => 'Bash',
+};
+```
+
+Update exhaustive video-task switches as well. Use the same handler for `edit` and `extend` if both accept an existing video.
+
+```dart
+// Before
+bool modifiesInputVideo(InteractionVideoConfigTask value) => switch (value) {
+  InteractionVideoConfigTask.textToVideo ||
+  InteractionVideoConfigTask.imageToVideo ||
+  InteractionVideoConfigTask.referenceToVideo => false,
+  InteractionVideoConfigTask.edit => true,
+};
+
+// After
+bool modifiesInputVideo(InteractionVideoConfigTask value) => switch (value) {
+  InteractionVideoConfigTask.textToVideo ||
+  InteractionVideoConfigTask.imageToVideo ||
+  InteractionVideoConfigTask.referenceToVideo => false,
+  InteractionVideoConfigTask.edit || InteractionVideoConfigTask.extend => true,
+};
+```
+
+Existing code can still read `CodeExecutionResultStep.result` for a text result.
+
+```dart
+final text = step.result;
+```
+
+When the server returns structured output, read the content blocks first.
+
+```dart
+final content = step.resultContent;
+if (content != null) {
+  for (final part in content) {
+    print(part.toJson());
+  }
+} else {
+  print(step.result);
+}
+```
+
+#### Handling Interactions speech annotations and media processing events
+
+Update exhaustive switches on `Annotation`, `InteractionStep`, and
+`StepDeltaData` to accept `SpeechAnnotation`, `ProcessingCallStep`,
+`ProcessingResultStep`, `ProcessingCallDelta`, and `ProcessingResultDelta`.
+
+Before, a media processing call's ID was available in the raw step.
+
+```dart
+final callId = step is UnknownStep ? step.toJson()['id'] as String? : null;
+```
+
+After, read the typed ID. Keep any opaque signature when replaying the step.
+
+```dart
+final callId = step is ProcessingCallStep ? step.id : null;
+```
+
+#### Handling tool retrieval variants
+
+Add `ToolSearchTool` and `UnknownInteractionTool` to exhaustive switches
+over `InteractionTool`. `UnknownInteractionTool` retains payloads with
+unrecognized tool search execution modes. Add `ToolSearchCallStep` and
+`ToolSearchResultStep` to switches over `InteractionStep`. Add
+`ToolSearchCallDelta` and `ToolSearchResultDelta` to switches over
+`StepDeltaData`.
+
+#### Handling multimodal function results
+
+Add cases for audio, document, video, deferred function definitions, and
+unknown values to exhaustive switches over `FunctionResultSubcontent`.
+`UnknownFunctionResultSubcontent` retains the original provider payload.
+
+```dart
+// Before
+String kind(FunctionResultSubcontent item) => switch (item) {
+  FunctionResultSubcontentText() => 'text',
+  FunctionResultSubcontentImage() => 'image',
+};
+
+// After
+String kind(FunctionResultSubcontent item) => switch (item) {
+  FunctionResultSubcontentText() => 'text',
+  FunctionResultSubcontentImage() => 'image',
+  FunctionResultSubcontentAudio() => 'audio',
+  FunctionResultSubcontentDocument() => 'document',
+  FunctionResultSubcontentVideo() => 'video',
+  FunctionResultSubcontentFunction() => 'function',
+  UnknownFunctionResultSubcontent() => 'unknown',
+};
+```
+
+#### Update exhaustive exception switches
+
+Add cases for `InteractionContinuationInterruptedException` and
+`GenieConnectionException` in exhaustive switches over `GoogleAIException`.
+The continuation exception carries a token when a later request fails after
+the server supplied a checkpoint. The Genie exception covers WebSocket
+failures and WebRTC signaling errors, including non-success HTTP responses.
+
+```dart
+// Before
+String describeFailure(GoogleAIException error) => switch (error) {
+  ApiException() ||
+  ValidationException() ||
+  TimeoutException() ||
+  AbortedException() ||
+  StreamException() ||
+  LiveSessionClosedException() ||
+  LiveSessionSetupException() ||
+  LiveSessionException() ||
+  LiveSessionResumptionException() ||
+  LiveConnectionException() => error.message,
+};
+
+// After
+String describeFailure(GoogleAIException error) => switch (error) {
+  InteractionContinuationInterruptedException(:final partialInteraction) =>
+    partialInteraction?.outputText ?? 'Resume from the last checkpoint.',
+  GenieConnectionException() ||
+  ApiException() ||
+  ValidationException() ||
+  TimeoutException() ||
+  AbortedException() ||
+  StreamException() ||
+  LiveSessionClosedException() ||
+  LiveSessionSetupException() ||
+  LiveSessionException() ||
+  LiveSessionResumptionException() ||
+  LiveConnectionException() => error.message,
+};
+```
+
+### 2) GenerateContent and Files
+
+#### Update exhaustive enum switches
 
 Add `ThinkingLevel.xhigh` where you handle every thinking level. Add
 `FinishReason.continuation`, `FinishReason.pupLimitedDisabled` (Gemini
@@ -60,13 +309,10 @@ String versionPath(ApiVersion version) => version.value;
 Vertex AI callers can explicitly select `ApiVersion.v1beta1` for long decode.
 The `GoogleAIConfig.vertexAI` default remains `ApiVersion.v1`.
 
----
+#### GenerateContent tool type
 
-## GenerateContent tool type
-
-`ToolType.mediaProcessing` represents the media processing tool in model
-responses. Add it to exhaustive switches. In a switch that handles each
-known tool, add an arm for media processing.
+Add `ToolType.mediaProcessing` to exhaustive switches over `ToolType`.
+The API returns it for the media processing tool.
 
 ```dart
 // Before
@@ -79,100 +325,81 @@ ToolType.mediaProcessing => handleMediaProcessing(),
 ToolType.unspecified => handleUnknown(),
 ```
 
----
+#### GenerateContent media metadata
 
-## Handling Genie WebSocket failures
-
-Exhaustive switches over the sealed `GoogleAIException` hierarchy can add
-`GenieConnectionException()` to handle connection failures after upgrading.
-The new variant covers the Genie WebSocket upgrade, transport failures, and
-invalid protocol frames. Genie HTTP errors continue to use `ApiException`.
-For example:
-
-```dart
-case GenieConnectionException(:final message):
-  print('Genie connection failed: $message');
-```
-
----
-
-## Handling Interactions continuation status
-
-Add `InteractionStatus.requiresContinuation` to exhaustive switches over
-`InteractionStatus`. It means the current request ended at a long-decode
-boundary. Read the interaction's `continuationToken` to submit its next hop.
+Parsed `Part` values now expose `mediaProcessing`, `audioMetadata`,
+`documentMetadata`, and `spreadsheetMetadata` as typed properties. Read those
+properties if you previously looked them up in `additionalProperties`.
 
 ```dart
 // Before
-bool shouldPoll(InteractionStatus status) => switch (status) {
-  InteractionStatus.inProgress => true,
-  InteractionStatus.requiresAction ||
-  InteractionStatus.completed ||
-  InteractionStatus.failed ||
-  InteractionStatus.cancelled ||
-  InteractionStatus.incomplete ||
-  InteractionStatus.budgetExceeded => false,
-};
+final metadata = part.additionalProperties['documentMetadata']
+    as Map<String, dynamic>?;
+final page = metadata?['startPage'] as int?;
 
 // After
-bool shouldPoll(InteractionStatus status) => switch (status) {
-  InteractionStatus.inProgress => true,
-  InteractionStatus.requiresAction ||
-  InteractionStatus.requiresContinuation ||
-  InteractionStatus.completed ||
-  InteractionStatus.failed ||
-  InteractionStatus.cancelled ||
-  InteractionStatus.incomplete ||
-  InteractionStatus.budgetExceeded => false,
-};
+final page = part.documentMetadata?.startPage;
 ```
 
-Call `create` or `createStream` with `continuationToken` for the next hop.
-`resumeStream` uses `lastEventId` to replay events from the same interaction.
-Dart create calls submit one hop by default. Set
-`automaticContinuation: true` to follow foreground continuation tokens.
-Google's Python and JavaScript SDKs enable that behavior by default.
-[Interactions long-decode guide](https://aistudio.google.com/docs/long-decode)
+For each request option, set either the typed field or its entry in
+`additionalProperties`.
 
-Exhaustive switches over `GoogleAIException` also need a case for
-`InteractionContinuationInterruptedException`. It carries a continuation token
-when a later hop fails and the server already supplied a checkpoint.
+#### GenerateContent speech metadata and transcripts
+
+Parsed parts now expose `speechMetadata` and `audioTranscription` as typed
+properties. Use those properties to read values that previously appeared in
+`additionalProperties`.
 
 ```dart
 // Before
-String describeFailure(GoogleAIException error) => switch (error) {
-  ApiException() ||
-  ValidationException() ||
-  TimeoutException() ||
-  AbortedException() ||
-  StreamException() ||
-  LiveSessionClosedException() ||
-  LiveSessionSetupException() ||
-  LiveSessionException() ||
-  LiveSessionResumptionException() ||
-  LiveConnectionException() => error.message,
-};
+final transcript = part.additionalProperties['audioTranscription']
+    as Map<String, dynamic>?;
+final speaker = transcript?['speakerLabel'] as String?;
 
 // After
-String describeFailure(GoogleAIException error) => switch (error) {
-  InteractionContinuationInterruptedException(:final partialInteraction) =>
-    partialInteraction?.outputText ?? 'Resume from the last checkpoint.',
-  ApiException() ||
-  ValidationException() ||
-  TimeoutException() ||
-  AbortedException() ||
-  StreamException() ||
-  LiveSessionClosedException() ||
-  LiveSessionSetupException() ||
-  LiveSessionException() ||
-  LiveSessionResumptionException() ||
-  LiveConnectionException() => error.message,
-};
+final speaker = part.audioTranscription?.speakerLabel;
 ```
 
----
+The client retains unfamiliar wire shapes for round trips. You can pass a
+raw property in a request when the matching typed field is unset.
 
-## Live WebSocket authentication and proxy routes
+#### Optional Files timestamps
+
+Gemini Files can return metadata without `createTime`, `updateTime`, or
+`expirationTime`. Their Dart types are now nullable. Check each value before
+using it.
+
+```dart
+// Before
+print(file.expirationTime.toIso8601String());
+
+// After
+final expirationTime = file.expirationTime;
+if (expirationTime != null) {
+  print(expirationTime.toIso8601String());
+}
+```
+
+#### Files download requests
+
+If a gateway or fixture matches `files.download` requests, expect
+`alt=media` on the `:download` route and `Accept: */*` in the headers.
+
+```text
+Before
+GET /v1beta/files/{file}:download
+
+After
+GET /v1beta/files/{file}:download?alt=media
+```
+
+For browser clients, use an endpoint that serves the bytes directly.
+Native clients can follow a signed redirect without forwarding API
+credentials. [Gemini Developer Files API](https://aistudio.google.com/api-reference/files)
+
+### 3) Live
+
+#### Live WebSocket authentication and proxy routes
 
 `connect(accessToken: token)` and `EphemeralTokenProvider(token)` select
 `BidiGenerateContentConstrained` on Gemini Developer API `v1beta`. The explicit
@@ -186,7 +413,13 @@ If you route Vertex AI Live through a gateway, update its WebSocket route from
 `/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent`. For the
 beta service, substitute `v1beta1`. Read the project and location from the
 fully qualified `setup.model` instead of expecting the client to append them
-as query parameters. Configure the gateway with `GoogleAIConfig.copyWith(baseUrl: ...)`.
+as query parameters. Vertex AI Live now honors `GoogleAIConfig.baseUrl`.
+If your override previously handled only REST, route WebSocket upgrades
+through that host and path too.
+
+Vertex AI Live removes the API credential query keys `key`, `api_key`,
+`api-key`, `x-goog-api-key`, and `access_token` from upgrades. Configure
+bearer authentication or have your gateway supply OAuth.
 
 For project-scoped Vertex AI, replace `ApiKeyProvider(key)` with an OAuth
 `AuthProvider` that returns `BearerTokenCredentials`. If your gateway adds its
@@ -207,17 +440,19 @@ final after = GoogleAIConfig.vertexAI(
 ```
 [Vertex AI Live session guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session)
 
+#### Live transcription and end-of-audio frames
+
 Live setup frames use the presence of `inputAudioTranscription` or
 `outputAudioTranscription` to request transcripts. The Dart constructors
 `AudioTranscriptionConfig.enabled()` and `AudioTranscriptionConfig.disabled()`
 continue to work. If you inspect raw setup frames in a gateway or test fixture,
-update the expected JSON. Earlier Dart releases sent this frame.
+update the expected JSON. In 13.1.0, the client sends this frame.
 
 ```json
 {"setup":{"model":"models/gemini-3.8-live","inputAudioTranscription":{"enabled":true},"outputAudioTranscription":{"enabled":false}}}
 ```
 
-The updated client sends this frame.
+In 14.0.0, the client omits disabled transcription.
 
 ```json
 {"setup":{"model":"models/gemini-3.8-live","inputAudioTranscription":{}}}
@@ -231,26 +466,26 @@ The `signalAudioStreamEnd()` helper sends
 start and end markers continue to use empty objects.
 [Live realtime input reference](https://aistudio.google.com/api-reference/live#BidiGenerateContentRealtimeInput)
 
-### Handling Live resumption failures
+#### Handling Live resumption failures
 
 `LiveClient.resume()` reports transport and setup failures as
 `LiveSessionResumptionException`. Keep the supplied handle in caller state if
 you use it for retries. The exception leaves its `handle` field unset.
-Transparent resumption is sent on Vertex AI. Gemini Developer API setup sends
-the handle while omitting the transparent setting.
+The client sends the transparent setting on Vertex AI. On the Gemini Developer
+API, it sends the handle without that setting.
 
-### Live voice activity detection enum values
+#### Live voice activity detection enum values
 
-Raw setup consumers should update the expected values under
-`realtimeInputConfig.automaticActivityDetection`. Persisted Dart JSON using
-`HIGH` or `LOW` still parses. Both `toJson()` and the enum's `value` now
-use the API's prefixed values.
+If your gateway or fixture matches raw setup frames, update its expected
+values under `realtimeInputConfig.automaticActivityDetection`. The client
+still parses saved JSON that uses `HIGH` or `LOW`. Both `toJson()` and the
+enum's `value` now use the API's prefixed values.
 
 ```json
 {"startOfSpeechSensitivity":"HIGH","endOfSpeechSensitivity":"LOW"}
 ```
 
-The updated client sends these values.
+In 14.0.0, the client sends prefixed values.
 
 ```json
 {"startOfSpeechSensitivity":"START_SENSITIVITY_HIGH","endOfSpeechSensitivity":"END_SENSITIVITY_LOW"}
@@ -278,7 +513,7 @@ String turnCoverageLabel(TurnCoverage coverage) => switch (coverage) {
 
 [Live realtime input configuration reference](https://aistudio.google.com/api-reference/live#RealtimeInputConfig)
 
-### Live context compression token counts
+#### Live context compression token counts
 
 Gateway fixtures should expect decimal strings for the protobuf int64
 thresholds. The Dart constructors continue to take integers, and saved JSON
@@ -288,7 +523,7 @@ with numeric thresholds remains readable.
 {"triggerTokens":10000,"slidingWindow":{"targetTokens":5000}}
 ```
 
-The updated client sends this shape.
+In 14.0.0, the client sends strings.
 
 ```json
 {"triggerTokens":"10000","slidingWindow":{"targetTokens":"5000"}}
@@ -296,7 +531,7 @@ The updated client sends this shape.
 
 [Live compression reference](https://aistudio.google.com/api-reference/live#ContextWindowCompressionConfig)
 
-### Live client-message switches
+#### Live client-message switches
 
 Add `BidiGenerateContentContextUpdate` to exhaustive switches over the
 sealed `BidiGenerateContentClientMessage` hierarchy. A context update can
@@ -330,276 +565,11 @@ String messageKind(BidiGenerateContentClientMessage message) => switch (message)
 
 [Vertex AI Live protocol reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/multimodal-live)
 
----
+If you implement or mock `LiveSession`, make the `sendContent` parameter
+`turns` optional and nullable. The client can now complete a turn without
+sending content.
 
-## Updating Vertex AI Interactions
-
-Vertex Interactions now uses the project/location route documented by Cloud.
-If a custom gateway rewrote the old Interactions URL, update its path mapping
-from:
-
-```text
-/v1/projects/{project}/locations/{location}/publishers/google/interactions
-```
-
-to:
-
-```text
-/v1/projects/{project}/locations/{location}/interactions
-```
-
-The `ServiceTier.deferred` enum member represents the global Vertex AI
-Interactions Deferred tier. Add a case for it in exhaustive switches.
-Add `InteractionStatus.queued` to status switches and poll until the call
-starts before attaching an SSE stream.
-
-```dart
-// Before
-switch (tier) {
-  case ServiceTier.standard:
-  case ServiceTier.unspecified:
-    return 'standard';
-  case ServiceTier.flex:
-    return 'flex';
-  case ServiceTier.priority:
-    return 'priority';
-}
-
-// After
-switch (tier) {
-  case ServiceTier.standard:
-  case ServiceTier.unspecified:
-    return 'standard';
-  case ServiceTier.flex:
-    return 'flex';
-  case ServiceTier.priority:
-    return 'priority';
-  case ServiceTier.deferred:
-    return 'deferred';
-}
-```
-
----
-
-## Reading Interactions code execution and video tasks
-
-Add `CodeExecutionLanguage.bash` to exhaustive language switches.
-
-```dart
-// Before
-String languageName(CodeExecutionLanguage value) => switch (value) {
-  CodeExecutionLanguage.python => 'Python',
-};
-
-// After
-String languageName(CodeExecutionLanguage value) => switch (value) {
-  CodeExecutionLanguage.python => 'Python',
-  CodeExecutionLanguage.bash => 'Bash',
-};
-```
-
-Update exhaustive video-task switches as well. An existing task grouping can
-share the edit handler with the new extend case.
-
-```dart
-// Before
-bool usesExistingVideo(InteractionVideoConfigTask value) => switch (value) {
-  InteractionVideoConfigTask.textToVideo ||
-  InteractionVideoConfigTask.imageToVideo ||
-  InteractionVideoConfigTask.referenceToVideo => false,
-  InteractionVideoConfigTask.edit => true,
-};
-
-// After
-bool usesExistingVideo(InteractionVideoConfigTask value) => switch (value) {
-  InteractionVideoConfigTask.textToVideo ||
-  InteractionVideoConfigTask.imageToVideo ||
-  InteractionVideoConfigTask.referenceToVideo => false,
-  InteractionVideoConfigTask.edit || InteractionVideoConfigTask.extend => true,
-};
-```
-
-Existing code can still read `CodeExecutionResultStep.result` for a text result.
-
-```dart
-final text = step.result;
-```
-
-When the server returns structured output, read the content blocks first.
-
-```dart
-final content = step.resultContent;
-if (content != null) {
-  for (final part in content) {
-    print(part.toJson());
-  }
-} else {
-  print(step.result);
-}
-```
-
-## Handling Interactions speech annotations and media processing events
-
-Update exhaustive switches on `Annotation`, `InteractionStep`, and
-`StepDeltaData` to accept `SpeechAnnotation`, `ProcessingCallStep`,
-`ProcessingResultStep`, `ProcessingCallDelta`, and `ProcessingResultDelta`.
-
-Before, a media processing call's ID was available in the raw step.
-
-```dart
-final callId = step is UnknownStep ? step.toJson()['id'] as String? : null;
-```
-
-After, read the typed ID. Keep any opaque signature when replaying the step.
-
-```dart
-final callId = step is ProcessingCallStep ? step.id : null;
-```
-
-## Handling tool retrieval variants
-
-Exhaustive switches over `InteractionTool`, `InteractionStep`,
-`StepDeltaData`, and `FunctionResultSubcontent` need to handle the new tool
-retrieval variants. Add cases for `ToolSearchTool` and
-`UnknownInteractionTool` when switching over tools. The latter preserves
-future tool search execution modes. Handle `ToolSearchCallStep`,
-`ToolSearchResultStep`, `ToolSearchCallDelta`, `ToolSearchResultDelta`, or
-`FunctionResultSubcontentFunction` where applicable.
-
-For example, before the function-declaration result variant:
-
-```dart
-String resultKind(FunctionResultSubcontent item) => switch (item) {
-  FunctionResultSubcontentText() => 'text',
-  FunctionResultSubcontentImage() => 'image',
-};
-```
-
-Handle the returned function declaration in the updated switch:
-
-```dart
-String resultKind(FunctionResultSubcontent item) => switch (item) {
-  FunctionResultSubcontentText() => 'text',
-  FunctionResultSubcontentImage() => 'image',
-  FunctionResultSubcontentFunction() => 'function',
-};
-```
-
----
-
-## Optional Files timestamps
-
-Gemini Files can return metadata without `createTime`, `updateTime`, or
-`expirationTime`. Their Dart types are now nullable. Check each value before
-using it.
-
-```dart
-// Before
-print(file.expirationTime.toIso8601String());
-
-// After
-final expirationTime = file.expirationTime;
-if (expirationTime != null) {
-  print(expirationTime.toIso8601String());
-}
-```
-
----
-
-## GenerateContent media metadata
-
-Parsed `Part` values now expose `mediaProcessing`, `audioMetadata`,
-`documentMetadata`, and `spreadsheetMetadata` as typed properties. Read those
-properties if you previously looked them up in `additionalProperties`.
-
-```dart
-// Before
-final metadata = part.additionalProperties['documentMetadata']
-    as Map<String, dynamic>?;
-final page = metadata?['startPage'] as int?;
-
-// After
-final page = part.documentMetadata?.startPage;
-```
-
-Existing requests that pass only raw media options through
-`additionalProperties` can still be sent. Set one representation per option
-when creating or copying a part.
-
----
-
-## GenerateContent speech metadata and transcripts
-
-Parsed parts now expose `speechMetadata` and `audioTranscription` as typed
-properties. Use those properties to read values that previously appeared in
-`additionalProperties`.
-
-```dart
-// Before
-final transcript = part.additionalProperties['audioTranscription']
-    as Map<String, dynamic>?;
-final speaker = transcript?['speakerLabel'] as String?;
-
-// After
-final speaker = part.audioTranscription?.speakerLabel;
-```
-
-Unfamiliar wire shapes are retained for round trips. Requests that supply
-raw properties can still use them when the corresponding typed field is unset.
-
----
-
-## Handling multimodal function results
-
-`FunctionResultSubcontent` now includes audio, document, video, and an
-unknown variant. Add cases for these types to exhaustive switches.
-`UnknownFunctionResultSubcontent` retains the original provider payload.
-
-```dart
-// Before
-String kind(FunctionResultSubcontent item) => switch (item) {
-  FunctionResultSubcontentText() => 'text',
-  FunctionResultSubcontentImage() => 'image',
-  FunctionResultSubcontentFunction() => 'function',
-};
-
-// After
-String kind(FunctionResultSubcontent item) => switch (item) {
-  FunctionResultSubcontentText() => 'text',
-  FunctionResultSubcontentImage() => 'image',
-  FunctionResultSubcontentAudio() => 'audio',
-  FunctionResultSubcontentDocument() => 'document',
-  FunctionResultSubcontentVideo() => 'video',
-  FunctionResultSubcontentFunction() => 'function',
-  UnknownFunctionResultSubcontent() => 'unknown',
-};
-```
-
----
-
-## Updating managed-agent IDs and webhook gateway queries
-
-Use `antigravity-preview-09-2026` in place of
-`antigravity-preview-05-2026` and `deep-research-preview-04-2026` in place of
-`deep-research-pro-preview-12-2025` for Gemini Developer API requests.
-[Managed-agent deprecations](https://aistudio.google.com/docs/deprecations#managed-agents-deprecated-agents)
-
-If a custom gateway rewrites webhook query parameters, update its mapping to
-use the published snake-case names.
-
-```text
-Before
-GET /v1beta/webhooks?pageSize=10&pageToken=next
-PATCH /v1beta/webhooks/hook-id?updateMask=name
-
-After
-GET /v1beta/webhooks?page_size=10&page_token=next
-PATCH /v1beta/webhooks/hook-id?update_mask=name
-```
-
----
-
-## Handling the Live video response modality
+#### Handling the Live video response modality
 
 `ResponseModality.video` maps to `VIDEO` for Vertex AI Live avatars. Add a
 case if you exhaustively switch on `ResponseModality`.
@@ -621,6 +591,26 @@ String label(ResponseModality modality) => switch (modality) {
   ResponseModality.audio => 'Audio',
   ResponseModality.video => 'Video',
 };
+```
+
+### 4) Managed agents and webhooks
+
+Use `antigravity-preview-09-2026` in place of
+`antigravity-preview-05-2026` and `deep-research-preview-04-2026` in place of
+`deep-research-pro-preview-12-2025` for Gemini Developer API requests.
+[Managed-agent deprecations](https://aistudio.google.com/docs/deprecations#managed-agents-deprecated-agents)
+
+If your gateway rewrites webhook query parameters, update it to use the
+snake-case names.
+
+```text
+Before
+GET /v1beta/webhooks?pageSize=10&pageToken=next
+PATCH /v1beta/webhooks/hook-id?updateMask=name
+
+After
+GET /v1beta/webhooks?page_size=10&page_token=next
+PATCH /v1beta/webhooks/hook-id?update_mask=name
 ```
 
 ---
