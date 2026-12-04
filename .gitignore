@@ -34,4 +34,5 @@ __pycache__/
 
 # Claude Code
 **/.claude/scheduled_tasks.lock
+**/.claude/settings.local.json
 .claude/worktrees/
