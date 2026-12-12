@@ -2,6 +2,8 @@ import '../../client/admin_http.dart';
 import '../../models/admin/admin.dart';
 import 'workload_identity_resource.dart';
 
+part 'organization_settings_resource.dart';
+
 /// Bounded organization operations, authenticated only by OpenAIAdminClient.
 final class AdminOrganizationResource {
   /// Creates a namespace sharing an isolated Admin HTTP policy.
@@ -12,6 +14,41 @@ final class AdminOrganizationResource {
   AdminProjectsResource? _projects;
   AdminUsageResource? _usage;
   AdminWorkloadIdentityProvidersResource? _workloadIdentityProviders;
+
+  AdminOrganizationProfileResource? _profile;
+
+  /// Read or update the organization profile.
+  AdminOrganizationProfileResource get profile {
+    _http.ensureOpen();
+    return _profile ??= AdminOrganizationProfileResource(_http);
+  }
+
+  AdminOrganizationServiceTierSettingsResource? _serviceTierSettings;
+
+  /// Configure organization-wide optional service tiers.
+  AdminOrganizationServiceTierSettingsResource get serviceTierSettings {
+    _http.ensureOpen();
+    return _serviceTierSettings ??=
+        AdminOrganizationServiceTierSettingsResource(_http);
+  }
+
+  AdminOrganizationApiKeySettingsResource? _apiKeySettings;
+
+  /// Control creation of organization project API keys.
+  AdminOrganizationApiKeySettingsResource get apiKeySettings {
+    _http.ensureOpen();
+    return _apiKeySettings ??= AdminOrganizationApiKeySettingsResource(_http);
+  }
+
+  AdminOrganizationTextWatermarkingResource? _textWatermarking;
+
+  /// Configure the default text watermarking model selection.
+  AdminOrganizationTextWatermarkingResource get textWatermarking {
+    _http.ensureOpen();
+    return _textWatermarking ??= AdminOrganizationTextWatermarkingResource(
+      _http,
+    );
+  }
 
   /// External key registration, inspection, validation and removal.
   AdminExternalKeysResource get externalKeys {
@@ -251,6 +288,16 @@ final class AdminProjectsResource {
   final AdminHttp _http;
   AdminProjectApiKeysResource? _apiKeys;
   AdminProjectServiceTierSettingsResource? _serviceTierSettings;
+
+  AdminProjectTextWatermarkingResource? _projectTextWatermarking;
+
+  /// Read or override project text watermarking.
+  AdminProjectTextWatermarkingResource get textWatermarking {
+    _http.ensureOpen();
+    return _projectTextWatermarking ??= AdminProjectTextWatermarkingResource(
+      _http,
+    );
+  }
 
   /// API-key permission/expiry updates, including service-account-owned keys.
   AdminProjectApiKeysResource get apiKeys {
