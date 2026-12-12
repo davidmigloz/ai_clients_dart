@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import 'image_common.dart';
 import 'image_json_helpers.dart';
 import 'image_response.dart';
@@ -152,6 +153,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
     required this.outputFormat,
     required this.usage,
     this.safetyIdentifier,
+    this.model,
   });
 
   /// Creates an [ImageGenCompletedEvent] from JSON.
@@ -167,6 +169,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
         'ImageGenCompletedEvent',
       ),
       b64Json: json['b64_json'] as String,
+      model: optionalJsonString(json, 'model', 'ImageGenCompletedEvent'),
       createdAt: json['created_at'] as int,
       size: ImageSize.fromJson(json['size'] as String),
       quality: ImageQuality.fromJson(json['quality'] as String),
@@ -181,6 +184,9 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
 
   /// Effective safety identifier, including user fallback; may be null.
   final String? safetyIdentifier;
+
+  /// Image model ID actually used by the API, when reported.
+  final String? model;
 
   /// Unix timestamp when the event was created.
   final int createdAt;
@@ -209,6 +215,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
     'b64_json': b64Json,
     if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
     'created_at': createdAt,
+    'model': ?model,
     'size': size.toJson(),
     'quality': quality.toJson(),
     'background': background.toJson(),
@@ -226,6 +233,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
     ImageOutputFormat? outputFormat,
     ImagesUsage? usage,
     Object? safetyIdentifier = unsetCopyWithValue,
+    Object? model = unsetCopyWithValue,
   }) => ImageGenCompletedEvent(
     b64Json: b64Json ?? this.b64Json,
     createdAt: createdAt ?? this.createdAt,
@@ -234,6 +242,11 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
     background: background ?? this.background,
     outputFormat: outputFormat ?? this.outputFormat,
     usage: usage ?? this.usage,
+    model: copyImageValue<String>(
+      model,
+      this.model,
+      'ImageGenCompletedEvent.model',
+    ),
     safetyIdentifier: copyImageValue<String>(
       safetyIdentifier,
       this.safetyIdentifier,
@@ -249,6 +262,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
           b64Json == other.b64Json &&
           safetyIdentifier == other.safetyIdentifier &&
           createdAt == other.createdAt &&
+          model == other.model &&
           size == other.size &&
           quality == other.quality &&
           background == other.background &&
@@ -260,6 +274,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
     b64Json,
     safetyIdentifier,
     createdAt,
+    model,
     size,
     quality,
     background,
@@ -270,7 +285,7 @@ class ImageGenCompletedEvent extends ImageGenStreamEvent {
   @override
   String toString() =>
       'ImageGenCompletedEvent(safetyIdentifier: ${imageIdentifierSummary(safetyIdentifier)}, b64: ${b64Json.length} chars, '
-      'size: $size, usage: $usage)';
+      'model: $model, size: $size, usage: $usage)';
 }
 
 /// Forward-compatibility fallback for unrecognized image-generation stream
@@ -452,6 +467,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
     required this.outputFormat,
     required this.usage,
     this.safetyIdentifier,
+    this.model,
   });
 
   /// Creates an [ImageEditCompletedEvent] from JSON.
@@ -467,6 +483,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
         'ImageEditCompletedEvent',
       ),
       b64Json: json['b64_json'] as String,
+      model: optionalJsonString(json, 'model', 'ImageEditCompletedEvent'),
       createdAt: json['created_at'] as int,
       size: ImageSize.fromJson(json['size'] as String),
       quality: ImageQuality.fromJson(json['quality'] as String),
@@ -481,6 +498,9 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
 
   /// Effective safety identifier, including user fallback; may be null.
   final String? safetyIdentifier;
+
+  /// Image model ID actually used by the API, when reported.
+  final String? model;
 
   /// Unix timestamp when the event was created.
   final int createdAt;
@@ -509,6 +529,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
     'b64_json': b64Json,
     if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
     'created_at': createdAt,
+    'model': ?model,
     'size': size.toJson(),
     'quality': quality.toJson(),
     'background': background.toJson(),
@@ -526,6 +547,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
     ImageOutputFormat? outputFormat,
     ImagesUsage? usage,
     Object? safetyIdentifier = unsetCopyWithValue,
+    Object? model = unsetCopyWithValue,
   }) => ImageEditCompletedEvent(
     b64Json: b64Json ?? this.b64Json,
     createdAt: createdAt ?? this.createdAt,
@@ -534,6 +556,11 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
     background: background ?? this.background,
     outputFormat: outputFormat ?? this.outputFormat,
     usage: usage ?? this.usage,
+    model: copyImageValue<String>(
+      model,
+      this.model,
+      'ImageEditCompletedEvent.model',
+    ),
     safetyIdentifier: copyImageValue<String>(
       safetyIdentifier,
       this.safetyIdentifier,
@@ -549,6 +576,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
           b64Json == other.b64Json &&
           safetyIdentifier == other.safetyIdentifier &&
           createdAt == other.createdAt &&
+          model == other.model &&
           size == other.size &&
           quality == other.quality &&
           background == other.background &&
@@ -560,6 +588,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
     b64Json,
     safetyIdentifier,
     createdAt,
+    model,
     size,
     quality,
     background,
@@ -570,7 +599,7 @@ class ImageEditCompletedEvent extends ImageEditStreamEvent {
   @override
   String toString() =>
       'ImageEditCompletedEvent(safetyIdentifier: ${imageIdentifierSummary(safetyIdentifier)}, b64: ${b64Json.length} chars, '
-      'size: $size, usage: $usage)';
+      'model: $model, size: $size, usage: $usage)';
 }
 
 /// Forward-compatibility fallback for unrecognized image-edit stream events.

@@ -68,6 +68,7 @@ Future<void> main(List<String> args) async {
           model: ImageModels.gptImage25Sunburst,
           size: ImageSize.size1024x1024,
           quality: ImageQuality.max,
+          moderation: ImageModerationLevel.auto,
         ),
       );
 
@@ -107,6 +108,7 @@ Future<void> main(List<String> args) async {
     }
     print('Received $partialCount partial image(s)');
     if (completed != null) {
+      if (completed.model case final model?) print('Image model $model');
       File(
         'stream_final.png',
       ).writeAsBytesSync(base64Decode(completed.b64Json));
@@ -174,6 +176,7 @@ void _saveFirstImage(ImageResponse response, {required String path}) {
 }
 
 void _printUsage(ImageResponse response) {
+  if (response.model case final model?) print('Image model $model');
   final u = response.usage;
   if (u == null) return;
   print(

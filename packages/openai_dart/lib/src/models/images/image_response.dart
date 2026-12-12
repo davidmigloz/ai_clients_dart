@@ -41,6 +41,7 @@ class ImageResponse {
     this.usage,
     this.svgUsage,
     this.safetyIdentifier,
+    this.model,
   }) : data = List<GeneratedImage>.unmodifiable(data) {
     if (!hasData && data.isNotEmpty) {
       throw const FormatException(
@@ -60,6 +61,7 @@ class ImageResponse {
     }
     return ImageResponse(
       safetyIdentifier: readImageSafetyIdentifier(json, 'ImageResponse'),
+      model: optionalJsonString(json, 'model', 'ImageResponse'),
       created: requireJsonInt(json['created'], 'ImageResponse.created'),
       hasData: json.containsKey('data'),
       data: (dataJson as List? ?? const [])
@@ -97,6 +99,9 @@ class ImageResponse {
 
   /// Effective safety identifier, including the legacy user fallback; may be null.
   final String? safetyIdentifier;
+
+  /// Image model ID actually used by the API, when reported.
+  final String? model;
 
   /// The list of generated images.
   final List<GeneratedImage> data;
@@ -139,6 +144,7 @@ class ImageResponse {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'created': created,
+    'model': ?model,
     if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
     if (hasData) 'data': data.map((i) => i.toJson()).toList(),
     if (background != null) 'background': background!.toJson(),
@@ -155,6 +161,7 @@ class ImageResponse {
     List<GeneratedImage>? data,
     bool? hasData,
     Object? safetyIdentifier = unsetCopyWithValue,
+    Object? model = unsetCopyWithValue,
     Object? background = unsetCopyWithValue,
     Object? outputFormat = unsetCopyWithValue,
     Object? quality = unsetCopyWithValue,
@@ -170,6 +177,7 @@ class ImageResponse {
       this.safetyIdentifier,
       'ImageResponse.safetyIdentifier',
     ),
+    model: copyImageValue<String>(model, this.model, 'ImageResponse.model'),
     background: copyImageValue<ImageBackground>(
       background,
       this.background,
@@ -204,6 +212,7 @@ class ImageResponse {
       other is ImageResponse &&
           runtimeType == other.runtimeType &&
           created == other.created &&
+          model == other.model &&
           safetyIdentifier == other.safetyIdentifier &&
           listsEqual(data, other.data) &&
           hasData == other.hasData &&
@@ -217,6 +226,7 @@ class ImageResponse {
   @override
   int get hashCode => Object.hash(
     created,
+    model,
     safetyIdentifier,
     listHash(data),
     hasData,
@@ -231,7 +241,7 @@ class ImageResponse {
   @override
   String toString() =>
       'ImageResponse(safetyIdentifier: ${imageIdentifierSummary(safetyIdentifier)}, created: $created, hasData: $hasData, images: ${data.length}, '
-      'size: $size, usage: $usage)';
+      'model: $model, size: $size, usage: $usage)';
 }
 
 /// A generated image.

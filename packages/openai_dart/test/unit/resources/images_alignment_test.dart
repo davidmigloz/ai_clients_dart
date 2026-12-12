@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
+const _servedModel = 'gpt-image-2.6-sunburst-2026-11-04';
 const _private = 'PRIVATE_identifier😀';
 Map<String, dynamic> _imageResponse() => {
   'created': 1,
@@ -13,6 +14,7 @@ Map<String, dynamic> _imageResponse() => {
     {'b64_json': 'AA=='},
   ],
   'safety_identifier': _private,
+  'model': _servedModel,
 };
 Map<String, dynamic> _completed(String type) => {
   'type': type,
@@ -23,6 +25,7 @@ Map<String, dynamic> _completed(String type) => {
   'background': 'transparent',
   'output_format': 'png',
   'safety_identifier': _private,
+  'model': _servedModel,
   'usage': {
     'input_tokens': 1,
     'output_tokens': 1,
@@ -100,6 +103,7 @@ ImageEditJsonRequest _jsonEdit() => ImageEditJsonRequest(
   prompt: 'PRIVATE edit',
   model: 'gpt-image-2.5-sunburst',
   safetyIdentifier: _private,
+  moderation: ImageModerationLevel.low,
 );
 ImageEditRequest _multipartEdit() => ImageEditRequest(
   image: Uint8List.fromList([1, 2, 3]),
@@ -109,6 +113,7 @@ ImageEditRequest _multipartEdit() => ImageEditRequest(
   prompt: 'PRIVATE edit',
   model: 'gpt-image-2.5-sunburst',
   safetyIdentifier: _private,
+  moderation: ImageModerationLevel.low,
 );
 
 String _part(String body, http.BaseRequest request, String name) {
@@ -206,6 +211,9 @@ void main() {
           _ => await client.images.edit(_multipartEdit()),
         };
         expect(result.safetyIdentifier, _private);
+        expect(result.model, _servedModel);
+        expect(result.toJson()['model'], _servedModel);
+        expect(result.copyWith(model: null).toJson(), isNot(contains('model')));
         expect(transport.requests, hasLength(1));
         final request = transport.requests.single;
         expect(request.method, 'POST');
@@ -223,6 +231,7 @@ void main() {
           expect(body['safety_identifier'], _private);
           if (kind == 'json') {
             expect(body['markup'], {'file_id': 'file_overlay'});
+            expect(body['moderation'], 'low');
           }
         } else {
           expect(
@@ -239,6 +248,7 @@ void main() {
             latin1.decode(utf8.encode(_private)),
           );
           expect(body, isNot(contains('name="mask"')));
+          expect(_partValue(_part(body, request, 'moderation')), 'low');
         }
         client.close();
         expect(transport.closes, 0);
@@ -266,9 +276,13 @@ void main() {
           final values = await client.images
               .generateStream(_generation())
               .toList();
+          final event = values.single as ImageGenCompletedEvent;
+          expect(event.safetyIdentifier, _private);
+          expect(event.model, _servedModel);
+          expect(event.toJson()['model'], _servedModel);
           expect(
-            (values.single as ImageGenCompletedEvent).safetyIdentifier,
-            _private,
+            event.copyWith(model: null).toJson(),
+            isNot(contains('model')),
           );
         } else {
           final values =
@@ -276,9 +290,13 @@ void main() {
                       ? client.images.editJsonStream(_jsonEdit())
                       : client.images.editStream(_multipartEdit()))
                   .toList();
+          final event = values.single as ImageEditCompletedEvent;
+          expect(event.safetyIdentifier, _private);
+          expect(event.model, _servedModel);
+          expect(event.toJson()['model'], _servedModel);
           expect(
-            (values.single as ImageEditCompletedEvent).safetyIdentifier,
-            _private,
+            event.copyWith(model: null).toJson(),
+            isNot(contains('model')),
           );
         }
         final request = transport.requests.single;
@@ -286,6 +304,7 @@ void main() {
         if (kind == 'multipart') {
           final body = latin1.decode(transport.bodies.single);
           expect(body, contains('name="markup"'));
+          expect(_partValue(_part(body, request, 'moderation')), 'low');
           expect(body, contains('name="safety_identifier"'));
           expect(body, contains('name="stream"\r\n\r\ntrue\r\n'));
         } else {
@@ -296,6 +315,7 @@ void main() {
           expect(body['safety_identifier'], _private);
           if (kind == 'json') {
             expect(body['markup'], {'file_id': 'file_overlay'});
+            expect(body['moderation'], 'low');
           }
         }
         expect(transport.closes, 0);

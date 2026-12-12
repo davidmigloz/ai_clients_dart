@@ -771,9 +771,13 @@ Set `complexity` to control planning effort independently of quality. Select `Im
 
 Standalone GIF and SVG requests use buffered output. The general image guide describes SVG generation only. For SVG edits with an eligible model and project, follow the endpoint reference as implemented by the official SDKs. With a Responses GIF tool, lifecycle events can still stream without partial frames. [Image edit reference](https://developers.openai.com/api/reference/resources/images/methods/edit)
 
-GPT Image 1 retired on October 23, 2026. `gpt-image-1.5`, `gpt-image-1.5-2025-12-16`, `gpt-image-1-mini` and `chatgpt-image-latest` retire on December 1, 2026. `gpt-image-2` and `gpt-image-2-2026-04-21` retire on February 10, 2027. Use GPT Image 2.6 Sunburst or Flare. [Deprecation schedule](https://developers.openai.com/api/docs/deprecations)
+GPT Image 1 retired on October 23, 2026. `gpt-image-1.5`, `gpt-image-1.5-2025-12-16`, `gpt-image-1-mini` and `chatgpt-image-latest` retired on December 1, 2026. `gpt-image-2` and `gpt-image-2-2026-04-21` retire on February 10, 2027. Use GPT Image 2.6 Sunburst or Flare. [Deprecation schedule](https://developers.openai.com/api/docs/deprecations)
 
 → [Full example](example/images_example.dart) · [Model selection](example/image_model_selection_example.dart)
+
+Set `moderation: ImageModerationLevel.auto` on GPT Image edits for
+standard filtering. Read the actual model ID from `response.model` or from
+the completed image stream event when the server reports it.
 
 </details>
 
