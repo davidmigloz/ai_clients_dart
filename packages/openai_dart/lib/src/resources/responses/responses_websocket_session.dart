@@ -297,7 +297,7 @@ class ResponsesWebSocketLane {
     // Validate before reserving the lane. An attempted transport write is never
     // replayed; transport errors still propagate through the connection.
     final frame = routed.toJson();
-    validateResponsesAudioInput(frame['input'], allowBufferReferences: true);
+    validateResponsesMediaInput(frame['input'], allowBufferReferences: true);
     jsonEncode(frame);
     _reset();
     _inFlight = true;

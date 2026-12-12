@@ -238,43 +238,63 @@ final class InputAudioBufferReference extends InputContent {
   String toString() => 'InputAudioBufferReference(bufferId: [REDACTED])';
 }
 
-/// Validates audio placement for direct user-message input.
-void validateResponsesAudioInput(
+/// Validates media placement for direct user-message input.
+void validateResponsesMediaInput(
   Object? input, {
   bool allowAudio = true,
+  bool allowVideo = true,
   bool allowBufferReferences = false,
 }) {
   if (input is! List) return;
   for (final item in input) {
     switch (item) {
+      case {
+            'type':
+                'video_metadata_call' ||
+                'video_metadata_call_output' ||
+                'video_read_call' ||
+                'video_read_call_output',
+          }
+          when !allowVideo:
+        throw ArgumentError(
+          'Video tool items require a supported Responses endpoint',
+        );
       case {'content': final List<dynamic> content}:
         final userMessage =
             item['role'] == 'user' &&
             (item['type'] == null || item['type'] == 'message');
-        _validateAudioParts(
+        _validateMediaParts(
           content,
           allowAudio: userMessage && allowAudio,
+          allowVideo: userMessage && allowVideo,
           allowBufferReferences: userMessage && allowBufferReferences,
         );
       case {
         'type': 'function_call_output' || 'custom_tool_call_output',
         'output': final List<dynamic> output,
       }:
-        _validateAudioParts(
+        _validateMediaParts(
           output,
           allowAudio: false,
+          allowVideo: false,
           allowBufferReferences: false,
         );
     }
   }
 }
 
-void _validateAudioParts(
+void _validateMediaParts(
   List<Object?> parts, {
   required bool allowAudio,
+  required bool allowVideo,
   required bool allowBufferReferences,
 }) {
   for (final part in parts) {
+    if (part case {'type': 'input_video_reference'} when !allowVideo) {
+      throw ArgumentError(
+        'Video references require a supported Responses user message',
+      );
+    }
     if (part case {'type': 'input_audio'} when !allowAudio) {
       throw ArgumentError(
         'Audio input requires a supported Responses user message',

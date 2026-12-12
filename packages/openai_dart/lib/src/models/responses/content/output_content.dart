@@ -9,6 +9,7 @@ import 'annotation.dart';
 import 'input_content.dart' show FileInputDetail;
 import 'logprob.dart';
 import 'responses_audio_format.dart';
+import 'responses_video.dart';
 
 part 'input_audio_output_content.dart';
 
@@ -52,6 +53,9 @@ sealed class OutputContent extends ResponsesWireData with ResponsesWireValue {
       'computer_screenshot' => ComputerScreenshotOutputContent.fromJson(json),
       'input_file' => InputFileOutputContent.fromJson(json),
       'input_audio' => InputAudioOutputContent.fromJson(json),
+      'input_video_reference' => InputVideoReferenceOutputContent.fromJson(
+        json,
+      ),
       'encrypted_content' => EncryptedOutputContent.fromJson(json),
       _ => UnknownOutputContent.fromJson(json),
     };
@@ -60,6 +64,32 @@ sealed class OutputContent extends ResponsesWireData with ResponsesWireValue {
   /// Converts to JSON.
   @override
   Map<String, dynamic> toJson();
+}
+
+/// An echoed video source in a Responses message.
+@immutable
+final class InputVideoReferenceOutputContent extends OutputContent {
+  /// Wraps the exact returned reference.
+  const InputVideoReferenceOutputContent(this.reference, {super.wire});
+
+  /// The source and execution mode when returned.
+  final ResponsesVideoReference reference;
+
+  /// Decodes a reference from a returned message.
+  factory InputVideoReferenceOutputContent.fromJson(Map<String, dynamic> json) {
+    final raw = snapshotResponsesJson(json, 'InputVideoReferenceOutputContent');
+    return InputVideoReferenceOutputContent(
+      ResponsesVideoReference.fromJson(raw, returned: true),
+      wire: ResponsesWireSnapshot(raw),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => reference.toJson();
+
+  @override
+  String toString() =>
+      'InputVideoReferenceOutputContent(execution: ${reference.execution})';
 }
 
 /// Text output content.

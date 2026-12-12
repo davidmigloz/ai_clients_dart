@@ -9,7 +9,7 @@ import '../errors/exceptions.dart';
 import '../models/common/copy_with_sentinel.dart';
 import '../models/common/equality_helpers.dart';
 import '../models/responses/content/input_content.dart'
-    show validateResponsesAudioInput;
+    show validateResponsesMediaInput;
 import '../models/responses/responses.dart';
 import 'base_resource.dart';
 import 'input_tokens_resource.dart';
@@ -429,7 +429,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
         ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final body = request.toJson();
-    validateResponsesAudioInput(body['input']);
+    validateResponsesMediaInput(body['input']);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
@@ -509,7 +509,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       throw ArgumentError('extraBody cannot contain the stream key.');
     }
     final body = {...request.toJson(), ...?extraBody};
-    validateResponsesAudioInput(body['input']);
+    validateResponsesMediaInput(body['input']);
     return body;
   }
 
