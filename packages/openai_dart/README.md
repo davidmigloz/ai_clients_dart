@@ -1278,7 +1278,9 @@ Configure a hosted shell through Responses tools, or execute local commands in y
 <details>
 <summary><b>How do I observe compaction progress?</b></summary>
 
-Watch typed compaction events in the Responses stream. Progress events are nonterminal; preserve the complete returned compacted output for continuation.
+Watch typed compaction events in the Responses stream. Progress events are nonterminal; preserve the complete returned compacted output for continuation. The standalone `CompactResponseRequest` can carry
+reasoning settings, tool definitions such as `VideoReadTool`, and a safety
+identifier. Read the reported service tier from the compaction result.
 
 Set `image: ImageOptions(contextCompression: ImageContextCompression.enabled)` on `CreateResponseRequest` or `CompactResponseRequest` to require image context compression. Read the effective policy from the result's `image?.contextCompression`.
 

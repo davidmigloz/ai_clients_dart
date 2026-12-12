@@ -427,6 +427,8 @@ void main() {
         expect(result.toString(), isNot(contains(secret)));
         if (json['type'] == 'image_result') {
           expect(result, isA<WebSearchImageResult>());
+        } else if (json['type'] == 'text_result') {
+          expect(result, isA<WebSearchTextResult>());
         } else {
           expect(result, isA<UnknownWebSearchResult>());
         }
@@ -519,8 +521,8 @@ void main() {
       final cleared = original.copyWith(thumbnailUrl: null, caption: null);
       expect(cleared.thumbnailUrl, isNull);
       expect(cleared.caption, isNull);
-      expect(cleared.toJson().keys, isNot(contains('thumbnail_url')));
-      expect(cleared.toJson().keys, isNot(contains('caption')));
+      expect(cleared.toJson(), containsPair('thumbnail_url', null));
+      expect(cleared.toJson(), containsPair('caption', null));
       for (final changed in [
         original.copyWith(imageUrl: 'other'),
         original.copyWith(sourceWebsiteUrl: 'other'),
@@ -787,8 +789,13 @@ void main() {
         );
       });
       for (final field in ['action', 'results']) {
-        for (final malformed in <Object?>[null, 1, false, 'wrong']) {
-          test('${parser.key} optional nonnull $field rejects $malformed', () {
+        for (final malformed in <Object?>[
+          if (field == 'action') null,
+          1,
+          false,
+          'wrong',
+        ]) {
+          test('${parser.key} optional $field rejects $malformed', () {
             expect(
               () => parser.value({...callJson(), field: malformed}),
               contextualError('${parser.key}.$field'),

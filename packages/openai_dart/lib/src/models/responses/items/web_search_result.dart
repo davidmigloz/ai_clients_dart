@@ -76,7 +76,8 @@ final class WebSearchTextResult extends WebSearchResult {
   );
 
   @override
-  String toString() => 'WebSearchTextResult(content: [REDACTED])';
+  String toString() =>
+      'WebSearchTextResult(type: text_result, content: [REDACTED])';
 }
 
 /// An image result from the web search tool.
@@ -160,15 +161,15 @@ class WebSearchImageResult extends WebSearchResult {
     'type': type,
     'image_url': imageUrl,
     'source_website_url': sourceWebsiteUrl,
-    if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
-    if (caption != null) 'caption': caption,
+    'thumbnail_url': thumbnailUrl,
+    'caption': caption,
     'thumbnail_height': ?thumbnailHeight,
     'thumbnail_width': ?thumbnailWidth,
     'image_height': ?imageHeight,
     'image_width': ?imageWidth,
   };
 
-  /// Copies every field; explicit null clears optional image metadata.
+  /// Copies every field. The nullable thumbnail and caption serialize as null.
   WebSearchImageResult copyWith({
     String? imageUrl,
     String? sourceWebsiteUrl,

@@ -171,7 +171,7 @@ void main() {
         'results': null,
       };
       final envelope =
-          ResponsesServerEvent.fromJson({
+          ResponsesServerEvent.fromJson(const {
                 'type': 'response.output_item.done',
                 'sequence_number': 1,
                 'output_index': 0,
@@ -185,6 +185,13 @@ void main() {
       expect(output.toJson(), row);
       expect(output.toWebSearchCallItem().toJson(), row);
       expect(ConversationItem.fromJson(row).toJson(), row);
+      expect(
+        const WebSearchImageResult(
+          imageUrl: 'fixture',
+          sourceWebsiteUrl: 'fixture',
+        ).toJson(),
+        containsPair('caption', null),
+      );
       expect(
         WebSearchImageSettings.fromJson(const {
           'caption': null,
