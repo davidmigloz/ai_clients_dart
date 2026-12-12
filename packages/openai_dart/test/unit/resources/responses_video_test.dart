@@ -202,7 +202,7 @@ void main() {
   });
 
   test('partial or redacted output items cannot be replayed as input', () {
-    final partial = VideoToolOutputItem.fromJson({
+    final partial = VideoToolOutputItem.fromJson(const {
       'type': 'video_read_call',
       'id': 'vrc_partial',
       'call_id': 'v_partial',
@@ -210,7 +210,7 @@ void main() {
     });
     expect(partial.item.status, 'in_progress');
     expect(partial.toInputItem, throwsFormatException);
-    final redacted = VideoToolOutputItem.fromJson({
+    final redacted = VideoToolOutputItem.fromJson(const {
       'type': 'video_read_call_output',
       'id': 'vrco_redacted',
       'call_id': 'v_partial',
@@ -276,7 +276,7 @@ void main() {
   });
 
   test('server diagnostics replay, client metadata needs a frame rate', () {
-    final server = VideoToolOutputItem.fromJson({
+    final server = VideoToolOutputItem.fromJson(const {
       'type': 'video_metadata_call_output',
       'id': 'vmco_1',
       'call_id': 'v_call',
