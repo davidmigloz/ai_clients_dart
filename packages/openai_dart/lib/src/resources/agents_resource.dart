@@ -11,6 +11,8 @@ import 'agent_environments_resource.dart';
 import 'agent_sessions_resource.dart';
 import 'base_resource.dart';
 
+part 'agent_stores_resource.dart';
+
 /// Saved Agents API configuration, scoped to the authenticated project.
 ///
 /// Access through `client.agents`. Every request forces `OpenAI-Beta: agents=v1`
@@ -59,6 +61,22 @@ class AgentsResource extends ResourceBase {
       ensureNotClosed: ensureNotClosed,
       streamClientFactory: streamClientFactory,
     );
+  }
+
+  AgentHistoryStoresResource? _historyStores;
+
+  /// Reusable stores and the sessions indexed in them.
+  AgentHistoryStoresResource get historyStores {
+    ensureNotClosed?.call();
+    return _historyStores ??= AgentHistoryStoresResource._(this);
+  }
+
+  AgentMemoryStoresResource? _memoryStores;
+
+  /// Reusable note stores and their revisions.
+  AgentMemoryStoresResource get memoryStores {
+    ensureNotClosed?.call();
+    return _memoryStores ??= AgentMemoryStoresResource._(this);
   }
 
   /// Creates the cached resource using the ordinary client HTTP policy.

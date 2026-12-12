@@ -277,6 +277,7 @@ Future<http.Response> _bufferPrivateResponse(
 ) async {
   final response = await http.Response.fromStream(streamed);
   if (!isAgentSessionSubagentRequest(sentRequest) &&
+      !isAgentStoreRequest(sentRequest) &&
       !isImagesRequest(sentRequest) &&
       (response.request != null || !isPrivateAudioRequest(sentRequest))) {
     return response;

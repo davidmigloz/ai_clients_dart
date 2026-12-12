@@ -19,4 +19,5 @@ part 'agent_session_items.dart';
 part 'agent_session_mcp_approvals.dart';
 part 'agent_session_options.dart';
 part 'agent_session_tools.dart';
+part 'agent_session_tools_stores.dart';
 part 'agent_session_validation.dart';

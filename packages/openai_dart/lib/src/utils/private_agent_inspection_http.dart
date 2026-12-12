@@ -15,6 +15,7 @@ T privateAgentInspectionExternal<T>(
 }) {
   if (!isAgentSessionSubagentRequest(request) &&
       !isAgentAutomationRequest(request) &&
+      !isAgentStoreRequest(request) &&
       !isImagesRequest(request) &&
       !redactDiagnostics) {
     return callback();
@@ -41,6 +42,7 @@ Future<T> privateAgentInspectionTransport<T>(
 }) async {
   if (!isAgentSessionSubagentRequest(request) &&
       !isAgentAutomationRequest(request) &&
+      !isAgentStoreRequest(request) &&
       !isImagesRequest(request) &&
       !redactDiagnostics) {
     return callback();
@@ -49,7 +51,7 @@ Future<T> privateAgentInspectionTransport<T>(
     return await callback();
   } catch (error) {
     if (error is http.RequestAbortedException) rethrow;
-    if (redactDiagnostics) {
+    if (redactDiagnostics || isAgentStoreRequest(request)) {
       if (error is AbortedException ||
           error is RequestTimeoutException ||
           error is VertexAuthenticationException) {
