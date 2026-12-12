@@ -1,8 +1,15 @@
+import 'dart:convert';
+
 import 'package:meta/meta.dart';
 
 import '../../chat/content_part.dart' show ImageDetail;
+import '../../common/json_helpers.dart';
 import '../../common/prompt_cache_breakpoint.dart';
 import '../responses_wire_data.dart';
+import 'output_content.dart' show InputAudioOutputContent;
+import 'responses_audio_format.dart';
+
+part 'input_audio_content.dart';
 
 /// Input content for messages.
 ///
@@ -74,6 +81,10 @@ sealed class InputContent {
       'output_text' => AssistantTextContent.fromJson(json),
       'input_image' => InputImageContent.fromJson(json),
       'input_file' => InputFileContent.fromJson(json),
+      'input_audio' => InputAudioContent.fromJson(json),
+      'content_part_buffer_reference' => InputAudioBufferReference.fromJson(
+        json,
+      ),
       'input_video' => InputVideoContent.fromJson(json),
       'computer_screenshot' => ComputerScreenshotContent.fromJson(json),
       'encrypted_content' => EncryptedContent.fromJson(json),

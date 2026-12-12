@@ -8,6 +8,8 @@ import 'package:web_socket/web_socket.dart';
 import '../errors/exceptions.dart';
 import '../models/common/copy_with_sentinel.dart';
 import '../models/common/equality_helpers.dart';
+import '../models/responses/content/input_content.dart'
+    show validateResponsesAudioInput;
 import '../models/responses/responses.dart';
 import 'base_resource.dart';
 import 'input_tokens_resource.dart';
@@ -426,9 +428,11 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     final headers = beta
         ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
+    final body = request.toJson();
+    validateResponsesAudioInput(body['input']);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+      ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
@@ -504,7 +508,9 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     if (extraBody?.containsKey('stream') ?? false) {
       throw ArgumentError('extraBody cannot contain the stream key.');
     }
-    return {...request.toJson(), ...?extraBody};
+    final body = {...request.toJson(), ...?extraBody};
+    validateResponsesAudioInput(body['input']);
+    return body;
   }
 
   void _validateBackgroundWindow(Map<String, dynamic> body) {

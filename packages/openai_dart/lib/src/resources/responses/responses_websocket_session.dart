@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
+import '../../models/responses/content/input_content.dart';
 import '../../models/responses/create_response_request.dart';
 import '../../models/responses/items/output_item.dart';
 import '../../models/responses/response.dart';
 import '../../models/responses/streaming/response_stream_event.dart';
+import '../../models/responses/websocket/responses_audio_buffer_event.dart';
 import '../../models/responses/websocket/responses_create_event.dart';
 import '../../models/responses/websocket/responses_server_event.dart';
 import '../../models/responses/websocket/websocket_json_helpers.dart';
@@ -267,6 +269,7 @@ class ResponsesWebSocketLane {
   int _consumedGeneration = 0;
   bool _reading = false;
   bool _inFlight = false;
+  ({String type, String bufferId})? _pendingAudioBuffer;
 
   /// Last collected terminal response, including failed/incomplete results.
   Response? get finalResponse => _finalResponse;
@@ -282,13 +285,20 @@ class ResponsesWebSocketLane {
     if (_inFlight) {
       throw StateError('Consume the current response before creating another');
     }
+    if (_pendingAudioBuffer != null) {
+      throw StateError(
+        'Consume the audio buffer acknowledgement before creating a response',
+      );
+    }
     final routed = event.copyWith(streamId: streamId);
     if (!_session.connection.beta && routed.request.multiAgent != null) {
       throw ArgumentError('multiAgent requires a beta Responses connection');
     }
     // Validate before reserving the lane. An attempted transport write is never
     // replayed; transport errors still propagate through the connection.
-    jsonEncode(routed.toJson());
+    final frame = routed.toJson();
+    validateResponsesAudioInput(frame['input'], allowBufferReferences: true);
+    jsonEncode(frame);
     _reset();
     _inFlight = true;
     try {
@@ -297,6 +307,22 @@ class ResponsesWebSocketLane {
       _fail(error);
       rethrow;
     }
+  }
+
+  /// Sends one buffer command on an idle lane.
+  ///
+  /// Consume its acknowledgement or error with [receive] before sending
+  /// another command or create on this lane. Use the raw connection when
+  /// interleaving buffer commands with active responses.
+  void sendAudioBuffer(ResponsesAudioBufferEvent event) {
+    if (_error != null || _session._ended || _session._closed) {
+      throw StateError('WebSocket lane is not active');
+    }
+    if (_inFlight || _pendingAudioBuffer != null) {
+      throw StateError('Audio buffer commands require an idle WebSocket lane');
+    }
+    _session.connection.sendAudioBufferOnLane(event, streamId);
+    _pendingAudioBuffer = (type: event.type, bufferId: event.bufferId);
   }
 
   /// Creates output or warms context with `generate: false`.
@@ -320,6 +346,9 @@ class ResponsesWebSocketLane {
       throw const ResponsesWebSocketSessionException(kind: 'cancelled');
     }
     if (_error != null) throw _error!;
+    if (_pendingAudioBuffer != null) {
+      throw StateError('Read the audio buffer acknowledgement using receive');
+    }
     if (_finalResponse != null && _receivedGeneration == _consumedGeneration) {
       return _finalResponse!;
     }
@@ -402,10 +431,32 @@ class ResponsesWebSocketLane {
       _inFlight = true;
     }
     if (envelope is ResponsesErrorEvent) {
+      final pending = _pendingAudioBuffer;
+      final bufferId = envelope.error.bufferId;
+      if (pending != null &&
+          (bufferId == pending.bufferId || (bufferId == null && !_inFlight))) {
+        _pendingAudioBuffer = null;
+        return;
+      }
+      if (pending != null && !_inFlight && bufferId != null) return;
       throw ResponsesWebSocketSessionException(
         kind: 'request_error',
         event: envelope,
       );
+    }
+    if (envelope is ResponsesAudioBufferAcknowledgement) {
+      final pending = _pendingAudioBuffer;
+      final acknowledgementType = switch (pending?.type) {
+        'content_part_buffer.create' => 'content_part_buffer.created',
+        'content_part_buffer.append' => 'content_part_buffer.appended',
+        'content_part_buffer.delete' => 'content_part_buffer.deleted',
+        _ => null,
+      };
+      if (pending?.bufferId == envelope.bufferId &&
+          acknowledgementType == envelope.type) {
+        _pendingAudioBuffer = null;
+      }
+      return;
     }
     _responseBytes += size;
     if (_responseBytes > _session.limits.maxResponseBytes) {
@@ -459,6 +510,7 @@ class ResponsesWebSocketLane {
   }
 
   void _fail(Object error) {
+    _pendingAudioBuffer = null;
     _error ??= error is Exception
         ? error
         : const ResponsesWebSocketSessionException(kind: 'invalid_response');

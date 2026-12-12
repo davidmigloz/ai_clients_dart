@@ -14,6 +14,193 @@ const _request = CreateResponseRequest(
 void main() {
   group('Responses WebSocket sessions', () {
     test(
+      'audio buffer operations and acknowledgements stay in their lane',
+      () async {
+        final fixture = await _fixture();
+        final audioLane = fixture.session.lane('audio');
+        final otherLane = fixture.session.lane('other');
+        final format = ResponsesAudioFormat.pcm(sampleRate: 16000);
+        audioLane.sendAudioBuffer(
+          ResponsesAudioBufferEvent.create(bufferId: 'buffer', format: format),
+        );
+        final create = fixture.socket.sent.single;
+        expect(create, {
+          'type': 'content_part_buffer.create',
+          'buffer_id': 'buffer',
+          'stream_id': 'audio',
+          'content': {
+            'type': 'input_audio',
+            'format': {'type': 'audio/pcm', 'sample_rate': 16000},
+          },
+        });
+        fixture.socket.frame({
+          ...create,
+          'type': 'content_part_buffer.created',
+          'expires_at': 100,
+        });
+        fixture.socket.frame(_notice('other', 8));
+        expect((await otherLane.receive()).rawJson['number'], 8);
+        final created =
+            await audioLane.receive() as ResponsesAudioBufferAcknowledgement;
+        expect(created.format, format);
+        expect(created.expiresAt, 100);
+        expect(created.streamId, 'audio');
+
+        audioLane.sendAudioBuffer(
+          ResponsesAudioBufferEvent.appendBytes(
+            bufferId: 'buffer',
+            bytes: const [1, 2],
+          ),
+        );
+        expect(fixture.socket.sent.last['data'], 'AQI=');
+        fixture.socket.frame({
+          'type': 'content_part_buffer.appended',
+          'buffer_id': 'buffer',
+          'stream_id': 'audio',
+          'expires_at': 200,
+        });
+        final appended =
+            await audioLane.receive() as ResponsesAudioBufferAcknowledgement;
+        expect(appended.expiresAt, 200);
+        audioLane.create(
+          _request.copyWith(
+            input: ResponseInput.items([
+              MessageItem.user(const [InputAudioBufferReference('buffer')]),
+            ]),
+          ),
+        );
+        expect(fixture.socket.sent.last['input'], [
+          {
+            'type': 'message',
+            'role': 'user',
+            'content': [
+              {'type': 'content_part_buffer_reference', 'buffer_id': 'buffer'},
+            ],
+          },
+        ]);
+        _complete(fixture.socket, 'audio', 'resp-audio');
+        expect((await audioLane.getFinalResponse()).id, 'resp-audio');
+
+        fixture.connection.sendAudioBuffer(
+          const ResponsesAudioBufferEvent.delete(
+            bufferId: 'unused',
+            streamId: 'audio',
+          ),
+        );
+        expect(fixture.socket.sent.last, {
+          'type': 'content_part_buffer.delete',
+          'buffer_id': 'unused',
+          'stream_id': 'audio',
+        });
+        fixture.socket.frame({
+          'type': 'content_part_buffer.deleted',
+          'buffer_id': 'unused',
+          'stream_id': 'audio',
+          'future': {'accepted': true},
+        });
+        final deleted =
+            await audioLane.receive() as ResponsesAudioBufferAcknowledgement;
+        expect(deleted.toJson()['future'], {'accepted': true});
+        expect(deleted.bufferId, 'unused');
+        expect(deleted.expiresAt, isNull);
+        await fixture.connection.close();
+        expect(fixture.socket.closeCalls, 1);
+      },
+    );
+
+    test('buffer control error leaves the idle lane usable', () async {
+      final fixture = await _fixture();
+      final lane = fixture.session.lane('audio');
+      lane.sendAudioBuffer(
+        const ResponsesAudioBufferEvent.append(
+          bufferId: 'buffer',
+          data: 'AA==',
+        ),
+      );
+      expect(() => lane.create(_request), throwsStateError);
+      fixture.socket.frame({
+        'type': 'error',
+        'stream_id': 'audio',
+        'error': {
+          'type': 'invalid_request_error',
+          'message': 'Unrelated audio buffer error.',
+          'details': {'buffer_id': 'other-buffer'},
+        },
+      });
+      expect(
+        (await lane.receive() as ResponsesErrorEvent).error.bufferId,
+        'other-buffer',
+      );
+      expect(() => lane.create(_request), throwsStateError);
+      fixture.socket.frame({
+        'type': 'error',
+        'stream_id': 'audio',
+        'error': {
+          'type': 'invalid_request_error',
+          'message': 'Audio append failed.',
+          'details': {'buffer_id': 'buffer', 'expires_at': 200},
+        },
+      });
+      final error = await lane.receive() as ResponsesErrorEvent;
+      expect(error.error.bufferId, 'buffer');
+      expect(error.error.bufferExpiresAt, 200);
+      lane.sendAudioBuffer(
+        const ResponsesAudioBufferEvent.delete(bufferId: 'buffer'),
+      );
+      fixture.socket.frame({
+        'type': 'content_part_buffer.deleted',
+        'buffer_id': 'buffer',
+        'stream_id': 'audio',
+      });
+      expect(await lane.receive(), isA<ResponsesAudioBufferAcknowledgement>());
+      lane.create(_request);
+      _complete(fixture.socket, 'audio', 'resp-after-buffer-error');
+      expect((await lane.getFinalResponse()).id, 'resp-after-buffer-error');
+    });
+
+    test('rejects malformed control frames before writing', () async {
+      final fixture = await _fixture();
+      final lane = fixture.session.lane('audio');
+      expect(
+        () => lane.sendAudioBuffer(
+          const ResponsesAudioBufferEvent.delete(
+            bufferId: 'buffer',
+            streamId: 'other',
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => lane.sendAudioBuffer(
+          const ResponsesAudioBufferEvent.append(
+            bufferId: 'buffer',
+            data: 'data:audio/wav;base64,AA==',
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => lane.sendAudioBuffer(
+          ResponsesAudioBufferEvent.append(
+            bufferId: 'buffer',
+            data: base64Encode(Uint8List(256 * 1024 + 1)),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(fixture.socket.sent, isEmpty);
+      expect(
+        ResponsesAudioBufferEvent.appendBytes(
+          bufferId: 'buffer',
+          bytes: Uint8List(256 * 1024),
+        ).toJson()['data'],
+        hasLength(349528),
+      );
+      lane.create(_request);
+      expect(fixture.socket.sent.single['type'], 'response.create');
+    });
+
+    test(
       'routes interleaved lanes in order without hiding raw events',
       () async {
         final fixture = await _fixture();

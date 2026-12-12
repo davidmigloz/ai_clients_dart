@@ -8,6 +8,9 @@ import '../websocket/websocket_json_helpers.dart';
 import 'annotation.dart';
 import 'input_content.dart' show FileInputDetail;
 import 'logprob.dart';
+import 'responses_audio_format.dart';
+
+part 'input_audio_output_content.dart';
 
 /// Output content from model.
 sealed class OutputContent extends ResponsesWireData with ResponsesWireValue {
@@ -48,6 +51,7 @@ sealed class OutputContent extends ResponsesWireData with ResponsesWireValue {
       'input_image' => InputImageOutputContent.fromJson(json),
       'computer_screenshot' => ComputerScreenshotOutputContent.fromJson(json),
       'input_file' => InputFileOutputContent.fromJson(json),
+      'input_audio' => InputAudioOutputContent.fromJson(json),
       'encrypted_content' => EncryptedOutputContent.fromJson(json),
       _ => UnknownOutputContent.fromJson(json),
     };
