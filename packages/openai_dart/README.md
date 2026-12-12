@@ -317,6 +317,38 @@ Future<void> main() async {
 
 <a id="how-do-i-run-a-response-in-the-background"></a>
 <details>
+<summary><b>How do I ask Responses about an audio clip?</b></summary>
+
+Use a user message with GPT-6.3 Astra. Upload audio with the Files API using
+`user_data` and pass its file ID, or use `InputAudioContent.bytes` for inline
+audio. Inline clips use base64 data URLs.
+
+```dart
+final response = await client.responses.create(
+  CreateResponseRequest(
+    model: 'gpt-6.3-astra',
+    input: ResponseInput.items([
+      MessageItem.user([
+        const InputAudioContent.file('file-audio'),
+        const InputContent.text('What sounds can you hear?'),
+      ]),
+    ]),
+  ),
+);
+print(response.outputText);
+```
+
+For chunked audio over a persistent Responses WebSocket, send a
+`ResponsesAudioBufferEvent.create`, then send `appendBytes` commands after each
+acknowledgement. Include an `InputAudioBufferReference` in a user message on
+the same lane. Acceptance consumes the buffer. Delete unused buffers explicitly
+or close the connection.
+
+See the [audio understanding example](example/responses_audio_example.dart).
+
+</details>
+
+<details>
 <summary><b>How do I run a response in the background?</b></summary>
 
 Set `background: true` and retrieve the response by ID to check its status.

@@ -116,6 +116,7 @@ sealed class Item {
   /// raw output replay for arbitrary returned search arguments.
   factory Item.fromResourceJson(Map<String, dynamic> json) =>
       switch (json['type']) {
+        'message' => MessageItem._decode(json, returned: true),
         'computer_call_output' => ComputerCallOutputResourceItem.fromJson(json),
         'configuration_update' => ConfigurationUpdateItemResponse.fromJson(
           json,
@@ -1297,7 +1298,13 @@ class MessageItem extends Item {
   );
 
   /// Creates a [MessageItem] from JSON.
-  factory MessageItem.fromJson(Map<String, dynamic> json) {
+  factory MessageItem.fromJson(Map<String, dynamic> json) =>
+      MessageItem._decode(json, returned: false);
+
+  factory MessageItem._decode(
+    Map<String, dynamic> json, {
+    required bool returned,
+  }) {
     return MessageItem(
       id: json['id'] as String?,
       agent: json['agent'] != null
@@ -1305,7 +1312,12 @@ class MessageItem extends Item {
           : null,
       role: MessageRole.fromJson(json['role'] as String),
       content: (json['content'] as List)
-          .map((e) => InputContent.fromJson(e as Map<String, dynamic>))
+          .cast<Map<String, dynamic>>()
+          .map(
+            (e) => returned && e['type'] == 'input_audio'
+                ? ReturnedInputAudioContent(InputAudioOutputContent.fromJson(e))
+                : InputContent.fromJson(e),
+          )
           .toList(),
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)

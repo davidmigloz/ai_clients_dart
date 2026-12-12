@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
+import '../content/responses_audio_format.dart';
 import '../items/item.dart';
 import '../misalignment_details.dart';
 import '../multi_agent/agent_tag.dart';
@@ -15,6 +16,7 @@ import 'websocket_json_helpers.dart';
 
 export '../misalignment_details.dart';
 
+part 'responses_audio_buffer_acknowledgement.dart';
 part 'responses_inject_server_events.dart';
 part 'responses_steer_server_events.dart';
 
@@ -77,6 +79,11 @@ sealed class ResponsesServerEvent {
     }
     if (type == 'response.steer.failed') {
       return ResponsesSteerFailedEvent.fromJson(snapshot);
+    }
+    if (type == 'content_part_buffer.created' ||
+        type == 'content_part_buffer.appended' ||
+        type == 'content_part_buffer.deleted') {
+      return ResponsesAudioBufferAcknowledgement.fromJson(snapshot);
     }
     if (!_sharedEventTypes.contains(type)) {
       return UnknownResponsesServerEvent(
@@ -540,6 +547,18 @@ class ResponsesErrorPayload {
 
   /// Open nullable parameter name.
   final String? param;
+
+  /// Affected audio buffer when the server includes buffer error details.
+  String? get bufferId => switch (rawJson['details']) {
+    {'buffer_id': final String id} => id,
+    _ => null,
+  };
+
+  /// Expiration in Unix seconds when the affected buffer remains live.
+  int? get bufferExpiresAt => switch (rawJson['details']) {
+    {'expires_at': final int value} => value,
+    _ => null,
+  };
 
   /// Whether `code` is present rather than omitted.
   final bool hasCode;

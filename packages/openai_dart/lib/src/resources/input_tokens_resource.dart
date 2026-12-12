@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/responses/config/personality.dart';
+import '../models/responses/content/input_content.dart';
 import '../models/responses/input_token_count.dart';
 import '../models/responses/response_input.dart';
 import '../models/responses/tools/response_tool.dart';
@@ -108,7 +109,11 @@ class InputTokensResource extends ResourceBase {
     final body = <String, dynamic>{};
 
     if (model != null) body['model'] = model;
-    if (input != null) body['input'] = input.toJson();
+    if (input != null) {
+      final json = input.toJson();
+      validateResponsesAudioInput(json, allowAudio: false);
+      body['input'] = json;
+    }
 
     if (instructions != null) body['instructions'] = instructions;
 

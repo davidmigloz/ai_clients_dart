@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:web_socket/web_socket.dart';
 
+import '../../models/responses/content/input_content.dart';
 import '../../models/responses/create_response_request.dart';
 import '../../models/responses/items/item.dart';
 import '../../models/responses/multi_agent/response_inject_event.dart';
+import '../../models/responses/websocket/responses_audio_buffer_event.dart';
 import '../../models/responses/websocket/responses_create_event.dart';
 import '../../models/responses/websocket/responses_server_event.dart';
 import '../../models/responses/websocket/responses_steer_event.dart';
@@ -321,17 +323,48 @@ class ResponsesConnection {
       throw ArgumentError('multiAgent requires a beta Responses connection');
     }
     final json = event.toJson();
+    validateResponsesAudioInput(
+      json['input'],
+      allowBufferReferences: recovery == null,
+    );
     _sendFrame(json, invalidFrameKind: 'invalid_create');
+  }
+
+  /// Sends an audio buffer command on this connection or a selected lane.
+  ///
+  /// Wait for each acknowledgement before the next operation on that buffer.
+  /// Recovery connections cannot send these connection-scoped commands.
+  void sendAudioBuffer(ResponsesAudioBufferEvent event) =>
+      sendAudioBufferOnLane(event, event.streamId);
+
+  /// Sends an audio buffer command scoped to [streamId].
+  void sendAudioBufferOnLane(
+    ResponsesAudioBufferEvent event,
+    String? streamId,
+  ) {
+    if (_closed) throw StateError('Responses WebSocket connection is closed');
+    if (recovery != null) {
+      throw StateError('Audio buffers require recovery to be disabled');
+    }
+    _sendFrame(
+      event.toLaneJson(streamId),
+      invalidFrameKind: 'invalid_audio_buffer',
+      maxBytes: 512 * 1024,
+    );
   }
 
   void _sendFrame(
     Map<String, dynamic> json, {
     required String invalidFrameKind,
+    int? maxBytes,
   }) {
     final String encoded;
     try {
       encoded = jsonEncode(json);
     } catch (_) {
+      throw ResponsesProtocolException(kind: invalidFrameKind);
+    }
+    if (maxBytes != null && utf8.encode(encoded).length > maxBytes) {
       throw ResponsesProtocolException(kind: invalidFrameKind);
     }
     try {
@@ -421,7 +454,9 @@ class ResponsesConnection {
         'response.inject requires a beta Responses connection',
       );
     }
-    _sendFrame(event.toJson(), invalidFrameKind: 'invalid_inject');
+    final frame = event.toJson();
+    validateResponsesAudioInput(frame['input'], allowAudio: false);
+    _sendFrame(frame, invalidFrameKind: 'invalid_inject');
   }
 
   /// Submits saved input items to the active response on its existing lane.
