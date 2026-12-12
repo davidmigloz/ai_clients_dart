@@ -100,17 +100,19 @@ extension ChatStreamExtension on Stream<ChatStreamEvent> {
   /// **Note:** This method consumes the entire stream to find the finish
   /// reason. The stream cannot be listened to again after calling this.
   Future<FinishReason?> get finishReason async {
-    FinishReason? reason;
+    final value = await finishReasonValue;
+    return value == null ? null : FinishReason.fromJson(value);
+  }
+
+  /// Consumes the stream and returns its last non-null finish reason token.
+  Future<String?> get finishReasonValue async {
+    String? value;
     await for (final event in this) {
-      final choices = event.choices;
-      if (choices == null) continue;
-      for (final choice in choices) {
-        if (choice.finishReason != null) {
-          reason = choice.finishReason;
-        }
+      for (final choice in event.choices ?? const <ChatStreamChoice>[]) {
+        value = choice.finishReasonValue ?? value;
       }
     }
-    return reason;
+    return value;
   }
 }
 

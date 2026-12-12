@@ -2,6 +2,8 @@ import 'package:meta/meta.dart';
 
 import '../../common/copy_with_sentinel.dart';
 import '../../common/json_helpers.dart';
+import '../responses_wire_data.dart';
+import '../websocket/websocket_json_helpers.dart';
 
 /// A fragment of stdout and stderr emitted while a shell command runs.
 ///
@@ -9,7 +11,7 @@ import '../../common/json_helpers.dart';
 /// strings are retained. An empty delta object is valid. Supplied JSON values
 /// must be strings; explicit `null` is invalid.
 @immutable
-class ShellCallOutputDelta {
+class ShellCallOutputDelta extends ResponsesWireData with ResponsesWireValue {
   /// The stdout fragment, or `null` when the delta omits stdout.
   final String? stdout;
 
@@ -17,19 +19,26 @@ class ShellCallOutputDelta {
   final String? stderr;
 
   /// Creates a [ShellCallOutputDelta].
-  const ShellCallOutputDelta({this.stdout, this.stderr});
+  const ShellCallOutputDelta({super.wire, this.stdout, this.stderr});
 
   /// Creates a [ShellCallOutputDelta] from JSON.
   factory ShellCallOutputDelta.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'ShellCallOutputDelta',
-  }) => ShellCallOutputDelta(
-    stdout: optionalJsonString(json, 'stdout', context),
-    stderr: optionalJsonString(json, 'stderr', context),
-  );
+  }) {
+    final json = snapshotResponsesJson(source, 'ShellCallOutputDelta');
+    return ShellCallOutputDelta(
+      stdout: optionalJsonString(json, 'stdout', context),
+      stderr: optionalJsonString(json, 'stderr', context),
+      wire: ResponsesWireSnapshot(json),
+    );
+  }
 
   /// Converts to JSON, omitting stream keys whose value is `null`.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     if (stdout != null) 'stdout': stdout,
     if (stderr != null) 'stderr': stderr,
   };
@@ -45,18 +54,11 @@ class ShellCallOutputDelta {
     stderr: identical(stderr, unsetCopyWithValue)
         ? this.stderr
         : stderr as String?,
+    wire: editResponsesWire(this, {
+      if (!identical(stdout, unsetCopyWithValue)) 'stdout',
+      if (!identical(stderr, unsetCopyWithValue)) 'stderr',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallOutputDelta &&
-          runtimeType == other.runtimeType &&
-          stdout == other.stdout &&
-          stderr == other.stderr;
-
-  @override
-  int get hashCode => Object.hash(stdout, stderr);
 
   @override
   String toString() =>

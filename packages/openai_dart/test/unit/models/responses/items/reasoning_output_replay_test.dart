@@ -52,7 +52,10 @@ void main() {
       ((content.first as Map)['future_metadata'] as Map)['nested'] = ['edit'];
       (wire['summary'] as List).clear();
       expect(item.content!.single['text'], 'Synthetic private reasoning');
-      expect(item.summary.single.text, 'Synthetic private summary');
+      expect(
+        (item.summary.single as ReasoningSummaryContent).text,
+        'Synthetic private summary',
+      );
       expect(item.hashCode, hash);
       expect(item.toJson(), expected);
       expect(() => item.content!.clear(), throwsUnsupportedError);
@@ -85,7 +88,10 @@ void main() {
       ownedContent.single['text'] = 'Caller edit';
       ownedSummary.clear();
       expect(copy.content!.single['text'], 'Original');
-      expect(copy.summary.single.text, 'Original summary');
+      expect(
+        (copy.summary.single as ReasoningSummaryContent).text,
+        'Original summary',
+      );
       final replacement = <Map<String, dynamic>>[
         {'type': 'reasoning_text', 'text': 'Replacement'},
       ];
@@ -164,20 +170,23 @@ void main() {
       }
       final future = ReasoningItem.fromJson({..._wire(), 'status': 'future'});
       expect(future.status, ItemStatus.unknown);
-      expect(future.toJson()['status'], 'unknown');
+      expect(future.toJson()['status'], 'future');
     });
 
-    test('legacy null content/agent/status normalize to omission', () {
-      final wire = _wire(encrypted: 'omitted')
-        ..['content'] = null
-        ..['agent'] = null
-        ..['status'] = null;
-      final item = ReasoningItem.fromJson(wire);
-      expect(item.toJson().containsKey('content'), isFalse);
-      expect(item.toJson().containsKey('agent'), isFalse);
-      expect(item.toJson().containsKey('status'), isFalse);
-      expect(item.toJson().containsKey('encrypted_content'), isFalse);
-    });
+    test(
+      'legacy null content, agent, and status are kept on returned items',
+      () {
+        final wire = _wire(encrypted: 'omitted')
+          ..['content'] = null
+          ..['agent'] = null
+          ..['status'] = null;
+        final item = ReasoningItem.fromJson(wire);
+        expect(item.toJson(), containsPair('content', null));
+        expect(item.toJson(), containsPair('agent', null));
+        expect(item.toJson(), containsPair('status', null));
+        expect(item.toJson().containsKey('encrypted_content'), isFalse);
+      },
+    );
 
     test(
       'diagnostics redact reasoning, summary, encrypted content and IDs',
@@ -212,12 +221,6 @@ void main() {
         'summary',
         [
           {'type': 'summary_text'},
-        ],
-      ),
-      (
-        'summary',
-        [
-          {'type': 'reasoning_text', 'text': 'private'},
         ],
       ),
       ('content', 'bad'),

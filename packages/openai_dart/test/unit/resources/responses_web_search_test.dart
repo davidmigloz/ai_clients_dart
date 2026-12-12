@@ -479,12 +479,14 @@ void main() {
               'type': 'web_search_call',
               'id': 'ws_tolerated',
               if (status == 'future_status') 'status': 'unknown',
-              'action': {'type': 'open_page'},
+              'action': {'type': 'open_page', 'url': null},
               'results': [
                 {
                   'type': 'image_result',
                   'image_url': 'https://image.example/image.png',
                   'source_website_url': 'https://source.example',
+                  'caption': null,
+                  'thumbnail_url': null,
                 },
               ],
             };
@@ -511,7 +513,7 @@ void main() {
                   ),
                   beta: beta,
                 );
-                expect(response.output.single.toJson(), expected);
+                expect(response.output.single.toJson(), raw);
                 final call = response.output.single as WebSearchCallOutputItem;
                 expect(call.action, isA<WebSearchActionOpenPage>());
                 expect(call.results!.single, isA<WebSearchImageResult>());
@@ -537,8 +539,24 @@ void main() {
     }
   }
 
+  test('Responses keeps an unfamiliar web source on its opaque item', () async {
+    final (call, _) = _malformedCalls()['wrong source type']!;
+    final client = _client(
+      MockClient((_) async => _jsonResponse(_responseJson(output: [call]))),
+    );
+    final response = await client.responses.create(
+      const CreateResponseRequest(
+        model: 'fixture-model',
+        input: ResponseInput.text('Search.'),
+      ),
+    );
+    expect(response.output.single, isA<UnknownOutputItem>());
+    expect(response.output.single.toJson(), call);
+  });
+
   for (final entry in _malformedCalls().entries) {
     for (final operation in ['create', 'conversation-retrieve']) {
+      if (operation == 'create' && entry.key == 'wrong source type') continue;
       test(
         '$operation rejects malformed ${entry.key} with nested context',
         () async {

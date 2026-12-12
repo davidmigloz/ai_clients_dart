@@ -163,9 +163,7 @@ void main() {
                   expect(state.isComplete, event.isFinal);
                   expect(state.isSuccessful, isFalse);
                   expect(state.isFailed, event is ResponseFailedEvent);
-                  // The existing accumulator exposes usage only on completion;
-                  // the complete terminal Response still retains its own usage.
-                  expect(state.usage, isNull);
+                  expect(state.usage, event.isFinal ? response.usage : isNull);
                   if (event.isFinal) {
                     terminalSeen = true;
                     expect(event.type, terminal);
@@ -442,7 +440,7 @@ void main() {
               ]);
             }),
           );
-          final expectedFuture = {...future, '_event': future['type']};
+          final expectedFuture = future;
           if (accumulated) {
             var observed = false;
             var completed = false;

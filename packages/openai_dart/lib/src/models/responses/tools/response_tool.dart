@@ -10,6 +10,7 @@ import '../../images/svg_options.dart';
 import '../config/search_content_type.dart';
 import '../config/tool_search_execution_type.dart';
 import '../config/web_search_return_token_budget.dart';
+import '../responses_wire_data.dart';
 import 'code_interpreter_container.dart';
 import 'shell_tool_environment.dart';
 import 'tool_call_caller.dart';
@@ -48,7 +49,7 @@ sealed class ResponseTool {
 
   /// Creates a [ResponseTool] from JSON.
   factory ResponseTool.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireResponsesType(json, 'ResponseTool');
     return switch (type) {
       'function' => FunctionTool.fromJson(json),
       'web_search_preview' ||
@@ -67,7 +68,7 @@ sealed class ResponseTool {
       'tool_search' => ToolSearchTool.fromJson(json),
       'custom' => CustomTool.fromJson(json),
       'programmatic_tool_calling' => ProgrammaticToolCallingTool.fromJson(json),
-      _ => throw FormatException('Unknown ResponseTool type: $type'),
+      _ => throw const UnsupportedResponsesDiscriminator('ResponseTool'),
     };
   }
 

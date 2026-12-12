@@ -253,13 +253,13 @@ void main() {
       {},
       {'url': null},
     ]) {
-      test('open page normalizes absent/null url $optional', () {
+      test('open page preserves absent/null url $optional', () {
         final action = WebSearchActionOpenPage.fromJson({
           'type': 'open_page',
           ...optional,
         });
         expect(action.url, isNull);
-        expect(action.toJson(), {'type': 'open_page'});
+        expect(action.toJson(), {'type': 'open_page', ...optional});
         expect(action.toString(), contains('url: null'));
       });
     }
@@ -478,7 +478,7 @@ void main() {
         });
       }
     }
-    test('image absent/null guide metadata normalizes to absence', () {
+    test('image retains absent and null guide metadata', () {
       final json = imageJson()
         ..remove('thumbnail_url')
         ..remove('caption');
@@ -488,9 +488,12 @@ void main() {
         'thumbnail_url': null,
         'caption': null,
       });
-      expect(explicitNull, result);
-      expect(explicitNull.hashCode, result.hashCode);
-      expect(explicitNull.toJson(), json);
+      expect(explicitNull, isNot(result));
+      expect(explicitNull.toJson(), {
+        ...json,
+        'thumbnail_url': null,
+        'caption': null,
+      });
       expect(
         explicitNull.toString(),
         contains('thumbnailUrl: null, caption: null'),
@@ -690,7 +693,7 @@ void main() {
           serialize(
             parser.value({...callJson(), 'status': 'future'}),
           )['status'],
-          'unknown',
+          parser.key == 'WebSearchCallOutputItem' ? 'future' : 'unknown',
         );
       });
       test('${parser.key} legacy omitted status and fields remain omitted', () {
@@ -712,6 +715,10 @@ void main() {
           expect(serialize(parser.value(json)), {
             'type': 'web_search_call',
             'id': 'ws_legacy',
+            if (parser.key == 'WebSearchCallOutputItem') ...{
+              'status': null,
+              'agent': null,
+            },
           });
         },
       );

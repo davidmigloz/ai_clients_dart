@@ -240,7 +240,8 @@ class ChatChoice {
   const ChatChoice({
     this.index,
     required this.message,
-    this.finishReason,
+    this._finishReason,
+    this._finishReasonValue,
     this.logprobs,
   });
 
@@ -251,9 +252,7 @@ class ChatChoice {
       message: AssistantMessage.fromResponseJson(
         json['message'] as Map<String, dynamic>,
       ),
-      finishReason: json['finish_reason'] != null
-          ? FinishReason.fromJson(json['finish_reason'] as String)
-          : null,
+      finishReasonValue: json['finish_reason'] as String?,
       logprobs: json['logprobs'] != null
           ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
           : null,
@@ -270,7 +269,16 @@ class ChatChoice {
   final AssistantMessage message;
 
   /// The reason the model stopped generating.
-  final FinishReason? finishReason;
+  FinishReason? get finishReason => _finishReasonValue == null
+      ? _finishReason
+      : FinishReason.fromJson(_finishReasonValue);
+
+  final FinishReason? _finishReason;
+  final String? _finishReasonValue;
+
+  /// The original finish reason token, or the canonical token for a constructed choice.
+  String? get finishReasonValue =>
+      _finishReasonValue ?? _finishReason?.toJson();
 
   /// Log probability information.
   final Logprobs? logprobs;
@@ -288,7 +296,7 @@ class ChatChoice {
   Map<String, dynamic> toJson() => {
     if (index != null) 'index': index,
     'message': message.toResponseJson(),
-    if (finishReason != null) 'finish_reason': finishReason!.toJson(),
+    if (finishReasonValue != null) 'finish_reason': finishReasonValue,
     if (logprobs != null) 'logprobs': logprobs!.toJson(),
   };
 
@@ -304,6 +312,9 @@ class ChatChoice {
     finishReason: finishReason == unsetCopyWithValue
         ? this.finishReason
         : finishReason as FinishReason?,
+    finishReasonValue: identical(finishReason, unsetCopyWithValue)
+        ? _finishReasonValue
+        : null,
     logprobs: logprobs == unsetCopyWithValue
         ? this.logprobs
         : logprobs as Logprobs?,
@@ -316,11 +327,11 @@ class ChatChoice {
           runtimeType == other.runtimeType &&
           index == other.index &&
           message == other.message &&
-          finishReason == other.finishReason &&
+          finishReasonValue == other.finishReasonValue &&
           logprobs == other.logprobs;
 
   @override
-  int get hashCode => Object.hash(index, message, finishReason, logprobs);
+  int get hashCode => Object.hash(index, message, finishReasonValue, logprobs);
 
   @override
   String toString() =>

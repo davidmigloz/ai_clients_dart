@@ -372,13 +372,17 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   /// );
   /// print(response.outputText);
   /// ```
+  ///
+  /// [extraBody] overlays top-level request fields. The stream methods own the
+  /// `stream` flag, which is reserved in [extraBody].
   Future<Response> create(
     CreateResponseRequest request, {
     bool beta = false,
+    Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    final body = request.toJson();
+    final body = _createBody(request, extraBody);
     _validateBackgroundWindow(body);
     final url = requestBuilder.buildUrl(
       _endpoint,
@@ -471,12 +475,16 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   ///   }
   /// }
   /// ```
+  ///
+  /// [extraBody] overlays top-level request fields. The stream methods own the
+  /// `stream` flag, which is reserved in [extraBody].
   Stream<ResponseStreamEvent> createStream(
     CreateResponseRequest request, {
     bool beta = false,
+    Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) {
-    final requestBody = {...request.toJson(), 'stream': true};
+    final requestBody = _createBody(request, extraBody)..['stream'] = true;
     _validateBackgroundWindow(requestBody);
 
     return streamSseEvents(
@@ -485,7 +493,18 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       queryParams: beta ? const {'beta': 'true'} : null,
       additionalHeaders: beta ? {'OpenAI-Beta': _multiAgentBetaFeature} : null,
       abortTrigger: abortTrigger,
+      includeEventType: false,
     ).map(ResponseStreamEvent.fromJson);
+  }
+
+  Map<String, dynamic> _createBody(
+    CreateResponseRequest request,
+    Map<String, Object?>? extraBody,
+  ) {
+    if (extraBody?.containsKey('stream') ?? false) {
+      throw ArgumentError('extraBody cannot contain the stream key.');
+    }
+    return {...request.toJson(), ...?extraBody};
   }
 
   void _validateBackgroundWindow(Map<String, dynamic> body) {
@@ -527,15 +546,22 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   ///   print('Current text: ${accumulator.text}');
   /// }
   /// ```
+  ///
+  /// [extraBody] overlays top-level request fields. The stream methods own the
+  /// `stream` flag, which is reserved in [extraBody].
   Stream<ResponseStreamAccumulator> createStreamWithAccumulator(
     CreateResponseRequest request, {
     bool beta = false,
+    Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) {
     final accumulator = ResponseStreamAccumulator();
-    return createStream(request, beta: beta, abortTrigger: abortTrigger).map((
-      event,
-    ) {
+    return createStream(
+      request,
+      beta: beta,
+      extraBody: extraBody,
+      abortTrigger: abortTrigger,
+    ).map((event) {
       accumulator.add(event);
       return accumulator;
     });

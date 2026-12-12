@@ -6,6 +6,50 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Migrating from v13.x to the next major version
+
+### Responses output and stream events
+
+- Update exhaustive switches over `OutputItem`, `OutputContent`, `Annotation`,
+  `CodeInterpreterOutput`, and `ResponseStreamEvent` for the new opaque
+  variants and `ResponseCancelledEvent`. An unfamiliar nested discriminator
+  can make the enclosing output item opaque.
+- `ReasoningItem.summary` contains `ReasoningSummaryPart` values. Match
+  `ReasoningSummaryContent(:final text)` when reading text. An unknown summary
+  part can be replayed as raw output JSON. `ReasoningItem.toInput()` requires
+  a summary supported by the typed request model.
+- `FunctionCallOutputItemResponse.id` and `CustomToolCallItem.id` are nullable.
+  Use the required `callId` to match returned calls with results.
+  `IncompleteDetails.reason` is nullable when the service omits it or sends null.
+- `FilePathAnnotation.byId` represents Responses file paths with `fileId`
+  and `index`. The legacy path, start index, and end index getters are nullable.
+- Parsed Responses objects retain original wire fields, explicit nulls, and
+  unfamiliar enum tokens. Read `Response.statusValue` for the exact status token
+  and `rawJson` to inspect original presence. Explicit `copyWith` changes take
+  ownership of their fields. Value equality reflects effective serialized JSON.
+- `ResponseStreamAccumulator.isComplete` tracks arrival of a terminal event.
+  Terminal responses expose reported usage for completion, failure,
+  incompleteness, and cancellation.
+
+### Responses resource overrides
+
+Overrides and implementations of `ResponsesResource.create`, `createStream`,
+and `createStreamWithAccumulator` now accept the optional
+`Map<String, Object?>? extraBody` named parameter. Forward it to the base
+method and update mocks that implement these methods. The map applies a
+top-level override. The `stream` key is reserved.
+
+### Chat Completions, Models, and speech
+
+- Read `finishReasonValue` on Chat choices or streams for the exact provider
+  token. Parsed choices serialize that token, including aliases such as `eos`.
+  Completion messages and streaming deltas expose any returned annotations.
+- Read `Model.additionalProperties` for provider metadata such as
+  `capabilities`.
+- Use `client.audio.speech.createWithResponse` for buffered audio and HTTP
+  metadata. The result exposes `bytes`, `statusCode`, `headers`, and
+  `contentType`.
+
 ## Migrating from v12.x to v13.0.0
 
 Set `openai_dart: ^13.0.0` in your pubspec. Run `dart pub get` or

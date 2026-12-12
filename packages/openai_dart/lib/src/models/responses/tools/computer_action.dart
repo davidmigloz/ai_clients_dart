@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../common/equality_helpers.dart';
 import '../config/click_button.dart';
+import '../responses_wire_data.dart';
 
 /// An action performed by the computer use tool.
 ///
@@ -22,7 +23,7 @@ sealed class ComputerAction {
 
   /// Creates a [ComputerAction] from JSON.
   factory ComputerAction.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireResponsesType(json, 'ComputerAction');
     return switch (type) {
       'click' => ClickAction.fromJson(json),
       'double_click' => DoubleClickAction.fromJson(json),
@@ -33,7 +34,7 @@ sealed class ComputerAction {
       'scroll' => ScrollAction.fromJson(json),
       'type' => TypeAction.fromJson(json),
       'wait' => const WaitAction(),
-      _ => throw FormatException('Unknown ComputerAction type: $type'),
+      _ => throw const UnsupportedResponsesDiscriminator('ComputerAction'),
     };
   }
 

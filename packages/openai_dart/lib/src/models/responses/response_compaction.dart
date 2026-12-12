@@ -1,15 +1,16 @@
 import 'package:meta/meta.dart';
 
-import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 import 'config/image_options.dart';
 import 'items/output_item.dart';
 import 'response_input.dart';
 import 'response_usage.dart';
+import 'responses_wire_data.dart';
+import 'websocket/websocket_json_helpers.dart';
 
 /// A compacted response object returned by `responses.compact`.
 @immutable
-class ResponseCompaction {
+class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
   /// Unique identifier for the compacted response.
   final String id;
 
@@ -30,6 +31,7 @@ class ResponseCompaction {
 
   /// Creates a [ResponseCompaction].
   const ResponseCompaction({
+    super.wire,
     required this.id,
     required this.object,
     required this.output,
@@ -39,13 +41,16 @@ class ResponseCompaction {
   });
 
   /// Creates a [ResponseCompaction] from JSON.
-  factory ResponseCompaction.fromJson(Map<String, dynamic> json) {
+  factory ResponseCompaction.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ResponseCompaction');
     return ResponseCompaction(
       id: json['id'] as String,
       object: json['object'] as String,
-      output: (json['output'] as List<dynamic>)
-          .map((e) => OutputItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      output: List<OutputItem>.unmodifiable(
+        (json['output'] as List<dynamic>).map(
+          (e) => OutputItem.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       createdAt: json['created_at'] as int,
       usage: ResponseUsage.fromJson(json['usage'] as Map<String, dynamic>),
       image: json['image'] == null
@@ -53,6 +58,7 @@ class ResponseCompaction {
           : ResolvedImageOptions.fromJson(
               requireJsonObject(json['image'], 'ResponseCompaction.image'),
             ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
@@ -66,7 +72,10 @@ class ResponseCompaction {
       ResponseInput.fromOutputItems(output.map((e) => e.toJson()).toList());
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'id': id,
     'object': object,
     'output': output.map((e) => e.toJson()).toList(),
@@ -74,22 +83,6 @@ class ResponseCompaction {
     'usage': usage.toJson(),
     if (image != null) 'image': image!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseCompaction &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          object == other.object &&
-          listsEqual(output, other.output) &&
-          createdAt == other.createdAt &&
-          usage == other.usage &&
-          image == other.image;
-
-  @override
-  int get hashCode =>
-      Object.hash(id, object, Object.hashAll(output), createdAt, usage, image);
 
   @override
   String toString() =>

@@ -325,9 +325,7 @@ class ResponsesWebSocketLane {
     }
     while (true) {
       final event = await _receive(cancel);
-      if (event.type == 'response.completed' ||
-          event.type == 'response.failed' ||
-          event.type == 'response.incomplete') {
+      if (event is ResponsesStreamEvent && event.event.isFinal) {
         return _finalResponse!;
       }
     }
@@ -427,12 +425,7 @@ class ResponsesWebSocketLane {
           ? OutputItem.fromJson(rawItem)
           : event.item;
     }
-    final Response? terminal = switch (event) {
-      ResponseCompletedEvent(:final response) => response,
-      ResponseFailedEvent(:final response) => response,
-      ResponseIncompleteEvent(:final response) => response,
-      _ => null,
-    };
+    final terminal = event.finalResponse;
     if (terminal == null) return;
     if (_responseId != null && _responseId != terminal.id) {
       throw const ResponsesWebSocketSessionException(kind: 'invalid_response');
@@ -445,16 +438,15 @@ class ResponsesWebSocketLane {
     final responseJson = raw is Map<String, dynamic>
         ? raw
         : snapshotResponsesJson(terminal.toJson(), 'WebSocket terminal');
-    final snapshot = Response.fromJson({
-      ...responseJson,
-      if (fill) 'output': const <dynamic>[],
-    });
-    final indices = _output.keys.toList()..sort();
-    _finalResponse = snapshot.copyWith(
-      output: List<OutputItem>.unmodifiable(
-        fill ? indices.map((index) => _output[index]!) : snapshot.output,
-      ),
-    );
+    if (fill) {
+      final snapshot = Response.fromWebSocketJson(responseJson);
+      final indices = _output.keys.toList()..sort();
+      _finalResponse = snapshot.copyWith(
+        output: List.unmodifiable(indices.map((index) => _output[index]!)),
+      );
+    } else {
+      _finalResponse = Response.fromJson(responseJson);
+    }
     _output.clear();
     _responseBytes = 0;
     _inFlight = _receivedGeneration > _consumedGeneration;

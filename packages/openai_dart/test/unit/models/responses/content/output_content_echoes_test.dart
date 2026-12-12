@@ -137,11 +137,14 @@ void main() {
   });
 
   group('OutputContent.fromJson', () {
-    test('throws FormatException for unknown type', () {
-      expect(
-        () => OutputContent.fromJson({'type': 'bogus'}),
-        throwsFormatException,
-      );
+    test('retains the original JSON for an unfamiliar type', () {
+      const json = {
+        'type': 'future_content',
+        'data': [null, 1],
+      };
+      final part = OutputContent.fromJson(json);
+      expect(part, isA<UnknownOutputContent>());
+      expect(part.toJson(), json);
     });
   });
 }

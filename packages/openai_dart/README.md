@@ -235,6 +235,22 @@ Start with the Responses API for a model call and its output. Expand a topic for
 
 ### Responses API
 
+Read `response.statusValue` for the original status token and `response.rawJson`
+to inspect the original payload. To replay returned items selected for the next
+request, pass their `toJson()` results to `ResponseInput.fromOutputItems`.
+Their JSON retains provider-specific fields and unfamiliar item types.
+
+```dart
+final history = ResponseInput.fromOutputItems(
+  response.output.map((item) => item.toJson()).toList(),
+);
+```
+
+Responses creation methods also accept `extraBody` for top-level provider
+options. An extra field replaces the equivalent typed field, including when
+its value is null. The resource manages the `stream` key.
+
+
 <a id="how-do-i-create-a-response"></a>
 <details>
 <summary><b>How do I create a response?</b></summary>
@@ -779,7 +795,7 @@ Responses image-tool calls retain `ImageGenerationCallStatus.failed`/`.generatin
 <details>
 <summary><b>How do I use audio?</b></summary>
 
-Use `client.audio.speech.create` for speech bytes, `createByteStream` for audio chunks, and `createStream` for typed speech events. Transcription and translation are available through `client.audio.transcriptions` and `client.audio.translations`.
+Use `client.audio.speech.create` for speech bytes, `createWithResponse` for buffered audio with HTTP status and headers, `createByteStream` for audio chunks, and `createStream` for typed speech events. Read `SpeechResponse.contentType` for the server’s media type, including parameters. Transcription and translation are available through `client.audio.transcriptions` and `client.audio.translations`.
 
 ```dart
 import 'dart:io';

@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
+import 'chat_annotations.dart';
 import 'chat_audio.dart';
 import 'content_part.dart';
 import 'reasoning_detail.dart';
@@ -343,6 +344,7 @@ class AssistantMessage extends ChatMessage {
     this.reasoning,
     this.reasoningDetails,
     this.audio,
+    this.annotations,
   });
 
   /// Creates an [AssistantMessage] from JSON.
@@ -381,6 +383,7 @@ class AssistantMessage extends ChatMessage {
           ?.map((e) => ToolCall.fromJson(e as Map<String, dynamic>))
           .toList(),
       audio: audio,
+      annotations: snapshotChatAnnotations(json['annotations']),
       // Reasoning fields for OpenRouter/DeepSeek compatibility
       reasoningContent: json['reasoning_content'] as String?,
       reasoning: json['reasoning'] as String?,
@@ -426,6 +429,9 @@ class AssistantMessage extends ChatMessage {
   /// sends only the identifier, including when complete audio is supplied.
   final ChatAudio? audio;
 
+  /// Annotations supplied by the provider, in wire order.
+  final List<Map<String, dynamic>>? annotations;
+
   /// Whether this message contains tool calls.
   bool get hasToolCalls => toolCalls != null && toolCalls!.isNotEmpty;
 
@@ -458,7 +464,11 @@ class AssistantMessage extends ChatMessage {
   /// Converts a response message, always emitting its required nullable content.
   ///
   /// Other optional members keep the same omission/provider behavior as [toJson].
-  Map<String, dynamic> toResponseJson() => {...toJson(), 'content': content};
+  Map<String, dynamic> toResponseJson() => {
+    ...toJson(),
+    'content': content,
+    if (annotations != null) 'annotations': annotations,
+  };
 
   /// Converts to JSON for sending back to the API.
   ///
@@ -488,6 +498,7 @@ class AssistantMessage extends ChatMessage {
           reasoningContent == other.reasoningContent &&
           reasoning == other.reasoning &&
           listsEqual(reasoningDetails, other.reasoningDetails) &&
+          listOfMapsDeepEqual(annotations, other.annotations) &&
           audio == other.audio;
 
   @override
@@ -499,6 +510,7 @@ class AssistantMessage extends ChatMessage {
     reasoningContent,
     reasoning,
     listHash(reasoningDetails),
+    listOfMapsHashCode(annotations),
     audio,
   );
 
@@ -512,6 +524,7 @@ class AssistantMessage extends ChatMessage {
     Object? reasoning = unsetCopyWithValue,
     Object? reasoningDetails = unsetCopyWithValue,
     Object? audio = unsetCopyWithValue,
+    Object? annotations = unsetCopyWithValue,
   }) {
     return AssistantMessage(
       content: content == unsetCopyWithValue
@@ -537,6 +550,9 @@ class AssistantMessage extends ChatMessage {
           : reasoningDetails == null
           ? null
           : List<ReasoningDetail>.from(reasoningDetails as List),
+      annotations: identical(annotations, unsetCopyWithValue)
+          ? this.annotations
+          : snapshotChatAnnotations(annotations),
       audio: audio == unsetCopyWithValue ? this.audio : audio as ChatAudio?,
     );
   }

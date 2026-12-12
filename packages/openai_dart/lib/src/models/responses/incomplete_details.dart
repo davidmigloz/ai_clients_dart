@@ -1,32 +1,33 @@
 import 'package:meta/meta.dart';
 
+import 'responses_wire_data.dart';
+import 'websocket/websocket_json_helpers.dart';
+
 /// Details about why a response is incomplete.
 @immutable
-class IncompleteDetails {
+class IncompleteDetails extends ResponsesWireData with ResponsesWireValue {
   /// The reason the response is incomplete.
-  final String reason;
+  final String? reason;
 
   /// Creates an [IncompleteDetails].
-  const IncompleteDetails({required this.reason});
+  const IncompleteDetails({super.wire, this.reason});
 
   /// Creates an [IncompleteDetails] from JSON.
-  factory IncompleteDetails.fromJson(Map<String, dynamic> json) {
-    return IncompleteDetails(reason: json['reason'] as String);
+  factory IncompleteDetails.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'IncompleteDetails');
+    return IncompleteDetails(
+      reason: json['reason'] as String?,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'reason': reason};
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {if (reason != null) 'reason': reason};
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is IncompleteDetails &&
-          runtimeType == other.runtimeType &&
-          reason == other.reason;
-
-  @override
-  int get hashCode => reason.hashCode;
-
-  @override
-  String toString() => 'IncompleteDetails(reason: $reason)';
+  String toString() =>
+      'IncompleteDetails(reason: ${reason == null ? 'absent' : 'present'})';
 }

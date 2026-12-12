@@ -1,5 +1,6 @@
 import '../../common/json_helpers.dart';
 import '../multi_agent/agent_tag.dart';
+import '../responses_wire_data.dart';
 import '../tools/tool_call_caller.dart';
 
 /// Reads a required nullable integer and checks key presence.
@@ -56,12 +57,12 @@ AgentTag? shellJsonAgent(
 ToolCallCaller? shellJsonCaller(Map<String, dynamic> json, String context) {
   if (json['caller'] == null) return null;
   final value = requireJsonObject(json['caller'], '$context.caller');
-  final type = requireJsonString(value['type'], '$context.caller.type');
+  final type = requireResponsesType(value, '$context.caller');
   if (type == 'program') {
     requireJsonString(value['caller_id'], '$context.caller.caller_id');
   }
   if (type != 'program' && type != 'direct') {
-    throw FormatException('$context.caller.type: unsupported caller');
+    throw UnsupportedResponsesDiscriminator('$context.caller.type');
   }
   return ToolCallCaller.fromJson(value);
 }

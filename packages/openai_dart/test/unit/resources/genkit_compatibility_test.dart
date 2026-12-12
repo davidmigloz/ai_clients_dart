@@ -1,0 +1,384 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:openai_dart/openai_dart.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('list and retrieve retain model capability metadata', () async {
+    final client = _client(
+      (request) async => _json(
+        request.url.path.endsWith('/models')
+            ? {
+                'object': 'list',
+                'data': [_model],
+              }
+            : _model,
+      ),
+    );
+    final listed = (await client.models.list()).data.single;
+    final retrieved = await client.models.retrieve('fixture-model');
+    for (final model in [listed, retrieved]) {
+      final capabilities = model.additionalProperties['capabilities'] as Map;
+      expect(capabilities['completion_chat'], true);
+      expect(capabilities.clear, throwsUnsupportedError);
+      expect(model.toJson(), _model);
+    }
+    expect(retrieved, listed);
+  });
+
+  test(
+    'Chat finish reasons and annotations survive buffered and streamed output',
+    () async {
+      final client = _client((request) async {
+        final body = jsonDecode(request.body) as Map;
+        if (body['stream'] == true) {
+          return _sse([
+            _chatChunk([
+              {
+                'index': 0,
+                'delta': {
+                  'annotations': [_citation],
+                  'reasoning_content': 'provider reasoning',
+                },
+              },
+              {
+                'index': 1,
+                'delta': <String, dynamic>{},
+                'finish_reason': 'error',
+              },
+            ]),
+            _chatChunk([
+              {
+                'index': 0,
+                'delta': {
+                  'annotations': [_futureAnnotation],
+                },
+                'finish_reason': 'eos',
+              },
+              {
+                'index': 1,
+                'delta': <String, dynamic>{},
+                'finish_reason': 'stop',
+              },
+            ]),
+          ]);
+        }
+        final message = (body['messages'] as List).first as Map;
+        expect(message.containsKey('annotations'), isFalse);
+        return _json({
+          'id': 'completion',
+          'model': 'fixture-model',
+          'object': 'chat.completion',
+          'created': 1,
+          'choices': [
+            {
+              'index': 0,
+              'finish_reason': 'sensitive',
+              'message': {
+                'role': 'assistant',
+                'content': 'Fixture',
+                'annotations': [_citation, _futureAnnotation],
+              },
+            },
+            {
+              'index': 1,
+              'finish_reason': 'insufficient_system_resource',
+              'message': {'role': 'assistant', 'content': null},
+            },
+          ],
+        });
+      });
+      final request = ChatCompletionCreateRequest(
+        model: 'fixture-model',
+        messages: [
+          const AssistantMessage(content: 'Previous', annotations: [_citation]),
+          ChatMessage.user('Hello'),
+        ],
+      );
+      final buffered = await client.chat.completions.create(request);
+      for (final (index, reason) in [
+        (0, 'sensitive'),
+        (1, 'insufficient_system_resource'),
+      ]) {
+        final choice = buffered.choices[index];
+        expect(choice.finishReason, FinishReason.unknown);
+        expect(choice.finishReasonValue, reason);
+        expect(choice.copyWith(index: 3).toJson()['finish_reason'], reason);
+        expect(
+          choice.copyWith(finishReason: FinishReason.stop).finishReasonValue,
+          'stop',
+        );
+        expect(choice.copyWith(finishReason: null).finishReasonValue, isNull);
+      }
+      final message = buffered.choices.first.message;
+      expect(message.annotations, [_citation, _futureAnnotation]);
+      expect(message.annotations!.first.clear, throwsUnsupportedError);
+      expect(message.toResponseJson()['annotations'], message.annotations);
+
+      final accumulator = ChatStreamAccumulator();
+      await client.chat.completions
+          .createStream(request)
+          .forEach(accumulator.add);
+      expect(accumulator.finishReason, FinishReason.stop);
+      expect(accumulator.finishReasonValue, 'eos');
+      expect(accumulator.choices[0].annotations, [
+        _citation,
+        _futureAnnotation,
+      ]);
+      expect(accumulator.choices[1].finishReasonValue, 'error');
+      expect(
+        accumulator.choices[1].copyWith(finishReason: null).finishReasonValue,
+        isNull,
+      );
+      final choices = accumulator.toChatCompletion().choices;
+      expect(choices[0].toJson()['finish_reason'], 'eos');
+      expect(choices[0].message.annotations, [_citation, _futureAnnotation]);
+      expect(choices[0].message.reasoningContent, 'provider reasoning');
+      expect(choices[1].toJson()['finish_reason'], 'error');
+      expect(
+        await client.chat.completions.createStream(request).finishReasonValue,
+        'stop',
+      );
+    },
+  );
+
+  test(
+    'annotations, including explicit null, disqualify an audio expiry delta',
+    () {
+      final accumulator = ChatStreamAccumulator();
+      for (final delta in [
+        {
+          'audio': {'id': 'audio', 'data': 'AQI=', 'transcript': 'Hi'},
+        },
+        {
+          'audio': {'expires_at': 7},
+          'annotations': null,
+        },
+      ]) {
+        final event = ChatStreamEvent.fromJson(
+          _chatChunk([
+            {'index': 0, 'delta': delta},
+          ]),
+        );
+        if (delta.containsKey('annotations')) {
+          expect(
+            event.choices!.single.delta.toJson(),
+            containsPair('annotations', null),
+          );
+        }
+        accumulator.add(event);
+      }
+      expect(
+        accumulator.toChatCompletion().choices.single.finishReason,
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'Responses extraBody shallow overrides and reaches buffered and SSE requests',
+    () async {
+      var sends = 0;
+      final client = _client((request) async {
+        sends++;
+        expect(request.url.queryParameters['beta'], 'true');
+        expect(request.headers['openai-beta'], 'responses_multi_agent=v1');
+        final body = jsonDecode(request.body) as Map;
+        final streaming = sends >= 2;
+        expect(body, {
+          'model': 'provider-model',
+          'input': [
+            {'type': 'future_item'},
+          ],
+          'metadata': null,
+          'text': {
+            'format': {'type': 'provider_format'},
+          },
+          'provider': {'custom': false},
+          if (streaming) 'stream': true,
+        });
+        return streaming
+            ? _sse([
+                {
+                  'type': 'response.cancelled',
+                  'response': {..._response, 'status': 'cancelled'},
+                },
+              ])
+            : _json(_response);
+      });
+      const request = CreateResponseRequest(
+        model: 'fixture-model',
+        input: ResponseInput.text('Hello'),
+        metadata: {'old': 'value'},
+      );
+      const options = <String, Object?>{
+        'model': 'provider-model',
+        'input': [
+          {'type': 'future_item'},
+        ],
+        'metadata': null,
+        'text': {
+          'format': {'type': 'provider_format'},
+        },
+        'provider': {'custom': false},
+      };
+      expect(
+        (await client.responses.create(
+          request,
+          beta: true,
+          extraBody: options,
+        )).output,
+        isEmpty,
+      );
+      expect(
+        await client.responses
+            .createStream(request, beta: true, extraBody: options)
+            .single,
+        isA<ResponseCancelledEvent>(),
+      );
+      expect(
+        (await client.responses
+                .createStreamWithAccumulator(
+                  request,
+                  beta: true,
+                  extraBody: options,
+                )
+                .single)
+            .isComplete,
+        isTrue,
+      );
+      expect(sends, 3);
+      await expectLater(
+        client.responses.create(request, extraBody: {'stream': null}),
+        throwsArgumentError,
+      );
+      expect(
+        () => client.responses.createStream(
+          request,
+          extraBody: {'stream': false},
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        client.responses.create(
+          request,
+          extraBody: {
+            'background_options': {'completion_window': '2h'},
+            'background': false,
+          },
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => client.responses.createStream(
+          request,
+          extraBody: {
+            'background_options': {'completion_window': '2h'},
+            'background': true,
+          },
+        ),
+        throwsArgumentError,
+      );
+      expect(sends, 3);
+    },
+  );
+
+  test(
+    'speech exposes media type, status and immutable headers alongside bytes',
+    () async {
+      final client = _client((request) async {
+        expect(request.headers['accept'], 'application/octet-stream');
+        return http.Response.bytes(
+          [1, 2, 3],
+          201,
+          headers: {
+            'Content-Type': 'audio/pcm; rate=24000',
+            'X-Provider': 'fixture',
+          },
+        );
+      });
+      const request = SpeechRequest(
+        model: 'fixture-model',
+        input: 'Hello',
+        voice: SpeechVoice.alloy,
+      );
+      final speech = await client.audio.speech.createWithResponse(request);
+      expect(speech.statusCode, 201);
+      expect(speech.contentType, 'audio/pcm; rate=24000');
+      expect(speech.headers['X-Provider'], 'fixture');
+      expect(speech.headers.clear, throwsUnsupportedError);
+      expect(await client.audio.speech.create(request), speech.bytes);
+
+      final withoutType = _client((_) async => http.Response.bytes([1], 200));
+      expect(
+        (await withoutType.audio.speech.createWithResponse(
+          request,
+        )).contentType,
+        isNull,
+      );
+    },
+  );
+}
+
+const Map<String, dynamic> _model = {
+  'id': 'fixture-model',
+  'object': 'model',
+  'capabilities': {'completion_chat': true},
+};
+
+const Map<String, dynamic> _citation = {
+  'type': 'url_citation',
+  'url_citation': {
+    'url': 'https://example.test',
+    'start_index': 0,
+    'end_index': 2,
+  },
+};
+
+const Map<String, dynamic> _futureAnnotation = {
+  'type': 'future_annotation',
+  'metadata': {
+    'data': [null, 1],
+  },
+};
+
+const Map<String, dynamic> _response = {
+  'id': 'response',
+  'object': 'response',
+  'created_at': 1,
+  'output': <Object>[],
+};
+
+Map<String, dynamic> _chatChunk(List<Map<String, dynamic>> choices) => {
+  'id': 'completion',
+  'model': 'fixture-model',
+  'object': 'chat.completion.chunk',
+  'created': 1,
+  'choices': choices,
+};
+
+http.Response _json(Object body) => http.Response(
+  jsonEncode(body),
+  200,
+  headers: {'Content-Type': 'application/json'},
+);
+
+http.Response _sse(List<Map<String, dynamic>> events) => http.Response(
+  events.map((event) => 'data: ${jsonEncode(event)}\n\n').join(),
+  200,
+  headers: {'Content-Type': 'text/event-stream'},
+);
+
+OpenAIClient _client(Future<http.Response> Function(http.Request) send) {
+  final client = OpenAIClient(
+    config: const OpenAIConfig(
+      authProvider: ApiKeyProvider('test'),
+      retryPolicy: RetryPolicy(maxRetries: 0),
+    ),
+    httpClient: MockClient(send),
+  );
+  addTearDown(client.close);
+  return client;
+}

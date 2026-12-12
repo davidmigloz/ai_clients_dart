@@ -664,7 +664,7 @@ void main() {
               } else {
                 expect((output as ShellCallOutputResultItem).agent, isNull);
               }
-              expect(output.toJson(), _normalizeReturned(item));
+              expect(output.toJson(), item);
             } else {
               final response = await client.responses.create(
                 _request(),
@@ -676,7 +676,7 @@ void main() {
               } else {
                 expect((output as ShellCallOutputResultItem).agent, isNull);
               }
-              expect(output.toJson(), _normalizeReturned(item));
+              expect(output.toJson(), item);
             }
           },
         );
@@ -1064,10 +1064,7 @@ void _expectOutputs(
   List<Map<String, dynamic>> expected, {
   required bool beta,
 }) {
-  expect(
-    items.map((item) => item.toJson()).toList(),
-    expected.map(_normalizeReturned).toList(),
-  );
+  expect(items.map((item) => item.toJson()).toList(), expected);
   for (var i = 0; i < items.length; i++) {
     final json = expected[i];
     if (json['type'] == 'shell_call') {

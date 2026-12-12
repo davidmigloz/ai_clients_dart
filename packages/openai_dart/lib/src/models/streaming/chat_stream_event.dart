@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
+import '../chat/chat_annotations.dart';
 import '../chat/chat_audio.dart';
 import '../chat/chat_completion.dart';
 import '../chat/chat_completion_moderation.dart';
@@ -250,14 +251,16 @@ class ChatStreamChoice {
   const ChatStreamChoice({
     this.index,
     required this.delta,
-    this.finishReason,
+    this._finishReason,
+    this._finishReasonValue,
     this.logprobs,
   }) : _deltaPresence = _DeltaPresence.present;
 
   const ChatStreamChoice._({
     this.index,
     required this.delta,
-    this.finishReason,
+    this._finishReason,
+    this._finishReasonValue,
     this.logprobs,
     required this._deltaPresence,
   });
@@ -278,9 +281,7 @@ class ChatStreamChoice {
           : rawDelta == null
           ? _DeltaPresence.nullValue
           : _DeltaPresence.present,
-      finishReason: json['finish_reason'] != null
-          ? FinishReason.fromJson(json['finish_reason'] as String)
-          : null,
+      finishReasonValue: json['finish_reason'] as String?,
       logprobs: json['logprobs'] != null
           ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
           : null,
@@ -302,7 +303,16 @@ class ChatStreamChoice {
   final _DeltaPresence _deltaPresence;
 
   /// The reason the model stopped generating (in the final chunk).
-  final FinishReason? finishReason;
+  FinishReason? get finishReason => _finishReasonValue == null
+      ? _finishReason
+      : FinishReason.fromJson(_finishReasonValue);
+
+  final FinishReason? _finishReason;
+  final String? _finishReasonValue;
+
+  /// The original finish reason token, or the canonical token for a constructed choice.
+  String? get finishReasonValue =>
+      _finishReasonValue ?? _finishReason?.toJson();
 
   /// Log probability information.
   final Logprobs? logprobs;
@@ -315,7 +325,7 @@ class ChatStreamChoice {
     if (index != null) 'index': index,
     if (_deltaPresence == _DeltaPresence.present) 'delta': delta.toJson(),
     if (_deltaPresence == _DeltaPresence.nullValue) 'delta': null,
-    if (finishReason != null) 'finish_reason': finishReason!.toJson(),
+    if (finishReasonValue != null) 'finish_reason': finishReasonValue,
     if (logprobs != null) 'logprobs': logprobs!.toJson(),
   };
 
@@ -332,6 +342,9 @@ class ChatStreamChoice {
     finishReason: finishReason == unsetCopyWithValue
         ? this.finishReason
         : finishReason as FinishReason?,
+    finishReasonValue: identical(finishReason, unsetCopyWithValue)
+        ? _finishReasonValue
+        : null,
     logprobs: logprobs == unsetCopyWithValue
         ? this.logprobs
         : logprobs as Logprobs?,
@@ -345,12 +358,12 @@ class ChatStreamChoice {
           index == other.index &&
           delta == other.delta &&
           _deltaPresence == other._deltaPresence &&
-          finishReason == other.finishReason &&
+          finishReasonValue == other.finishReasonValue &&
           logprobs == other.logprobs;
 
   @override
   int get hashCode =>
-      Object.hash(index, delta, _deltaPresence, finishReason, logprobs);
+      Object.hash(index, delta, _deltaPresence, finishReasonValue, logprobs);
 
   @override
   String toString() =>
@@ -375,6 +388,7 @@ class ChatDelta {
     this.reasoning,
     this.reasoningDetails,
     this.audio,
+    this.annotations,
   }) : _extraFields = const {};
 
   const ChatDelta._({
@@ -386,6 +400,7 @@ class ChatDelta {
     this.reasoning,
     this.reasoningDetails,
     this.audio,
+    this.annotations,
     required this._extraFields,
   });
 
@@ -419,10 +434,12 @@ class ChatDelta {
           ?.map((e) => ReasoningDetail.fromJson(e as Map<String, dynamic>))
           .toList(),
       audio: audio,
+      annotations: snapshotChatAnnotations(json['annotations']),
       extraFields: freezeJsonObject({
         for (final entry in json.entries)
           if (!_knownDeltaKeys.contains(entry.key) ||
-              (_providerReasoningKeys.contains(entry.key) &&
+              ((_providerReasoningKeys.contains(entry.key) ||
+                      entry.key == 'annotations') &&
                   entry.value == null))
             entry.key: entry.value,
       }),
@@ -463,6 +480,9 @@ class ChatDelta {
   /// to inspect progress without requiring a complete output.
   final ChatAudioDelta? audio;
 
+  /// Annotations supplied by the provider, in wire order.
+  final List<Map<String, dynamic>>? annotations;
+
   // Unknown and provider-reasoning keys affect Node's pure-expiry predicate.
   // Preserve their parsed presence and JSON, including explicit nulls.
   final Map<String, dynamic> _extraFields;
@@ -476,6 +496,7 @@ class ChatDelta {
     'reasoning',
     'reasoning_details',
     'audio',
+    'annotations',
   };
   static const _providerReasoningKeys = {
     'reasoning_content',
@@ -495,6 +516,7 @@ class ChatDelta {
       reasoningContent == null &&
       reasoning == null &&
       reasoningDetails == null &&
+      annotations == null &&
       _extraFields.keys.every((key) => key == 'function_call') &&
       _extraFields['function_call'] == null;
 
@@ -521,6 +543,7 @@ class ChatDelta {
     if (reasoningDetails != null)
       'reasoning_details': reasoningDetails!.map((rd) => rd.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
+    if (annotations != null) 'annotations': annotations,
   };
 
   /// Creates a copy, allowing every optional field to be explicitly cleared.
@@ -535,8 +558,12 @@ class ChatDelta {
     Object? reasoning = unsetCopyWithValue,
     Object? reasoningDetails = unsetCopyWithValue,
     Object? audio = unsetCopyWithValue,
+    Object? annotations = unsetCopyWithValue,
   }) {
     final extras = Map<String, dynamic>.of(_extraFields);
+    if (!identical(annotations, unsetCopyWithValue)) {
+      extras.remove('annotations');
+    }
     if (reasoningContent != unsetCopyWithValue) {
       extras.remove('reasoning_content');
     }
@@ -568,6 +595,9 @@ class ChatDelta {
           : reasoningDetails == null
           ? null
           : List<ReasoningDetail>.from(reasoningDetails as List),
+      annotations: identical(annotations, unsetCopyWithValue)
+          ? this.annotations
+          : snapshotChatAnnotations(annotations),
       audio: audio == unsetCopyWithValue
           ? this.audio
           : audio as ChatAudioDelta?,
@@ -587,6 +617,7 @@ class ChatDelta {
           reasoningContent == other.reasoningContent &&
           reasoning == other.reasoning &&
           listsEqual(reasoningDetails, other.reasoningDetails) &&
+          listOfMapsDeepEqual(annotations, other.annotations) &&
           audio == other.audio &&
           mapsDeepEqual(_extraFields, other._extraFields);
 
@@ -599,6 +630,7 @@ class ChatDelta {
     reasoningContent,
     reasoning,
     reasoningDetails != null ? Object.hashAll(reasoningDetails!) : null,
+    listOfMapsHashCode(annotations),
     audio,
     mapDeepHashCode(_extraFields),
   );
@@ -763,7 +795,8 @@ class AccumulatedChoice {
     required this.content,
     required this.refusal,
     required this.role,
-    required this.finishReason,
+    required this._finishReason,
+    this._finishReasonValue,
     required this.toolCalls,
     required this.reasoningContent,
     required this.reasoning,
@@ -771,6 +804,7 @@ class AccumulatedChoice {
     required this.reasoningDetailsPresent,
     required this.logprobs,
     required this.audio,
+    required this.annotations,
   });
 
   /// The index of this choice.
@@ -786,7 +820,16 @@ class AccumulatedChoice {
   final String? role;
 
   /// The finish reason.
-  final FinishReason? finishReason;
+  FinishReason? get finishReason => _finishReasonValue == null
+      ? _finishReason
+      : FinishReason.fromJson(_finishReasonValue);
+
+  final FinishReason? _finishReason;
+  final String? _finishReasonValue;
+
+  /// The original finish reason token, or the canonical token for a constructed choice.
+  String? get finishReasonValue =>
+      _finishReasonValue ?? _finishReason?.toJson();
 
   /// The accumulated tool calls.
   final List<ToolCall> toolCalls;
@@ -814,6 +857,9 @@ class AccumulatedChoice {
   /// snapshot. Its strings are stable when subsequent chunks arrive.
   final ChatAudioDelta? audio;
 
+  /// Snapshot of the annotations received for this choice, in arrival order.
+  final List<Map<String, dynamic>>? annotations;
+
   /// Whether there are any tool calls.
   bool get hasToolCalls => toolCalls.isNotEmpty;
 
@@ -837,6 +883,7 @@ class AccumulatedChoice {
     bool? reasoningDetailsPresent,
     Object? logprobs = unsetCopyWithValue,
     Object? audio = unsetCopyWithValue,
+    Object? annotations = unsetCopyWithValue,
   }) => AccumulatedChoice._(
     index: index ?? this.index,
     content: content ?? this.content,
@@ -845,6 +892,9 @@ class AccumulatedChoice {
     finishReason: finishReason == unsetCopyWithValue
         ? this.finishReason
         : finishReason as FinishReason?,
+    finishReasonValue: identical(finishReason, unsetCopyWithValue)
+        ? _finishReasonValue
+        : null,
     toolCalls: List.unmodifiable(toolCalls ?? this.toolCalls),
     reasoningContent: reasoningContent ?? this.reasoningContent,
     reasoning: reasoning ?? this.reasoning,
@@ -857,6 +907,9 @@ class AccumulatedChoice {
         ? this.logprobs
         : logprobs as Logprobs?,
     audio: audio == unsetCopyWithValue ? this.audio : audio as ChatAudioDelta?,
+    annotations: identical(annotations, unsetCopyWithValue)
+        ? this.annotations
+        : snapshotChatAnnotations(annotations),
   );
 
   @override
@@ -868,13 +921,14 @@ class AccumulatedChoice {
           content == other.content &&
           refusal == other.refusal &&
           role == other.role &&
-          finishReason == other.finishReason &&
+          finishReasonValue == other.finishReasonValue &&
           listsEqual(toolCalls, other.toolCalls) &&
           reasoningContent == other.reasoningContent &&
           reasoning == other.reasoning &&
           listsEqual(reasoningDetails, other.reasoningDetails) &&
           reasoningDetailsPresent == other.reasoningDetailsPresent &&
           logprobs == other.logprobs &&
+          listOfMapsDeepEqual(annotations, other.annotations) &&
           audio == other.audio;
 
   @override
@@ -883,13 +937,14 @@ class AccumulatedChoice {
     content,
     refusal,
     role,
-    finishReason,
+    finishReasonValue,
     listHash(toolCalls),
     reasoningContent,
     reasoning,
     listHash(reasoningDetails),
     reasoningDetailsPresent,
     logprobs,
+    listOfMapsHashCode(annotations),
     audio,
   );
 
@@ -968,7 +1023,7 @@ class ChatStreamAccumulator {
       final delta = choice.delta;
 
       accumulated.role ??= delta.role;
-      accumulated.finishReason ??= choice.finishReason;
+      accumulated.finishReasonValue ??= choice.finishReasonValue;
 
       if (choice.logprobs != null) {
         if (choice.logprobs!.content != null) {
@@ -981,6 +1036,9 @@ class ChatStreamAccumulator {
 
       if (choice._deltaPresence != _DeltaPresence.present) continue;
       accumulated.audioDone = delta._isPureAudioExpiry;
+      if (delta.annotations case final annotations?) {
+        (accumulated.annotations ??= []).addAll(annotations);
+      }
       if (delta.audio case final audio?) {
         accumulated.audioSeen = true;
         if (audio.id case final id?) accumulated.audioId = id;
@@ -1142,8 +1200,13 @@ class ChatStreamAccumulator {
   /// The finish reason.
   ///
   /// For multi-choice streams, returns choice 0's finish reason.
-  FinishReason? get finishReason =>
-      _choices.isEmpty ? null : _choices[0].finishReason;
+  FinishReason? get finishReason => finishReasonValue == null
+      ? null
+      : FinishReason.fromJson(finishReasonValue!);
+
+  /// The first finish reason token received for choice 0.
+  String? get finishReasonValue =>
+      _choices.isEmpty ? null : _choices[0].finishReasonValue;
 
   /// Token usage statistics.
   Usage? get usage => _usage;
@@ -1181,7 +1244,9 @@ class ChatStreamAccumulator {
         content: _choices[i].content.toString(),
         refusal: _choices[i].refusal.toString(),
         role: _choices[i].role,
-        finishReason: _choices[i].finishReason,
+        finishReason: null,
+        finishReasonValue: _choices[i].finishReasonValue,
+        annotations: _choices[i].snapshotAnnotations(),
         toolCalls: List.unmodifiable(_buildToolCalls(_choices[i])),
         reasoningContent: _choices[i].reasoningContent.toString(),
         reasoning: _choices[i].reasoning.toString(),
@@ -1244,14 +1309,14 @@ class ChatStreamAccumulator {
 
     return ChatChoice(
       index: index,
-      finishReason:
-          choice.finishReason ??
-          (choice.audioDone && audio?.isComplete == true
-              ? FinishReason.stop
-              : null),
+      finishReasonValue: choice.finishReasonValue,
+      finishReason: choice.audioDone && audio?.isComplete == true
+          ? FinishReason.stop
+          : null,
       logprobs: lp,
       message: AssistantMessage(
         audio: audio?.toCompleteAudio(),
+        annotations: choice.snapshotAnnotations(),
         content: contentStr.isNotEmpty ? contentStr : null,
         refusal: refusalStr.isNotEmpty ? refusalStr : null,
         toolCalls: tcs.isNotEmpty ? tcs : null,
@@ -1283,7 +1348,11 @@ class ChatStreamAccumulator {
 /// Internal helper for accumulating per-choice state.
 class _AccumulatedChoice {
   String? role;
-  FinishReason? finishReason;
+  String? finishReasonValue;
+  List<Map<String, dynamic>>? annotations;
+
+  List<Map<String, dynamic>>? snapshotAnnotations() =>
+      annotations == null ? null : List.unmodifiable(annotations!);
   final StringBuffer content = StringBuffer();
   final StringBuffer refusal = StringBuffer();
   final StringBuffer reasoningContent = StringBuffer();

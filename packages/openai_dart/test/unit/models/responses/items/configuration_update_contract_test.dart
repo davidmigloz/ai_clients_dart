@@ -370,14 +370,11 @@ void main() {
       },
     );
 
-    test('does not invent a response output variant', () {
-      expect(
-        () => OutputItem.fromJson({
-          'type': 'configuration_update',
-          'id': 'cfg_1',
-        }),
-        throwsFormatException,
-      );
+    test('keeps configuration updates opaque in Responses output', () {
+      const json = {'type': 'configuration_update', 'id': 'cfg_1'};
+      final item = OutputItem.fromJson(json);
+      expect(item, isA<UnknownOutputItem>());
+      expect(item.toJson(), json);
     });
   });
 
