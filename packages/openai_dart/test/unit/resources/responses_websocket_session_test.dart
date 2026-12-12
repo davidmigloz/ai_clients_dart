@@ -110,13 +110,13 @@ void main() {
 
     test('buffer control error leaves the idle lane usable', () async {
       final fixture = await _fixture();
-      final lane = fixture.session.lane('audio');
-      lane.sendAudioBuffer(
-        const ResponsesAudioBufferEvent.append(
-          bufferId: 'buffer',
-          data: 'AA==',
-        ),
-      );
+      final lane = fixture.session.lane('audio')
+        ..sendAudioBuffer(
+          const ResponsesAudioBufferEvent.append(
+            bufferId: 'buffer',
+            data: 'AA==',
+          ),
+        );
       expect(() => lane.create(_request), throwsStateError);
       fixture.socket.frame({
         'type': 'error',
