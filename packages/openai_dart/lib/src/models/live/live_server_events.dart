@@ -18,6 +18,8 @@ sealed class LiveServerEvent extends LiveJsonModel {
   static LiveServerEvent fromJson(Map<String, dynamic> json) {
     final type = requireLiveString(json['type'], 'LiveServerEvent.type');
     return switch (type) {
+      'session.paused' => LiveSessionPaused.fromJson(json),
+      'session.resumed' => LiveSessionResumed.fromJson(json),
       'session.started' => LiveSessionStarted.fromJson(json),
       'session.updated' => LiveSessionUpdated.fromJson(json),
       'session.input_audio.muted' => LiveInputAudioMuted.fromJson(json),
@@ -89,6 +91,8 @@ sealed class LiveServerEvent extends LiveJsonModel {
 }
 
 const _knownServerEventTypes = <String>{
+  'session.paused',
+  'session.resumed',
   'session.started',
   'session.updated',
   'session.input_audio.muted',
@@ -2935,11 +2939,125 @@ final class LiveLiveError extends LiveJsonModel {
   );
 }
 
+/// Inference paused while the media connection remained open.
+final class LiveSessionPaused extends LiveServerEvent {
+  /// Creates the exact received event.
+  LiveSessionPaused({
+    required this.eventId,
+    this.clientEventId,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = snapshotLiveJson(
+         rawJson,
+         'LiveSessionPaused',
+         knownKeys: _knownKeys,
+       );
+
+  static const _knownKeys = {'type', 'event_id', 'client_event_id'};
+
+  @override
+  String get type => 'session.paused';
+
+  @override
+  final String eventId;
+
+  /// ID of a client event associated with the change, if supplied.
+  final String? clientEventId;
+
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Parses the standby event and retains additional returned metadata.
+  factory LiveSessionPaused.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.paused') {
+      throw const FormatException('Unexpected Live standby event type');
+    }
+    return LiveSessionPaused(
+      eventId: requireLiveString(
+        json['event_id'],
+        'LiveSessionPaused.event_id',
+      ),
+      clientEventId: optionalLiveValue(
+        json,
+        'client_event_id',
+        'LiveSessionPaused',
+        requireLiveString,
+        nullable: false,
+      ),
+      rawJson: json,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'type': type,
+    'event_id': eventId,
+    'client_event_id': ?clientEventId,
+  });
+}
+
+/// Inference resumed after speech woke the session.
+final class LiveSessionResumed extends LiveServerEvent {
+  /// Creates the exact received event.
+  LiveSessionResumed({
+    required this.eventId,
+    this.clientEventId,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = snapshotLiveJson(
+         rawJson,
+         'LiveSessionResumed',
+         knownKeys: _knownKeys,
+       );
+
+  static const _knownKeys = {'type', 'event_id', 'client_event_id'};
+
+  @override
+  String get type => 'session.resumed';
+
+  @override
+  final String eventId;
+
+  /// ID of a client event associated with the change, if supplied.
+  final String? clientEventId;
+
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Parses the standby event and retains additional returned metadata.
+  factory LiveSessionResumed.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.resumed') {
+      throw const FormatException('Unexpected Live standby event type');
+    }
+    return LiveSessionResumed(
+      eventId: requireLiveString(
+        json['event_id'],
+        'LiveSessionResumed.event_id',
+      ),
+      clientEventId: optionalLiveValue(
+        json,
+        'client_event_id',
+        'LiveSessionResumed',
+        requireLiveString,
+        nullable: false,
+      ),
+      rawJson: json,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'type': type,
+    'event_id': eventId,
+    'client_event_id': ?clientEventId,
+  });
+}
+
 /// Cumulative audio duration for a Live session. Values are totals for the session, not increments to sum across usage events.
 final class LiveSessionUsage extends LiveJsonModel {
   /// Creates LiveSessionUsage with canonical received fields.
   LiveSessionUsage({
     required num seconds,
+    this.activeSeconds,
+    this.pausedSeconds,
     Map<String, dynamic> rawJson = const {},
   }) : seconds = requireLiveNumber(seconds, 'LiveSessionUsage.seconds'),
        rawJson = snapshotLiveJson(
@@ -2955,6 +3073,12 @@ final class LiveSessionUsage extends LiveJsonModel {
   /// The cumulative Live audio duration in seconds. Do not sum this value across usage events.
   final double seconds;
 
+  /// Billable seconds attributed to active audio and unused prepaid duration.
+  final int? activeSeconds;
+
+  /// Billable seconds attributed to paused inference.
+  final int? pausedSeconds;
+
   /// Immutable finite original data; typed fields control known wire members.
   final Map<String, dynamic> rawJson;
 
@@ -2962,6 +3086,20 @@ final class LiveSessionUsage extends LiveJsonModel {
   factory LiveSessionUsage.fromJson(Map<String, dynamic> json) {
     return LiveSessionUsage(
       seconds: requireLiveNumber(json['seconds'], 'LiveSessionUsage.seconds'),
+      activeSeconds: optionalLiveValue(
+        json,
+        'active_seconds',
+        'LiveSessionUsage',
+        requireLiveInt,
+        nullable: false,
+      ),
+      pausedSeconds: optionalLiveValue(
+        json,
+        'paused_seconds',
+        'LiveSessionUsage',
+        requireLiveInt,
+        nullable: false,
+      ),
       rawJson: json,
     );
   }
@@ -2972,18 +3110,38 @@ final class LiveSessionUsage extends LiveJsonModel {
   }
 
   @override
-  Map<String, dynamic> toJson() =>
-      mergeLiveJson(rawJson, _knownKeys, {'seconds': seconds});
+  Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'seconds':
+        seconds == seconds.truncateToDouble() &&
+            seconds >= -9007199254740991 &&
+            seconds <= 9007199254740991
+        ? seconds.toInt()
+        : seconds,
+    'active_seconds': ?activeSeconds,
+    'paused_seconds': ?pausedSeconds,
+  });
 
   /// Copies all fields. Explicit null is retained only where canonical receive permits it.
   /// Clear flags omit optional nonnull fields or remove nullable-field presence.
   LiveSessionUsage copyWith({
     Object? seconds = liveUnset,
+    Object? activeSeconds = liveUnset,
+    Object? pausedSeconds = liveUnset,
     Object? rawJson = liveUnset,
   }) => LiveSessionUsage(
     seconds: identical(seconds, liveUnset)
         ? this.seconds
         : requireLiveNumber(seconds, 'LiveSessionUsage.seconds'),
+    activeSeconds: copyLiveValue<int>(
+      activeSeconds,
+      this.activeSeconds,
+      'LiveSessionUsage.active_seconds',
+    ),
+    pausedSeconds: copyLiveValue<int>(
+      pausedSeconds,
+      this.pausedSeconds,
+      'LiveSessionUsage.paused_seconds',
+    ),
     rawJson: identical(rawJson, liveUnset)
         ? this.rawJson
         : requireLiveObject(rawJson, 'LiveSessionUsage.rawJson'),

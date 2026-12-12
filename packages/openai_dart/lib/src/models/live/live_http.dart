@@ -120,6 +120,36 @@ final class LiveSIPTrunkAuth extends LiveJsonModel {
       );
 }
 
+/// A media profile offered to the outbound SIP provider.
+enum LiveSipAudioCodec {
+  /// Opus at a 48 kHz RTP clock.
+  opus('opus'),
+
+  /// G.711 μ-law.
+  pcmu('PCMU'),
+
+  /// G.711 A-law.
+  pcma('PCMA'),
+
+  /// Octet-aligned AMR-WB.
+  amrWb('AMR-WB');
+
+  const LiveSipAudioCodec(this.value);
+
+  /// Canonical wire spelling.
+  final String value;
+
+  /// Reads a codec name case-insensitively.
+  factory LiveSipAudioCodec.fromJson(Object? value) =>
+      switch (requireLiveString(value, 'Live SIP audio codec').toLowerCase()) {
+        'opus' => opus,
+        'pcmu' => pcmu,
+        'pcma' => pcma,
+        'amr-wb' => amrWb,
+        _ => throw const FormatException('Unsupported Live SIP audio codec'),
+      };
+}
+
 /// TLS SIP provider configuration for one outbound call.
 final class LiveSIPTrunk extends LiveJsonModel {
   /// Creates a trunk without resolving or contacting [providerUrl].
@@ -127,7 +157,10 @@ final class LiveSIPTrunk extends LiveJsonModel {
     required this.providerUrl,
     required this.auth,
     required this.callerNumber,
-  }) {
+    Iterable<LiveSipAudioCodec>? audioCodecPreferences,
+  }) : audioCodecPreferences = audioCodecPreferences == null
+           ? null
+           : List.unmodifiable(audioCodecPreferences) {
     validate();
   }
 
@@ -137,8 +170,17 @@ final class LiveSIPTrunk extends LiveJsonModel {
       'provider_url',
       'auth',
       'caller_number',
+      'audio_codec_preferences',
     }, 'LiveSIPTrunk');
     return LiveSIPTrunk(
+      audioCodecPreferences: optionalLiveValue(
+        json,
+        'audio_codec_preferences',
+        'LiveSIPTrunk',
+        (value, context) =>
+            requireLiveList(value, context).map(LiveSipAudioCodec.fromJson),
+        nullable: false,
+      ),
       providerUrl: requireLiveString(
         json['provider_url'],
         'LiveSIPTrunk.providerUrl',
@@ -165,11 +207,20 @@ final class LiveSIPTrunk extends LiveJsonModel {
   /// E.164 caller phone number placed in the SIP From header.
   final String callerNumber;
 
+  /// Media profiles offered to the SIP provider, in preference order.
+  final List<LiveSipAudioCodec>? audioCodecPreferences;
+
   /// Validates the documented URI, credential and phone-number constraints.
   @override
   void validate() {
     _provider(providerUrl);
     auth.validate();
+    if (audioCodecPreferences case final codecs?
+        when codecs.isEmpty || codecs.toSet().length != codecs.length) {
+      throw const FormatException(
+        'Live SIP audio codec preferences must be nonempty and unique',
+      );
+    }
     _e164(callerNumber, 'LiveSIPTrunk.callerNumber');
   }
 
@@ -178,6 +229,10 @@ final class LiveSIPTrunk extends LiveJsonModel {
     'provider_url': providerUrl,
     'auth': auth.toJson(),
     'caller_number': callerNumber,
+    if (audioCodecPreferences != null)
+      'audio_codec_preferences': audioCodecPreferences!
+          .map((codec) => codec.value)
+          .toList(),
   };
 
   /// Copies all per-call trunk fields.
@@ -185,10 +240,16 @@ final class LiveSIPTrunk extends LiveJsonModel {
     String? providerUrl,
     LiveSIPTrunkAuth? auth,
     String? callerNumber,
+    Object? audioCodecPreferences = liveUnset,
   }) => LiveSIPTrunk(
     providerUrl: providerUrl ?? this.providerUrl,
     auth: auth ?? this.auth,
     callerNumber: callerNumber ?? this.callerNumber,
+    audioCodecPreferences: copyLiveValue<List<LiveSipAudioCodec>>(
+      audioCodecPreferences,
+      this.audioCodecPreferences,
+      'LiveSIPTrunk.audio_codec_preferences',
+    ),
   );
 }
 

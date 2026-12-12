@@ -16,6 +16,81 @@ const _base =
     'https://fixture.invalid/PRIVATE-proxy/v1?token=PRIVATE-query&k=a&k=b';
 
 void main() {
+  for (final sip in [false, true]) {
+    test('public media create sends standby settings for sip=$sip', () async {
+      final fixture = _Fixture(
+        (_, _) => _success(sip ? 'create sip' : 'create'),
+      );
+      addTearDown(fixture.client.close);
+      final prototype = _create(sip: sip);
+      final transport = prototype.transport;
+      final request = prototype.copyWith(
+        session: prototype.session.copyWith(
+          model: 'gpt-live-1.1',
+          idleTimeoutSeconds: 10,
+          wakePolicy: const LiveSpeechWakePolicy(vadThreshold: 0.6),
+        ),
+        transport: transport is LiveSIPTransport
+            ? LiveSIPTransport(
+                destination: transport.destination,
+                trunk: transport.trunk.copyWith(
+                  audioCodecPreferences: const [
+                    LiveSipAudioCodec.opus,
+                    LiveSipAudioCodec.pcmu,
+                  ],
+                ),
+              )
+            : transport,
+      );
+      await fixture.client.live.sessions.create(request);
+      final body =
+          jsonDecode(utf8.decode(fixture.shared.bodies.single))
+              as Map<String, Object?>;
+      final session = body['session']! as Map<String, Object?>;
+      expect(session['model'], 'gpt-live-1.1');
+      expect(session['idle_timeout_s'], 10);
+      expect(session['wake_policy'], {'type': 'speech', 'vad_threshold': 0.6});
+      if (sip) {
+        final trunk =
+            (body['transport']! as Map<String, Object?>)['trunk']!
+                as Map<String, Object?>;
+        expect(trunk['audio_codec_preferences'], ['opus', 'PCMU']);
+      }
+    });
+  }
+
+  test(
+    'standby validates admission and SIP codecs compare case-insensitively',
+    () {
+      expect(
+        LiveMediaSessionCreateParams(
+          model: 'gpt-live-1.1',
+          idleTimeoutSeconds: 7,
+        ).toJson()['idle_timeout_s'],
+        7,
+      );
+      expect(
+        () => LiveMediaSessionCreateParams(
+          model: 'gpt-live-1.1',
+          idleTimeoutSeconds: 4,
+          wakePolicy: const LiveSpeechWakePolicy(),
+        ),
+        throwsFormatException,
+      );
+      expect(LiveSipAudioCodec.fromJson('pCmU'), LiveSipAudioCodec.pcmu);
+      final transport = _create(sip: true).transport as LiveSIPTransport;
+      expect(
+        () => transport.trunk.copyWith(
+          audioCodecPreferences: const [
+            LiveSipAudioCodec.opus,
+            LiveSipAudioCodec.opus,
+          ],
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
   final operations = _operations();
   group('Live public HTTP routes and wire modes', () {
     test('Live and sessions getters cache without authentication/dispatch', () {
