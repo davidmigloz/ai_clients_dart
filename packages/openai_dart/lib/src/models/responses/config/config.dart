@@ -9,6 +9,7 @@ export 'configuration_update_reasoning.dart';
 export 'configuration_update_text.dart';
 export 'context_management.dart';
 export 'cyber_access_program.dart';
+export 'experimental_reasoning.dart' hide validatePersistentReasoning;
 export 'function_call_output_status.dart';
 export 'function_call_status.dart';
 export 'image_options.dart';

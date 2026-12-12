@@ -26,6 +26,7 @@ import '../tools/shell_tool_environment.dart';
 import '../tools/tool_call_caller.dart';
 import '../websocket/websocket_json_helpers.dart';
 import 'item.dart';
+import 'reasoning_timing_item.dart';
 import 'shell_call_helpers.dart';
 import 'tool_search_item_helpers.dart';
 import 'video_tool_item.dart';
@@ -82,6 +83,11 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
         'message' => MessageOutputItem.fromJson(json),
         'function_call' => FunctionCallOutputItemResponse.fromJson(json),
         'reasoning' => ReasoningItem.fromJson(json),
+        'reasoning_deadline' ||
+        'current_time_reminder' ||
+        'clock_call' ||
+        'clock_call_output' => ReasoningTimingOutputItem.fromJson(json),
+
         'compaction' => CompactionOutputItem.fromJson(json),
         'web_search_call' => WebSearchCallOutputItem.fromJson(json),
         'file_search_call' => FileSearchCallOutputItem.fromJson(json),
@@ -155,6 +161,34 @@ final class VideoToolOutputItem extends OutputItem {
 
   @override
   String toString() => 'VideoToolOutputItem(type: ${item.type})';
+}
+
+/// A hosted timing record returned by persistent reasoning.
+@immutable
+final class ReasoningTimingOutputItem extends OutputItem {
+  /// Wraps a decoded reasoning timing record.
+  const ReasoningTimingOutputItem(this.item, {super.wire});
+
+  /// The returned clock or deadline record.
+  final ReasoningTimingItem item;
+
+  /// Reads a clock or persistent reasoning timing record.
+  factory ReasoningTimingOutputItem.fromJson(Map<String, dynamic> json) {
+    final raw = snapshotResponsesJson(json, 'ReasoningTimingOutputItem');
+    return ReasoningTimingOutputItem(
+      ReasoningTimingItem.fromJson(raw),
+      wire: ResponsesWireSnapshot(raw),
+    );
+  }
+
+  /// Carries the exact output record into stateless replay input.
+  ReasoningTimingInputItem toInputItem() => ReasoningTimingInputItem(item);
+
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
+
+  @override
+  String toString() => 'ReasoningTimingOutputItem(type: ${item.type})';
 }
 
 /// A message output item.

@@ -34,6 +34,7 @@ import 'output_item.dart'
         ShellCallOutcome,
         ShellCallOutputContent,
         ShellEnvironment;
+import 'reasoning_timing_item.dart';
 import 'shell_call_helpers.dart';
 import 'tool_search_item_helpers.dart';
 import 'video_tool_item.dart';
@@ -88,6 +89,13 @@ sealed class Item {
       'message' => MessageItem.fromJson(json),
       'function_call' => FunctionCallItem.fromJson(json),
       'reasoning' => ReasoningInputItem.fromJson(json),
+      'reasoning_deadline' ||
+      'current_time_reminder' ||
+      'clock_call' ||
+      'clock_call_output' => ReasoningTimingInputItem(
+        ReasoningTimingItem.fromJson(json),
+      ),
+
       'image_generation_call' => ImageGenerationCallItem.fromJson(json),
       'video_metadata_call' ||
       'video_metadata_call_output' ||
@@ -195,6 +203,29 @@ final class ReturnedVideoToolItem extends Item {
 
   @override
   String toString() => 'ReturnedVideoToolItem(type: ${item.type})';
+}
+
+/// A hosted timing record replayed in stateless Responses input.
+@immutable
+final class ReasoningTimingInputItem extends Item {
+  /// Wraps an existing timing record from the server.
+  const ReasoningTimingInputItem(this.item);
+
+  /// The server-issued timing record.
+  final ReasoningTimingItem item;
+
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReasoningTimingInputItem && item == other.item;
+
+  @override
+  int get hashCode => item.hashCode;
+
+  @override
+  String toString() => 'ReasoningTimingInputItem(type: ${item.type})';
 }
 
 /// An image-generation call replayed in input or returned in input history.

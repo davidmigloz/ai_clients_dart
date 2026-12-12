@@ -57,6 +57,30 @@ final class VideoReadTool extends ResponseTool {
   int get hashCode => execution.hashCode;
 }
 
+/// Hosted UTC clock tool used by persistent reasoning.
+@immutable
+final class ClockTool extends ResponseTool {
+  /// Enables the model to ask for the current time.
+  const ClockTool();
+
+  /// Parses the fixed clock tool discriminator.
+  factory ClockTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'clock') {
+      throw const FormatException('Expected a clock tool');
+    }
+    return const ClockTool();
+  }
+
+  @override
+  Map<String, dynamic> toJson() => const {'type': 'clock'};
+
+  @override
+  bool operator ==(Object other) => other is ClockTool;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
 /// Tool definition for the Responses API.
 ///
 /// ## Supported Tools
@@ -96,6 +120,7 @@ sealed class ResponseTool {
       'computer' => ComputerTool.fromJson(json),
       'mcp' => McpTool.fromJson(json),
       'namespace' => NamespaceTool.fromJson(json),
+      'clock' => ClockTool.fromJson(json),
       'shell' => ShellTool.fromJson(json),
       'local_shell' => LocalShellTool.fromJson(json),
       'tool_search' => ToolSearchTool.fromJson(json),
