@@ -1674,6 +1674,35 @@ The Admin models are also available through `package:openai_dart/openai_dart_adm
 
 </details>
 
+<details>
+<summary><b>How do I change organization policies or text watermarking?</b></summary>
+
+Use an Admin key to manage the organization profile, optional service tiers,
+and API-key creation through `admin.organization`. Where text watermarking is
+enabled, set the organization defaults or restore inheritance on a project. Use
+`model (ultrafast)` to select the ultrafast variant in watermarking settings.
+A bare model ID covers its other tiers.
+
+```dart
+final admin = OpenAIAdminClient.fromEnvironment();
+try {
+  await admin.organization.textWatermarking.update(
+    UpdateOrganizationTextWatermarkingRequest(
+      enabledModelIds: ['gpt-6.3-astra'],
+    ),
+  );
+  await admin.organization.projects.textWatermarking.update(
+    'proj_example',
+    const UpdateProjectTextWatermarkingRequest.inherit(),
+  );
+} finally {
+  admin.close();
+}
+```
+
+</details>
+
+
 <a id="how-do-i-manage-workload-identity-federation"></a>
 <details>
 <summary><b>How do I manage workload identity federation?</b></summary>
