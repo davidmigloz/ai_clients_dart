@@ -4,6 +4,8 @@ import 'agent_enums.dart';
 import 'agent_json_helpers.dart';
 import 'agent_mcp_transport.dart';
 
+part 'agent_tools_stores.dart';
+
 /// A tool that can be stored on a reusable agent without session credentials.
 ///
 /// Variants: [AgentAutomationsTool], [AgentComputerUseTool], [AgentFunctionTool], [AgentMcpTool], [AgentProgrammaticToolCallingTool], [AgentToolSearchTool], [AgentWebSearchTool] and [UnknownAgentTool].
@@ -20,6 +22,8 @@ sealed class AgentTool extends AgentJsonModel {
         'programmatic_tool_calling' =>
           AgentProgrammaticToolCallingTool.fromJson(json),
         'tool_search' => AgentToolSearchTool.fromJson(json),
+        'history' => AgentHistoryTool.fromJson(json),
+        'memory' => AgentMemoryTool.fromJson(json),
         'web_search' => AgentWebSearchTool.fromJson(json),
         _ => UnknownAgentTool.fromJson(json),
       };
@@ -97,6 +101,8 @@ final class UnknownAgentTool extends AgentTool {
       'programmatic_tool_calling',
       'tool_search',
       'web_search',
+      'history',
+      'memory',
     ].contains(type)) {
       throw const FormatException('UnknownAgentTool: expected a future type');
     }
@@ -935,6 +941,8 @@ sealed class AgentToolResource extends AgentJsonModel {
         'programmatic_tool_calling' =>
           AgentProgrammaticToolCallingToolResource.fromJson(json),
         'tool_search' => AgentToolSearchToolResource.fromJson(json),
+        'history' => AgentHistoryToolResource.fromJson(json),
+        'memory' => AgentMemoryToolResource.fromJson(json),
         'web_search' => AgentWebSearchToolResource.fromJson(json),
         _ => UnknownAgentToolResource.fromJson(json),
       };
@@ -1016,6 +1024,8 @@ final class UnknownAgentToolResource extends AgentToolResource {
       'programmatic_tool_calling',
       'tool_search',
       'web_search',
+      'history',
+      'memory',
     ].contains(type)) {
       throw const FormatException(
         'UnknownAgentToolResource: expected a future type',

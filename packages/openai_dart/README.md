@@ -1511,6 +1511,24 @@ Future<void> main() async {
 
 </details>
 
+<details>
+<summary><b>How do I share history or memory across Agent sessions?</b></summary>
+
+Create a project store through `client.agents.historyStores` or
+`client.agents.memoryStores`. Attach it to a reusable agent with
+`AgentHistoryTool(storeId: ...)` or `AgentMemoryTool(storeId: ...)`. The
+session-scoped equivalents are `AgentSessionHistoryTool` and
+`AgentSessionMemoryTool`.
+
+List indexed sessions from the history store. For memory stores, list or read
+notes through `memoryStores.notes`. To edit or delete a note, send the revision
+from the last read so a concurrent write can surface as a conflict.
+
+See the [Agent stores example](example/agent_stores_example.dart).
+
+</details>
+
+
 <a id="durable-agent-sessions"></a>
 <details>
 <summary><b>Durable agent sessions</b></summary>

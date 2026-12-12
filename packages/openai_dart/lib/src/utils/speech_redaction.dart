@@ -43,11 +43,42 @@ bool isImagesRequest(http.BaseRequest? request) =>
 /// Identifies implemented Agents routes containing private configuration/input.
 bool isAgentsApiRequest(http.BaseRequest? request) =>
     isSavedAgentRequest(request) ||
+    isAgentStoreRequest(request) ||
     isAgentAutomationRequest(request) ||
     isAgentSessionRequest(request) ||
     isVaultRequest(request) ||
     isAgentEnvironmentRequest(request) ||
     isAgentFileRequest(request);
+
+/// Identifies project memory/history routes containing private notes and IDs.
+bool isAgentStoreRequest(http.BaseRequest? request) {
+  if (request == null) return false;
+  final segments = request.url.pathSegments;
+  for (var index = segments.length - 2; index >= 0; index--) {
+    final collection = segments[index + 1];
+    if (segments[index] != 'agents' ||
+        (collection != 'history_stores' && collection != 'memory_stores')) {
+      continue;
+    }
+    final tail = segments.skip(index + 2).toList();
+    final method = request.method;
+    return switch (tail) {
+      [] => method == 'GET' || method == 'POST',
+      [_] =>
+        method == 'GET' ||
+            method == 'POST' ||
+            (collection == 'history_stores' && method == 'DELETE'),
+      [_, 'sessions'] => collection == 'history_stores' && method == 'GET',
+      [_, 'notes'] =>
+        collection == 'memory_stores' && (method == 'GET' || method == 'POST'),
+      [_, 'notes', _] =>
+        collection == 'memory_stores' &&
+            (method == 'GET' || method == 'POST' || method == 'DELETE'),
+      _ => false,
+    };
+  }
+  return false;
+}
 
 /// Identifies the ten automation and invocation routes, including custom bases.
 bool isAgentAutomationRequest(http.BaseRequest? request) {

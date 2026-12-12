@@ -16,6 +16,8 @@ sealed class AgentSessionTool extends AgentJsonModel {
         AgentSessionProgrammaticToolCallingTool.fromJson(json),
       'tool_search' => AgentSessionToolSearchTool.fromJson(json),
       'web_search' => AgentSessionWebSearchTool.fromJson(json),
+      'history' => AgentSessionHistoryTool.fromJson(json),
+      'memory' => AgentSessionMemoryTool.fromJson(json),
       _ => UnknownAgentSessionTool.fromJson(json),
     };
   }
@@ -94,6 +96,8 @@ final class UnknownAgentSessionTool extends AgentSessionTool {
       'programmatic_tool_calling',
       'tool_search',
       'web_search',
+      'history',
+      'memory',
     ].contains(tag)) {
       throw const FormatException(
         'UnknownAgentSessionTool: expected a future discriminator',
@@ -977,6 +981,8 @@ sealed class AgentSessionToolResource extends AgentJsonModel {
       'programmatic_tool_calling' =>
         AgentSessionProgrammaticToolCallingToolResource.fromJson(json),
       'web_search' => AgentSessionWebSearchToolResource.fromJson(json),
+      'history' => AgentSessionHistoryToolResource.fromJson(json),
+      'memory' => AgentSessionMemoryToolResource.fromJson(json),
       _ => UnknownAgentSessionToolResource.fromJson(json),
     };
   }
@@ -1051,6 +1057,8 @@ final class UnknownAgentSessionToolResource extends AgentSessionToolResource {
       'mcp',
       'programmatic_tool_calling',
       'web_search',
+      'history',
+      'memory',
     ].contains(tag)) {
       throw const FormatException(
         'UnknownAgentSessionToolResource: expected a future discriminator',
