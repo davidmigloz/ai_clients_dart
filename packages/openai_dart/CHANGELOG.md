@@ -1,3 +1,14 @@
+## Unreleased
+
+- **BREAKING** Preserve original Responses wire JSON for provider metadata,
+  unfamiliar output variants, nullable values, and raw replay. Add
+  `ResponseCancelledEvent` and report usage on all terminal events.
+- **BREAKING** Add `extraBody` passthrough to Responses creation methods.
+- Preserve exact Chat finish reason tokens, returned annotations, and
+  provider-specific model metadata.
+- Add a buffered speech method that returns audio bytes with HTTP status
+  and headers.
+
 ## 13.0.0
 
 > [!CAUTION]

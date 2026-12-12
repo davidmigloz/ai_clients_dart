@@ -222,8 +222,15 @@ void main() {
           ..['execution'] = 'future_execution'
           ..['status'] = 'future_status';
         final value = item.parse(json);
-        expect(_json(value)['execution'], 'unknown');
-        expect(_json(value)['status'], 'unknown');
+        final preserveWire = value is OutputItem;
+        expect(
+          _json(value)['execution'],
+          preserveWire ? 'future_execution' : 'unknown',
+        );
+        expect(
+          _json(value)['status'],
+          preserveWire ? 'future_status' : 'unknown',
+        );
       });
       if (item.request) {
         test('nullable request metadata is omitted when explicitly null', () {

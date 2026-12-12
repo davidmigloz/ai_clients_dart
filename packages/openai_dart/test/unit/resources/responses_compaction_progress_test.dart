@@ -146,7 +146,7 @@ void main() {
           if (beta) 'agent': {'agent_name': 'compactor'},
         };
         // The existing SSE parser preserves its event-name metadata as well.
-        final futureFromSse = {...future, '_event': future['type']};
+        final futureFromSse = future;
         final rawEvents = [
           {
             'type': 'response.in_progress',

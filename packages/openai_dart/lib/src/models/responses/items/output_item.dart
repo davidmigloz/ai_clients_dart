@@ -19,6 +19,7 @@ import '../config/web_search_call_status.dart';
 import '../content/output_content.dart';
 import '../multi_agent/agent_tag.dart';
 import '../multi_agent/multi_agent_action.dart';
+import '../responses_wire_data.dart';
 import '../tools/computer_action.dart';
 import '../tools/response_tool.dart';
 import '../tools/shell_tool_environment.dart';
@@ -68,50 +69,55 @@ import 'web_search_result.dart';
 ///   multi-agent)
 /// - [MultiAgentCallOutputResultItem] - Output of a multi-agent action call
 ///   (beta multi-agent)
-sealed class OutputItem {
+sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
   /// Creates an [OutputItem].
-  const OutputItem();
+  const OutputItem({super.wire});
 
   /// Creates an [OutputItem] from JSON.
   factory OutputItem.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
-    return switch (type) {
-      'message' => MessageOutputItem.fromJson(json),
-      'function_call' => FunctionCallOutputItemResponse.fromJson(json),
-      'reasoning' => ReasoningItem.fromJson(json),
-      'compaction' => CompactionOutputItem.fromJson(json),
-      'web_search_call' => WebSearchCallOutputItem.fromJson(json),
-      'file_search_call' => FileSearchCallOutputItem.fromJson(json),
-      'code_interpreter_call' => CodeInterpreterCallOutputItem.fromJson(json),
-      'image_generation_call' => ImageGenerationCallOutputItem.fromJson(json),
-      'local_shell_call' => LocalShellCallOutputItem.fromJson(json),
-      'local_shell_call_output' => LocalShellCallOutputResultItem.fromJson(
-        json,
-      ),
-      'shell_call' => ShellCallOutputItem.fromJson(json),
-      'shell_call_output' => ShellCallOutputResultItem.fromJson(json),
-      'mcp_call' => McpCallOutputItem.fromJson(json),
-      'mcp_list_tools' => McpListToolsOutputItem.fromJson(json),
-      'mcp_approval_request' => McpApprovalRequestOutputItem.fromJson(json),
-      'mcp_approval_response' => McpApprovalResponseOutputItem.fromJson(json),
-      'tool_search_call' => ToolSearchCallOutputItem.fromJson(json),
-      'tool_search_output' => ToolSearchOutputItem.fromJson(json),
-      'computer_call' => ComputerCallOutputItem.fromJson(json),
-      'custom_tool_call' => CustomToolCallItem.fromJson(json),
-      'custom_tool_call_output' => CustomToolCallOutputItem.fromJson(json),
-      'additional_tools' => AdditionalToolsOutputItem.fromJson(json),
-      'program' => ProgramOutputItemResponse.fromJson(json),
-      'program_output' => ProgramOutputResultItem.fromJson(json),
-      'agent_message' => AgentMessageOutputItem.fromJson(json),
-      'multi_agent_call' => MultiAgentCallOutputItemResponse.fromJson(json),
-      'multi_agent_call_output' => MultiAgentCallOutputResultItem.fromJson(
-        json,
-      ),
-      _ => throw FormatException('Unknown OutputItem type: $type'),
-    };
+    final type = requireResponsesType(json, 'OutputItem');
+    try {
+      return switch (type) {
+        'message' => MessageOutputItem.fromJson(json),
+        'function_call' => FunctionCallOutputItemResponse.fromJson(json),
+        'reasoning' => ReasoningItem.fromJson(json),
+        'compaction' => CompactionOutputItem.fromJson(json),
+        'web_search_call' => WebSearchCallOutputItem.fromJson(json),
+        'file_search_call' => FileSearchCallOutputItem.fromJson(json),
+        'code_interpreter_call' => CodeInterpreterCallOutputItem.fromJson(json),
+        'image_generation_call' => ImageGenerationCallOutputItem.fromJson(json),
+        'local_shell_call' => LocalShellCallOutputItem.fromJson(json),
+        'local_shell_call_output' => LocalShellCallOutputResultItem.fromJson(
+          json,
+        ),
+        'shell_call' => ShellCallOutputItem.fromJson(json),
+        'shell_call_output' => ShellCallOutputResultItem.fromJson(json),
+        'mcp_call' => McpCallOutputItem.fromJson(json),
+        'mcp_list_tools' => McpListToolsOutputItem.fromJson(json),
+        'mcp_approval_request' => McpApprovalRequestOutputItem.fromJson(json),
+        'mcp_approval_response' => McpApprovalResponseOutputItem.fromJson(json),
+        'tool_search_call' => ToolSearchCallOutputItem.fromJson(json),
+        'tool_search_output' => ToolSearchOutputItem.fromJson(json),
+        'computer_call' => ComputerCallOutputItem.fromJson(json),
+        'custom_tool_call' => CustomToolCallItem.fromJson(json),
+        'custom_tool_call_output' => CustomToolCallOutputItem.fromJson(json),
+        'additional_tools' => AdditionalToolsOutputItem.fromJson(json),
+        'program' => ProgramOutputItemResponse.fromJson(json),
+        'program_output' => ProgramOutputResultItem.fromJson(json),
+        'agent_message' => AgentMessageOutputItem.fromJson(json),
+        'multi_agent_call' => MultiAgentCallOutputItemResponse.fromJson(json),
+        'multi_agent_call_output' => MultiAgentCallOutputResultItem.fromJson(
+          json,
+        ),
+        _ => UnknownOutputItem.fromJson(json),
+      };
+    } on UnsupportedResponsesDiscriminator {
+      return UnknownOutputItem.fromJson(json);
+    }
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -141,6 +147,7 @@ class MessageOutputItem extends OutputItem {
 
   /// Creates a [MessageOutputItem].
   const MessageOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.role,
@@ -150,27 +157,33 @@ class MessageOutputItem extends OutputItem {
   });
 
   /// Creates a [MessageOutputItem] from JSON.
-  factory MessageOutputItem.fromJson(Map<String, dynamic> json) {
+  factory MessageOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'MessageOutputItem');
     return MessageOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
       role: MessageRole.fromJson(json['role'] as String),
-      content: (json['content'] as List)
-          .map((e) => OutputContent.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      content: List.unmodifiable(
+        (json['content'] as List).map(
+          (e) => OutputContent.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
       phase: json['phase'] != null
           ? MessagePhase.fromJson(json['phase'] as String)
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'message',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -180,21 +193,36 @@ class MessageOutputItem extends OutputItem {
     if (phase != null) 'phase': phase!.toJson(),
   };
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is MessageOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          role == other.role &&
-          listsEqual(content, other.content) &&
-          status == other.status &&
-          phase == other.phase;
-
-  @override
-  int get hashCode =>
-      Object.hash(id, agent, role, Object.hashAll(content), status, phase);
+  /// Copies the message while retaining untouched response fields.
+  MessageOutputItem copyWith({
+    String? id,
+    MessageRole? role,
+    List<OutputContent>? content,
+    Object? agent = unsetCopyWithValue,
+    Object? status = unsetCopyWithValue,
+    Object? phase = unsetCopyWithValue,
+  }) => MessageOutputItem(
+    id: id ?? this.id,
+    role: role ?? this.role,
+    content: content == null ? this.content : List.unmodifiable(content),
+    agent: identical(agent, unsetCopyWithValue)
+        ? this.agent
+        : agent as AgentTag?,
+    status: identical(status, unsetCopyWithValue)
+        ? this.status
+        : status as ItemStatus?,
+    phase: identical(phase, unsetCopyWithValue)
+        ? this.phase
+        : phase as MessagePhase?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (role != null) 'role',
+      if (content != null) 'content',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+      if (!identical(phase, unsetCopyWithValue)) 'phase',
+    }),
+  );
 
   @override
   String toString() =>
@@ -207,8 +235,8 @@ class FunctionCallOutputItemResponse extends OutputItem {
   /// The fixed discriminator for this call item.
   String get type => 'function_call';
 
-  /// Unique identifier.
-  final String id;
+  /// Unique identifier, if assigned by the service.
+  final String? id;
 
   /// The agent that produced this item.
   ///
@@ -258,7 +286,8 @@ class FunctionCallOutputItemResponse extends OutputItem {
 
   /// Creates a [FunctionCallOutputItemResponse].
   const FunctionCallOutputItemResponse({
-    required this.id,
+    super.wire,
+    this.id,
     this.agent,
     required this.callId,
     required this.name,
@@ -271,11 +300,15 @@ class FunctionCallOutputItemResponse extends OutputItem {
   });
 
   /// Creates a [FunctionCallOutputItemResponse] from JSON.
-  factory FunctionCallOutputItemResponse.fromJson(Map<String, dynamic> json) {
+  factory FunctionCallOutputItemResponse.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'FunctionCallOutputItemResponse',
+    );
     requireJsonType(json, 'function_call', 'FunctionCallOutputItemResponse');
     return FunctionCallOutputItemResponse(
       async: optionalJsonBool(json, 'async', 'FunctionCallOutputItemResponse'),
-      id: requireJsonString(json['id'], 'FunctionCallOutputItemResponse.id'),
+      id: optionalJsonString(json, 'id', 'FunctionCallOutputItemResponse'),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -299,13 +332,16 @@ class FunctionCallOutputItemResponse extends OutputItem {
       caller: json['caller'] != null
           ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'function_call',
-    'id': id,
+    if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
     'name': name,
@@ -334,7 +370,7 @@ class FunctionCallOutputItemResponse extends OutputItem {
   ///
   /// Nullable fields can be explicitly set to `null` to clear them.
   FunctionCallOutputItemResponse copyWith({
-    String? id,
+    Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
     String? callId,
     String? name,
@@ -345,7 +381,7 @@ class FunctionCallOutputItemResponse extends OutputItem {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => FunctionCallOutputItemResponse(
-    id: id ?? this.id,
+    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     callId: callId ?? this.callId,
     name: name ?? this.name,
@@ -361,36 +397,18 @@ class FunctionCallOutputItemResponse extends OutputItem {
         ? this.caller
         : caller as ToolCallCaller?,
     async: async == unsetCopyWithValue ? this.async : async as bool?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FunctionCallOutputItemResponse &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          name == other.name &&
-          arguments == other.arguments &&
-          status == other.status &&
-          namespace == other.namespace &&
-          createdBy == other.createdBy &&
-          caller == other.caller &&
-          async == other.async;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    name,
-    arguments,
-    status,
-    namespace,
-    createdBy,
-    caller,
-    async,
+    wire: editResponsesWire(this, {
+      if (!identical(id, unsetCopyWithValue)) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (callId != null) 'call_id',
+      if (name != null) 'name',
+      if (arguments != null) 'arguments',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+      if (!identical(namespace, unsetCopyWithValue)) 'namespace',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+      if (!identical(caller, unsetCopyWithValue)) 'caller',
+      if (!identical(async, unsetCopyWithValue)) 'async',
+    }),
   );
 
   @override
@@ -423,7 +441,7 @@ class ReasoningItem extends OutputItem {
   final List<Map<String, dynamic>>? content;
 
   /// The reasoning summary content.
-  final List<ReasoningSummaryContent> summary;
+  final List<ReasoningSummaryPart> summary;
 
   /// Opaque reasoning content returned for later replay, when available.
   final String? encryptedContent;
@@ -439,6 +457,7 @@ class ReasoningItem extends OutputItem {
   /// Caller-owned collections must not be mutated after construction. Parsed
   /// items and [copyWith] take immutable snapshots of their collections.
   const ReasoningItem({
+    super.wire,
     required this.id,
     this.agent,
     this.content,
@@ -461,9 +480,9 @@ class ReasoningItem extends OutputItem {
       id: requireJsonString(snapshot['id'], '$context.id'),
       agent: toolSearchJsonAgent(snapshot, context, nullable: true),
       content: _reasoningOutputContent(snapshot['content']),
-      summary: List<ReasoningSummaryContent>.unmodifiable([
+      summary: List<ReasoningSummaryPart>.unmodifiable([
         for (var index = 0; index < rawSummary.length; index++)
-          ReasoningSummaryContent.fromJson(
+          ReasoningSummaryPart.fromJson(
             requireJsonObject(rawSummary[index], '$context.summary[$index]'),
           ),
       ]),
@@ -475,11 +494,14 @@ class ReasoningItem extends OutputItem {
       ),
       hasEncryptedContent: snapshot.containsKey('encrypted_content'),
       status: toolSearchOptionalStatus(snapshot, context),
+      wire: ResponsesWireSnapshot(snapshot),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -491,7 +513,14 @@ class ReasoningItem extends OutputItem {
   };
 
   /// Converts this returned item into independent, typed replay input.
-  ReasoningInputItem toInput() => ReasoningInputItem.fromJson(toJson());
+  ReasoningInputItem toInput() {
+    if (summary.any((part) => part is! ReasoningSummaryContent)) {
+      throw const FormatException(
+        'Unsupported reasoning summary part. Replay with ResponseInput.fromOutputItems.',
+      );
+    }
+    return ReasoningInputItem.fromJson(_typedJson());
+  }
 
   /// Copies every field, snapshotting collections; explicit null clears optional
   /// values. Clearing encrypted content retains an explicit null key; also set
@@ -501,7 +530,7 @@ class ReasoningItem extends OutputItem {
     String? id,
     Object? agent = unsetCopyWithValue,
     Object? content = unsetCopyWithValue,
-    List<ReasoningSummaryContent>? summary,
+    List<ReasoningSummaryPart>? summary,
     Object? encryptedContent = unsetCopyWithValue,
     bool? hasEncryptedContent,
     Object? status = unsetCopyWithValue,
@@ -513,9 +542,7 @@ class ReasoningItem extends OutputItem {
     content: _reasoningOutputContent(
       identical(content, unsetCopyWithValue) ? this.content : content,
     ),
-    summary: List<ReasoningSummaryContent>.unmodifiable(
-      summary ?? this.summary,
-    ),
+    summary: List<ReasoningSummaryPart>.unmodifiable(summary ?? this.summary),
     encryptedContent: identical(encryptedContent, unsetCopyWithValue)
         ? this.encryptedContent
         : encryptedContent as String?,
@@ -526,30 +553,16 @@ class ReasoningItem extends OutputItem {
     status: identical(status, unsetCopyWithValue)
         ? this.status
         : status as ItemStatus?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          listOfMapsDeepEqual(content, other.content) &&
-          listsEqual(summary, other.summary) &&
-          encryptedContent == other.encryptedContent &&
-          hasEncryptedContent == other.hasEncryptedContent &&
-          status == other.status;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    listOfMapsHashCode(content),
-    Object.hashAll(summary),
-    encryptedContent,
-    hasEncryptedContent,
-    status,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(content, unsetCopyWithValue)) 'content',
+      if (summary != null) 'summary',
+      if (!identical(encryptedContent, unsetCopyWithValue) ||
+          hasEncryptedContent != null)
+        'encrypted_content',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+    }),
   );
 
   @override
@@ -576,42 +589,56 @@ List<Map<String, dynamic>>? _reasoningOutputContent(Object? value) {
   ]);
 }
 
+/// A part of the reasoning summary returned by the service.
+sealed class ReasoningSummaryPart extends ResponsesWireData
+    with ResponsesWireValue {
+  const ReasoningSummaryPart({super.wire});
+
+  /// Parses a known summary part or preserves an unfamiliar part as JSON.
+  factory ReasoningSummaryPart.fromJson(Map<String, dynamic> json) =>
+      switch (requireResponsesType(json, 'ReasoningSummaryPart')) {
+        'summary_text' => ReasoningSummaryContent.fromJson(json),
+        _ => UnknownReasoningSummaryPart.fromJson(json),
+      };
+
+  /// The content discriminator.
+  String get type;
+}
+
 /// Content within a reasoning summary.
 @immutable
-class ReasoningSummaryContent {
+class ReasoningSummaryContent extends ReasoningSummaryPart {
   /// The fixed content discriminator.
+  @override
   String get type => 'summary_text';
 
   /// The summary text.
   final String text;
 
   /// Creates a [ReasoningSummaryContent].
-  const ReasoningSummaryContent({required this.text});
+  const ReasoningSummaryContent({super.wire, required this.text});
 
   /// Creates a [ReasoningSummaryContent] from JSON.
-  factory ReasoningSummaryContent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningSummaryContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ReasoningSummaryContent');
     requireJsonType(json, 'summary_text', 'ReasoningSummaryContent');
     return ReasoningSummaryContent(
       text: requireJsonString(json['text'], 'ReasoningSummaryContent.text'),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'type': type, 'text': text};
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {'type': type, 'text': text};
 
   /// Copies the summary without exposing its contents in diagnostics.
-  ReasoningSummaryContent copyWith({String? text}) =>
-      ReasoningSummaryContent(text: text ?? this.text);
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningSummaryContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text;
-
-  @override
-  int get hashCode => text.hashCode;
+  ReasoningSummaryContent copyWith({String? text}) => ReasoningSummaryContent(
+    text: text ?? this.text,
+    wire: editResponsesWire(this, {if (text != null) 'text'}),
+  );
 
   @override
   String toString() => 'ReasoningSummaryContent(text: [${text.length} chars])';
@@ -637,6 +664,7 @@ class CompactionOutputItem extends OutputItem {
 
   /// Creates a [CompactionOutputItem].
   const CompactionOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.encryptedContent,
@@ -644,7 +672,8 @@ class CompactionOutputItem extends OutputItem {
   });
 
   /// Creates a [CompactionOutputItem] from JSON.
-  factory CompactionOutputItem.fromJson(Map<String, dynamic> json) {
+  factory CompactionOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'CompactionOutputItem');
     return CompactionOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -652,30 +681,20 @@ class CompactionOutputItem extends OutputItem {
           : null,
       encryptedContent: json['encrypted_content'] as String,
       createdBy: json['created_by'] as String?,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'compaction',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'encrypted_content': encryptedContent,
     if (createdBy != null) 'created_by': createdBy,
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CompactionOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          encryptedContent == other.encryptedContent &&
-          createdBy == other.createdBy;
-
-  @override
-  int get hashCode => Object.hash(id, agent, encryptedContent, createdBy);
 
   @override
   String toString() =>
@@ -719,6 +738,7 @@ class WebSearchCallOutputItem extends OutputItem {
 
   /// Creates a [WebSearchCallOutputItem].
   const WebSearchCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     this.status,
@@ -727,7 +747,8 @@ class WebSearchCallOutputItem extends OutputItem {
   });
 
   /// Creates a [WebSearchCallOutputItem] from JSON.
-  factory WebSearchCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory WebSearchCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'WebSearchCallOutputItem');
     const context = 'WebSearchCallOutputItem';
     requireJsonType(json, 'web_search_call', context);
     final agent = json['agent'] == null
@@ -752,12 +773,6 @@ class WebSearchCallOutputItem extends OutputItem {
               requireJsonString(json['status'], '$context.status'),
             )
           : null,
-      action: json.containsKey('action')
-          ? WebSearchAction.fromJson(
-              requireJsonObject(json['action'], '$context.action'),
-              context: '$context.action',
-            )
-          : null,
       results: rawResults is List
           ? List.unmodifiable([
               for (var i = 0; i < rawResults.length; i++)
@@ -767,11 +782,20 @@ class WebSearchCallOutputItem extends OutputItem {
                 ),
             ])
           : null,
+      action: json.containsKey('action')
+          ? WebSearchAction.fromJson(
+              requireJsonObject(json['action'], '$context.action'),
+              context: '$context.action',
+            )
+          : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -808,21 +832,14 @@ class WebSearchCallOutputItem extends OutputItem {
     results: results == unsetCopyWithValue
         ? this.results
         : results as List<WebSearchResult>?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+      if (!identical(action, unsetCopyWithValue)) 'action',
+      if (!identical(results, unsetCopyWithValue)) 'results',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WebSearchCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          status == other.status &&
-          action == other.action &&
-          listsEqual(results, other.results);
-
-  @override
-  int get hashCode => Object.hash(id, agent, status, action, listHash(results));
 
   @override
   String toString() =>
@@ -854,6 +871,7 @@ class FileSearchCallOutputItem extends OutputItem {
 
   /// Creates a [FileSearchCallOutputItem].
   const FileSearchCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     this.queries,
@@ -862,24 +880,30 @@ class FileSearchCallOutputItem extends OutputItem {
   });
 
   /// Creates a [FileSearchCallOutputItem] from JSON.
-  factory FileSearchCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory FileSearchCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'FileSearchCallOutputItem');
     return FileSearchCallOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
-      queries: (json['queries'] as List?)?.cast<String>(),
-      results: (json['results'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      queries: snapshotNullableResponsesList(
+        (json['queries'] as List?)?.cast<String>(),
+      ),
+      results: snapshotNullableResponsesList(
+        (json['results'] as List?)?.map((e) => e as Map<String, dynamic>),
+      ),
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'file_search_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -889,26 +913,6 @@ class FileSearchCallOutputItem extends OutputItem {
   };
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FileSearchCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          listsEqual(queries, other.queries) &&
-          listsEqual(results, other.results) &&
-          status == other.status;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    queries != null ? Object.hashAll(queries!) : null,
-    results != null ? Object.hashAll(results!) : null,
-    status,
-  );
-
-  @override
   String toString() =>
       'FileSearchCallOutputItem(id: $id, agent: $agent, queries: $queries, results: $results, status: $status)';
 }
@@ -916,21 +920,23 @@ class FileSearchCallOutputItem extends OutputItem {
 /// Output from a code interpreter execution.
 ///
 /// See [CodeInterpreterLogsOutput] and [CodeInterpreterImageOutput].
-sealed class CodeInterpreterOutput {
+sealed class CodeInterpreterOutput extends ResponsesWireData
+    with ResponsesWireValue {
   /// Creates a [CodeInterpreterOutput].
-  const CodeInterpreterOutput();
+  const CodeInterpreterOutput({super.wire});
 
   /// Creates a [CodeInterpreterOutput] from JSON.
   factory CodeInterpreterOutput.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireResponsesType(json, 'CodeInterpreterOutput');
     return switch (type) {
       'logs' => CodeInterpreterLogsOutput.fromJson(json),
       'image' => CodeInterpreterImageOutput.fromJson(json),
-      _ => throw FormatException('Unknown CodeInterpreterOutput type: $type'),
+      _ => UnknownCodeInterpreterOutput.fromJson(json),
     };
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -941,25 +947,21 @@ class CodeInterpreterLogsOutput extends CodeInterpreterOutput {
   final String logs;
 
   /// Creates a [CodeInterpreterLogsOutput].
-  const CodeInterpreterLogsOutput({required this.logs});
+  const CodeInterpreterLogsOutput({super.wire, required this.logs});
 
   /// Creates a [CodeInterpreterLogsOutput] from JSON.
-  factory CodeInterpreterLogsOutput.fromJson(Map<String, dynamic> json) {
-    return CodeInterpreterLogsOutput(logs: json['logs'] as String);
+  factory CodeInterpreterLogsOutput.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'CodeInterpreterLogsOutput');
+    return CodeInterpreterLogsOutput(
+      logs: json['logs'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'logs', 'logs': logs};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CodeInterpreterLogsOutput &&
-          runtimeType == other.runtimeType &&
-          logs == other.logs;
-
-  @override
-  int get hashCode => logs.hashCode;
+  Map<String, dynamic> _typedJson() => {'type': 'logs', 'logs': logs};
 
   @override
   String toString() => 'CodeInterpreterLogsOutput(logs: $logs)';
@@ -972,25 +974,21 @@ class CodeInterpreterImageOutput extends CodeInterpreterOutput {
   final String url;
 
   /// Creates a [CodeInterpreterImageOutput].
-  const CodeInterpreterImageOutput({required this.url});
+  const CodeInterpreterImageOutput({super.wire, required this.url});
 
   /// Creates a [CodeInterpreterImageOutput] from JSON.
-  factory CodeInterpreterImageOutput.fromJson(Map<String, dynamic> json) {
-    return CodeInterpreterImageOutput(url: json['url'] as String);
+  factory CodeInterpreterImageOutput.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'CodeInterpreterImageOutput');
+    return CodeInterpreterImageOutput(
+      url: json['url'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'image', 'url': url};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CodeInterpreterImageOutput &&
-          runtimeType == other.runtimeType &&
-          url == other.url;
-
-  @override
-  int get hashCode => url.hashCode;
+  Map<String, dynamic> _typedJson() => {'type': 'image', 'url': url};
 
   @override
   String toString() => 'CodeInterpreterImageOutput(url: $url)';
@@ -1027,6 +1025,7 @@ class CodeInterpreterCallOutputItem extends OutputItem {
 
   /// Creates a [CodeInterpreterCallOutputItem].
   const CodeInterpreterCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     this.containerId,
@@ -1037,7 +1036,8 @@ class CodeInterpreterCallOutputItem extends OutputItem {
   });
 
   /// Creates a [CodeInterpreterCallOutputItem] from JSON.
-  factory CodeInterpreterCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory CodeInterpreterCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'CodeInterpreterCallOutputItem');
     return CodeInterpreterCallOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -1046,19 +1046,22 @@ class CodeInterpreterCallOutputItem extends OutputItem {
       containerId: json['container_id'] as String?,
       code: json['code'] as String?,
       language: json['language'] as String?,
-      outputs: (json['outputs'] as List?)
-          ?.map(
-            (e) => CodeInterpreterOutput.fromJson(e as Map<String, dynamic>),
-          )
-          .toList(),
+      outputs: snapshotNullableResponsesList(
+        (json['outputs'] as List?)?.map(
+          (e) => CodeInterpreterOutput.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'code_interpreter_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -1070,30 +1073,6 @@ class CodeInterpreterCallOutputItem extends OutputItem {
   };
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CodeInterpreterCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          containerId == other.containerId &&
-          code == other.code &&
-          language == other.language &&
-          listsEqual(outputs, other.outputs) &&
-          status == other.status;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    containerId,
-    code,
-    language,
-    outputs != null ? Object.hashAll(outputs!) : null,
-    status,
-  );
-
-  @override
   String toString() =>
       'CodeInterpreterCallOutputItem(id: $id, agent: $agent, containerId: $containerId, code: $code, language: $language, outputs: $outputs, status: $status)';
 }
@@ -1103,6 +1082,7 @@ class CodeInterpreterCallOutputItem extends OutputItem {
 class ImageGenerationCallOutputItem extends OutputItem {
   /// Creates the canonical required status/result fields, retaining const use.
   const ImageGenerationCallOutputItem({
+    super.wire,
     required this.id,
     required this.status,
     required this.result,
@@ -1158,7 +1138,8 @@ class ImageGenerationCallOutputItem extends OutputItem {
   final SvgUsage? svgUsage;
 
   /// Parses the shared GA/beta contract, including required nullable result.
-  factory ImageGenerationCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory ImageGenerationCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ImageGenerationCallOutputItem');
     requireJsonType(
       json,
       'image_generation_call',
@@ -1252,10 +1233,13 @@ class ImageGenerationCallOutputItem extends OutputItem {
                 'ImageGenerationCallOutputItem.svg_usage',
               ),
             ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'image_generation_call',
     'id': id,
     'status': status.toJson(),
@@ -1345,14 +1329,22 @@ class ImageGenerationCallOutputItem extends OutputItem {
       this.svgUsage,
       'ImageGenerationCallOutputItem.svgUsage',
     ),
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (status != null) 'status',
+      if (!identical(result, unsetCopyWithValue)) 'result',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(prompt, unsetCopyWithValue)) 'prompt',
+      if (!identical(revisedPrompt, unsetCopyWithValue)) 'revised_prompt',
+      if (!identical(error, unsetCopyWithValue)) 'error',
+      if (!identical(size, unsetCopyWithValue)) 'size',
+      if (!identical(quality, unsetCopyWithValue)) 'quality',
+      if (!identical(action, unsetCopyWithValue)) 'action',
+      if (!identical(background, unsetCopyWithValue)) 'background',
+      if (!identical(outputFormat, unsetCopyWithValue)) 'output_format',
+      if (!identical(svgUsage, unsetCopyWithValue)) 'svg_usage',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      other is ImageGenerationCallOutputItem &&
-      runtimeType == other.runtimeType &&
-      mapsDeepEqual(toJson(), other.toJson());
-  @override
-  int get hashCode => mapDeepHashCode(toJson());
   @override
   String toString() =>
       'ImageGenerationCallOutputItem(id: $id, agent: $agent, prompt: ${imageIdentifierSummary(prompt)}, revisedPrompt: ${imageIdentifierSummary(revisedPrompt)}, result: ${imageIdentifierSummary(result)}, status: $status, error: $error, size: $size, quality: $quality, action: $action, background: $background, outputFormat: $outputFormat)';
@@ -1381,6 +1373,7 @@ class LocalShellCallOutputItem extends OutputItem {
 
   /// Creates a [LocalShellCallOutputItem].
   const LocalShellCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -1389,22 +1382,26 @@ class LocalShellCallOutputItem extends OutputItem {
   });
 
   /// Creates a [LocalShellCallOutputItem] from JSON.
-  factory LocalShellCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory LocalShellCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'LocalShellCallOutputItem');
     return LocalShellCallOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
       callId: json['call_id'] as String,
+      status: ItemStatus.fromJson(json['status'] as String),
       action: LocalShellExecAction.fromJson(
         json['action'] as Map<String, dynamic>,
       ),
-      status: ItemStatus.fromJson(json['status'] as String),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'local_shell_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -1412,20 +1409,6 @@ class LocalShellCallOutputItem extends OutputItem {
     'action': action.toJson(),
     'status': status.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LocalShellCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          action == other.action &&
-          status == other.status;
-
-  @override
-  int get hashCode => Object.hash(id, agent, callId, action, status);
 
   @override
   String toString() =>
@@ -1437,7 +1420,7 @@ class LocalShellCallOutputItem extends OutputItem {
 /// Matches the OpenAPI `LocalShellExecAction` schema and the Python SDK's
 /// `LocalShellCallAction`.
 @immutable
-class LocalShellExecAction {
+class LocalShellExecAction extends ResponsesWireData with ResponsesWireValue {
   /// Commands to execute.
   final List<String> command;
 
@@ -1455,6 +1438,7 @@ class LocalShellExecAction {
 
   /// Creates a [LocalShellExecAction].
   const LocalShellExecAction({
+    super.wire,
     required this.command,
     this.env = const {},
     this.timeoutMs,
@@ -1463,18 +1447,26 @@ class LocalShellExecAction {
   });
 
   /// Creates a [LocalShellExecAction] from JSON.
-  factory LocalShellExecAction.fromJson(Map<String, dynamic> json) {
+  factory LocalShellExecAction.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'LocalShellExecAction');
+    if (requireResponsesType(json, 'LocalShellExecAction') != 'exec') {
+      throw const UnsupportedResponsesDiscriminator('LocalShellExecAction');
+    }
     return LocalShellExecAction(
       command: (json['command'] as List<dynamic>).cast<String>(),
       env: (json['env'] as Map<String, dynamic>).cast<String, String>(),
       timeoutMs: json['timeout_ms'] as int?,
       workingDirectory: json['working_directory'] as String?,
       user: json['user'] as String?,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'exec',
     'command': command,
     'env': env,
@@ -1482,26 +1474,6 @@ class LocalShellExecAction {
     if (workingDirectory != null) 'working_directory': workingDirectory,
     if (user != null) 'user': user,
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LocalShellExecAction &&
-          runtimeType == other.runtimeType &&
-          listsEqual(command, other.command) &&
-          mapsEqual(env, other.env) &&
-          timeoutMs == other.timeoutMs &&
-          workingDirectory == other.workingDirectory &&
-          user == other.user;
-
-  @override
-  int get hashCode => Object.hash(
-    Object.hashAll(command),
-    mapHash(env),
-    timeoutMs,
-    workingDirectory,
-    user,
-  );
 
   @override
   String toString() =>
@@ -1540,6 +1512,7 @@ class ShellCallOutputItem extends OutputItem {
 
   /// Creates a [ShellCallOutputItem].
   const ShellCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -1551,7 +1524,8 @@ class ShellCallOutputItem extends OutputItem {
   });
 
   /// Creates a [ShellCallOutputItem] from JSON.
-  factory ShellCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory ShellCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ShellCallOutputItem');
     const context = 'ShellCallOutputItem';
     requireJsonType(json, 'shell_call', context);
     if (!json.containsKey('environment')) {
@@ -1576,11 +1550,14 @@ class ShellCallOutputItem extends OutputItem {
             ),
       caller: shellJsonCaller(json, context),
       createdBy: optionalJsonString(json, 'created_by', context),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -1619,6 +1596,16 @@ class ShellCallOutputItem extends OutputItem {
     createdBy: identical(createdBy, unsetCopyWithValue)
         ? this.createdBy
         : createdBy as String?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (callId != null) 'call_id',
+      if (action != null) 'action',
+      if (status != null) 'status',
+      if (!identical(environment, unsetCopyWithValue)) 'environment',
+      if (!identical(caller, unsetCopyWithValue)) 'caller',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+    }),
   );
 
   /// Converts to writable input, omitting returned-only creator metadata.
@@ -1633,32 +1620,6 @@ class ShellCallOutputItem extends OutputItem {
   );
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          action == other.action &&
-          status == other.status &&
-          environment == other.environment &&
-          caller == other.caller &&
-          createdBy == other.createdBy;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    action,
-    status,
-    environment,
-    caller,
-    createdBy,
-  );
-
-  @override
   String toString() =>
       'ShellCallOutputItem(id: $id, agent: ${agent == null ? 'null' : '[${agent!.agentName.length} chars]'}, callId: $callId, action: $action, status: $status, environment: $environment, caller: ${caller == null ? 'null' : caller.runtimeType}, createdBy: ${createdBy == null ? 'null' : '[${createdBy!.length} chars]'})';
 }
@@ -1668,7 +1629,7 @@ class ShellCallOutputItem extends OutputItem {
 /// Constructor lists are caller-owned for const compatibility. Parsed commands
 /// are unmodifiable. Both nullable limits are required JSON keys.
 @immutable
-class ShellCallAction {
+class ShellCallAction extends ResponsesWireData with ResponsesWireValue {
   /// Ordered commands to execute.
   final List<String> commands;
 
@@ -1680,6 +1641,7 @@ class ShellCallAction {
 
   /// Creates a [ShellCallAction]. Pass null explicitly for unset limits.
   const ShellCallAction({
+    super.wire,
     required this.commands,
     required this.timeoutMs,
     required this.maxOutputLength,
@@ -1687,24 +1649,31 @@ class ShellCallAction {
 
   /// Creates a [ShellCallAction] from JSON.
   factory ShellCallAction.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'ShellCallAction',
-  }) => ShellCallAction(
-    commands: shellJsonList(
-      json['commands'],
-      '$context.commands',
-      requireJsonString,
-    ),
-    timeoutMs: shellRequiredNullableInt(json, 'timeout_ms', context),
-    maxOutputLength: shellRequiredNullableInt(
-      json,
-      'max_output_length',
-      context,
-    ),
-  );
+  }) {
+    final json = snapshotResponsesJson(source, 'ShellCallAction');
+    return ShellCallAction(
+      commands: shellJsonList(
+        json['commands'],
+        '$context.commands',
+        requireJsonString,
+      ),
+      timeoutMs: shellRequiredNullableInt(json, 'timeout_ms', context),
+      maxOutputLength: shellRequiredNullableInt(
+        json,
+        'max_output_length',
+        context,
+      ),
+      wire: ResponsesWireSnapshot(json),
+    );
+  }
 
   /// Converts to JSON, retaining both required nullable keys.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'commands': commands,
     'timeout_ms': timeoutMs,
     'max_output_length': maxOutputLength,
@@ -1730,18 +1699,12 @@ class ShellCallAction {
     maxOutputLength: identical(maxOutputLength, unsetCopyWithValue)
         ? this.maxOutputLength
         : maxOutputLength as int?,
+    wire: editResponsesWire(this, {
+      if (commands != null) 'commands',
+      if (!identical(timeoutMs, unsetCopyWithValue)) 'timeout_ms',
+      if (!identical(maxOutputLength, unsetCopyWithValue)) 'max_output_length',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallAction &&
-          runtimeType == other.runtimeType &&
-          listsEqual(commands, other.commands) &&
-          timeoutMs == other.timeoutMs &&
-          maxOutputLength == other.maxOutputLength;
-  @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(commands), timeoutMs, maxOutputLength);
   @override
   String toString() =>
       'ShellCallAction(commands: ${commands.length} commands, timeoutMs: $timeoutMs, maxOutputLength: $maxOutputLength)';
@@ -1749,9 +1712,10 @@ class ShellCallAction {
 
 /// Returned shell environment: [LocalShellEnvironment],
 /// [ContainerReferenceEnvironment], or [UnknownShellEnvironment].
-sealed class ShellEnvironment {
+sealed class ShellEnvironment extends ResponsesWireData
+    with ResponsesWireValue {
   /// Creates a [ShellEnvironment].
-  const ShellEnvironment();
+  const ShellEnvironment({super.wire});
 
   /// A local returned environment, which has no skills.
   const factory ShellEnvironment.local() = LocalShellEnvironment;
@@ -1781,6 +1745,7 @@ sealed class ShellEnvironment {
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 
   /// Converts to the writable local/reference request environment shape.
@@ -1794,29 +1759,27 @@ class LocalShellEnvironment extends ShellEnvironment {
   String get type => 'local';
 
   /// Creates a [LocalShellEnvironment].
-  const LocalShellEnvironment();
+  const LocalShellEnvironment({super.wire});
 
   /// Creates a [LocalShellEnvironment] from JSON.
   factory LocalShellEnvironment.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'LocalShellEnvironment',
   }) {
+    final json = snapshotResponsesJson(source, 'LocalShellEnvironment');
     requireJsonType(json, 'local', context);
-    return const LocalShellEnvironment();
+    return LocalShellEnvironment(wire: ResponsesWireSnapshot(json));
   }
   @override
-  Map<String, dynamic> toJson() => {'type': type};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {'type': type};
   @override
   LocalShellToolEnvironment toInput() => LocalShellToolEnvironment();
 
   /// Creates a copy.
-  LocalShellEnvironment copyWith() => const LocalShellEnvironment();
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LocalShellEnvironment && runtimeType == other.runtimeType;
-  @override
-  int get hashCode => runtimeType.hashCode;
+  LocalShellEnvironment copyWith() =>
+      LocalShellEnvironment(wire: editResponsesWire(this, const {}));
   @override
   String toString() => 'LocalShellEnvironment()';
 }
@@ -1831,23 +1794,30 @@ class ContainerReferenceEnvironment extends ShellEnvironment {
   final String containerId;
 
   /// Creates a [ContainerReferenceEnvironment].
-  const ContainerReferenceEnvironment({required this.containerId});
+  const ContainerReferenceEnvironment({super.wire, required this.containerId});
 
   /// Creates a [ContainerReferenceEnvironment] from JSON.
   factory ContainerReferenceEnvironment.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'ContainerReferenceEnvironment',
   }) {
+    final json = snapshotResponsesJson(source, 'ContainerReferenceEnvironment');
     requireJsonType(json, 'container_reference', context);
     return ContainerReferenceEnvironment(
       containerId: requireJsonString(
         json['container_id'],
         '$context.container_id',
       ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'container_id': containerId};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
+    'type': type,
+    'container_id': containerId,
+  };
   @override
   ContainerReferenceShellToolEnvironment toInput() =>
       ContainerReferenceShellToolEnvironment(containerId: containerId);
@@ -1856,15 +1826,10 @@ class ContainerReferenceEnvironment extends ShellEnvironment {
   ContainerReferenceEnvironment copyWith({String? containerId}) =>
       ContainerReferenceEnvironment(
         containerId: containerId ?? this.containerId,
+        wire: editResponsesWire(this, {
+          if (containerId != null) 'container_id',
+        }),
       );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ContainerReferenceEnvironment &&
-          runtimeType == other.runtimeType &&
-          containerId == other.containerId;
-  @override
-  int get hashCode => containerId.hashCode;
   @override
   String toString() =>
       'ContainerReferenceEnvironment(containerId: $containerId)';
@@ -1877,13 +1842,17 @@ class UnknownShellEnvironment extends ShellEnvironment {
   final String type;
 
   /// A recursively unmodifiable snapshot including the current discriminator.
+  @override
   final Map<String, dynamic> rawJson;
 
   /// Creates an [UnknownShellEnvironment].
   UnknownShellEnvironment({
     required this.type,
     required Map<String, dynamic> rawJson,
-  }) : rawJson = freezeJsonObject({...rawJson, 'type': type}) {
+  }) : rawJson = snapshotResponsesJson({
+         ...rawJson,
+         'type': type,
+       }, 'UnknownShellEnvironment') {
     if (type == 'container_auto') {
       throw ArgumentError.value(
         type,
@@ -1920,7 +1889,7 @@ class UnknownShellEnvironment extends ShellEnvironment {
 
 /// A single returned shell output chunk.
 @immutable
-class ShellCallOutputContent {
+class ShellCallOutputContent extends ResponsesWireData with ResponsesWireValue {
   /// Captured standard output.
   final String stdout;
 
@@ -1935,6 +1904,7 @@ class ShellCallOutputContent {
 
   /// Creates a [ShellCallOutputContent].
   const ShellCallOutputContent({
+    super.wire,
     required this.stdout,
     required this.stderr,
     required this.outcome,
@@ -1943,20 +1913,27 @@ class ShellCallOutputContent {
 
   /// Creates a [ShellCallOutputContent] from JSON.
   factory ShellCallOutputContent.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'ShellCallOutputContent',
-  }) => ShellCallOutputContent(
-    stdout: requireJsonString(json['stdout'], '$context.stdout'),
-    stderr: requireJsonString(json['stderr'], '$context.stderr'),
-    outcome: ShellCallOutcome.fromJson(
-      requireJsonObject(json['outcome'], '$context.outcome'),
-      context: '$context.outcome',
-    ),
-    createdBy: optionalJsonString(json, 'created_by', context),
-  );
+  }) {
+    final json = snapshotResponsesJson(source, 'ShellCallOutputContent');
+    return ShellCallOutputContent(
+      stdout: requireJsonString(json['stdout'], '$context.stdout'),
+      stderr: requireJsonString(json['stderr'], '$context.stderr'),
+      outcome: ShellCallOutcome.fromJson(
+        requireJsonObject(json['outcome'], '$context.outcome'),
+        context: '$context.outcome',
+      ),
+      createdBy: optionalJsonString(json, 'created_by', context),
+      wire: ResponsesWireSnapshot(json),
+    );
+  }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'stdout': stdout,
     'stderr': stderr,
     'outcome': outcome.toJson(),
@@ -1983,18 +1960,13 @@ class ShellCallOutputContent {
     createdBy: identical(createdBy, unsetCopyWithValue)
         ? this.createdBy
         : createdBy as String?,
+    wire: editResponsesWire(this, {
+      if (stdout != null) 'stdout',
+      if (stderr != null) 'stderr',
+      if (outcome != null) 'outcome',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallOutputContent &&
-          runtimeType == other.runtimeType &&
-          stdout == other.stdout &&
-          stderr == other.stderr &&
-          outcome == other.outcome &&
-          createdBy == other.createdBy;
-  @override
-  int get hashCode => Object.hash(stdout, stderr, outcome, createdBy);
   @override
   String toString() =>
       'ShellCallOutputContent(stdout: ${stdout.length} chars, stderr: ${stderr.length} chars, outcome: $outcome, createdBy: ${createdBy == null ? 'null' : '[${createdBy!.length} chars]'})';
@@ -2002,9 +1974,10 @@ class ShellCallOutputContent {
 
 /// Shell outcome: [ShellCallExitOutcome], [ShellCallTimeoutOutcome],
 /// or [UnknownShellCallOutcome].
-sealed class ShellCallOutcome {
+sealed class ShellCallOutcome extends ResponsesWireData
+    with ResponsesWireValue {
   /// Creates a [ShellCallOutcome].
-  const ShellCallOutcome();
+  const ShellCallOutcome({super.wire});
 
   /// A normal exit with the process code.
   const factory ShellCallOutcome.exit({required int exitCode}) =
@@ -2027,6 +2000,7 @@ sealed class ShellCallOutcome {
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -2040,32 +2014,30 @@ class ShellCallExitOutcome extends ShellCallOutcome {
   final int exitCode;
 
   /// Creates a [ShellCallExitOutcome].
-  const ShellCallExitOutcome({required this.exitCode});
+  const ShellCallExitOutcome({super.wire, required this.exitCode});
 
   /// Creates a [ShellCallExitOutcome] from JSON.
   factory ShellCallExitOutcome.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'ShellCallExitOutcome',
   }) {
+    final json = snapshotResponsesJson(source, 'ShellCallExitOutcome');
     requireJsonType(json, 'exit', context);
     return ShellCallExitOutcome(
       exitCode: requireJsonInt(json['exit_code'], '$context.exit_code'),
+      wire: ResponsesWireSnapshot(json),
     );
   }
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'exit_code': exitCode};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {'type': type, 'exit_code': exitCode};
 
   /// Creates a copy with a replacement exit code.
-  ShellCallExitOutcome copyWith({int? exitCode}) =>
-      ShellCallExitOutcome(exitCode: exitCode ?? this.exitCode);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallExitOutcome &&
-          runtimeType == other.runtimeType &&
-          exitCode == other.exitCode;
-  @override
-  int get hashCode => exitCode.hashCode;
+  ShellCallExitOutcome copyWith({int? exitCode}) => ShellCallExitOutcome(
+    exitCode: exitCode ?? this.exitCode,
+    wire: editResponsesWire(this, {if (exitCode != null) 'exit_code'}),
+  );
   @override
   String toString() => 'ShellCallExitOutcome(exitCode: $exitCode)';
 }
@@ -2077,27 +2049,25 @@ class ShellCallTimeoutOutcome extends ShellCallOutcome {
   String get type => 'timeout';
 
   /// Creates a [ShellCallTimeoutOutcome].
-  const ShellCallTimeoutOutcome();
+  const ShellCallTimeoutOutcome({super.wire});
 
   /// Creates a [ShellCallTimeoutOutcome] from JSON.
   factory ShellCallTimeoutOutcome.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'ShellCallTimeoutOutcome',
   }) {
+    final json = snapshotResponsesJson(source, 'ShellCallTimeoutOutcome');
     requireJsonType(json, 'timeout', context);
-    return const ShellCallTimeoutOutcome();
+    return ShellCallTimeoutOutcome(wire: ResponsesWireSnapshot(json));
   }
   @override
-  Map<String, dynamic> toJson() => {'type': type};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {'type': type};
 
   /// Creates a copy.
-  ShellCallTimeoutOutcome copyWith() => const ShellCallTimeoutOutcome();
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallTimeoutOutcome && runtimeType == other.runtimeType;
-  @override
-  int get hashCode => runtimeType.hashCode;
+  ShellCallTimeoutOutcome copyWith() =>
+      ShellCallTimeoutOutcome(wire: editResponsesWire(this, const {}));
   @override
   String toString() => 'ShellCallTimeoutOutcome()';
 }
@@ -2109,13 +2079,17 @@ class UnknownShellCallOutcome extends ShellCallOutcome {
   final String type;
 
   /// A recursively unmodifiable JSON snapshot including the discriminator.
+  @override
   final Map<String, dynamic> rawJson;
 
   /// Creates an [UnknownShellCallOutcome].
   UnknownShellCallOutcome({
     required this.type,
     required Map<String, dynamic> rawJson,
-  }) : rawJson = freezeJsonObject({...rawJson, 'type': type});
+  }) : rawJson = snapshotResponsesJson({
+         ...rawJson,
+         'type': type,
+       }, 'UnknownShellCallOutcome');
   @override
   Map<String, dynamic> toJson() => {...rawJson, 'type': type};
 
@@ -2172,6 +2146,7 @@ class ShellCallOutputResultItem extends OutputItem {
 
   /// Creates a [ShellCallOutputResultItem].
   const ShellCallOutputResultItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -2183,7 +2158,8 @@ class ShellCallOutputResultItem extends OutputItem {
   });
 
   /// Creates a [ShellCallOutputResultItem] from JSON.
-  factory ShellCallOutputResultItem.fromJson(Map<String, dynamic> json) {
+  factory ShellCallOutputResultItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ShellCallOutputResultItem');
     const context = 'ShellCallOutputResultItem';
     requireJsonType(json, 'shell_call_output', context);
     return ShellCallOutputResultItem(
@@ -2208,11 +2184,14 @@ class ShellCallOutputResultItem extends OutputItem {
       ),
       caller: shellJsonCaller(json, context),
       createdBy: optionalJsonString(json, 'created_by', context),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -2251,6 +2230,16 @@ class ShellCallOutputResultItem extends OutputItem {
     createdBy: identical(createdBy, unsetCopyWithValue)
         ? this.createdBy
         : createdBy as String?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (callId != null) 'call_id',
+      if (status != null) 'status',
+      if (output != null) 'output',
+      if (!identical(maxOutputLength, unsetCopyWithValue)) 'max_output_length',
+      if (!identical(caller, unsetCopyWithValue)) 'caller',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+    }),
   );
 
   /// Converts to writable input, omitting returned-only creator metadata.
@@ -2266,32 +2255,6 @@ class ShellCallOutputResultItem extends OutputItem {
         maxOutputLength: maxOutputLength,
         caller: caller,
       );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShellCallOutputResultItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          status == other.status &&
-          listsEqual(output, other.output) &&
-          maxOutputLength == other.maxOutputLength &&
-          caller == other.caller &&
-          createdBy == other.createdBy;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    status,
-    Object.hashAll(output),
-    maxOutputLength,
-    caller,
-    createdBy,
-  );
 
   @override
   String toString() =>
@@ -2321,6 +2284,7 @@ class LocalShellCallOutputResultItem extends OutputItem {
 
   /// Creates a [LocalShellCallOutputResultItem].
   const LocalShellCallOutputResultItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.output,
@@ -2329,7 +2293,11 @@ class LocalShellCallOutputResultItem extends OutputItem {
   });
 
   /// Creates a [LocalShellCallOutputResultItem] from JSON.
-  factory LocalShellCallOutputResultItem.fromJson(Map<String, dynamic> json) {
+  factory LocalShellCallOutputResultItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'LocalShellCallOutputResultItem',
+    );
     return LocalShellCallOutputResultItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -2340,11 +2308,14 @@ class LocalShellCallOutputResultItem extends OutputItem {
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'local_shell_call_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -2352,20 +2323,6 @@ class LocalShellCallOutputResultItem extends OutputItem {
     'output': output,
     if (status != null) 'status': status!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LocalShellCallOutputResultItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          output == other.output &&
-          status == other.status;
-
-  @override
-  int get hashCode => Object.hash(id, agent, callId, output, status);
 
   @override
   String toString() =>
@@ -2412,9 +2369,9 @@ enum McpCallStatus {
 /// Known variants are [McpProtocolError], [McpToolExecutionError] and
 /// [McpHttpError]. Future error types use [UnknownMcpCallError], preserving their
 /// raw JSON. Malformed known variants still fail validation.
-sealed class McpCallError {
+sealed class McpCallError extends ResponsesWireData with ResponsesWireValue {
   /// Creates an error.
-  const McpCallError();
+  const McpCallError({super.wire});
 
   /// Parses a native MCP error.
   factory McpCallError.fromJson(Map<String, dynamic> json) {
@@ -2428,6 +2385,7 @@ sealed class McpCallError {
   }
 
   /// Serializes the error.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -2459,6 +2417,7 @@ final class UnknownMcpCallError extends McpCallError {
   String get type => rawJson['type'] as String;
 
   /// Recursively immutable JSON, including the discriminator and future fields.
+  @override
   final Map<String, dynamic> rawJson;
 
   @override
@@ -2502,22 +2461,30 @@ class McpProtocolError extends McpCallError {
   final String message;
 
   /// Creates a [McpProtocolError].
-  const McpProtocolError({required this.code, required this.message});
+  const McpProtocolError({
+    super.wire,
+    required this.code,
+    required this.message,
+  });
 
   /// Parses native JSON.
-  factory McpProtocolError.fromJson(Map<String, dynamic> json) {
+  factory McpProtocolError.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpProtocolError');
     const context = 'McpProtocolError';
     requireJsonType(json, 'mcp_protocol_error', context);
 
     return McpProtocolError(
       code: requireJsonInt(json['code'], '$context.code'),
       message: requireJsonString(json['message'], '$context.message'),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'mcp_protocol_error',
     'code': code,
     'message': message,
@@ -2527,16 +2494,11 @@ class McpProtocolError extends McpCallError {
   McpProtocolError copyWith({int? code, String? message}) => McpProtocolError(
     code: code ?? this.code,
     message: message ?? this.message,
+    wire: editResponsesWire(this, {
+      if (code != null) 'code',
+      if (message != null) 'message',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpProtocolError &&
-          runtimeType == other.runtimeType &&
-          code == other.code &&
-          message == other.message;
-  @override
-  int get hashCode => Object.hashAll([code, message]);
   @override
   String toString() => 'McpProtocolError(code: $code)';
 }
@@ -2551,39 +2513,40 @@ class McpHttpError extends McpCallError {
   final String message;
 
   /// Creates a [McpHttpError].
-  const McpHttpError({required this.code, required this.message});
+  const McpHttpError({super.wire, required this.code, required this.message});
 
   /// Parses native JSON.
-  factory McpHttpError.fromJson(Map<String, dynamic> json) {
+  factory McpHttpError.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpHttpError');
     const context = 'McpHttpError';
     requireJsonType(json, 'http_error', context);
 
     return McpHttpError(
       code: requireJsonInt(json['code'], '$context.code'),
       message: requireJsonString(json['message'], '$context.message'),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'http_error',
     'code': code,
     'message': message,
   };
 
   /// Copies this value with updated fields.
-  McpHttpError copyWith({int? code, String? message}) =>
-      McpHttpError(code: code ?? this.code, message: message ?? this.message);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpHttpError &&
-          runtimeType == other.runtimeType &&
-          code == other.code &&
-          message == other.message;
-  @override
-  int get hashCode => Object.hashAll([code, message]);
+  McpHttpError copyWith({int? code, String? message}) => McpHttpError(
+    code: code ?? this.code,
+    message: message ?? this.message,
+    wire: editResponsesWire(this, {
+      if (code != null) 'code',
+      if (message != null) 'message',
+    }),
+  );
   @override
   String toString() => 'McpHttpError(code: $code)';
 }
@@ -2597,19 +2560,25 @@ class McpToolExecutionError extends McpCallError {
   /// Creates a [McpToolExecutionError].
   /// Caller-owned collections must not be mutated after construction.
   /// Parsed JSON is an unmodifiable snapshot.
-  const McpToolExecutionError({required this.content});
+  const McpToolExecutionError({super.wire, required this.content});
 
   /// Parses native JSON.
-  factory McpToolExecutionError.fromJson(Map<String, dynamic> json) {
+  factory McpToolExecutionError.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpToolExecutionError');
     const context = 'McpToolExecutionError';
     requireJsonType(json, 'mcp_tool_execution_error', context);
 
-    return McpToolExecutionError(content: _requiredMcpValue(json, 'content'));
+    return McpToolExecutionError(
+      content: _requiredMcpValue(json, 'content'),
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'mcp_tool_execution_error',
     'content': content,
   };
@@ -2618,17 +2587,10 @@ class McpToolExecutionError extends McpCallError {
   McpToolExecutionError copyWith({Object? content = unsetCopyWithValue}) =>
       McpToolExecutionError(
         content: content == unsetCopyWithValue ? this.content : content,
+        wire: editResponsesWire(this, {
+          if (!identical(content, unsetCopyWithValue)) 'content',
+        }),
       );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpToolExecutionError &&
-          runtimeType == other.runtimeType &&
-          mapsDeepEqual({'v': content}, {'v': other.content});
-  @override
-  int get hashCode => Object.hashAll([
-    mapDeepHashCode({'v': content}),
-  ]);
   @override
   String toString() => 'McpToolExecutionError(hasContent: ${content != null})';
 }
@@ -2665,6 +2627,7 @@ class McpCallOutputItem extends OutputItem {
 
   /// Creates a [McpCallOutputItem].
   const McpCallOutputItem({
+    super.wire,
     required this.id,
     required this.arguments,
     required this.name,
@@ -2677,7 +2640,8 @@ class McpCallOutputItem extends OutputItem {
   });
 
   /// Parses native JSON.
-  factory McpCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory McpCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpCallOutputItem');
     const context = 'McpCallOutputItem';
     requireJsonType(json, 'mcp_call', context);
 
@@ -2707,12 +2671,15 @@ class McpCallOutputItem extends OutputItem {
           : McpCallStatus.fromJson(
               requireJsonString(json['status'], '$context.status'),
             ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'mcp_call',
     'id': id,
     'arguments': arguments,
@@ -2750,33 +2717,19 @@ class McpCallOutputItem extends OutputItem {
     status: status == unsetCopyWithValue
         ? this.status
         : status as McpCallStatus?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (arguments != null) 'arguments',
+      if (name != null) 'name',
+      if (serverLabel != null) 'server_label',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(approvalRequestId, unsetCopyWithValue))
+        'approval_request_id',
+      if (!identical(error, unsetCopyWithValue)) 'error',
+      if (!identical(output, unsetCopyWithValue)) 'output',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          arguments == other.arguments &&
-          name == other.name &&
-          serverLabel == other.serverLabel &&
-          agent == other.agent &&
-          approvalRequestId == other.approvalRequestId &&
-          error == other.error &&
-          output == other.output &&
-          status == other.status;
-  @override
-  int get hashCode => Object.hashAll([
-    id,
-    arguments,
-    name,
-    serverLabel,
-    agent,
-    approvalRequestId,
-    error,
-    output,
-    status,
-  ]);
   @override
   String toString() =>
       'McpCallOutputItem(status: $status, hasError: ${error != null})';
@@ -2784,7 +2737,7 @@ class McpCallOutputItem extends OutputItem {
 
 /// A discovered MCP tool and its input schema.
 @immutable
-class McpToolDescriptor {
+class McpToolDescriptor extends ResponsesWireData with ResponsesWireValue {
   /// The native `name` field.
   final String name;
 
@@ -2801,6 +2754,7 @@ class McpToolDescriptor {
   /// Caller-owned collections must not be mutated after construction.
   /// Parsed JSON is an unmodifiable snapshot.
   const McpToolDescriptor({
+    super.wire,
     required this.name,
     required this.inputSchema,
     this.annotations,
@@ -2808,7 +2762,8 @@ class McpToolDescriptor {
   });
 
   /// Parses native JSON.
-  factory McpToolDescriptor.fromJson(Map<String, dynamic> json) {
+  factory McpToolDescriptor.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpToolDescriptor');
     const context = 'McpToolDescriptor';
 
     return McpToolDescriptor(
@@ -2821,11 +2776,15 @@ class McpToolDescriptor {
         context,
         nullable: true,
       ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'name': name,
     'input_schema': inputSchema,
     if (annotations != null) 'annotations': annotations,
@@ -2849,23 +2808,13 @@ class McpToolDescriptor {
     description: description == unsetCopyWithValue
         ? this.description
         : description as String?,
+    wire: editResponsesWire(this, {
+      if (name != null) 'name',
+      if (!identical(inputSchema, unsetCopyWithValue)) 'input_schema',
+      if (!identical(annotations, unsetCopyWithValue)) 'annotations',
+      if (!identical(description, unsetCopyWithValue)) 'description',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpToolDescriptor &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          mapsDeepEqual({'v': inputSchema}, {'v': other.inputSchema}) &&
-          mapsDeepEqual({'v': annotations}, {'v': other.annotations}) &&
-          description == other.description;
-  @override
-  int get hashCode => Object.hashAll([
-    name,
-    mapDeepHashCode({'v': inputSchema}),
-    mapDeepHashCode({'v': annotations}),
-    description,
-  ]);
   @override
   String toString() =>
       'McpToolDescriptor(hasDescription: ${description != null})';
@@ -2893,6 +2842,7 @@ class McpListToolsOutputItem extends OutputItem {
   /// Caller-owned collections must not be mutated after construction.
   /// Parsed JSON is an unmodifiable snapshot.
   const McpListToolsOutputItem({
+    super.wire,
     required this.id,
     required this.serverLabel,
     required this.tools,
@@ -2901,7 +2851,8 @@ class McpListToolsOutputItem extends OutputItem {
   });
 
   /// Parses native JSON.
-  factory McpListToolsOutputItem.fromJson(Map<String, dynamic> json) {
+  factory McpListToolsOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpListToolsOutputItem');
     const context = 'McpListToolsOutputItem';
     requireJsonType(json, 'mcp_list_tools', context);
     final rawTools = json['tools'];
@@ -2923,12 +2874,15 @@ class McpListToolsOutputItem extends OutputItem {
       ),
       agent: toolSearchJsonAgent(json, context, nullable: true),
       error: optionalJsonString(json, 'error', context, nullable: true),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'mcp_list_tools',
     'id': id,
     'server_label': serverLabel,
@@ -2950,20 +2904,14 @@ class McpListToolsOutputItem extends OutputItem {
     tools: tools ?? this.tools,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     error: error == unsetCopyWithValue ? this.error : error as String?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (serverLabel != null) 'server_label',
+      if (tools != null) 'tools',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(error, unsetCopyWithValue)) 'error',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpListToolsOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          serverLabel == other.serverLabel &&
-          listsEqual(tools, other.tools) &&
-          agent == other.agent &&
-          error == other.error;
-  @override
-  int get hashCode =>
-      Object.hashAll([id, serverLabel, listHash(tools), agent, error]);
   @override
   String toString() =>
       'McpListToolsOutputItem(toolCount: ${tools.length}, hasError: ${error != null})';
@@ -2989,6 +2937,7 @@ class McpApprovalRequestOutputItem extends OutputItem {
 
   /// Creates a [McpApprovalRequestOutputItem].
   const McpApprovalRequestOutputItem({
+    super.wire,
     required this.id,
     required this.arguments,
     required this.name,
@@ -2997,7 +2946,8 @@ class McpApprovalRequestOutputItem extends OutputItem {
   });
 
   /// Parses native JSON.
-  factory McpApprovalRequestOutputItem.fromJson(Map<String, dynamic> json) {
+  factory McpApprovalRequestOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpApprovalRequestOutputItem');
     const context = 'McpApprovalRequestOutputItem';
     requireJsonType(json, 'mcp_approval_request', context);
 
@@ -3010,12 +2960,15 @@ class McpApprovalRequestOutputItem extends OutputItem {
         '$context.server_label',
       ),
       agent: toolSearchJsonAgent(json, context, nullable: true),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'mcp_approval_request',
     'id': id,
     'arguments': arguments,
@@ -3037,19 +2990,14 @@ class McpApprovalRequestOutputItem extends OutputItem {
     name: name ?? this.name,
     serverLabel: serverLabel ?? this.serverLabel,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (arguments != null) 'arguments',
+      if (name != null) 'name',
+      if (serverLabel != null) 'server_label',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpApprovalRequestOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          arguments == other.arguments &&
-          name == other.name &&
-          serverLabel == other.serverLabel &&
-          agent == other.agent;
-  @override
-  int get hashCode => Object.hashAll([id, arguments, name, serverLabel, agent]);
   @override
   String toString() => 'McpApprovalRequestOutputItem(pending: true)';
 }
@@ -3074,6 +3022,7 @@ class McpApprovalResponseOutputItem extends OutputItem {
 
   /// Creates a [McpApprovalResponseOutputItem].
   const McpApprovalResponseOutputItem({
+    super.wire,
     required this.id,
     required this.approvalRequestId,
     required this.approve,
@@ -3082,7 +3031,8 @@ class McpApprovalResponseOutputItem extends OutputItem {
   });
 
   /// Parses native JSON.
-  factory McpApprovalResponseOutputItem.fromJson(Map<String, dynamic> json) {
+  factory McpApprovalResponseOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'McpApprovalResponseOutputItem');
     const context = 'McpApprovalResponseOutputItem';
     requireJsonType(json, 'mcp_approval_response', context);
     final approve = json['approve'];
@@ -3098,12 +3048,15 @@ class McpApprovalResponseOutputItem extends OutputItem {
       approve: approve,
       agent: toolSearchJsonAgent(json, context, nullable: true),
       reason: optionalJsonString(json, 'reason', context, nullable: true),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Serializes native JSON.
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'mcp_approval_response',
     'id': id,
     'approval_request_id': approvalRequestId,
@@ -3125,20 +3078,14 @@ class McpApprovalResponseOutputItem extends OutputItem {
     approve: approve ?? this.approve,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     reason: reason == unsetCopyWithValue ? this.reason : reason as String?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (approvalRequestId != null) 'approval_request_id',
+      if (approve != null) 'approve',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(reason, unsetCopyWithValue)) 'reason',
+    }),
   );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is McpApprovalResponseOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          approvalRequestId == other.approvalRequestId &&
-          approve == other.approve &&
-          agent == other.agent &&
-          reason == other.reason;
-  @override
-  int get hashCode =>
-      Object.hashAll([id, approvalRequestId, approve, agent, reason]);
   @override
   String toString() => 'McpApprovalResponseOutputItem(approved: $approve)';
 }
@@ -3176,6 +3123,7 @@ class ToolSearchCallOutputItem extends OutputItem {
   /// while this value is used as a map key or set member. Parsed collections
   /// are recursively unmodifiable snapshots.
   const ToolSearchCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -3186,9 +3134,11 @@ class ToolSearchCallOutputItem extends OutputItem {
   });
 
   /// Creates a [ToolSearchCallOutputItem] from contextual tool-search JSON.
-  factory ToolSearchCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory ToolSearchCallOutputItem.fromJson(Map<String, dynamic> source) {
     const context = 'ToolSearchCallOutputItem';
-    requireJsonType(json, 'tool_search_call', context);
+    requireJsonType(source, 'tool_search_call', context);
+    final arguments = toolSearchReturnedArguments(source, context);
+    final json = snapshotResponsesJson(source, 'ToolSearchCallOutputItem');
     return ToolSearchCallOutputItem(
       id: requireJsonString(json['id'], '$context.id'),
       agent: toolSearchJsonAgent(json, context),
@@ -3196,16 +3146,19 @@ class ToolSearchCallOutputItem extends OutputItem {
       execution: ToolSearchExecutionType.fromJson(
         requireJsonString(json['execution'], '$context.execution'),
       ),
-      arguments: toolSearchReturnedArguments(json, context),
+      arguments: arguments,
       status: ItemStatus.fromJson(
         requireJsonString(json['status'], '$context.status'),
       ),
       createdBy: optionalJsonString(json, 'created_by', context),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -3241,30 +3194,15 @@ class ToolSearchCallOutputItem extends OutputItem {
     createdBy: identical(createdBy, unsetCopyWithValue)
         ? this.createdBy
         : createdBy as String?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ToolSearchCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          execution == other.execution &&
-          toolSearchArgumentsEqual(arguments, other.arguments) &&
-          status == other.status &&
-          createdBy == other.createdBy;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    execution,
-    toolSearchArgumentsHash(arguments),
-    status,
-    createdBy,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(callId, unsetCopyWithValue)) 'call_id',
+      if (execution != null) 'execution',
+      if (!identical(arguments, unsetCopyWithValue)) 'arguments',
+      if (status != null) 'status',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+    }),
   );
 
   @override
@@ -3305,6 +3243,7 @@ class ToolSearchOutputItem extends OutputItem {
   /// while this value is used as a map key or set member. Parsed collections
   /// are recursively unmodifiable snapshots.
   const ToolSearchOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -3315,26 +3254,37 @@ class ToolSearchOutputItem extends OutputItem {
   });
 
   /// Creates a [ToolSearchOutputItem] from contextual tool-search JSON.
-  factory ToolSearchOutputItem.fromJson(Map<String, dynamic> json) {
+  factory ToolSearchOutputItem.fromJson(Map<String, dynamic> source) {
     const context = 'ToolSearchOutputItem';
-    requireJsonType(json, 'tool_search_output', context);
+    requireJsonType(source, 'tool_search_output', context);
+    final id = requireJsonString(source['id'], '$context.id');
+    final agent = toolSearchJsonAgent(source, context);
+    final callId = toolSearchRequiredCallId(source, context);
+    final execution = ToolSearchExecutionType.fromJson(
+      requireJsonString(source['execution'], '$context.execution'),
+    );
+    final status = FunctionCallOutputStatus.fromJson(
+      requireJsonString(source['status'], '$context.status'),
+    );
+    final createdBy = optionalJsonString(source, 'created_by', context);
+    final tools = toolSearchJsonTools(source['tools'], '$context.tools');
+    final json = snapshotResponsesJson(source, context);
     return ToolSearchOutputItem(
-      id: requireJsonString(json['id'], '$context.id'),
-      agent: toolSearchJsonAgent(json, context),
-      callId: toolSearchRequiredCallId(json, context),
-      execution: ToolSearchExecutionType.fromJson(
-        requireJsonString(json['execution'], '$context.execution'),
-      ),
-      tools: toolSearchJsonTools(json['tools'], '$context.tools'),
-      status: FunctionCallOutputStatus.fromJson(
-        requireJsonString(json['status'], '$context.status'),
-      ),
-      createdBy: optionalJsonString(json, 'created_by', context),
+      id: id,
+      agent: agent,
+      callId: callId,
+      execution: execution,
+      status: status,
+      createdBy: createdBy,
+      tools: tools,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -3368,30 +3318,15 @@ class ToolSearchOutputItem extends OutputItem {
     createdBy: identical(createdBy, unsetCopyWithValue)
         ? this.createdBy
         : createdBy as String?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ToolSearchOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          execution == other.execution &&
-          listsEqual(tools, other.tools) &&
-          status == other.status &&
-          createdBy == other.createdBy;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    execution,
-    Object.hashAll(tools),
-    status,
-    createdBy,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (!identical(callId, unsetCopyWithValue)) 'call_id',
+      if (execution != null) 'execution',
+      if (tools != null) 'tools',
+      if (status != null) 'status',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+    }),
   );
 
   @override
@@ -3431,6 +3366,7 @@ class ComputerCallOutputItem extends OutputItem {
 
   /// Creates a [ComputerCallOutputItem].
   const ComputerCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -3442,34 +3378,47 @@ class ComputerCallOutputItem extends OutputItem {
   });
 
   /// Creates a [ComputerCallOutputItem] from JSON.
-  factory ComputerCallOutputItem.fromJson(Map<String, dynamic> json) {
-    final hasActions = json['actions'] != null;
+  factory ComputerCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ComputerCallOutputItem');
+    final id = json['id'] as String;
+    final callId = json['call_id'] as String;
+    final status = json['status'] as String?;
+    final createdBy = json['created_by'] as String?;
+    final agent = json['agent'] != null
+        ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
+        : null;
+    final safetyChecks = snapshotNullableResponsesList(
+      (json['pending_safety_checks'] as List?)?.map(
+        (e) => e as Map<String, dynamic>,
+      ),
+    );
+    final rawActions = json['actions'] as List?;
+    final actions = decodeResponsesChildren(
+      [if (json['action'] != null) json['action'], ...?rawActions],
+      (value) => ComputerAction.fromJson(
+        requireJsonObject(value, 'ComputerCallOutputItem action'),
+      ),
+    );
+    final hasAction = json['action'] != null;
     return ComputerCallOutputItem(
-      id: json['id'] as String,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
-          : null,
-      callId: json['call_id'] as String,
-      action: json['action'] != null
-          ? ComputerAction.fromJson(json['action'] as Map<String, dynamic>)
-          : null,
-      actions: hasActions
-          ? (json['actions'] as List)
-                .map((e) => ComputerAction.fromJson(e as Map<String, dynamic>))
-                .toList()
-          : null,
-      pendingSafetyChecks: (json['pending_safety_checks'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
-      status: json['status'] != null
-          ? ItemStatus.fromJson(json['status'] as String)
-          : null,
-      createdBy: json['created_by'] as String?,
+      id: id,
+      agent: agent,
+      callId: callId,
+      action: hasAction ? actions.first : null,
+      actions: rawActions == null
+          ? null
+          : List.unmodifiable(hasAction ? actions.skip(1) : actions),
+      pendingSafetyChecks: safetyChecks,
+      status: status == null ? null : ItemStatus.fromJson(status),
+      createdBy: createdBy,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'computer_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -3483,32 +3432,6 @@ class ComputerCallOutputItem extends OutputItem {
   };
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ComputerCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          action == other.action &&
-          listsEqual(actions, other.actions) &&
-          listOfMapsDeepEqual(pendingSafetyChecks, other.pendingSafetyChecks) &&
-          status == other.status &&
-          createdBy == other.createdBy;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    action,
-    actions != null ? Object.hashAll(actions!) : null,
-    listOfMapsHashCode(pendingSafetyChecks),
-    status,
-    createdBy,
-  );
-
-  @override
   String toString() =>
       'ComputerCallOutputItem(id: $id, agent: $agent, callId: $callId, action: $action, actions: $actions, status: $status, createdBy: $createdBy)';
 }
@@ -3519,8 +3442,8 @@ class CustomToolCallItem extends OutputItem {
   /// The fixed discriminator for this call item.
   String get type => 'custom_tool_call';
 
-  /// Unique identifier.
-  final String id;
+  /// Unique identifier, if assigned by the service.
+  final String? id;
 
   /// The agent that produced this item.
   ///
@@ -3570,7 +3493,8 @@ class CustomToolCallItem extends OutputItem {
 
   /// Creates a [CustomToolCallItem].
   const CustomToolCallItem({
-    required this.id,
+    super.wire,
+    this.id,
     this.agent,
     required this.callId,
     required this.name,
@@ -3583,11 +3507,12 @@ class CustomToolCallItem extends OutputItem {
   });
 
   /// Creates a [CustomToolCallItem] from JSON.
-  factory CustomToolCallItem.fromJson(Map<String, dynamic> json) {
+  factory CustomToolCallItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'CustomToolCallItem');
     requireJsonType(json, 'custom_tool_call', 'CustomToolCallItem');
     return CustomToolCallItem(
       async: optionalJsonBool(json, 'async', 'CustomToolCallItem'),
-      id: requireJsonString(json['id'], 'CustomToolCallItem.id'),
+      id: optionalJsonString(json, 'id', 'CustomToolCallItem'),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3602,13 +3527,16 @@ class CustomToolCallItem extends OutputItem {
       caller: json['caller'] != null
           ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'custom_tool_call',
-    'id': id,
+    if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
     'name': name,
@@ -3639,7 +3567,7 @@ class CustomToolCallItem extends OutputItem {
   ///
   /// Nullable fields can be explicitly set to `null` to clear them.
   CustomToolCallItem copyWith({
-    String? id,
+    Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
     String? callId,
     String? name,
@@ -3650,7 +3578,7 @@ class CustomToolCallItem extends OutputItem {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => CustomToolCallItem(
-    id: id ?? this.id,
+    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     callId: callId ?? this.callId,
     name: name ?? this.name,
@@ -3666,36 +3594,18 @@ class CustomToolCallItem extends OutputItem {
         ? this.caller
         : caller as ToolCallCaller?,
     async: async == unsetCopyWithValue ? this.async : async as bool?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CustomToolCallItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          name == other.name &&
-          input == other.input &&
-          namespace == other.namespace &&
-          status == other.status &&
-          createdBy == other.createdBy &&
-          caller == other.caller &&
-          async == other.async;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    agent,
-    callId,
-    name,
-    input,
-    namespace,
-    status,
-    createdBy,
-    caller,
-    async,
+    wire: editResponsesWire(this, {
+      if (!identical(id, unsetCopyWithValue)) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (callId != null) 'call_id',
+      if (name != null) 'name',
+      if (input != null) 'input',
+      if (!identical(namespace, unsetCopyWithValue)) 'namespace',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+      if (!identical(caller, unsetCopyWithValue)) 'caller',
+      if (!identical(async, unsetCopyWithValue)) 'async',
+    }),
   );
 
   @override
@@ -3733,6 +3643,7 @@ class CustomToolCallOutputItem extends OutputItem {
 
   /// Creates a [CustomToolCallOutputItem].
   const CustomToolCallOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -3743,14 +3654,14 @@ class CustomToolCallOutputItem extends OutputItem {
   });
 
   /// Creates a [CustomToolCallOutputItem] from JSON.
-  factory CustomToolCallOutputItem.fromJson(Map<String, dynamic> json) {
+  factory CustomToolCallOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'CustomToolCallOutputItem');
     return CustomToolCallOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
       callId: json['call_id'] as String,
-      output: FunctionCallOutput.fromJson(json['output']),
       status: json['status'] != null
           ? FunctionCallOutputStatus.fromJson(json['status'] as String)
           : null,
@@ -3758,11 +3669,15 @@ class CustomToolCallOutputItem extends OutputItem {
       caller: json['caller'] != null
           ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
+      output: FunctionCallOutput.fromJson(json['output']),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'custom_tool_call_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -3772,23 +3687,6 @@ class CustomToolCallOutputItem extends OutputItem {
     if (createdBy != null) 'created_by': createdBy,
     if (caller != null) 'caller': caller!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CustomToolCallOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          output == other.output &&
-          status == other.status &&
-          createdBy == other.createdBy &&
-          caller == other.caller;
-
-  @override
-  int get hashCode =>
-      Object.hash(id, agent, callId, output, status, createdBy, caller);
 
   @override
   String toString() =>
@@ -3818,6 +3716,7 @@ class AdditionalToolsOutputItem extends OutputItem {
 
   /// Creates an [AdditionalToolsOutputItem].
   const AdditionalToolsOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.role,
@@ -3825,40 +3724,34 @@ class AdditionalToolsOutputItem extends OutputItem {
   });
 
   /// Creates an [AdditionalToolsOutputItem] from JSON.
-  factory AdditionalToolsOutputItem.fromJson(Map<String, dynamic> json) {
+  factory AdditionalToolsOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'AdditionalToolsOutputItem');
     return AdditionalToolsOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
       role: MessageRole.fromJson(json['role'] as String),
-      tools: (json['tools'] as List)
-          .map((e) => ResponseTool.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      tools: decodeResponsesChildren(
+        json['tools'] as List,
+        (e) => ResponseTool.fromJson(
+          requireJsonObject(e, 'AdditionalToolsOutputItem tool'),
+        ),
+      ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'additional_tools',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
     'tools': tools.map((e) => e.toJson()).toList(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AdditionalToolsOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          role == other.role &&
-          listsEqual(tools, other.tools);
-
-  @override
-  int get hashCode => Object.hash(id, agent, role, Object.hashAll(tools));
 
   @override
   String toString() =>
@@ -3890,6 +3783,7 @@ class ProgramOutputItemResponse extends OutputItem {
 
   /// Creates a [ProgramOutputItemResponse].
   const ProgramOutputItemResponse({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -3898,7 +3792,8 @@ class ProgramOutputItemResponse extends OutputItem {
   });
 
   /// Creates a [ProgramOutputItemResponse] from JSON.
-  factory ProgramOutputItemResponse.fromJson(Map<String, dynamic> json) {
+  factory ProgramOutputItemResponse.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ProgramOutputItemResponse');
     return ProgramOutputItemResponse(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -3907,11 +3802,14 @@ class ProgramOutputItemResponse extends OutputItem {
       callId: json['call_id'] as String,
       code: json['code'] as String,
       fingerprint: json['fingerprint'] as String,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'program',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -3919,20 +3817,6 @@ class ProgramOutputItemResponse extends OutputItem {
     'code': code,
     'fingerprint': fingerprint,
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ProgramOutputItemResponse &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          code == other.code &&
-          fingerprint == other.fingerprint;
-
-  @override
-  int get hashCode => Object.hash(id, agent, callId, code, fingerprint);
 
   @override
   String toString() =>
@@ -3964,6 +3848,7 @@ class ProgramOutputResultItem extends OutputItem {
 
   /// Creates a [ProgramOutputResultItem].
   const ProgramOutputResultItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -3972,7 +3857,8 @@ class ProgramOutputResultItem extends OutputItem {
   });
 
   /// Creates a [ProgramOutputResultItem] from JSON.
-  factory ProgramOutputResultItem.fromJson(Map<String, dynamic> json) {
+  factory ProgramOutputResultItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ProgramOutputResultItem');
     return ProgramOutputResultItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -3981,11 +3867,14 @@ class ProgramOutputResultItem extends OutputItem {
       callId: json['call_id'] as String,
       result: json['result'] as String,
       status: ProgramOutputStatus.fromJson(json['status'] as String),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'program_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -3993,20 +3882,6 @@ class ProgramOutputResultItem extends OutputItem {
     'result': result,
     'status': status.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ProgramOutputResultItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          result == other.result &&
-          status == other.status;
-
-  @override
-  int get hashCode => Object.hash(id, agent, callId, result, status);
 
   @override
   String toString() =>
@@ -4037,6 +3912,7 @@ class AgentMessageOutputItem extends OutputItem {
 
   /// Creates an [AgentMessageOutputItem].
   const AgentMessageOutputItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.author,
@@ -4045,7 +3921,8 @@ class AgentMessageOutputItem extends OutputItem {
   });
 
   /// Creates an [AgentMessageOutputItem] from JSON.
-  factory AgentMessageOutputItem.fromJson(Map<String, dynamic> json) {
+  factory AgentMessageOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'AgentMessageOutputItem');
     return AgentMessageOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -4053,14 +3930,19 @@ class AgentMessageOutputItem extends OutputItem {
           : null,
       author: json['author'] as String,
       recipient: json['recipient'] as String,
-      content: (json['content'] as List)
-          .map((e) => OutputContent.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      content: List.unmodifiable(
+        (json['content'] as List).map(
+          (e) => OutputContent.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'agent_message',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -4068,21 +3950,6 @@ class AgentMessageOutputItem extends OutputItem {
     'recipient': recipient,
     'content': content.map((e) => e.toJson()).toList(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AgentMessageOutputItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          author == other.author &&
-          recipient == other.recipient &&
-          listsEqual(content, other.content);
-
-  @override
-  int get hashCode =>
-      Object.hash(id, agent, author, recipient, Object.hashAll(content));
 
   @override
   String toString() =>
@@ -4113,6 +3980,7 @@ class MultiAgentCallOutputItemResponse extends OutputItem {
 
   /// Creates a [MultiAgentCallOutputItemResponse].
   const MultiAgentCallOutputItemResponse({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -4121,7 +3989,13 @@ class MultiAgentCallOutputItemResponse extends OutputItem {
   });
 
   /// Creates a [MultiAgentCallOutputItemResponse] from JSON.
-  factory MultiAgentCallOutputItemResponse.fromJson(Map<String, dynamic> json) {
+  factory MultiAgentCallOutputItemResponse.fromJson(
+    Map<String, dynamic> source,
+  ) {
+    final json = snapshotResponsesJson(
+      source,
+      'MultiAgentCallOutputItemResponse',
+    );
     return MultiAgentCallOutputItemResponse(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -4130,11 +4004,14 @@ class MultiAgentCallOutputItemResponse extends OutputItem {
       callId: json['call_id'] as String,
       action: MultiAgentAction.fromJson(json['action'] as String),
       arguments: json['arguments'] as String,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'multi_agent_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -4142,20 +4019,6 @@ class MultiAgentCallOutputItemResponse extends OutputItem {
     'action': action.toJson(),
     'arguments': arguments,
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is MultiAgentCallOutputItemResponse &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          action == other.action &&
-          arguments == other.arguments;
-
-  @override
-  int get hashCode => Object.hash(id, agent, callId, action, arguments);
 
   @override
   String toString() =>
@@ -4186,6 +4049,7 @@ class MultiAgentCallOutputResultItem extends OutputItem {
 
   /// Creates a [MultiAgentCallOutputResultItem].
   const MultiAgentCallOutputResultItem({
+    super.wire,
     required this.id,
     this.agent,
     required this.callId,
@@ -4194,7 +4058,11 @@ class MultiAgentCallOutputResultItem extends OutputItem {
   });
 
   /// Creates a [MultiAgentCallOutputResultItem] from JSON.
-  factory MultiAgentCallOutputResultItem.fromJson(Map<String, dynamic> json) {
+  factory MultiAgentCallOutputResultItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'MultiAgentCallOutputResultItem',
+    );
     return MultiAgentCallOutputResultItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -4202,14 +4070,19 @@ class MultiAgentCallOutputResultItem extends OutputItem {
           : null,
       callId: json['call_id'] as String,
       action: MultiAgentAction.fromJson(json['action'] as String),
-      output: (json['output'] as List)
-          .map((e) => OutputTextContent.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      output: List.unmodifiable(
+        (json['output'] as List).map(
+          (e) => OutputTextContent.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'multi_agent_call_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -4219,21 +4092,79 @@ class MultiAgentCallOutputResultItem extends OutputItem {
   };
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is MultiAgentCallOutputResultItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          agent == other.agent &&
-          callId == other.callId &&
-          action == other.action &&
-          listsEqual(output, other.output);
-
-  @override
-  int get hashCode =>
-      Object.hash(id, agent, callId, action, Object.hashAll(output));
-
-  @override
   String toString() =>
       'MultiAgentCallOutputResultItem(id: $id, agent: $agent, callId: $callId, action: $action, output: $output)';
+}
+
+/// An opaque output item with a discriminator the SDK cannot interpret.
+final class UnknownOutputItem extends OutputItem {
+  /// Creates an opaque value from an original wire object.
+  factory UnknownOutputItem.fromJson(Map<String, dynamic> json) {
+    requireResponsesType(json, 'UnknownOutputItem');
+    return UnknownOutputItem._(
+      wire: ResponsesWireSnapshot(
+        snapshotResponsesJson(json, 'UnknownOutputItem'),
+      ),
+    );
+  }
+
+  UnknownOutputItem._({super.wire});
+
+  /// The original type discriminator.
+  String get type => rawJson['type'] as String;
+
+  @override
+  Map<String, dynamic> toJson() => {...rawJson};
+
+  @override
+  String toString() => 'UnknownOutputItem(${rawJson.length} keys)';
+}
+
+/// An opaque code interpreter output with a discriminator the SDK cannot interpret.
+final class UnknownCodeInterpreterOutput extends CodeInterpreterOutput {
+  /// Creates an opaque value from an original wire object.
+  factory UnknownCodeInterpreterOutput.fromJson(Map<String, dynamic> json) {
+    requireResponsesType(json, 'UnknownCodeInterpreterOutput');
+    return UnknownCodeInterpreterOutput._(
+      wire: ResponsesWireSnapshot(
+        snapshotResponsesJson(json, 'UnknownCodeInterpreterOutput'),
+      ),
+    );
+  }
+
+  UnknownCodeInterpreterOutput._({super.wire});
+
+  /// The original type discriminator.
+  String get type => rawJson['type'] as String;
+
+  @override
+  Map<String, dynamic> toJson() => {...rawJson};
+
+  @override
+  String toString() => 'UnknownCodeInterpreterOutput(${rawJson.length} keys)';
+}
+
+/// An opaque reasoning summary part with a discriminator the SDK cannot interpret.
+final class UnknownReasoningSummaryPart extends ReasoningSummaryPart {
+  /// Creates an opaque value from an original wire object.
+  factory UnknownReasoningSummaryPart.fromJson(Map<String, dynamic> json) {
+    requireResponsesType(json, 'UnknownReasoningSummaryPart');
+    return UnknownReasoningSummaryPart._(
+      wire: ResponsesWireSnapshot(
+        snapshotResponsesJson(json, 'UnknownReasoningSummaryPart'),
+      ),
+    );
+  }
+
+  UnknownReasoningSummaryPart._({super.wire});
+
+  /// The original type discriminator.
+  @override
+  String get type => rawJson['type'] as String;
+
+  @override
+  Map<String, dynamic> toJson() => {...rawJson};
+
+  @override
+  String toString() => 'UnknownReasoningSummaryPart(${rawJson.length} keys)';
 }

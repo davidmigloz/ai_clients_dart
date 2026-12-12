@@ -31,18 +31,25 @@ class SseParser {
   ///
   /// Returns a stream of parsed JSON objects from SSE data lines.
   /// The stream ends when `[DONE]` is received or the input stream ends.
-  Stream<Map<String, dynamic>> parse(Stream<List<int>> bytes) {
+  ///
+  /// With [includeEventType], named events add the SSE name as `_event`.
+  Stream<Map<String, dynamic>> parse(
+    Stream<List<int>> bytes, {
+    bool includeEventType = true,
+  }) {
     return parseRaw(bytes).expand((event) {
       if (event.isDone) return const <Map<String, dynamic>>[];
       final json = event.json;
       if (json != null) {
-        if (event.event != null) json['_event'] = event.event;
+        if (includeEventType && event.event != null) {
+          json['_event'] = event.event;
+        }
         return [json];
       }
       if (event.event == 'error') {
         return [
           <String, dynamic>{
-            '_event': 'error',
+            if (includeEventType) '_event': 'error',
             '_rawData': event.data,
             'type': 'error',
           },

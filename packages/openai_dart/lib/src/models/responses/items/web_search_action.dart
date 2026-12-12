@@ -3,14 +3,16 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
+import '../responses_wire_data.dart';
+import '../websocket/websocket_json_helpers.dart';
 
 /// An action performed by the web search tool.
 ///
 /// Variants are [WebSearchActionSearch], [WebSearchActionOpenPage],
 /// [WebSearchActionFind], and [UnknownWebSearchAction] for future objects.
-sealed class WebSearchAction {
+sealed class WebSearchAction extends ResponsesWireData with ResponsesWireValue {
   /// Creates a [WebSearchAction].
-  const WebSearchAction();
+  const WebSearchAction({super.wire});
 
   /// The action discriminator.
   String get type;
@@ -20,7 +22,7 @@ sealed class WebSearchAction {
     Map<String, dynamic> json, {
     String context = 'WebSearchAction',
   }) {
-    final type = requireJsonString(json['type'], '$context.type');
+    final type = requireResponsesType(json, context);
     return switch (type) {
       'search' => WebSearchActionSearch.fromJson(json, context: context),
       'open_page' => WebSearchActionOpenPage.fromJson(json, context: context),
@@ -30,6 +32,7 @@ sealed class WebSearchAction {
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -50,6 +53,7 @@ class WebSearchActionSearch extends WebSearchAction {
 
   /// Creates a search action, taking immutable snapshots of its lists.
   WebSearchActionSearch({
+    super.wire,
     List<String>? queries,
     this.query,
     List<WebSearchActionSource>? sources,
@@ -58,9 +62,10 @@ class WebSearchActionSearch extends WebSearchAction {
 
   /// Creates a [WebSearchActionSearch] from JSON.
   factory WebSearchActionSearch.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'WebSearchActionSearch',
   }) {
+    final json = snapshotResponsesJson(source, 'WebSearchActionSearch');
     requireJsonType(json, 'search', context);
     final rawQueries = json['queries'];
     if (json.containsKey('queries') && rawQueries is! List) {
@@ -79,19 +84,23 @@ class WebSearchActionSearch extends WebSearchAction {
           : null,
       query: optionalJsonString(json, 'query', context),
       sources: rawSources is List
-          ? [
-              for (var i = 0; i < rawSources.length; i++)
-                WebSearchActionSource.fromJson(
-                  requireJsonObject(rawSources[i], '$context.sources[$i]'),
-                  context: '$context.sources[$i]',
-                ),
-            ]
+          ? decodeResponsesChildren(rawSources.indexed, (entry) {
+              final (index, value) = entry;
+              final field = '$context.sources[$index]';
+              return WebSearchActionSource.fromJson(
+                requireJsonObject(value, field),
+                context: field,
+              );
+            })
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (queries != null) 'queries': queries,
     if (query != null) 'query': query,
@@ -111,19 +120,12 @@ class WebSearchActionSearch extends WebSearchAction {
     sources: sources == unsetCopyWithValue
         ? this.sources
         : sources as List<WebSearchActionSource>?,
+    wire: editResponsesWire(this, {
+      if (!identical(queries, unsetCopyWithValue)) 'queries',
+      if (!identical(query, unsetCopyWithValue)) 'query',
+      if (!identical(sources, unsetCopyWithValue)) 'sources',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WebSearchActionSearch &&
-          runtimeType == other.runtimeType &&
-          listsEqual(queries, other.queries) &&
-          query == other.query &&
-          listsEqual(sources, other.sources);
-
-  @override
-  int get hashCode => Object.hash(listHash(queries), query, listHash(sources));
 
   @override
   String toString() =>
@@ -132,7 +134,7 @@ class WebSearchActionSearch extends WebSearchAction {
 
 /// A URL source used by a web search.
 @immutable
-class WebSearchActionSource {
+class WebSearchActionSource extends ResponsesWireData with ResponsesWireValue {
   /// The fixed source discriminator.
   String get type => 'url';
 
@@ -140,35 +142,34 @@ class WebSearchActionSource {
   final String url;
 
   /// Creates a URL source.
-  const WebSearchActionSource({required this.url});
+  const WebSearchActionSource({super.wire, required this.url});
 
   /// Creates a [WebSearchActionSource] from JSON.
   factory WebSearchActionSource.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'WebSearchActionSource',
   }) {
-    requireJsonType(json, 'url', context);
+    final json = snapshotResponsesJson(source, 'WebSearchActionSource');
+    if (requireResponsesType(json, context) != 'url') {
+      throw UnsupportedResponsesDiscriminator('$context.type');
+    }
     return WebSearchActionSource(
       url: requireJsonString(json['url'], '$context.url'),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'type': type, 'url': url};
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {'type': type, 'url': url};
 
   /// Copies the source URL.
-  WebSearchActionSource copyWith({String? url}) =>
-      WebSearchActionSource(url: url ?? this.url);
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WebSearchActionSource &&
-          runtimeType == other.runtimeType &&
-          url == other.url;
-
-  @override
-  int get hashCode => url.hashCode;
+  WebSearchActionSource copyWith({String? url}) => WebSearchActionSource(
+    url: url ?? this.url,
+    wire: editResponsesWire(this, {if (url != null) 'url'}),
+  );
 
   @override
   String toString() =>
@@ -185,37 +186,37 @@ class WebSearchActionOpenPage extends WebSearchAction {
   final String? url;
 
   /// Creates a page-opening action.
-  const WebSearchActionOpenPage({this.url});
+  const WebSearchActionOpenPage({super.wire, this.url});
 
   /// Creates a [WebSearchActionOpenPage] from JSON.
   factory WebSearchActionOpenPage.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'WebSearchActionOpenPage',
   }) {
+    final json = snapshotResponsesJson(source, 'WebSearchActionOpenPage');
     requireJsonType(json, 'open_page', context);
     return WebSearchActionOpenPage(
       url: optionalJsonString(json, 'url', context, nullable: true),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': type, if (url != null) 'url': url};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
+    'type': type,
+    if (url != null) 'url': url,
+  };
 
   /// Copies the URL; explicit null clears it.
   WebSearchActionOpenPage copyWith({Object? url = unsetCopyWithValue}) =>
       WebSearchActionOpenPage(
         url: url == unsetCopyWithValue ? this.url : url as String?,
+        wire: editResponsesWire(this, {
+          if (!identical(url, unsetCopyWithValue)) 'url',
+        }),
       );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WebSearchActionOpenPage &&
-          runtimeType == other.runtimeType &&
-          url == other.url;
-
-  @override
-  int get hashCode => url.hashCode;
 
   @override
   String toString() =>
@@ -235,22 +236,26 @@ class WebSearchActionFind extends WebSearchAction {
   final String pattern;
 
   /// Creates a page-search action.
-  const WebSearchActionFind({this.url, required this.pattern});
+  const WebSearchActionFind({super.wire, this.url, required this.pattern});
 
   /// Creates a [WebSearchActionFind] from JSON.
   factory WebSearchActionFind.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'WebSearchActionFind',
   }) {
+    final json = snapshotResponsesJson(source, 'WebSearchActionFind');
     requireJsonType(json, 'find_in_page', context);
     return WebSearchActionFind(
       url: optionalJsonString(json, 'url', context, nullable: true),
       pattern: requireJsonString(json['pattern'], '$context.pattern'),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (url != null) 'url': url,
     'pattern': pattern,
@@ -263,18 +268,11 @@ class WebSearchActionFind extends WebSearchAction {
   }) => WebSearchActionFind(
     url: identical(url, unsetCopyWithValue) ? this.url : url as String?,
     pattern: pattern ?? this.pattern,
+    wire: editResponsesWire(this, {
+      if (!identical(url, unsetCopyWithValue)) 'url',
+      if (pattern != null) 'pattern',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WebSearchActionFind &&
-          runtimeType == other.runtimeType &&
-          url == other.url &&
-          pattern == other.pattern;
-
-  @override
-  int get hashCode => Object.hash(url, pattern);
 
   @override
   String toString() =>
@@ -290,11 +288,17 @@ class UnknownWebSearchAction extends WebSearchAction {
   /// A recursively immutable snapshot of the original action JSON.
   final Map<String, dynamic> data;
 
+  @override
+  Map<String, dynamic> get rawJson => data;
+
   /// Creates an unknown action, taking a recursively immutable snapshot.
   UnknownWebSearchAction({
     required this.type,
     required Map<String, dynamic> data,
-  }) : data = freezeJsonObject({...data, 'type': type});
+  }) : data = snapshotResponsesJson({
+         ...data,
+         'type': type,
+       }, 'UnknownWebSearchAction');
 
   @override
   Map<String, dynamic> toJson() => {...data, 'type': type};

@@ -400,7 +400,7 @@ void main() {
     }
 
     test(
-      'editing a delivered item cannot alter the separately collected output',
+      'delivered items are immutable and can be collected separately',
       () async {
         final fixture = await _fixture();
         final lane = fixture.session.lane('main');
@@ -410,7 +410,7 @@ void main() {
         final delivered = await lane.receive() as ResponsesStreamEvent;
         final item =
             (delivered.event as OutputItemDoneEvent).item as MessageOutputItem;
-        item.content.clear();
+        expect(item.content.clear, throwsUnsupportedError);
         final terminal = _response('response', 'completed')..remove('output');
         fixture.socket.frame({
           'type': 'response.completed',
@@ -420,6 +420,30 @@ void main() {
         final result = await lane.getFinalResponse();
         expect(result.output.single.toJson(), _refusal());
         expect(result.output.clear, throwsUnsupportedError);
+      },
+    );
+
+    test(
+      'cancelled terminal collects opaque items without changing its raw output',
+      () async {
+        final fixture = await _fixture();
+        final lane = fixture.session.lane('main');
+        fixture.socket.frame(_responseEvent('created', 'main', 'response'));
+        final first = {'type': 'future_item', 'data': 'first'};
+        final second = {'type': 'future_item', 'data': 'second'};
+        fixture.socket.frame(_done('main', 1, second));
+        fixture.socket.frame(_done('main', 0, first));
+        final terminal = _response('response', 'cancelled')..['output'] = null;
+        fixture.socket.frame({
+          'type': 'response.cancelled',
+          'stream_id': 'main',
+          'response': terminal,
+        });
+        final result = await lane.getFinalResponse();
+        expect(result.status, ResponseStatus.cancelled);
+        expect(result.rawJson, terminal);
+        expect(result.output, everyElement(isA<UnknownOutputItem>()));
+        expect(result.toJson()['output'], [first, second]);
       },
     );
 
@@ -672,7 +696,10 @@ Response _terminalResponse(ResponsesStreamEvent event) => switch (event.event) {
 };
 
 void _editTerminalCollections(Response response) {
-  (response.output.single as MessageOutputItem).content.clear();
+  expect(
+    (response.output.single as MessageOutputItem).content.clear,
+    throwsUnsupportedError,
+  );
   // Parsed metadata may already be immutable. Either way, attempted edits must
   // leave the separately collected final response's wire snapshot intact.
   try {

@@ -36,6 +36,7 @@ class ResponseStreamAccumulator {
 
   /// The current response status.
   ResponseStatus _status = ResponseStatus.queued;
+  bool _isComplete = false;
 
   /// The latest event received.
   ResponseStreamEvent? _latestEvent;
@@ -64,17 +65,13 @@ class ResponseStreamAccumulator {
         _status = response.status;
 
       case ResponseCompletedEvent(:final response):
+      case ResponseFailedEvent(:final response):
+      case ResponseIncompleteEvent(:final response):
+      case ResponseCancelledEvent(:final response):
         _response = response;
         _status = response.status;
         _usage = response.usage;
-
-      case ResponseFailedEvent(:final response):
-        _response = response;
-        _status = response.status;
-
-      case ResponseIncompleteEvent(:final response):
-        _response = response;
-        _status = response.status;
+        _isComplete = true;
 
       case OutputTextDeltaEvent(:final delta):
         _textBuffer.write(delta);
@@ -85,6 +82,7 @@ class ResponseStreamAccumulator {
         _functionArgs.putIfAbsent(key, StringBuffer.new).write(delta);
 
       case ReasoningTextDeltaEvent(:final delta):
+      case ReasoningSummaryTextDeltaEvent(:final delta):
         _reasoningBuffer.write(delta);
 
       // Other events don't affect accumulated state
@@ -105,17 +103,17 @@ class ResponseStreamAccumulator {
   /// Token usage statistics, if available.
   ResponseUsage? get usage => _usage;
 
-  /// Whether the stream is complete (finished successfully, failed, or incomplete).
-  bool get isComplete =>
-      _status == ResponseStatus.completed ||
-      _status == ResponseStatus.failed ||
-      _status == ResponseStatus.incomplete;
+  /// The original status value reported by the latest response envelope.
+  String? get statusValue => _response?.statusValue;
 
-  /// Whether the response completed successfully.
-  bool get isSuccessful => _status == ResponseStatus.completed;
+  /// Whether a terminal response event has arrived.
+  bool get isComplete => _isComplete;
 
-  /// Whether the response failed.
-  bool get isFailed => _status == ResponseStatus.failed;
+  /// Whether the terminal response reported successful completion.
+  bool get isSuccessful => _isComplete && _status == ResponseStatus.completed;
+
+  /// Whether the terminal response reported failure.
+  bool get isFailed => _isComplete && _status == ResponseStatus.failed;
 
   /// The latest event received.
   ResponseStreamEvent? get latestEvent => _latestEvent;
@@ -137,6 +135,7 @@ class ResponseStreamAccumulator {
     _functionArgs.clear();
     _reasoningBuffer.clear();
     _status = ResponseStatus.queued;
+    _isComplete = false;
     _latestEvent = null;
     _usage = null;
   }

@@ -77,27 +77,24 @@ void main() {
             expect(await _read(operation, output, beta: beta), output);
           },
         );
-        test(
-          '$operation retains existing unknown enum normalization',
-          () async {
-            final output = _returnedItems(beta: beta);
+        test('$operation handles future enum values', () async {
+          final output = _returnedItems(beta: beta);
+          for (final item in output) {
+            item['execution'] = 'future_execution';
+            item['status'] = 'future_status';
+          }
+          final discovered = output[1]['tools'] as List<Map<String, dynamic>>;
+          discovered[3]['execution'] = 'future_execution';
+          final result = await _read(operation, output, beta: beta);
+          if (operation == 'input-list') {
             for (final item in output) {
-              item['execution'] = 'future_execution';
-              item['status'] = 'future_status';
-            }
-            final discovered = output[1]['tools'] as List<Map<String, dynamic>>;
-            discovered[3]['execution'] = 'future_execution';
-            final expected = [for (final item in output) _clone(item)];
-            for (final item in expected) {
               item['execution'] = 'unknown';
               item['status'] = 'unknown';
             }
-            ((expected[1]['tools'] as List)[3]
-                    as Map<String, dynamic>)['execution'] =
-                'unknown';
-            expect(await _read(operation, output, beta: beta), expected);
-          },
-        );
+            discovered[3]['execution'] = 'unknown';
+          }
+          expect(result, output);
+        });
         for (final entry in _arbitraryArguments.entries) {
           test('$operation retains required ${entry.key} arguments', () async {
             final item = _returnedCall(beta: beta, arguments: entry.value);

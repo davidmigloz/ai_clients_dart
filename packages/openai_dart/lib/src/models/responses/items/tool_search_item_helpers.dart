@@ -3,6 +3,7 @@ import '../../common/json_helpers.dart';
 import '../config/item_status.dart';
 import '../config/tool_search_execution_type.dart';
 import '../multi_agent/agent_tag.dart';
+import '../responses_wire_data.dart';
 import '../tools/response_tool.dart';
 
 /// Reads a required nullable call identifier, retaining its explicit null key.
@@ -94,16 +95,18 @@ Object? _toolSearchJsonValue(Object? value, String context) {
 /// Reads discovered tools with indexed context and an immutable list snapshot.
 List<ResponseTool> toolSearchJsonTools(Object? value, String context) {
   if (value is! List) throw FormatException('$context: expected an array');
-  return List<ResponseTool>.unmodifiable([
-    for (var index = 0; index < value.length; index++)
-      _toolSearchJsonTool(value[index], '$context[$index]'),
-  ]);
+  return decodeResponsesChildren(
+    value.indexed,
+    (entry) => _toolSearchJsonTool(entry.$2, '$context[${entry.$1}]'),
+  );
 }
 
 ResponseTool _toolSearchJsonTool(Object? value, String context) {
   final object = requireJsonObject(value, context);
   try {
     return ResponseTool.fromToolSearchOutputJson(object);
+  } on UnsupportedResponsesDiscriminator {
+    rethrow;
   } on FormatException catch (error) {
     throw FormatException('$context: ${error.message}');
   }

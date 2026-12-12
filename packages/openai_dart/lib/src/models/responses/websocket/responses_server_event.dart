@@ -7,6 +7,7 @@ import '../items/item.dart';
 import '../misalignment_details.dart';
 import '../multi_agent/agent_tag.dart';
 import '../multi_agent/response_inject_event.dart' show ResponseInjectErrorCode;
+import '../responses_wire_data.dart';
 import '../streaming/response_stream_event.dart';
 import 'responses_steer_event.dart';
 import 'responses_steer_required_input.dart';
@@ -86,20 +87,8 @@ sealed class ResponsesServerEvent {
     }
     ResponseStreamEvent event;
     try {
-      // SDK session collectors tolerate terminal frames whose output is absent
-      // or null, falling back to accumulated output items. Keep that tolerance
-      // local to WebSocket parsing and retain exact presence in rawJson.
-      final response = snapshot['response'];
-      final parsed =
-          _isTerminalType(type) &&
-              response is Map<String, dynamic> &&
-              response['output'] == null
-          ? {
-              ...snapshot,
-              'response': {...response, 'output': const <dynamic>[]},
-            }
-          : snapshot;
-      event = ResponseStreamEvent.fromJson(parsed);
+      // Terminal frames may omit output before the session reconstructs it.
+      event = ResponseStreamEvent.fromWebSocketJson(snapshot);
     } on FormatException {
       throw const FormatException(
         'ResponsesServerEvent.event: malformed shared Responses event',
@@ -178,46 +167,40 @@ class ResponsesStreamEvent extends ResponsesServerEvent {
 
   Map<String, dynamic> _valueJson() {
     final typed = event.toJson();
-    final json = overlayResponsesJson(rawJson, typed)..remove('stream_id');
-    final typedResponse = typed['response'];
-    final originalResponse = rawJson['response'];
-    if (typedResponse is Map<String, dynamic> &&
-        json['response'] is Map<String, dynamic>) {
-      final response = json['response'] as Map<String, dynamic>;
-      if (_isTerminalType(type) &&
-          originalResponse is Map<String, dynamic> &&
-          originalResponse['output'] == null &&
-          typedResponse['output'] is List &&
-          (typedResponse['output'] as List).isEmpty) {
-        if (originalResponse.containsKey('output')) {
-          response['output'] = null;
-        } else {
-          response.remove('output');
-        }
-      }
-      final originalError = originalResponse is Map<String, dynamic>
-          ? originalResponse['error']
-          : null;
-      final typedError = typedResponse['error'];
-      if (typedError is Map<String, dynamic>) {
-        response['error'] = mergeResponsesModelJson(
-          originalError,
-          typedError,
-          const {'type', 'code', 'message', 'param', 'misalignment'},
-          childKeys: const {
-            'misalignment': {
-              'detailed_explanation',
-              'error_type',
-              'review_target',
-              'steer',
+    final json = {...rawJson, ...typed}..remove('stream_id');
+    if (typed['response'] case final Map<String, dynamic> typedResponse) {
+      final original = rawJson['response'];
+      if (original is Map<String, dynamic>) {
+        final response = {...original, ...typedResponse};
+        if (typedResponse['error'] case final Map<String, dynamic> typedError) {
+          response['error'] = mergeResponsesModelJson(
+            original['error'],
+            typedError,
+            const {'type', 'code', 'message', 'param', 'misalignment'},
+            childKeys: const {
+              'misalignment': {
+                'detailed_explanation',
+                'error_type',
+                'review_target',
+                'steer',
+              },
+              'steer': {'message'},
             },
-            'steer': {'message'},
-          },
-        );
-      } else if (originalError is Map<String, dynamic>) {
-        // Clearing a typed error must not restore its old parent snapshot.
-        // Original nullable `error: null` remains untouched for compatibility.
-        response.remove('error');
+          );
+        }
+        if (_isTerminalType(type) &&
+            response['output'] == null &&
+            original['output'] is List) {
+          response['output'] = original['output'];
+        }
+        // The envelope can replay explicit null for the normalized access
+        // program field while Response uses its documented omission.
+        if (original.containsKey('access_programs') &&
+            original['access_programs'] == null &&
+            !response.containsKey('access_programs')) {
+          response['access_programs'] = null;
+        }
+        json['response'] = response;
       }
     }
     if (streamId != null) json['stream_id'] = streamId;
@@ -234,50 +217,30 @@ class ResponsesStreamEvent extends ResponsesServerEvent {
     Map<String, dynamic>? rawJson,
   }) {
     final retainedRaw = rawJson ?? this.rawJson;
-    final before = event == null || rawJson != null
-        ? const <String, dynamic>{}
-        : this.event.toJson();
-    final after =
-        event == null ||
-            rawJson != null ||
-            event.runtimeType != this.event.runtimeType
-        ? null
-        : event.toJson();
-    final newRaw = event == null || rawJson != null
+    var newRaw = event == null || rawJson != null
         ? retainedRaw
-        : event.runtimeType == this.event.runtimeType
-        ? replaceResponsesTypedJson(retainedRaw, before, after!)
-        : {
-            for (final entry in retainedRaw.entries)
-              if (!before.containsKey(entry.key)) entry.key: entry.value,
-          };
-    if (event != null &&
-        rawJson == null &&
-        event.runtimeType == this.event.runtimeType &&
-        _isTerminalType(type)) {
-      final originalResponse = retainedRaw['response'];
-      final beforeResponse = before['response'];
-      final afterResponse = after!['response'];
-      final copiedResponse = newRaw['response'];
-      if (originalResponse is Map<String, dynamic> &&
-          originalResponse['output'] == null &&
-          beforeResponse is Map<String, dynamic> &&
-          beforeResponse['output'] is List &&
-          (beforeResponse['output'] as List).isEmpty &&
-          afterResponse is Map<String, dynamic> &&
-          originalResponse['id'] == beforeResponse['id'] &&
-          beforeResponse['id'] == afterResponse['id'] &&
-          afterResponse['output'] is List &&
-          (afterResponse['output'] as List).isEmpty &&
-          copiedResponse is Map<String, dynamic>) {
-        // Both typed responses still contain the normalization placeholder.
-        // Editing another field must not turn missing/null output into an
-        // authoritative empty array. An explicit rawJson override can do that.
-        if (originalResponse.containsKey('output')) {
-          copiedResponse['output'] = null;
-        } else {
-          copiedResponse.remove('output');
-        }
+        : mergeResponsesJson(
+            retainedRaw,
+            responsesWireDeclaredKeys(this.event) ??
+                this.event.toJson().keys.toSet(),
+            event.runtimeType == this.event.runtimeType
+                ? event.toJson()
+                : const {},
+          );
+    if (retainedRaw['response'] case {'access_programs': null}
+        when event != null &&
+            rawJson == null &&
+            event.runtimeType == this.event.runtimeType) {
+      final oldResponse = this.event.toJson()['response'];
+      final edited = newRaw['response'];
+      if (oldResponse is Map &&
+          edited is Map<String, dynamic> &&
+          oldResponse['id'] == edited['id'] &&
+          !edited.containsKey('access_programs')) {
+        newRaw = {
+          ...newRaw,
+          'response': {...edited, 'access_programs': null},
+        };
       }
     }
     return ResponsesStreamEvent(
@@ -770,6 +733,7 @@ const _sharedEventTypes = <String>{
   'response.completed',
   'response.failed',
   'response.incomplete',
+  'response.cancelled',
   'response.output_item.added',
   'response.output_item.done',
   'response.content_part.added',
@@ -827,4 +791,5 @@ const _sharedEventTypes = <String>{
 bool _isTerminalType(String type) =>
     type == 'response.completed' ||
     type == 'response.failed' ||
-    type == 'response.incomplete';
+    type == 'response.incomplete' ||
+    type == 'response.cancelled';

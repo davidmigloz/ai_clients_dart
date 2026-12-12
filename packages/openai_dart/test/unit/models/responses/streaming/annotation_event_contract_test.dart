@@ -95,7 +95,6 @@ void main() {
       <dynamic>[],
       <String, dynamic>{},
       {'type': 1},
-      {'type': 'private future type'},
       {'type': 'file_citation', 'index': 0},
       {'type': 'url_citation', 'start_index': 0, 'end_index': null},
     ]) {
@@ -156,7 +155,8 @@ void main() {
         final nullable = OutputTextAnnotationAddedEvent.fromJson(
           _fixture()..[field] = null,
         );
-        expect(absent, nullable);
+        expect(absent, isNot(nullable));
+        expect(nullable.toJson(), containsPair(field, null));
         expect(absent.toJson().containsKey(field), isFalse);
       });
       for (final bad in <Object?>[true, <dynamic>[], <String, dynamic>{}]) {
@@ -200,12 +200,12 @@ void main() {
         );
       });
     }
-    test('nullable beta agent retains established omission normalization', () {
+    test('nullable beta agent retains wire presence', () {
       final parsed = OutputTextAnnotationAddedEvent.fromJson(
         _fixture()..['agent'] = null,
       );
       expect(parsed.agent, isNull);
-      expect(parsed.toJson().containsKey('agent'), isFalse);
+      expect(parsed.toJson(), containsPair('agent', null));
     });
 
     for (final type in <Object?>[null, false, 'other', 'private type']) {

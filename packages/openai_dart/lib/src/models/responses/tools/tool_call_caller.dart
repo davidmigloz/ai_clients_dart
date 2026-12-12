@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../responses_wire_data.dart';
+
 /// The execution context that produced this tool call.
 ///
 /// See [DirectToolCallCaller] and [ProgramToolCallCaller].
@@ -9,11 +11,11 @@ sealed class ToolCallCaller {
 
   /// Creates a [ToolCallCaller] from JSON.
   factory ToolCallCaller.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireResponsesType(json, 'ToolCallCaller');
     return switch (type) {
       'direct' => DirectToolCallCaller.fromJson(json),
       'program' => ProgramToolCallCaller.fromJson(json),
-      _ => throw FormatException('Unknown ToolCallCaller type: $type'),
+      _ => throw const UnsupportedResponsesDiscriminator('ToolCallCaller'),
     };
   }
 

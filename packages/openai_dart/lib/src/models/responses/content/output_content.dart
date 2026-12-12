@@ -2,16 +2,17 @@ import 'package:meta/meta.dart';
 
 import '../../chat/content_part.dart' show ImageDetail;
 import '../../common/copy_with_sentinel.dart';
-import '../../common/equality_helpers.dart';
 import '../../common/prompt_cache_breakpoint.dart';
+import '../responses_wire_data.dart';
+import '../websocket/websocket_json_helpers.dart';
 import 'annotation.dart';
 import 'input_content.dart' show FileInputDetail;
 import 'logprob.dart';
 
 /// Output content from model.
-sealed class OutputContent {
+sealed class OutputContent extends ResponsesWireData with ResponsesWireValue {
   /// Creates an [OutputContent].
-  const OutputContent();
+  const OutputContent({super.wire});
 
   /// Creates an [OutputTextContent].
   const factory OutputContent.text({
@@ -36,7 +37,7 @@ sealed class OutputContent {
 
   /// Creates an [OutputContent] from JSON.
   factory OutputContent.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireResponsesType(json, 'OutputContent');
     return switch (type) {
       'output_text' => OutputTextContent.fromJson(json),
       'reasoning_text' => ReasoningTextContent.fromJson(json),
@@ -48,11 +49,12 @@ sealed class OutputContent {
       'computer_screenshot' => ComputerScreenshotOutputContent.fromJson(json),
       'input_file' => InputFileOutputContent.fromJson(json),
       'encrypted_content' => EncryptedOutputContent.fromJson(json),
-      _ => throw FormatException('Unknown OutputContent type: $type'),
+      _ => UnknownOutputContent.fromJson(json),
     };
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -70,26 +72,35 @@ class OutputTextContent extends OutputContent {
 
   /// Creates an [OutputTextContent].
   const OutputTextContent({
+    super.wire,
     required this.text,
     this.annotations,
     this.logprobs,
   });
 
   /// Creates an [OutputTextContent] from JSON.
-  factory OutputTextContent.fromJson(Map<String, dynamic> json) {
+  factory OutputTextContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'OutputTextContent');
     return OutputTextContent(
       text: json['text'] as String,
-      annotations: (json['annotations'] as List?)
-          ?.map((e) => Annotation.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      logprobs: (json['logprobs'] as List?)
-          ?.map((e) => LogProb.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      annotations: snapshotNullableResponsesList(
+        (json['annotations'] as List?)?.map(
+          (e) => Annotation.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
+      logprobs: snapshotNullableResponsesList(
+        (json['logprobs'] as List?)?.map(
+          (e) => LogProb.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'output_text',
     'text': text,
     if (annotations != null)
@@ -107,28 +118,17 @@ class OutputTextContent extends OutputContent {
       text: text ?? this.text,
       annotations: annotations == unsetCopyWithValue
           ? this.annotations
-          : annotations as List<Annotation>?,
+          : snapshotNullableResponsesList(annotations as List<Annotation>?),
       logprobs: logprobs == unsetCopyWithValue
           ? this.logprobs
-          : logprobs as List<LogProb>?,
+          : snapshotNullableResponsesList(logprobs as List<LogProb>?),
+      wire: editResponsesWire(this, {
+        if (text != null) 'text',
+        if (!identical(annotations, unsetCopyWithValue)) 'annotations',
+        if (!identical(logprobs, unsetCopyWithValue)) 'logprobs',
+      }),
     );
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OutputTextContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text &&
-          listsEqual(annotations, other.annotations) &&
-          listsEqual(logprobs, other.logprobs);
-
-  @override
-  int get hashCode => Object.hash(
-    text,
-    annotations != null ? Object.hashAll(annotations!) : null,
-    logprobs != null ? Object.hashAll(logprobs!) : null,
-  );
 
   @override
   String toString() =>
@@ -142,25 +142,21 @@ class ReasoningTextContent extends OutputContent {
   final String text;
 
   /// Creates a [ReasoningTextContent].
-  const ReasoningTextContent(this.text);
+  const ReasoningTextContent(this.text, {super.wire});
 
   /// Creates a [ReasoningTextContent] from JSON.
-  factory ReasoningTextContent.fromJson(Map<String, dynamic> json) {
-    return ReasoningTextContent(json['text'] as String);
+  factory ReasoningTextContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ReasoningTextContent');
+    return ReasoningTextContent(
+      json['text'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'reasoning_text', 'text': text};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningTextContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text;
-
-  @override
-  int get hashCode => text.hashCode;
+  Map<String, dynamic> _typedJson() => {'type': 'reasoning_text', 'text': text};
 
   @override
   String toString() => 'ReasoningTextContent(text: $text)';
@@ -173,25 +169,21 @@ class SummaryTextContent extends OutputContent {
   final String text;
 
   /// Creates a [SummaryTextContent].
-  const SummaryTextContent(this.text);
+  const SummaryTextContent(this.text, {super.wire});
 
   /// Creates a [SummaryTextContent] from JSON.
-  factory SummaryTextContent.fromJson(Map<String, dynamic> json) {
-    return SummaryTextContent(json['text'] as String);
+  factory SummaryTextContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'SummaryTextContent');
+    return SummaryTextContent(
+      json['text'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'summary_text', 'text': text};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SummaryTextContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text;
-
-  @override
-  int get hashCode => text.hashCode;
+  Map<String, dynamic> _typedJson() => {'type': 'summary_text', 'text': text};
 
   @override
   String toString() => 'SummaryTextContent(text: $text)';
@@ -204,25 +196,21 @@ class RefusalContent extends OutputContent {
   final String refusal;
 
   /// Creates a [RefusalContent].
-  const RefusalContent(this.refusal);
+  const RefusalContent(this.refusal, {super.wire});
 
   /// Creates a [RefusalContent] from JSON.
-  factory RefusalContent.fromJson(Map<String, dynamic> json) {
-    return RefusalContent(json['refusal'] as String);
+  factory RefusalContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'RefusalContent');
+    return RefusalContent(
+      json['refusal'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'refusal', 'refusal': refusal};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is RefusalContent &&
-          runtimeType == other.runtimeType &&
-          refusal == other.refusal;
-
-  @override
-  int get hashCode => refusal.hashCode;
+  Map<String, dynamic> _typedJson() => {'type': 'refusal', 'refusal': refusal};
 
   @override
   String toString() => 'RefusalContent(refusal: $refusal)';
@@ -242,10 +230,15 @@ class InputTextOutputContent extends OutputContent {
   final PromptCacheBreakpointConfig? promptCacheBreakpoint;
 
   /// Creates an [InputTextOutputContent].
-  const InputTextOutputContent(this.text, {this.promptCacheBreakpoint});
+  const InputTextOutputContent(
+    this.text, {
+    this.promptCacheBreakpoint,
+    super.wire,
+  });
 
   /// Creates an [InputTextOutputContent] from JSON.
-  factory InputTextOutputContent.fromJson(Map<String, dynamic> json) {
+  factory InputTextOutputContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'InputTextOutputContent');
     return InputTextOutputContent(
       json['text'] as String,
       promptCacheBreakpoint: json['prompt_cache_breakpoint'] == null
@@ -253,11 +246,14 @@ class InputTextOutputContent extends OutputContent {
           : PromptCacheBreakpointConfig.fromJson(
               json['prompt_cache_breakpoint'] as Map<String, dynamic>,
             ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'input_text',
     'text': text,
     if (promptCacheBreakpoint != null)
@@ -273,18 +269,12 @@ class InputTextOutputContent extends OutputContent {
     promptCacheBreakpoint: identical(promptCacheBreakpoint, unsetCopyWithValue)
         ? this.promptCacheBreakpoint
         : promptCacheBreakpoint as PromptCacheBreakpointConfig?,
+    wire: editResponsesWire(this, {
+      if (text != null) 'text',
+      if (!identical(promptCacheBreakpoint, unsetCopyWithValue))
+        'prompt_cache_breakpoint',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is InputTextOutputContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text &&
-          promptCacheBreakpoint == other.promptCacheBreakpoint;
-
-  @override
-  int get hashCode => Object.hash(text, promptCacheBreakpoint);
 
   @override
   String toString() =>
@@ -301,25 +291,21 @@ class TextOutputContent extends OutputContent {
   final String text;
 
   /// Creates a [TextOutputContent].
-  const TextOutputContent(this.text);
+  const TextOutputContent(this.text, {super.wire});
 
   /// Creates a [TextOutputContent] from JSON.
-  factory TextOutputContent.fromJson(Map<String, dynamic> json) {
-    return TextOutputContent(json['text'] as String);
+  factory TextOutputContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'TextOutputContent');
+    return TextOutputContent(
+      json['text'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'text', 'text': text};
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TextOutputContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text;
-
-  @override
-  int get hashCode => text.hashCode;
+  Map<String, dynamic> _typedJson() => {'type': 'text', 'text': text};
 
   @override
   String toString() => 'TextOutputContent(text: $text)';
@@ -346,6 +332,7 @@ class InputImageOutputContent extends OutputContent {
 
   /// Creates an [InputImageOutputContent].
   const InputImageOutputContent({
+    super.wire,
     this.imageUrl,
     this.fileId,
     this.detail,
@@ -353,7 +340,8 @@ class InputImageOutputContent extends OutputContent {
   });
 
   /// Creates an [InputImageOutputContent] from JSON.
-  factory InputImageOutputContent.fromJson(Map<String, dynamic> json) {
+  factory InputImageOutputContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'InputImageOutputContent');
     return InputImageOutputContent(
       imageUrl: json['image_url'] as String?,
       fileId: json['file_id'] as String?,
@@ -365,11 +353,14 @@ class InputImageOutputContent extends OutputContent {
               json['prompt_cache_breakpoint'] as Map<String, dynamic>,
             )
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'input_image',
     if (imageUrl != null) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
@@ -377,20 +368,6 @@ class InputImageOutputContent extends OutputContent {
     if (promptCacheBreakpoint != null)
       'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is InputImageOutputContent &&
-          runtimeType == other.runtimeType &&
-          imageUrl == other.imageUrl &&
-          fileId == other.fileId &&
-          detail == other.detail &&
-          promptCacheBreakpoint == other.promptCacheBreakpoint;
-
-  @override
-  int get hashCode =>
-      Object.hash(imageUrl, fileId, detail, promptCacheBreakpoint);
 
   @override
   String toString() =>
@@ -418,6 +395,7 @@ class ComputerScreenshotOutputContent extends OutputContent {
 
   /// Creates a [ComputerScreenshotOutputContent].
   const ComputerScreenshotOutputContent({
+    super.wire,
     this.imageUrl,
     this.fileId,
     this.detail,
@@ -425,7 +403,13 @@ class ComputerScreenshotOutputContent extends OutputContent {
   });
 
   /// Creates a [ComputerScreenshotOutputContent] from JSON.
-  factory ComputerScreenshotOutputContent.fromJson(Map<String, dynamic> json) {
+  factory ComputerScreenshotOutputContent.fromJson(
+    Map<String, dynamic> source,
+  ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ComputerScreenshotOutputContent',
+    );
     return ComputerScreenshotOutputContent(
       imageUrl: json['image_url'] as String?,
       fileId: json['file_id'] as String?,
@@ -437,11 +421,14 @@ class ComputerScreenshotOutputContent extends OutputContent {
               json['prompt_cache_breakpoint'] as Map<String, dynamic>,
             )
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'computer_screenshot',
     if (imageUrl != null) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
@@ -449,20 +436,6 @@ class ComputerScreenshotOutputContent extends OutputContent {
     if (promptCacheBreakpoint != null)
       'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ComputerScreenshotOutputContent &&
-          runtimeType == other.runtimeType &&
-          imageUrl == other.imageUrl &&
-          fileId == other.fileId &&
-          detail == other.detail &&
-          promptCacheBreakpoint == other.promptCacheBreakpoint;
-
-  @override
-  int get hashCode =>
-      Object.hash(imageUrl, fileId, detail, promptCacheBreakpoint);
 
   @override
   String toString() =>
@@ -496,6 +469,7 @@ class InputFileOutputContent extends OutputContent {
 
   /// Creates an [InputFileOutputContent].
   const InputFileOutputContent({
+    super.wire,
     this.fileUrl,
     this.fileId,
     this.fileData,
@@ -505,7 +479,8 @@ class InputFileOutputContent extends OutputContent {
   });
 
   /// Creates an [InputFileOutputContent] from JSON.
-  factory InputFileOutputContent.fromJson(Map<String, dynamic> json) {
+  factory InputFileOutputContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'InputFileOutputContent');
     return InputFileOutputContent(
       fileUrl: json['file_url'] as String?,
       fileId: json['file_id'] as String?,
@@ -519,11 +494,14 @@ class InputFileOutputContent extends OutputContent {
               json['prompt_cache_breakpoint'] as Map<String, dynamic>,
             )
           : null,
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'input_file',
     if (fileUrl != null) 'file_url': fileUrl,
     if (fileId != null) 'file_id': fileId,
@@ -533,28 +511,6 @@ class InputFileOutputContent extends OutputContent {
     if (promptCacheBreakpoint != null)
       'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is InputFileOutputContent &&
-          runtimeType == other.runtimeType &&
-          fileUrl == other.fileUrl &&
-          fileId == other.fileId &&
-          fileData == other.fileData &&
-          filename == other.filename &&
-          detail == other.detail &&
-          promptCacheBreakpoint == other.promptCacheBreakpoint;
-
-  @override
-  int get hashCode => Object.hash(
-    fileUrl,
-    fileId,
-    fileData,
-    filename,
-    detail,
-    promptCacheBreakpoint,
-  );
 
   @override
   String toString() =>
@@ -572,30 +528,50 @@ class EncryptedOutputContent extends OutputContent {
   final String encryptedContent;
 
   /// Creates an [EncryptedOutputContent].
-  const EncryptedOutputContent(this.encryptedContent);
+  const EncryptedOutputContent(this.encryptedContent, {super.wire});
 
   /// Creates an [EncryptedOutputContent] from JSON.
-  factory EncryptedOutputContent.fromJson(Map<String, dynamic> json) {
-    return EncryptedOutputContent(json['encrypted_content'] as String);
+  factory EncryptedOutputContent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'EncryptedOutputContent');
+    return EncryptedOutputContent(
+      json['encrypted_content'] as String,
+      wire: ResponsesWireSnapshot(json),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'encrypted_content',
     'encrypted_content': encryptedContent,
   };
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is EncryptedOutputContent &&
-          runtimeType == other.runtimeType &&
-          encryptedContent == other.encryptedContent;
-
-  @override
-  int get hashCode => encryptedContent.hashCode;
-
-  @override
   String toString() =>
       'EncryptedOutputContent(encryptedContent: $encryptedContent)';
+}
+
+/// An opaque output content with a discriminator the SDK cannot interpret.
+final class UnknownOutputContent extends OutputContent {
+  /// Creates an opaque value from an original wire object.
+  factory UnknownOutputContent.fromJson(Map<String, dynamic> json) {
+    requireResponsesType(json, 'UnknownOutputContent');
+    return UnknownOutputContent._(
+      wire: ResponsesWireSnapshot(
+        snapshotResponsesJson(json, 'UnknownOutputContent'),
+      ),
+    );
+  }
+
+  UnknownOutputContent._({super.wire});
+
+  /// The original type discriminator.
+  String get type => rawJson['type'] as String;
+
+  @override
+  Map<String, dynamic> toJson() => {...rawJson};
+
+  @override
+  String toString() => 'UnknownOutputContent(${rawJson.length} keys)';
 }

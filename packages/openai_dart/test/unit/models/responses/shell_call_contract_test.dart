@@ -130,8 +130,14 @@ void _returned<T>(
         final value = parse(json);
         expect(write(value), json);
         expect(
+          write(parse({...json, 'status': 'future'}))['status'],
+          nullableAgent ? 'future' : 'unknown',
+        );
+        expect(
           parse({...json, 'status': 'future'}),
-          parse({...json, 'status': 'unknown'}),
+          nullableAgent
+              ? isNot(parse({...json, 'status': 'unknown'}))
+              : parse({...json, 'status': 'unknown'}),
         );
       },
     );
@@ -150,16 +156,16 @@ void _returned<T>(
       ),
     );
     test(
-      'caller null normalizes to omission',
+      'caller null follows directional wire policy',
       () => expect(
         write(parse({...fixture(), 'caller': null})).containsKey('caller'),
-        isFalse,
+        nullableAgent,
       ),
     );
     test('agent null follows directional policy', () {
       final json = {...fixture(), 'agent': null};
       if (nullableAgent) {
-        expect(write(parse(json)).containsKey('agent'), isFalse);
+        expect(write(parse(json)), containsPair('agent', null));
       } else {
         expect(() => parse(json), _bad('agent'));
       }

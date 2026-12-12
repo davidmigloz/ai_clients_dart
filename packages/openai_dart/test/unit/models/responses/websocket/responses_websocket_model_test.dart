@@ -617,10 +617,7 @@ void main() {
 
         final item = created.response.output.single as MessageOutputItem;
         final text = item.content.single as OutputTextContent;
-        final updatedItem = MessageOutputItem(
-          id: item.id,
-          role: item.role,
-          status: item.status,
+        final updatedItem = item.copyWith(
           content: [text.copyWith(text: 'new text', annotations: null)],
         );
         final nestedEdit = parsed.copyWith(

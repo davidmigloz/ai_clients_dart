@@ -130,10 +130,27 @@ void main() {
         });
       }
       test('keeps existing nullable caller/agent compatibility', () {
-        expect(_json(parse({...json, 'caller': null, 'agent': null})), json);
+        final wire = {...json, 'caller': null, 'agent': null};
+        expect(
+          _json(parse(wire)),
+          name == 'FunctionCallOutputItemResponse' ||
+                  name == 'CustomToolCallItem'
+              ? wire
+              : json,
+        );
       });
       for (final key in json.keys) {
         for (final invalid in ['missing', 'null', 'wrong type']) {
+          if (key == 'id' &&
+              invalid == 'missing' &&
+              (name == 'FunctionCallOutputItemResponse' ||
+                  name == 'CustomToolCallItem')) {
+            test('accepts omitted id', () {
+              final wire = {...json}..remove('id');
+              expect(_json(parse(wire)), wire);
+            });
+            continue;
+          }
           test('rejects $invalid required $key contextually', () {
             final malformed = Map<String, dynamic>.from(json);
             switch (invalid) {
@@ -250,10 +267,7 @@ void main() {
       expect(item.copyWith(), item);
       expect(item.copyWith().hashCode, item.hashCode);
       expect(item.copyWith().toJson(), item.toJson());
-      expect(
-        item.copyWith(id: null, callId: null, name: null, arguments: null),
-        item,
-      );
+      expect(item.copyWith(callId: null, name: null, arguments: null), item);
     });
     test('independently replaces every field', () {
       _checkCopies(item, [
@@ -411,10 +425,7 @@ void main() {
       expect(item.copyWith(), item);
       expect(item.copyWith().hashCode, item.hashCode);
       expect(item.copyWith().toJson(), item.toJson());
-      expect(
-        item.copyWith(id: null, callId: null, name: null, input: null),
-        item,
-      );
+      expect(item.copyWith(callId: null, name: null, input: null), item);
     });
     test('independently replaces every field', () {
       _checkCopies(item, [

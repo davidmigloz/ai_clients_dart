@@ -20,6 +20,7 @@ import '../content/input_content.dart';
 import '../content/output_content.dart';
 import '../multi_agent/agent_tag.dart';
 import '../multi_agent/multi_agent_action.dart';
+import '../responses_wire_data.dart';
 import '../tools/computer_action.dart';
 import '../tools/response_tool.dart';
 import '../tools/shell_tool_environment.dart';
@@ -1671,9 +1672,10 @@ sealed class FunctionCallOutput {
     }
     if (json is List) {
       return FunctionCallOutputContent(
-        json
-            .map((e) => InputContent.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        decodeResponsesChildren(
+          json,
+          (e) => InputContent.fromJson(e as Map<String, dynamic>),
+        ),
       );
     }
     throw FormatException('Invalid FunctionCallOutput format: $json');

@@ -9,6 +9,7 @@ import '../content/output_content.dart';
 import '../items/output_item.dart';
 import '../multi_agent/agent_tag.dart';
 import '../response.dart';
+import '../responses_wire_data.dart';
 import '../websocket/websocket_json_helpers.dart';
 import 'shell_call_output_delta.dart';
 
@@ -17,7 +18,7 @@ import 'shell_call_output_delta.dart';
 /// The Responses API emits a rich set of streaming events during response
 /// generation. Events are categorized into:
 ///
-/// - **Response lifecycle events**: created, queued, in_progress, completed, failed, incomplete
+/// - **Response lifecycle events**: created, queued, in_progress, completed, failed, incomplete, cancelled
 /// - **Output item events**: added, done
 /// - **Content part events**: added, done
 /// - **Text events**: delta, done, annotation added
@@ -38,21 +39,45 @@ import 'shell_call_output_delta.dart';
 /// - **Custom tool events**: input delta, input done
 /// - **Error events**: error details
 /// - **Unknown events**: any unrecognized event type (e.g. `keepalive`)
-sealed class ResponseStreamEvent {
+sealed class ResponseStreamEvent extends ResponsesWireData {
   /// Creates a [ResponseStreamEvent].
-  const ResponseStreamEvent();
+  const ResponseStreamEvent({super.wire});
 
   /// Creates a [ResponseStreamEvent] from JSON.
-  factory ResponseStreamEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseStreamEvent.fromJson(Map<String, dynamic> json) =
+      ResponseStreamEvent._fromJson;
+
+  /// Decodes a shared WebSocket event with terminal output fallback.
+  @internal
+  factory ResponseStreamEvent.fromWebSocketJson(Map<String, dynamic> json) =>
+      ResponseStreamEvent._fromJson(json, websocket: true);
+
+  factory ResponseStreamEvent._fromJson(
+    Map<String, dynamic> json, {
+    bool websocket = false,
+  }) {
     final type = requireJsonString(json['type'], 'ResponseStreamEvent.type');
+    final decodeTerminal = websocket
+        ? Response.fromWebSocketJson
+        : Response.fromJson;
     return switch (type) {
       // Response lifecycle events
       'response.created' => ResponseCreatedEvent.fromJson(json),
       'response.queued' => ResponseQueuedEvent.fromJson(json),
       'response.in_progress' => ResponseInProgressEvent.fromJson(json),
-      'response.completed' => ResponseCompletedEvent.fromJson(json),
-      'response.failed' => ResponseFailedEvent.fromJson(json),
-      'response.incomplete' => ResponseIncompleteEvent.fromJson(json),
+      'response.completed' => ResponseCompletedEvent._fromJson(
+        json,
+        decodeTerminal,
+      ),
+      'response.failed' => ResponseFailedEvent._fromJson(json, decodeTerminal),
+      'response.incomplete' => ResponseIncompleteEvent._fromJson(
+        json,
+        decodeTerminal,
+      ),
+      'response.cancelled' => ResponseCancelledEvent._fromJson(
+        json,
+        decodeTerminal,
+      ),
 
       // Output item events
       'response.output_item.added' => OutputItemAddedEvent.fromJson(json),
@@ -557,9 +582,15 @@ class ResponseCompletedEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ResponseCompletedEvent] from JSON.
-  factory ResponseCompletedEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseCompletedEvent.fromJson(Map<String, dynamic> json) =>
+      ResponseCompletedEvent._fromJson(json, Response.fromJson);
+
+  factory ResponseCompletedEvent._fromJson(
+    Map<String, dynamic> json,
+    Response Function(Map<String, dynamic>) decode,
+  ) {
     return ResponseCompletedEvent(
-      response: Response.fromJson(json['response'] as Map<String, dynamic>),
+      response: decode(json['response'] as Map<String, dynamic>),
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
@@ -636,9 +667,15 @@ class ResponseFailedEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ResponseFailedEvent] from JSON.
-  factory ResponseFailedEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseFailedEvent.fromJson(Map<String, dynamic> json) =>
+      ResponseFailedEvent._fromJson(json, Response.fromJson);
+
+  factory ResponseFailedEvent._fromJson(
+    Map<String, dynamic> json,
+    Response Function(Map<String, dynamic>) decode,
+  ) {
     return ResponseFailedEvent(
-      response: Response.fromJson(json['response'] as Map<String, dynamic>),
+      response: decode(json['response'] as Map<String, dynamic>),
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
@@ -723,9 +760,15 @@ class ResponseIncompleteEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ResponseIncompleteEvent] from JSON.
-  factory ResponseIncompleteEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseIncompleteEvent.fromJson(Map<String, dynamic> json) =>
+      ResponseIncompleteEvent._fromJson(json, Response.fromJson);
+
+  factory ResponseIncompleteEvent._fromJson(
+    Map<String, dynamic> json,
+    Response Function(Map<String, dynamic>) decode,
+  ) {
     return ResponseIncompleteEvent(
-      response: Response.fromJson(json['response'] as Map<String, dynamic>),
+      response: decode(json['response'] as Map<String, dynamic>),
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
@@ -776,13 +819,98 @@ class ResponseIncompleteEvent extends ResponseStreamEvent {
       'ResponseIncompleteEvent(response: ${response.id}, agent: $agent)';
 }
 
+/// Event emitted when a response is cancelled.
+@immutable
+class ResponseCancelledEvent extends ResponseStreamEvent {
+  @override
+  String get type => 'response.cancelled';
+
+  @override
+  final int? sequenceNumber;
+
+  /// The agent that owns this multi-agent streaming event.
+  ///
+  /// Only populated on the beta multi-agent protocol
+  /// (`OpenAI-Beta: responses_multi_agent=v1`).
+  final AgentTag? agent;
+
+  /// The cancelled response.
+  final Response response;
+
+  /// Creates a [ResponseCancelledEvent].
+  const ResponseCancelledEvent({
+    required this.response,
+    this.sequenceNumber,
+    this.agent,
+  });
+
+  /// Creates a [ResponseCancelledEvent] from JSON.
+  factory ResponseCancelledEvent.fromJson(Map<String, dynamic> json) =>
+      ResponseCancelledEvent._fromJson(json, Response.fromJson);
+
+  factory ResponseCancelledEvent._fromJson(
+    Map<String, dynamic> json,
+    Response Function(Map<String, dynamic>) decode,
+  ) {
+    return ResponseCancelledEvent(
+      response: decode(json['response'] as Map<String, dynamic>),
+      sequenceNumber: json['sequence_number'] as int?,
+      agent: json['agent'] != null
+          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'response': response.toJson(),
+    if (sequenceNumber != null) 'sequence_number': sequenceNumber,
+    if (agent != null) 'agent': agent!.toJson(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResponseCancelledEvent &&
+          runtimeType == other.runtimeType &&
+          response == other.response &&
+          sequenceNumber == other.sequenceNumber &&
+          agent == other.agent;
+
+  @override
+  int get hashCode => Object.hash(response, sequenceNumber, agent);
+
+  @override
+  bool get isFinal => true;
+
+  /// Creates a copy with replaced values.
+  ResponseCancelledEvent copyWith({
+    Response? response,
+    Object? sequenceNumber = unsetCopyWithValue,
+    Object? agent = unsetCopyWithValue,
+  }) {
+    return ResponseCancelledEvent(
+      response: response ?? this.response,
+      sequenceNumber: sequenceNumber == unsetCopyWithValue
+          ? this.sequenceNumber
+          : sequenceNumber as int?,
+      agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+    );
+  }
+
+  @override
+  String toString() =>
+      'ResponseCancelledEvent(response: ${response.id}, agent: $agent)';
+}
+
 // ============================================================
 // Output Item Events
 // ============================================================
 
 /// Event emitted when an output item is added.
 @immutable
-class OutputItemAddedEvent extends ResponseStreamEvent {
+class OutputItemAddedEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.output_item.added';
 
@@ -803,6 +931,7 @@ class OutputItemAddedEvent extends ResponseStreamEvent {
 
   /// Creates an [OutputItemAddedEvent].
   const OutputItemAddedEvent({
+    super.wire,
     required this.outputIndex,
     required this.item,
     this.sequenceNumber,
@@ -810,7 +939,8 @@ class OutputItemAddedEvent extends ResponseStreamEvent {
   });
 
   /// Creates an [OutputItemAddedEvent] from JSON.
-  factory OutputItemAddedEvent.fromJson(Map<String, dynamic> json) {
+  factory OutputItemAddedEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'OutputItemAddedEvent');
     return OutputItemAddedEvent(
       outputIndex: json['output_index'] as int,
       item: OutputItem.fromJson(json['item'] as Map<String, dynamic>),
@@ -818,30 +948,29 @@ class OutputItemAddedEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'item',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'output_index': outputIndex,
     'item': item.toJson(),
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OutputItemAddedEvent &&
-          runtimeType == other.runtimeType &&
-          outputIndex == other.outputIndex &&
-          item == other.item &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(outputIndex, item, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   OutputItemAddedEvent copyWith({
@@ -857,6 +986,12 @@ class OutputItemAddedEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (item != null) 'item',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -867,7 +1002,7 @@ class OutputItemAddedEvent extends ResponseStreamEvent {
 
 /// Event emitted when an output item is complete.
 @immutable
-class OutputItemDoneEvent extends ResponseStreamEvent {
+class OutputItemDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.output_item.done';
 
@@ -888,6 +1023,7 @@ class OutputItemDoneEvent extends ResponseStreamEvent {
 
   /// Creates an [OutputItemDoneEvent].
   const OutputItemDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.item,
     this.sequenceNumber,
@@ -895,7 +1031,8 @@ class OutputItemDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates an [OutputItemDoneEvent] from JSON.
-  factory OutputItemDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory OutputItemDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'OutputItemDoneEvent');
     return OutputItemDoneEvent(
       outputIndex: json['output_index'] as int,
       item: OutputItem.fromJson(json['item'] as Map<String, dynamic>),
@@ -903,30 +1040,29 @@ class OutputItemDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'item',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'output_index': outputIndex,
     'item': item.toJson(),
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OutputItemDoneEvent &&
-          runtimeType == other.runtimeType &&
-          outputIndex == other.outputIndex &&
-          item == other.item &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(outputIndex, item, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   OutputItemDoneEvent copyWith({
@@ -942,6 +1078,12 @@ class OutputItemDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (item != null) 'item',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -956,7 +1098,8 @@ class OutputItemDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when a content part is added.
 @immutable
-class ContentPartAddedEvent extends ResponseStreamEvent {
+class ContentPartAddedEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.content_part.added';
 
@@ -983,6 +1126,7 @@ class ContentPartAddedEvent extends ResponseStreamEvent {
 
   /// Creates a [ContentPartAddedEvent].
   const ContentPartAddedEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.part,
@@ -992,7 +1136,8 @@ class ContentPartAddedEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ContentPartAddedEvent] from JSON.
-  factory ContentPartAddedEvent.fromJson(Map<String, dynamic> json) {
+  factory ContentPartAddedEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ContentPartAddedEvent');
     return ContentPartAddedEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -1002,11 +1147,25 @@ class ContentPartAddedEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'item_id',
+          'output_index',
+          'part',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1015,28 +1174,6 @@ class ContentPartAddedEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ContentPartAddedEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          part == other.part &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    part,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ContentPartAddedEvent copyWith({
@@ -1056,6 +1193,14 @@ class ContentPartAddedEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (part != null) 'part',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1066,7 +1211,7 @@ class ContentPartAddedEvent extends ResponseStreamEvent {
 
 /// Event emitted when a content part is complete.
 @immutable
-class ContentPartDoneEvent extends ResponseStreamEvent {
+class ContentPartDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.content_part.done';
 
@@ -1093,6 +1238,7 @@ class ContentPartDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ContentPartDoneEvent].
   const ContentPartDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.part,
@@ -1102,7 +1248,8 @@ class ContentPartDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ContentPartDoneEvent] from JSON.
-  factory ContentPartDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory ContentPartDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ContentPartDoneEvent');
     return ContentPartDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -1112,11 +1259,25 @@ class ContentPartDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'item_id',
+          'output_index',
+          'part',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1125,28 +1286,6 @@ class ContentPartDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ContentPartDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          part == other.part &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    part,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ContentPartDoneEvent copyWith({
@@ -1166,6 +1305,14 @@ class ContentPartDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (part != null) 'part',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1180,7 +1327,7 @@ class ContentPartDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when text is generated (delta).
 @immutable
-class OutputTextDeltaEvent extends ResponseStreamEvent {
+class OutputTextDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.output_text.delta';
 
@@ -1210,6 +1357,7 @@ class OutputTextDeltaEvent extends ResponseStreamEvent {
 
   /// Creates an [OutputTextDeltaEvent].
   const OutputTextDeltaEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.delta,
@@ -1220,24 +1368,42 @@ class OutputTextDeltaEvent extends ResponseStreamEvent {
   });
 
   /// Creates an [OutputTextDeltaEvent] from JSON.
-  factory OutputTextDeltaEvent.fromJson(Map<String, dynamic> json) {
+  factory OutputTextDeltaEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'OutputTextDeltaEvent');
     return OutputTextDeltaEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       delta: json['delta'] as String,
-      logprobs: (json['logprobs'] as List?)
-          ?.map((e) => LogProb.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      logprobs: snapshotNullableResponsesList(
+        (json['logprobs'] as List?)?.map(
+          (e) => LogProb.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'delta',
+          'item_id',
+          'logprobs',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1247,28 +1413,6 @@ class OutputTextDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OutputTextDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    delta,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   OutputTextDeltaEvent copyWith({
@@ -1287,11 +1431,20 @@ class OutputTextDeltaEvent extends ResponseStreamEvent {
       itemId: itemId == unsetCopyWithValue ? this.itemId : itemId as String?,
       logprobs: logprobs == unsetCopyWithValue
           ? this.logprobs
-          : logprobs as List<LogProb>?,
+          : snapshotNullableResponsesList(logprobs as List<LogProb>?),
       sequenceNumber: sequenceNumber == unsetCopyWithValue
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (delta != null) 'delta',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(logprobs, unsetCopyWithValue)) 'logprobs',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1301,7 +1454,7 @@ class OutputTextDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when text generation is complete.
 @immutable
-class OutputTextDoneEvent extends ResponseStreamEvent {
+class OutputTextDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.output_text.done';
 
@@ -1331,6 +1484,7 @@ class OutputTextDoneEvent extends ResponseStreamEvent {
 
   /// Creates an [OutputTextDoneEvent].
   const OutputTextDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.text,
@@ -1341,24 +1495,42 @@ class OutputTextDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates an [OutputTextDoneEvent] from JSON.
-  factory OutputTextDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory OutputTextDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'OutputTextDoneEvent');
     return OutputTextDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       text: json['text'] as String,
-      logprobs: (json['logprobs'] as List?)
-          ?.map((e) => LogProb.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      logprobs: snapshotNullableResponsesList(
+        (json['logprobs'] as List?)?.map(
+          (e) => LogProb.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'item_id',
+          'logprobs',
+          'output_index',
+          'sequence_number',
+          'text',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1368,28 +1540,6 @@ class OutputTextDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OutputTextDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          text == other.text &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    text,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   OutputTextDoneEvent copyWith({
@@ -1408,11 +1558,20 @@ class OutputTextDoneEvent extends ResponseStreamEvent {
       itemId: itemId == unsetCopyWithValue ? this.itemId : itemId as String?,
       logprobs: logprobs == unsetCopyWithValue
           ? this.logprobs
-          : logprobs as List<LogProb>?,
+          : snapshotNullableResponsesList(logprobs as List<LogProb>?),
       sequenceNumber: sequenceNumber == unsetCopyWithValue
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (text != null) 'text',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(logprobs, unsetCopyWithValue)) 'logprobs',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1423,7 +1582,8 @@ class OutputTextDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when a text annotation is added.
 @immutable
-class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
+class OutputTextAnnotationAddedEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.output_text.annotation.added';
 
@@ -1455,6 +1615,7 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
 
   /// Creates an [OutputTextAnnotationAddedEvent].
   const OutputTextAnnotationAddedEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.annotationIndex,
@@ -1465,7 +1626,11 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
   });
 
   /// Creates an [OutputTextAnnotationAddedEvent] from JSON.
-  factory OutputTextAnnotationAddedEvent.fromJson(Map<String, dynamic> json) {
+  factory OutputTextAnnotationAddedEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'OutputTextAnnotationAddedEvent',
+    );
     const context = 'OutputTextAnnotationAddedEvent';
     requireJsonType(json, 'response.output_text.annotation.added', context);
     if (!json.containsKey('annotation')) {
@@ -1518,11 +1683,26 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
           ? null
           : requireJsonInt(json['sequence_number'], '$context.sequence_number'),
       agent: agent,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'annotation',
+          'annotation_index',
+          'content_index',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1532,30 +1712,6 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OutputTextAnnotationAddedEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          annotationIndex == other.annotationIndex &&
-          annotation == other.annotation &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    annotationIndex,
-    annotation,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values. Explicit null clears nullable fields;
   /// clearing [annotation] still emits its required nullable JSON key.
@@ -1584,6 +1740,15 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
       agent: identical(agent, unsetCopyWithValue)
           ? this.agent
           : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (annotationIndex != null) 'annotation_index',
+        if (!identical(annotation, unsetCopyWithValue)) 'annotation',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1603,7 +1768,7 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent {
 
 /// Event emitted when refusal content is generated (delta).
 @immutable
-class RefusalDeltaEvent extends ResponseStreamEvent {
+class RefusalDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.refusal.delta';
 
@@ -1630,6 +1795,7 @@ class RefusalDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [RefusalDeltaEvent].
   const RefusalDeltaEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.delta,
@@ -1639,7 +1805,8 @@ class RefusalDeltaEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [RefusalDeltaEvent] from JSON.
-  factory RefusalDeltaEvent.fromJson(Map<String, dynamic> json) {
+  factory RefusalDeltaEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'RefusalDeltaEvent');
     return RefusalDeltaEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -1649,11 +1816,25 @@ class RefusalDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1662,28 +1843,6 @@ class RefusalDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is RefusalDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    delta,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   RefusalDeltaEvent copyWith({
@@ -1703,6 +1862,14 @@ class RefusalDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (delta != null) 'delta',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1712,7 +1879,7 @@ class RefusalDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when refusal generation is complete.
 @immutable
-class RefusalDoneEvent extends ResponseStreamEvent {
+class RefusalDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
   @override
   String get type => 'response.refusal.done';
 
@@ -1739,6 +1906,7 @@ class RefusalDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [RefusalDoneEvent].
   const RefusalDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.contentIndex,
     required this.refusal,
@@ -1748,7 +1916,8 @@ class RefusalDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [RefusalDoneEvent] from JSON.
-  factory RefusalDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory RefusalDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'RefusalDoneEvent');
     return RefusalDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -1758,11 +1927,25 @@ class RefusalDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'item_id',
+          'output_index',
+          'refusal',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1771,28 +1954,6 @@ class RefusalDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is RefusalDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          refusal == other.refusal &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    refusal,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   RefusalDoneEvent copyWith({
@@ -1812,6 +1973,14 @@ class RefusalDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (contentIndex != null) 'content_index',
+        if (refusal != null) 'refusal',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1825,7 +1994,8 @@ class RefusalDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when function call arguments are generated (delta).
 @immutable
-class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
+class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.function_call_arguments.delta';
 
@@ -1849,6 +2019,7 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [FunctionCallArgumentsDeltaEvent].
   const FunctionCallArgumentsDeltaEvent({
+    super.wire,
     required this.outputIndex,
     required this.delta,
     this.itemId,
@@ -1857,7 +2028,13 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [FunctionCallArgumentsDeltaEvent] from JSON.
-  factory FunctionCallArgumentsDeltaEvent.fromJson(Map<String, dynamic> json) {
+  factory FunctionCallArgumentsDeltaEvent.fromJson(
+    Map<String, dynamic> source,
+  ) {
+    final json = snapshotResponsesJson(
+      source,
+      'FunctionCallArgumentsDeltaEvent',
+    );
     return FunctionCallArgumentsDeltaEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -1866,11 +2043,24 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1878,21 +2068,6 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FunctionCallArgumentsDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, delta, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   FunctionCallArgumentsDeltaEvent copyWith({
@@ -1910,6 +2085,13 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (delta != null) 'delta',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -1920,7 +2102,8 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when function call arguments are complete.
 @immutable
-class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
+class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.function_call_arguments.done';
 
@@ -1947,6 +2130,7 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [FunctionCallArgumentsDoneEvent].
   const FunctionCallArgumentsDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.arguments,
     this.itemId,
@@ -1956,7 +2140,11 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [FunctionCallArgumentsDoneEvent] from JSON.
-  factory FunctionCallArgumentsDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory FunctionCallArgumentsDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'FunctionCallArgumentsDoneEvent',
+    );
     return FunctionCallArgumentsDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -1966,11 +2154,25 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'arguments',
+          'item_id',
+          'name',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -1979,22 +2181,6 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FunctionCallArgumentsDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          name == other.name &&
-          arguments == other.arguments &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, name, arguments, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   FunctionCallArgumentsDoneEvent copyWith({
@@ -2014,6 +2200,14 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (arguments != null) 'arguments',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(name, unsetCopyWithValue)) 'name',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2030,7 +2224,8 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent {
 ///
 /// Note: The API type string is `response.reasoning_text.delta`.
 @immutable
-class ReasoningTextDeltaEvent extends ResponseStreamEvent {
+class ReasoningTextDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.reasoning_text.delta';
 
@@ -2057,6 +2252,7 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ReasoningTextDeltaEvent].
   const ReasoningTextDeltaEvent({
+    super.wire,
     required this.outputIndex,
     required this.delta,
     this.itemId,
@@ -2066,7 +2262,8 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ReasoningTextDeltaEvent] from JSON.
-  factory ReasoningTextDeltaEvent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningTextDeltaEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ReasoningTextDeltaEvent');
     return ReasoningTextDeltaEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -2076,11 +2273,25 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -2089,28 +2300,6 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningTextDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    delta,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ReasoningTextDeltaEvent copyWith({
@@ -2132,6 +2321,14 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (delta != null) 'delta',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(contentIndex, unsetCopyWithValue)) 'content_index',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2143,7 +2340,8 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent {
 ///
 /// Note: The API type string is `response.reasoning_text.done`.
 @immutable
-class ReasoningTextDoneEvent extends ResponseStreamEvent {
+class ReasoningTextDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.reasoning_text.done';
 
@@ -2170,6 +2368,7 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ReasoningTextDoneEvent].
   const ReasoningTextDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.text,
     this.itemId,
@@ -2179,7 +2378,8 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ReasoningTextDoneEvent] from JSON.
-  factory ReasoningTextDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningTextDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ReasoningTextDoneEvent');
     return ReasoningTextDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -2189,11 +2389,25 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'content_index',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'text',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -2202,28 +2416,6 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningTextDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          contentIndex == other.contentIndex &&
-          text == other.text &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    contentIndex,
-    text,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ReasoningTextDoneEvent copyWith({
@@ -2245,6 +2437,14 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (text != null) 'text',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(contentIndex, unsetCopyWithValue)) 'content_index',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2267,7 +2467,8 @@ typedef ReasoningDoneEvent = ReasoningTextDoneEvent;
 
 /// Event emitted when a reasoning summary part is added.
 @immutable
-class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
+class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.reasoning_summary_part.added';
 
@@ -2294,6 +2495,7 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
 
   /// Creates a [ReasoningSummaryPartAddedEvent].
   const ReasoningSummaryPartAddedEvent({
+    super.wire,
     required this.outputIndex,
     required this.summaryIndex,
     required this.part,
@@ -2303,7 +2505,11 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ReasoningSummaryPartAddedEvent] from JSON.
-  factory ReasoningSummaryPartAddedEvent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningSummaryPartAddedEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'ReasoningSummaryPartAddedEvent',
+    );
     return ReasoningSummaryPartAddedEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -2313,11 +2519,25 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'item_id',
+          'output_index',
+          'part',
+          'sequence_number',
+          'summary_index',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -2326,27 +2546,6 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningSummaryPartAddedEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          summaryIndex == other.summaryIndex &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    summaryIndex,
-    part,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ReasoningSummaryPartAddedEvent copyWith({
@@ -2360,12 +2559,22 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
     return ReasoningSummaryPartAddedEvent(
       outputIndex: outputIndex ?? this.outputIndex,
       summaryIndex: summaryIndex ?? this.summaryIndex,
-      part: part ?? this.part,
+      part: part == null
+          ? this.part
+          : snapshotResponsesJson(part, 'ReasoningSummaryPartAddedEvent.part'),
       itemId: itemId == unsetCopyWithValue ? this.itemId : itemId as String?,
       sequenceNumber: sequenceNumber == unsetCopyWithValue
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (summaryIndex != null) 'summary_index',
+        if (part != null) 'part',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2376,7 +2585,8 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent {
 
 /// Event emitted when a reasoning summary part is complete.
 @immutable
-class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
+class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.reasoning_summary_part.done';
 
@@ -2409,6 +2619,7 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ReasoningSummaryPartDoneEvent].
   const ReasoningSummaryPartDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.summaryIndex,
     required this.part,
@@ -2419,7 +2630,8 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ReasoningSummaryPartDoneEvent] from JSON.
-  factory ReasoningSummaryPartDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningSummaryPartDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ReasoningSummaryPartDoneEvent');
     return ReasoningSummaryPartDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -2432,11 +2644,26 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'item_id',
+          'output_index',
+          'part',
+          'sequence_number',
+          'status',
+          'summary_index',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -2446,30 +2673,6 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
     if (status != null) 'status': status!.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningSummaryPartDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          summaryIndex == other.summaryIndex &&
-          mapsEqual(part, other.part) &&
-          sequenceNumber == other.sequenceNumber &&
-          status == other.status &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    summaryIndex,
-    mapHash(part),
-    sequenceNumber,
-    status,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ReasoningSummaryPartDoneEvent copyWith({
@@ -2484,7 +2687,9 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
     return ReasoningSummaryPartDoneEvent(
       outputIndex: outputIndex ?? this.outputIndex,
       summaryIndex: summaryIndex ?? this.summaryIndex,
-      part: part ?? this.part,
+      part: part == null
+          ? this.part
+          : snapshotResponsesJson(part, 'ReasoningSummaryPartDoneEvent.part'),
       itemId: itemId == unsetCopyWithValue ? this.itemId : itemId as String?,
       sequenceNumber: sequenceNumber == unsetCopyWithValue
           ? this.sequenceNumber
@@ -2493,6 +2698,15 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent {
           ? this.status
           : status as ReasoningSummaryPartStatus?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (summaryIndex != null) 'summary_index',
+        if (part != null) 'part',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(status, unsetCopyWithValue)) 'status',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2528,7 +2742,8 @@ enum ReasoningSummaryPartStatus {
 
 /// Event emitted when reasoning summary text is generated (delta).
 @immutable
-class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
+class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.reasoning_summary_text.delta';
 
@@ -2555,6 +2770,7 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ReasoningSummaryTextDeltaEvent].
   const ReasoningSummaryTextDeltaEvent({
+    super.wire,
     required this.outputIndex,
     required this.summaryIndex,
     required this.delta,
@@ -2564,7 +2780,11 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ReasoningSummaryTextDeltaEvent] from JSON.
-  factory ReasoningSummaryTextDeltaEvent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningSummaryTextDeltaEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(
+      source,
+      'ReasoningSummaryTextDeltaEvent',
+    );
     return ReasoningSummaryTextDeltaEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -2574,11 +2794,25 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'summary_index',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -2587,28 +2821,6 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningSummaryTextDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          summaryIndex == other.summaryIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    summaryIndex,
-    delta,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ReasoningSummaryTextDeltaEvent copyWith({
@@ -2628,6 +2840,14 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (summaryIndex != null) 'summary_index',
+        if (delta != null) 'delta',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2638,7 +2858,8 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when reasoning summary text is complete.
 @immutable
-class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
+class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.reasoning_summary_text.done';
 
@@ -2665,6 +2886,7 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ReasoningSummaryTextDoneEvent].
   const ReasoningSummaryTextDoneEvent({
+    super.wire,
     required this.outputIndex,
     required this.summaryIndex,
     required this.text,
@@ -2674,7 +2896,8 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
   });
 
   /// Creates a [ReasoningSummaryTextDoneEvent] from JSON.
-  factory ReasoningSummaryTextDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory ReasoningSummaryTextDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ReasoningSummaryTextDoneEvent');
     return ReasoningSummaryTextDoneEvent(
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
@@ -2684,11 +2907,25 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'summary_index',
+          'text',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (itemId != null) 'item_id': itemId,
     'output_index': outputIndex,
@@ -2697,28 +2934,6 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReasoningSummaryTextDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          summaryIndex == other.summaryIndex &&
-          text == other.text &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    itemId,
-    outputIndex,
-    summaryIndex,
-    text,
-    sequenceNumber,
-    agent,
-  );
 
   /// Creates a copy with replaced values.
   ReasoningSummaryTextDoneEvent copyWith({
@@ -2738,6 +2953,14 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (outputIndex != null) 'output_index',
+        if (summaryIndex != null) 'summary_index',
+        if (text != null) 'text',
+        if (!identical(itemId, unsetCopyWithValue)) 'item_id',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2752,7 +2975,8 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when audio content is generated (delta).
 @immutable
-class ResponseAudioDeltaEvent extends ResponseStreamEvent {
+class ResponseAudioDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.audio.delta';
 
@@ -2770,41 +2994,37 @@ class ResponseAudioDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseAudioDeltaEvent].
   const ResponseAudioDeltaEvent({
+    super.wire,
     required this.delta,
     this.sequenceNumber,
     this.agent,
   });
 
   /// Creates a [ResponseAudioDeltaEvent] from JSON.
-  factory ResponseAudioDeltaEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseAudioDeltaEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ResponseAudioDeltaEvent');
     return ResponseAudioDeltaEvent(
       delta: json['delta'] as String,
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {'agent', 'delta', 'sequence_number', 'type'},
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'delta': delta,
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseAudioDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(delta, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseAudioDeltaEvent copyWith({
@@ -2818,6 +3038,11 @@ class ResponseAudioDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (delta != null) 'delta',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2828,7 +3053,8 @@ class ResponseAudioDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when audio generation is complete.
 @immutable
-class ResponseAudioDoneEvent extends ResponseStreamEvent {
+class ResponseAudioDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.audio.done';
 
@@ -2842,35 +3068,31 @@ class ResponseAudioDoneEvent extends ResponseStreamEvent {
   final AgentTag? agent;
 
   /// Creates a [ResponseAudioDoneEvent].
-  const ResponseAudioDoneEvent({this.sequenceNumber, this.agent});
+  const ResponseAudioDoneEvent({super.wire, this.sequenceNumber, this.agent});
 
   /// Creates a [ResponseAudioDoneEvent] from JSON.
-  factory ResponseAudioDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseAudioDoneEvent.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ResponseAudioDoneEvent');
     return ResponseAudioDoneEvent(
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {'agent', 'sequence_number', 'type'},
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseAudioDoneEvent &&
-          runtimeType == other.runtimeType &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseAudioDoneEvent copyWith({
@@ -2882,6 +3104,10 @@ class ResponseAudioDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2891,7 +3117,8 @@ class ResponseAudioDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when audio transcript is generated (delta).
 @immutable
-class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent {
+class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.audio.transcript.delta';
 
@@ -2909,6 +3136,7 @@ class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseAudioTranscriptDeltaEvent].
   const ResponseAudioTranscriptDeltaEvent({
+    super.wire,
     required this.delta,
     this.sequenceNumber,
     this.agent,
@@ -2916,36 +3144,34 @@ class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseAudioTranscriptDeltaEvent] from JSON.
   factory ResponseAudioTranscriptDeltaEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseAudioTranscriptDeltaEvent',
+    );
     return ResponseAudioTranscriptDeltaEvent(
       delta: json['delta'] as String,
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {'agent', 'delta', 'sequence_number', 'type'},
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'delta': delta,
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseAudioTranscriptDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(delta, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseAudioTranscriptDeltaEvent copyWith({
@@ -2959,6 +3185,11 @@ class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (delta != null) 'delta',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -2969,7 +3200,8 @@ class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when audio transcript is complete.
 @immutable
-class ResponseAudioTranscriptDoneEvent extends ResponseStreamEvent {
+class ResponseAudioTranscriptDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.audio.transcript.done';
 
@@ -2983,35 +3215,40 @@ class ResponseAudioTranscriptDoneEvent extends ResponseStreamEvent {
   final AgentTag? agent;
 
   /// Creates a [ResponseAudioTranscriptDoneEvent].
-  const ResponseAudioTranscriptDoneEvent({this.sequenceNumber, this.agent});
+  const ResponseAudioTranscriptDoneEvent({
+    super.wire,
+    this.sequenceNumber,
+    this.agent,
+  });
 
   /// Creates a [ResponseAudioTranscriptDoneEvent] from JSON.
-  factory ResponseAudioTranscriptDoneEvent.fromJson(Map<String, dynamic> json) {
+  factory ResponseAudioTranscriptDoneEvent.fromJson(
+    Map<String, dynamic> source,
+  ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseAudioTranscriptDoneEvent',
+    );
     return ResponseAudioTranscriptDoneEvent(
       sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {'agent', 'sequence_number', 'type'},
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseAudioTranscriptDoneEvent &&
-          runtimeType == other.runtimeType &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseAudioTranscriptDoneEvent copyWith({
@@ -3023,6 +3260,10 @@ class ResponseAudioTranscriptDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -3740,7 +3981,8 @@ class ResponseCodeInterpreterCallInterpretingEvent extends ResponseStreamEvent {
 
 /// Event emitted when code interpreter code is generated (delta).
 @immutable
-class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
+class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.code_interpreter_call_code.delta';
 
@@ -3764,6 +4006,7 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCodeInterpreterCallCodeDeltaEvent].
   const ResponseCodeInterpreterCallCodeDeltaEvent({
+    super.wire,
     required this.itemId,
     required this.outputIndex,
     required this.delta,
@@ -3773,8 +4016,12 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCodeInterpreterCallCodeDeltaEvent] from JSON.
   factory ResponseCodeInterpreterCallCodeDeltaEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseCodeInterpreterCallCodeDeltaEvent',
+    );
     return ResponseCodeInterpreterCallCodeDeltaEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
@@ -3783,11 +4030,24 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'item_id': itemId,
     'output_index': outputIndex,
@@ -3795,21 +4055,6 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseCodeInterpreterCallCodeDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, delta, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseCodeInterpreterCallCodeDeltaEvent copyWith({
@@ -3827,6 +4072,13 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (itemId != null) 'item_id',
+        if (outputIndex != null) 'output_index',
+        if (delta != null) 'delta',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -3837,7 +4089,8 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when code interpreter code generation is complete.
 @immutable
-class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent {
+class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.code_interpreter_call_code.done';
 
@@ -3861,6 +4114,7 @@ class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCodeInterpreterCallCodeDoneEvent].
   const ResponseCodeInterpreterCallCodeDoneEvent({
+    super.wire,
     required this.itemId,
     required this.outputIndex,
     required this.code,
@@ -3870,8 +4124,12 @@ class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCodeInterpreterCallCodeDoneEvent] from JSON.
   factory ResponseCodeInterpreterCallCodeDoneEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseCodeInterpreterCallCodeDoneEvent',
+    );
     return ResponseCodeInterpreterCallCodeDoneEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
@@ -3880,11 +4138,24 @@ class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'code',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'item_id': itemId,
     'output_index': outputIndex,
@@ -3892,21 +4163,6 @@ class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseCodeInterpreterCallCodeDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          code == other.code &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, code, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseCodeInterpreterCallCodeDoneEvent copyWith({
@@ -3924,6 +4180,13 @@ class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (itemId != null) 'item_id',
+        if (outputIndex != null) 'output_index',
+        if (code != null) 'code',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -4140,7 +4403,8 @@ class ResponseShellCallCommandAddedEvent extends ResponseStreamEvent {
 
 /// Event emitted when a shell command receives a text fragment.
 @immutable
-class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent {
+class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.shell_call_command.delta';
 
@@ -4165,6 +4429,7 @@ class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallCommandDeltaEvent].
   const ResponseShellCallCommandDeltaEvent({
+    super.wire,
     required this.sequenceNumber,
     required this.outputIndex,
     required this.commandIndex,
@@ -4175,8 +4440,12 @@ class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallCommandDeltaEvent] from JSON.
   factory ResponseShellCallCommandDeltaEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseShellCallCommandDeltaEvent',
+    );
     const context = 'ResponseShellCallCommandDeltaEvent';
     requireJsonType(json, 'response.shell_call_command.delta', context);
     return ResponseShellCallCommandDeltaEvent(
@@ -4195,11 +4464,25 @@ class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent {
       delta: requireJsonString(json['delta'], '$context.delta'),
       obfuscation: optionalJsonString(json, 'obfuscation', context),
       agent: _streamEventAgent(json, context),
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'command_index',
+          'delta',
+          'obfuscation',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'sequence_number': sequenceNumber,
     'output_index': outputIndex,
@@ -4230,28 +4513,14 @@ class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent {
     agent: identical(agent, unsetCopyWithValue)
         ? this.agent
         : agent as AgentTag?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseShellCallCommandDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          sequenceNumber == other.sequenceNumber &&
-          outputIndex == other.outputIndex &&
-          commandIndex == other.commandIndex &&
-          delta == other.delta &&
-          obfuscation == other.obfuscation &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    sequenceNumber,
-    outputIndex,
-    commandIndex,
-    delta,
-    obfuscation,
-    agent,
+    wire: editResponsesWire(this, {
+      if (sequenceNumber != null) 'sequence_number',
+      if (outputIndex != null) 'output_index',
+      if (commandIndex != null) 'command_index',
+      if (delta != null) 'delta',
+      if (!identical(obfuscation, unsetCopyWithValue)) 'obfuscation',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+    }),
   );
 
   @override
@@ -4261,7 +4530,8 @@ class ResponseShellCallCommandDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when a shell command has been fully generated.
 @immutable
-class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent {
+class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.shell_call_command.done';
 
@@ -4283,6 +4553,7 @@ class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallCommandDoneEvent].
   const ResponseShellCallCommandDoneEvent({
+    super.wire,
     required this.sequenceNumber,
     required this.outputIndex,
     required this.commandIndex,
@@ -4292,8 +4563,12 @@ class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallCommandDoneEvent] from JSON.
   factory ResponseShellCallCommandDoneEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseShellCallCommandDoneEvent',
+    );
     const context = 'ResponseShellCallCommandDoneEvent';
     requireJsonType(json, 'response.shell_call_command.done', context);
     return ResponseShellCallCommandDoneEvent(
@@ -4311,11 +4586,24 @@ class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent {
       ),
       command: requireJsonString(json['command'], '$context.command'),
       agent: _streamEventAgent(json, context),
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'command',
+          'command_index',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'sequence_number': sequenceNumber,
     'output_index': outputIndex,
@@ -4341,22 +4629,14 @@ class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent {
     agent: identical(agent, unsetCopyWithValue)
         ? this.agent
         : agent as AgentTag?,
+    wire: editResponsesWire(this, {
+      if (sequenceNumber != null) 'sequence_number',
+      if (outputIndex != null) 'output_index',
+      if (commandIndex != null) 'command_index',
+      if (command != null) 'command',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseShellCallCommandDoneEvent &&
-          runtimeType == other.runtimeType &&
-          sequenceNumber == other.sequenceNumber &&
-          outputIndex == other.outputIndex &&
-          commandIndex == other.commandIndex &&
-          command == other.command &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(sequenceNumber, outputIndex, commandIndex, command, agent);
 
   @override
   String toString() =>
@@ -4365,7 +4645,8 @@ class ResponseShellCallCommandDoneEvent extends ResponseStreamEvent {
 
 /// Event emitted when stdout or stderr receives a fragment.
 @immutable
-class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent {
+class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.shell_call_output_content.delta';
 
@@ -4390,6 +4671,7 @@ class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallOutputContentDeltaEvent].
   const ResponseShellCallOutputContentDeltaEvent({
+    super.wire,
     required this.sequenceNumber,
     required this.outputIndex,
     required this.commandIndex,
@@ -4400,8 +4682,12 @@ class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallOutputContentDeltaEvent] from JSON.
   factory ResponseShellCallOutputContentDeltaEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseShellCallOutputContentDeltaEvent',
+    );
     const context = 'ResponseShellCallOutputContentDeltaEvent';
     requireJsonType(json, 'response.shell_call_output_content.delta', context);
     return ResponseShellCallOutputContentDeltaEvent(
@@ -4423,11 +4709,25 @@ class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent {
         context: '$context.delta',
       ),
       agent: _streamEventAgent(json, context),
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'command_index',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'sequence_number': sequenceNumber,
     'output_index': outputIndex,
@@ -4456,28 +4756,14 @@ class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent {
     agent: identical(agent, unsetCopyWithValue)
         ? this.agent
         : agent as AgentTag?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseShellCallOutputContentDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          sequenceNumber == other.sequenceNumber &&
-          outputIndex == other.outputIndex &&
-          commandIndex == other.commandIndex &&
-          itemId == other.itemId &&
-          delta == other.delta &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    sequenceNumber,
-    outputIndex,
-    commandIndex,
-    itemId,
-    delta,
-    agent,
+    wire: editResponsesWire(this, {
+      if (sequenceNumber != null) 'sequence_number',
+      if (outputIndex != null) 'output_index',
+      if (commandIndex != null) 'command_index',
+      if (itemId != null) 'item_id',
+      if (delta != null) 'delta',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+    }),
   );
 
   @override
@@ -4487,7 +4773,8 @@ class ResponseShellCallOutputContentDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when the output of a shell command is complete.
 @immutable
-class ResponseShellCallOutputContentDoneEvent extends ResponseStreamEvent {
+class ResponseShellCallOutputContentDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.shell_call_output_content.done';
 
@@ -4514,6 +4801,7 @@ class ResponseShellCallOutputContentDoneEvent extends ResponseStreamEvent {
   ///
   /// Takes an unmodifiable snapshot of [output].
   ResponseShellCallOutputContentDoneEvent({
+    super.wire,
     required this.sequenceNumber,
     required this.outputIndex,
     required this.commandIndex,
@@ -4524,8 +4812,12 @@ class ResponseShellCallOutputContentDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseShellCallOutputContentDoneEvent] from JSON.
   factory ResponseShellCallOutputContentDoneEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseShellCallOutputContentDoneEvent',
+    );
     const context = 'ResponseShellCallOutputContentDoneEvent';
     requireJsonType(json, 'response.shell_call_output_content.done', context);
     final rawOutput = json['output'];
@@ -4557,11 +4849,25 @@ class ResponseShellCallOutputContentDoneEvent extends ResponseStreamEvent {
       itemId: requireJsonString(json['item_id'], '$context.item_id'),
       output: output,
       agent: _streamEventAgent(json, context),
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'command_index',
+          'item_id',
+          'output',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'sequence_number': sequenceNumber,
     'output_index': outputIndex,
@@ -4590,28 +4896,14 @@ class ResponseShellCallOutputContentDoneEvent extends ResponseStreamEvent {
     agent: identical(agent, unsetCopyWithValue)
         ? this.agent
         : agent as AgentTag?,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseShellCallOutputContentDoneEvent &&
-          runtimeType == other.runtimeType &&
-          sequenceNumber == other.sequenceNumber &&
-          outputIndex == other.outputIndex &&
-          commandIndex == other.commandIndex &&
-          itemId == other.itemId &&
-          listsEqual(output, other.output) &&
-          agent == other.agent;
-
-  @override
-  int get hashCode => Object.hash(
-    sequenceNumber,
-    outputIndex,
-    commandIndex,
-    itemId,
-    listHash(output),
-    agent,
+    wire: editResponsesWire(this, {
+      if (sequenceNumber != null) 'sequence_number',
+      if (outputIndex != null) 'output_index',
+      if (commandIndex != null) 'command_index',
+      if (itemId != null) 'item_id',
+      if (output != null) 'output',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+    }),
   );
 
   @override
@@ -5255,7 +5547,8 @@ class ResponseMcpCallFailedEvent extends ResponseStreamEvent {
 
 /// Event emitted when MCP call arguments are generated (delta).
 @immutable
-class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
+class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.mcp_call_arguments.delta';
 
@@ -5279,6 +5572,7 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseMcpCallArgumentsDeltaEvent].
   const ResponseMcpCallArgumentsDeltaEvent({
+    super.wire,
     required this.itemId,
     required this.outputIndex,
     required this.delta,
@@ -5288,8 +5582,12 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseMcpCallArgumentsDeltaEvent] from JSON.
   factory ResponseMcpCallArgumentsDeltaEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseMcpCallArgumentsDeltaEvent',
+    );
     return ResponseMcpCallArgumentsDeltaEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
@@ -5298,11 +5596,24 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'item_id': itemId,
     'output_index': outputIndex,
@@ -5310,21 +5621,6 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseMcpCallArgumentsDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, delta, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseMcpCallArgumentsDeltaEvent copyWith({
@@ -5342,6 +5638,13 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (itemId != null) 'item_id',
+        if (outputIndex != null) 'output_index',
+        if (delta != null) 'delta',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -5352,7 +5655,8 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when MCP call arguments are complete.
 @immutable
-class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent {
+class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.mcp_call_arguments.done';
 
@@ -5376,6 +5680,7 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseMcpCallArgumentsDoneEvent].
   const ResponseMcpCallArgumentsDoneEvent({
+    super.wire,
     required this.itemId,
     required this.outputIndex,
     required this.arguments,
@@ -5385,8 +5690,12 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseMcpCallArgumentsDoneEvent] from JSON.
   factory ResponseMcpCallArgumentsDoneEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseMcpCallArgumentsDoneEvent',
+    );
     return ResponseMcpCallArgumentsDoneEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
@@ -5395,11 +5704,24 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'arguments',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'item_id': itemId,
     'output_index': outputIndex,
@@ -5407,21 +5729,6 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseMcpCallArgumentsDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          arguments == other.arguments &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, arguments, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseMcpCallArgumentsDoneEvent copyWith({
@@ -5439,6 +5746,13 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (itemId != null) 'item_id',
+        if (outputIndex != null) 'output_index',
+        if (arguments != null) 'arguments',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -5712,7 +6026,8 @@ class ResponseMcpListToolsFailedEvent extends ResponseStreamEvent {
 
 /// Event emitted when custom tool call input is generated (delta).
 @immutable
-class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
+class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.custom_tool_call_input.delta';
 
@@ -5736,6 +6051,7 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCustomToolCallInputDeltaEvent].
   const ResponseCustomToolCallInputDeltaEvent({
+    super.wire,
     required this.itemId,
     required this.outputIndex,
     required this.delta,
@@ -5745,8 +6061,12 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCustomToolCallInputDeltaEvent] from JSON.
   factory ResponseCustomToolCallInputDeltaEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseCustomToolCallInputDeltaEvent',
+    );
     return ResponseCustomToolCallInputDeltaEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
@@ -5755,11 +6075,24 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'delta',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'item_id': itemId,
     'output_index': outputIndex,
@@ -5767,21 +6100,6 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseCustomToolCallInputDeltaEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          delta == other.delta &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, delta, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseCustomToolCallInputDeltaEvent copyWith({
@@ -5799,6 +6117,13 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (itemId != null) 'item_id',
+        if (outputIndex != null) 'output_index',
+        if (delta != null) 'delta',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -5809,7 +6134,8 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent {
 
 /// Event emitted when custom tool call input is complete.
 @immutable
-class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent {
+class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent
+    with ResponsesWireValue {
   @override
   String get type => 'response.custom_tool_call_input.done';
 
@@ -5833,6 +6159,7 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCustomToolCallInputDoneEvent].
   const ResponseCustomToolCallInputDoneEvent({
+    super.wire,
     required this.itemId,
     required this.outputIndex,
     required this.input,
@@ -5842,8 +6169,12 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent {
 
   /// Creates a [ResponseCustomToolCallInputDoneEvent] from JSON.
   factory ResponseCustomToolCallInputDoneEvent.fromJson(
-    Map<String, dynamic> json,
+    Map<String, dynamic> source,
   ) {
+    final json = snapshotResponsesJson(
+      source,
+      'ResponseCustomToolCallInputDoneEvent',
+    );
     return ResponseCustomToolCallInputDoneEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
@@ -5852,11 +6183,24 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
+      wire: ResponsesWireSnapshot(
+        json,
+        declaredKeys: const {
+          'agent',
+          'input',
+          'item_id',
+          'output_index',
+          'sequence_number',
+          'type',
+        },
+      ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'item_id': itemId,
     'output_index': outputIndex,
@@ -5864,21 +6208,6 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent {
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,
     if (agent != null) 'agent': agent!.toJson(),
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ResponseCustomToolCallInputDoneEvent &&
-          runtimeType == other.runtimeType &&
-          itemId == other.itemId &&
-          outputIndex == other.outputIndex &&
-          input == other.input &&
-          sequenceNumber == other.sequenceNumber &&
-          agent == other.agent;
-
-  @override
-  int get hashCode =>
-      Object.hash(itemId, outputIndex, input, sequenceNumber, agent);
 
   /// Creates a copy with replaced values.
   ResponseCustomToolCallInputDoneEvent copyWith({
@@ -5896,6 +6225,13 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent {
           ? this.sequenceNumber
           : sequenceNumber as int?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
+      wire: editResponsesWire(this, {
+        if (itemId != null) 'item_id',
+        if (outputIndex != null) 'output_index',
+        if (input != null) 'input',
+        if (!identical(sequenceNumber, unsetCopyWithValue)) 'sequence_number',
+        if (!identical(agent, unsetCopyWithValue)) 'agent',
+      }),
     );
   }
 
@@ -5959,6 +6295,7 @@ class ErrorEvent extends ResponseStreamEvent {
   /// Parsing and copies take deeply immutable snapshots. For const constructor
   /// compatibility, caller-supplied constructor metadata must not be mutated.
   /// Typed fields take precedence over schema-known members during serialization.
+  @override
   final Map<String, dynamic> rawJson;
 
   final bool _legacyNestedInput;
@@ -6169,6 +6506,7 @@ class UnknownEvent extends ResponseStreamEvent {
   final int? sequenceNumber;
 
   /// The raw JSON of the unrecognized event.
+  @override
   final Map<String, dynamic> rawJson;
 
   /// Creates an [UnknownEvent].
@@ -6182,13 +6520,20 @@ class UnknownEvent extends ResponseStreamEvent {
   factory UnknownEvent.fromJson(Map<String, dynamic> json) {
     return UnknownEvent(
       type: json['type'] as String,
-      rawJson: json,
+      rawJson: snapshotResponsesJson(json, 'UnknownEvent'),
       sequenceNumber: json['sequence_number'] as int?,
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => Map<String, dynamic>.from(rawJson);
+  Map<String, dynamic> toJson() => {
+    for (final entry in rawJson.entries)
+      if (entry.key != 'sequence_number' ||
+          sequenceNumber == null && entry.value == null)
+        entry.key: entry.value,
+    'type': type,
+    if (sequenceNumber != null) 'sequence_number': sequenceNumber,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -6211,7 +6556,16 @@ class UnknownEvent extends ResponseStreamEvent {
   }) {
     return UnknownEvent(
       type: type ?? this.type,
-      rawJson: rawJson ?? this.rawJson,
+      rawJson: rawJson == null && identical(sequenceNumber, unsetCopyWithValue)
+          ? this.rawJson
+          : snapshotResponsesJson(
+              {...(rawJson ?? this.rawJson)}..removeWhere(
+                (key, _) =>
+                    key == 'sequence_number' &&
+                    !identical(sequenceNumber, unsetCopyWithValue),
+              ),
+              'UnknownEvent',
+            ),
       sequenceNumber: sequenceNumber == unsetCopyWithValue
           ? this.sequenceNumber
           : sequenceNumber as int?,
@@ -6219,7 +6573,8 @@ class UnknownEvent extends ResponseStreamEvent {
   }
 
   @override
-  String toString() => 'UnknownEvent(type: $type)';
+  String toString() =>
+      'UnknownEvent(type: [REDACTED], keys: ${rawJson.length})';
 }
 
 // ============================================================
@@ -6237,16 +6592,11 @@ extension ResponseStreamEventExtensions on ResponseStreamEvent {
   }
 
   /// Returns the final response if this is a completion event.
-  Response? get finalResponse {
-    if (this is ResponseCompletedEvent) {
-      return (this as ResponseCompletedEvent).response;
-    }
-    if (this is ResponseFailedEvent) {
-      return (this as ResponseFailedEvent).response;
-    }
-    if (this is ResponseIncompleteEvent) {
-      return (this as ResponseIncompleteEvent).response;
-    }
-    return null;
-  }
+  Response? get finalResponse => switch (this) {
+    ResponseCompletedEvent(:final response) ||
+    ResponseFailedEvent(:final response) ||
+    ResponseIncompleteEvent(:final response) ||
+    ResponseCancelledEvent(:final response) => response,
+    _ => null,
+  };
 }

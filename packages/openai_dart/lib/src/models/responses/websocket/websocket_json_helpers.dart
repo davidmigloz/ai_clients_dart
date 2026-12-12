@@ -1,52 +1,50 @@
 import 'dart:collection';
 
-import '../../common/json_helpers.dart';
-
 /// Validates and snapshots arbitrary JSON without including payloads in errors.
 Map<String, dynamic> snapshotResponsesJson(
   Map<String, dynamic> json,
   String context,
-) {
-  _validateJson(json, context, HashSet<Object>.identity());
-  return freezeJsonObject(json);
+) =>
+    _snapshotValue(json, context, HashSet<Object>.identity())!
+        as Map<String, dynamic>;
+
+// Distinguish our recursively owned maps from arbitrary unmodifiable map
+// views, whose nested values may still be mutable.
+final class _ResponsesJsonSnapshot
+    extends UnmodifiableMapView<String, dynamic> {
+  _ResponsesJsonSnapshot(super.map);
 }
 
-void _validateJson(Object? value, String context, Set<Object> ancestors) {
-  if (value == null || value is String || value is bool) return;
-  // Dart2JS may classify Infinity as an int. Validate finiteness for every
-  // numeric representation before accepting either integers or doubles.
-  if (value is num && value.isFinite) return;
-  if (value is List<dynamic>) {
-    if (!ancestors.add(value)) {
-      throw FormatException('$context: expected acyclic JSON');
-    }
-    try {
-      for (var index = 0; index < value.length; index++) {
-        _validateJson(value[index], '$context[$index]', ancestors);
-      }
-    } finally {
-      ancestors.remove(value);
-    }
-    return;
+Object? _snapshotValue(Object? value, String context, Set<Object> ancestors) {
+  if (value == null || value is String || value is bool) return value;
+  if (value is num && value.isFinite) return value;
+  if (value is _ResponsesJsonSnapshot) return value;
+  if (value is! Map && value is! List) {
+    throw FormatException('$context: expected a JSON value');
   }
-  if (value is Map<dynamic, dynamic>) {
-    if (!ancestors.add(value)) {
-      throw FormatException('$context: expected acyclic JSON');
-    }
-    try {
-      for (final entry in value.entries) {
-        if (entry.key is! String) {
-          throw FormatException('$context: expected string object keys');
-        }
-        // Provider-defined keys may themselves contain sensitive text.
-        _validateJson(entry.value, '$context member', ancestors);
-      }
-    } finally {
-      ancestors.remove(value);
-    }
-    return;
+  if (!ancestors.add(value)) {
+    throw FormatException('$context: expected acyclic JSON');
   }
-  throw FormatException('$context: expected a JSON value');
+  try {
+    if (value is List<dynamic>) {
+      return List<Object?>.unmodifiable([
+        for (var index = 0; index < value.length; index++)
+          _snapshotValue(value[index], '$context[$index]', ancestors),
+      ]);
+    }
+    final result = <String, dynamic>{};
+    for (final entry in (value as Map).entries) {
+      final key = entry.key;
+      if (key is! String) {
+        throw FormatException('$context: expected string object keys');
+      }
+      // Provider-defined keys may themselves contain sensitive text.
+      result[key] = _snapshotValue(entry.value, '$context member', ancestors);
+    }
+    return _ResponsesJsonSnapshot(result);
+  } finally {
+    ancestors.remove(value);
+  }
 }
 
 /// Merges an original object with typed fields, removing cleared known fields.

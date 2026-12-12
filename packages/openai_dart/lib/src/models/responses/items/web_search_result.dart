@@ -3,14 +3,16 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
+import '../responses_wire_data.dart';
+import '../websocket/websocket_json_helpers.dart';
 
 /// A result returned by the web search tool.
 ///
 /// [WebSearchImageResult] follows the web-search guide. Future result objects are
 /// retained as [UnknownWebSearchResult] without inventing a text-result schema.
-sealed class WebSearchResult {
+sealed class WebSearchResult extends ResponsesWireData with ResponsesWireValue {
   /// Creates a [WebSearchResult].
-  const WebSearchResult();
+  const WebSearchResult({super.wire});
 
   /// The result discriminator.
   String get type;
@@ -20,7 +22,7 @@ sealed class WebSearchResult {
     Map<String, dynamic> json, {
     String context = 'WebSearchResult',
   }) {
-    final type = requireJsonString(json['type'], '$context.type');
+    final type = requireResponsesType(json, context);
     return switch (type) {
       'image_result' => WebSearchImageResult.fromJson(json, context: context),
       _ => UnknownWebSearchResult(type: type, data: json),
@@ -28,6 +30,7 @@ sealed class WebSearchResult {
   }
 
   /// Converts to JSON.
+  @override
   Map<String, dynamic> toJson();
 }
 
@@ -51,6 +54,7 @@ class WebSearchImageResult extends WebSearchResult {
 
   /// Creates an image result.
   const WebSearchImageResult({
+    super.wire,
     required this.imageUrl,
     required this.sourceWebsiteUrl,
     this.thumbnailUrl,
@@ -62,9 +66,10 @@ class WebSearchImageResult extends WebSearchResult {
   /// Absent or null optional image metadata is normalized to absence for client
   /// compatibility; this is not an upstream-schema requiredness claim.
   factory WebSearchImageResult.fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> source, {
     String context = 'WebSearchImageResult',
   }) {
+    final json = snapshotResponsesJson(source, 'WebSearchImageResult');
     requireJsonType(json, 'image_result', context);
     return WebSearchImageResult(
       imageUrl: requireJsonString(json['image_url'], '$context.image_url'),
@@ -79,11 +84,14 @@ class WebSearchImageResult extends WebSearchResult {
         nullable: true,
       ),
       caption: optionalJsonString(json, 'caption', context, nullable: true),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'type': type,
     'image_url': imageUrl,
     'source_website_url': sourceWebsiteUrl,
@@ -104,21 +112,13 @@ class WebSearchImageResult extends WebSearchResult {
         ? this.thumbnailUrl
         : thumbnailUrl as String?,
     caption: caption == unsetCopyWithValue ? this.caption : caption as String?,
+    wire: editResponsesWire(this, {
+      if (imageUrl != null) 'image_url',
+      if (sourceWebsiteUrl != null) 'source_website_url',
+      if (!identical(thumbnailUrl, unsetCopyWithValue)) 'thumbnail_url',
+      if (!identical(caption, unsetCopyWithValue)) 'caption',
+    }),
   );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WebSearchImageResult &&
-          runtimeType == other.runtimeType &&
-          imageUrl == other.imageUrl &&
-          sourceWebsiteUrl == other.sourceWebsiteUrl &&
-          thumbnailUrl == other.thumbnailUrl &&
-          caption == other.caption;
-
-  @override
-  int get hashCode =>
-      Object.hash(imageUrl, sourceWebsiteUrl, thumbnailUrl, caption);
 
   @override
   String toString() =>
@@ -134,11 +134,17 @@ class UnknownWebSearchResult extends WebSearchResult {
   /// A recursively immutable snapshot of the original result JSON.
   final Map<String, dynamic> data;
 
+  @override
+  Map<String, dynamic> get rawJson => data;
+
   /// Creates an unknown result, taking a recursively immutable snapshot.
   UnknownWebSearchResult({
     required this.type,
     required Map<String, dynamic> data,
-  }) : data = freezeJsonObject({...data, 'type': type});
+  }) : data = snapshotResponsesJson({
+         ...data,
+         'type': type,
+       }, 'UnknownWebSearchResult');
 
   @override
   Map<String, dynamic> toJson() => {...data, 'type': type};

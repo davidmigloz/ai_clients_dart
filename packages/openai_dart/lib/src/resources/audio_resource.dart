@@ -155,6 +155,13 @@ class SpeechResource extends ResourceBase with StreamingResource {
   Future<Uint8List> create(
     SpeechRequest request, {
     Future<void>? abortTrigger,
+  }) async =>
+      (await createWithResponse(request, abortTrigger: abortTrigger)).bytes;
+
+  /// Generates buffered speech and exposes the HTTP status and response headers.
+  Future<SpeechResponse> createWithResponse(
+    SpeechRequest request, {
+    Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
     final body = _speechBody(request, SpeechStreamFormat.audio);
@@ -189,12 +196,17 @@ class SpeechResource extends ResourceBase with StreamingResource {
         ),
       );
     }
-    if (_isSseContentType(response.headers['content-type'])) {
+    final speech = SpeechResponse(
+      bytes: response.bodyBytes,
+      statusCode: response.statusCode,
+      headers: response.headers,
+    );
+    if (_isSseContentType(speech.contentType)) {
       throw const ParseException(
         message: 'Speech response media type does not match audio mode',
       );
     }
-    return response.bodyBytes;
+    return speech;
   }
 
   /// Generates audio as raw response byte chunks.

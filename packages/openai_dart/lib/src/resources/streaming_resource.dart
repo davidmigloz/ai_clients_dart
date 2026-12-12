@@ -248,12 +248,14 @@ mixin StreamingResource on ResourceBase {
   ///
   /// Yields parsed JSON maps from Server-Sent Events. Handles error
   /// responses (status >= 400) by throwing appropriate [ApiException]s.
+  /// Set [includeEventType] to false to yield the original event body.
   Stream<Map<String, dynamic>> streamSseEvents({
     required String endpoint,
     required Map<String, dynamic> body,
     Map<String, String>? queryParams,
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
+    bool includeEventType = true,
   }) {
     return _streamSseEvents(
       () => http.Request(
@@ -263,6 +265,7 @@ mixin StreamingResource on ResourceBase {
       jsonBody: () => jsonEncode(body),
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
+      includeEventType: includeEventType,
     );
   }
 
@@ -277,6 +280,7 @@ mixin StreamingResource on ResourceBase {
     String Function()? jsonBody,
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
+    bool includeEventType = true,
   }) {
     final nativeAbort = Completer<void>();
     StreamSubscription<Map<String, dynamic>>? subscription;
@@ -369,7 +373,10 @@ mixin StreamingResource on ResourceBase {
                 ),
               );
         } else {
-          events = const SseParser().parse(responseBytes);
+          events = const SseParser().parse(
+            responseBytes,
+            includeEventType: includeEventType,
+          );
         }
         subscription = events.listen(
           controller.add,

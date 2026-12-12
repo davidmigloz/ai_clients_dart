@@ -130,9 +130,9 @@ void main() {
   group('Response retention parsing and serialization (CACHE-005)', () {
     const responseCases = <(String?, PromptCacheRetention?, String?)>[
       ('in_memory', PromptCacheRetention.inMemory, 'in_memory'),
-      ('in-memory', PromptCacheRetention.inMemory, 'in_memory'),
+      ('in-memory', PromptCacheRetention.inMemory, 'in-memory'),
       ('24h', PromptCacheRetention.h24, '24h'),
-      ('future-retention', PromptCacheRetention.unknown, 'unknown'),
+      ('future-retention', PromptCacheRetention.unknown, 'future-retention'),
       (null, null, null),
     ];
     for (final (wire, retention, canonical) in responseCases) {
@@ -196,13 +196,13 @@ void main() {
       }
     }
 
-    test('explicit response null normalizes to omitted JSON', () {
+    test('explicit response null remains present in JSON', () {
       final response = Response.fromJson({
         ..._responseJson(null),
         'prompt_cache_retention': null,
       });
       expect(response.promptCacheRetention, isNull);
-      expect(response.toJson().containsKey('prompt_cache_retention'), isFalse);
+      expect(response.toJson(), containsPair('prompt_cache_retention', null));
     });
   });
 }

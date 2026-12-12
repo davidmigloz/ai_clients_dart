@@ -329,7 +329,7 @@ void main() {
           expect(response.toJson()['prompt_cache_options'], {
             'mode': 'implicit',
             'ttl': '30m',
-            'comparison_response_id': ?comparison,
+            'comparison_response_id': comparison,
           });
           expect(
             response.promptCacheOptions!

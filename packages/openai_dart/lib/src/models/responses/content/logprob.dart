@@ -1,10 +1,11 @@
 import 'package:meta/meta.dart';
 
-import '../../common/equality_helpers.dart';
+import '../responses_wire_data.dart';
+import '../websocket/websocket_json_helpers.dart';
 
 /// Log probability information for a token.
 @immutable
-class LogProb {
+class LogProb extends ResponsesWireData with ResponsesWireValue {
   /// The token string.
   final String token;
 
@@ -19,6 +20,7 @@ class LogProb {
 
   /// Creates a [LogProb].
   const LogProb({
+    super.wire,
     required this.token,
     required this.logprob,
     this.bytes,
@@ -26,19 +28,26 @@ class LogProb {
   });
 
   /// Creates a [LogProb] from JSON.
-  factory LogProb.fromJson(Map<String, dynamic> json) {
+  factory LogProb.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'LogProb');
     return LogProb(
       token: json['token'] as String,
       logprob: (json['logprob'] as num).toDouble(),
       bytes: (json['bytes'] as List?)?.cast<int>(),
-      topLogprobs: (json['top_logprobs'] as List?)
-          ?.map((e) => TopLogProb.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      topLogprobs: snapshotNullableResponsesList(
+        (json['top_logprobs'] as List?)?.map(
+          (e) => TopLogProb.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'token': token,
     'logprob': logprob,
     if (bytes != null) 'bytes': bytes,
@@ -47,31 +56,13 @@ class LogProb {
   };
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LogProb &&
-          runtimeType == other.runtimeType &&
-          token == other.token &&
-          logprob == other.logprob &&
-          listsEqual(bytes, other.bytes) &&
-          listsEqual(topLogprobs, other.topLogprobs);
-
-  @override
-  int get hashCode => Object.hash(
-    token,
-    logprob,
-    bytes != null ? Object.hashAll(bytes!) : null,
-    topLogprobs != null ? Object.hashAll(topLogprobs!) : null,
-  );
-
-  @override
   String toString() =>
       'LogProb(token: $token, logprob: $logprob, bytes: $bytes, topLogprobs: $topLogprobs)';
 }
 
 /// Alternative token with its log probability.
 @immutable
-class TopLogProb {
+class TopLogProb extends ResponsesWireData with ResponsesWireValue {
   /// The token string.
   final String token;
 
@@ -82,39 +73,33 @@ class TopLogProb {
   final List<int>? bytes;
 
   /// Creates a [TopLogProb].
-  const TopLogProb({required this.token, required this.logprob, this.bytes});
+  const TopLogProb({
+    super.wire,
+    required this.token,
+    required this.logprob,
+    this.bytes,
+  });
 
   /// Creates a [TopLogProb] from JSON.
-  factory TopLogProb.fromJson(Map<String, dynamic> json) {
+  factory TopLogProb.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'TopLogProb');
     return TopLogProb(
       token: json['token'] as String,
       logprob: (json['logprob'] as num).toDouble(),
       bytes: (json['bytes'] as List?)?.cast<int>(),
+      wire: ResponsesWireSnapshot(json),
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+
+  Map<String, dynamic> _typedJson() => {
     'token': token,
     'logprob': logprob,
     if (bytes != null) 'bytes': bytes,
   };
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TopLogProb &&
-          runtimeType == other.runtimeType &&
-          token == other.token &&
-          logprob == other.logprob &&
-          listsEqual(bytes, other.bytes);
-
-  @override
-  int get hashCode => Object.hash(
-    token,
-    logprob,
-    bytes != null ? Object.hashAll(bytes!) : null,
-  );
 
   @override
   String toString() =>

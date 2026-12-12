@@ -2,7 +2,7 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
-  for (final status in ['completed', 'failed', 'incomplete']) {
+  for (final status in ['completed', 'failed', 'incomplete', 'cancelled']) {
     for (final presence in ['omitted', 'null', 'empty']) {
       test('$status terminal output $presence retains its wire presence', () {
         final wire = {
@@ -23,6 +23,7 @@ void main() {
             ResponsesServerEvent.fromJson(wire) as ResponsesStreamEvent;
         expect(_response(envelope.event).id, 'warmup');
         expect(_response(envelope.event).output, isEmpty);
+        expect(_response(envelope.event).rawJson, wire['response']);
         expect(envelope.streamId, 'lane');
         expect(envelope.event.sequenceNumber, 7);
         expect(envelope.rawJson, wire);
@@ -89,7 +90,7 @@ void main() {
               'object': 'response',
               'created_at': 1,
               'status': status,
-              'future_original': 'discarded with old response',
+              'future_original': 'retained with edited response',
               if (presence == 'null') 'output': null,
             },
           });
@@ -106,7 +107,7 @@ void main() {
           expect(response['id'], 'replacement');
           expect(response.containsKey('output'), isTrue);
           expect(response['output'], isEmpty);
-          expect(response.containsKey('future_original'), isFalse);
+          expect(response['future_original'], 'retained with edited response');
           expect(ResponsesStreamEvent.fromJson(wire), changed);
         });
       }
@@ -210,12 +211,7 @@ void main() {
   });
 }
 
-Response _response(ResponseStreamEvent event) => switch (event) {
-  final ResponseCompletedEvent event => event.response,
-  final ResponseFailedEvent event => event.response,
-  final ResponseIncompleteEvent event => event.response,
-  _ => throw StateError('not terminal'),
-};
+Response _response(ResponseStreamEvent event) => event.finalResponse!;
 
 ResponseStreamEvent _copyTerminal(
   ResponseStreamEvent event, {
@@ -231,6 +227,10 @@ ResponseStreamEvent _copyTerminal(
     response: response ?? event.response,
   ),
   final ResponseIncompleteEvent event => event.copyWith(
+    sequenceNumber: sequenceNumber ?? event.sequenceNumber,
+    response: response ?? event.response,
+  ),
+  final ResponseCancelledEvent event => event.copyWith(
     sequenceNumber: sequenceNumber ?? event.sequenceNumber,
     response: response ?? event.response,
   ),

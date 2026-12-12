@@ -26,7 +26,7 @@ void main() {
           OutputItem.fromJson(_call(status: 'future_status'))
               as McpCallOutputItem;
       expect(item.status, McpCallStatus.unknown);
-      expect(item.toJson()['status'], 'unknown');
+      expect(item.toJson()['status'], 'future_status');
       expect(
         item.copyWith(status: null).toJson().containsKey('status'),
         isFalse,

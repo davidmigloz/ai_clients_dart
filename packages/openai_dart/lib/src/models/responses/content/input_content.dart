@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../chat/content_part.dart' show ImageDetail;
 import '../../common/prompt_cache_breakpoint.dart';
+import '../responses_wire_data.dart';
 
 /// Input content for messages.
 ///
@@ -67,7 +68,7 @@ sealed class InputContent {
 
   /// Creates an [InputContent] from JSON.
   factory InputContent.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireResponsesType(json, 'InputContent');
     return switch (type) {
       'input_text' => InputTextContent.fromJson(json),
       'output_text' => AssistantTextContent.fromJson(json),
@@ -76,7 +77,7 @@ sealed class InputContent {
       'input_video' => InputVideoContent.fromJson(json),
       'computer_screenshot' => ComputerScreenshotContent.fromJson(json),
       'encrypted_content' => EncryptedContent.fromJson(json),
-      _ => throw FormatException('Unknown InputContent type: $type'),
+      _ => throw const UnsupportedResponsesDiscriminator('InputContent'),
     };
   }
 

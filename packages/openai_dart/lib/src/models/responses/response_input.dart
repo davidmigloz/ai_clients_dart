@@ -54,10 +54,9 @@ sealed class ResponseInput {
 
   /// Creates input from raw output item JSON maps.
   ///
-  /// This is used by [ResponseCompaction.toInput] to convert compact output
-  /// items directly to API input without needing typed [Item] wrappers, since
-  /// compact output types (e.g. messages with `input_text` content) are valid
-  /// API input at the JSON level.
+  /// Pass the result of `item.toJson()` for each output item you intend to
+  /// replay. This keeps unfamiliar variants, metadata and explicit nulls.
+  /// Eligibility for replay depends on the server and the conversation.
   const factory ResponseInput.fromOutputItems(
     List<Map<String, dynamic>> items,
   ) = ResponseInputRawJson;
@@ -140,21 +139,10 @@ class ResponseInputRawJson extends ResponseInput {
       identical(this, other) ||
       other is ResponseInputRawJson &&
           runtimeType == other.runtimeType &&
-          _mapsListEqual(items, other.items);
-
-  static bool _mapsListEqual(
-    List<Map<String, dynamic>> a,
-    List<Map<String, dynamic>> b,
-  ) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (!mapsEqual(a[i], b[i])) return false;
-    }
-    return true;
-  }
+          listOfMapsDeepEqual(items, other.items);
 
   @override
-  int get hashCode => Object.hashAll(items.map(mapHash));
+  int get hashCode => listOfMapsHashCode(items);
 
   @override
   String toString() => 'ResponseInputRawJson(${items.length} items)';

@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// Information about an OpenAI model.
 ///
@@ -24,16 +25,29 @@ class Model {
     this.created,
     this.ownedBy,
     this.shutdownDate,
+  }) : additionalProperties = const {};
+
+  const Model._({
+    required this.id,
+    required this.object,
+    this.created,
+    this.ownedBy,
+    this.shutdownDate,
+    required this.additionalProperties,
   });
 
   /// Creates a [Model] from JSON.
   factory Model.fromJson(Map<String, dynamic> json) {
-    return Model(
+    return Model._(
       id: json['id'] as String,
       object: json['object'] as String,
       created: json['created'] as int?,
       ownedBy: json['owned_by'] as String?,
       shutdownDate: json['shutdown_date'] as String?,
+      additionalProperties: freezeFiniteJsonObject({
+        for (final entry in json.entries)
+          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      }, 'Model.additionalProperties'),
     );
   }
 
@@ -63,6 +77,17 @@ class Model {
   /// The announced shutdown date as `YYYY-MM-DD`, if available.
   final String? shutdownDate;
 
+  /// Provider-specific model metadata, as immutable JSON.
+  final Map<String, dynamic> additionalProperties;
+
+  static const _knownKeys = {
+    'id',
+    'object',
+    'created',
+    'owned_by',
+    'shutdown_date',
+  };
+
   /// The creation time as a [DateTime], or null if [created] is null.
   DateTime? get createdAt => created != null
       ? DateTime.fromMillisecondsSinceEpoch(created! * 1000)
@@ -91,6 +116,7 @@ class Model {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'id': id,
     'object': object,
     if (created != null) 'created': created,
