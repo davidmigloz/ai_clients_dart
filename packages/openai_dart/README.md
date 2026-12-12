@@ -385,6 +385,44 @@ select Standard explicitly.
 
 <a id="how-do-i-continue-a-conversation"></a>
 <details>
+<summary><b>How do I use persistent reasoning?</b></summary>
+
+GPT-6.3 Astra supports persistent reasoning in beta. Enable the hosted clock
+and choose the 24-hour turn deadline. Leave fixed reasoning effort unset.
+
+```dart
+final job = await client.responses.create(
+  const CreateResponseRequest(
+    model: 'gpt-6.3-astra',
+    input: ResponseInput.text('Investigate this change and verify the result.'),
+    background: true,
+    reasoning: ReasoningConfig(
+      experimental: ExperimentalReasoning(
+        persistent: PersistentReasoning.hours24(),
+      ),
+    ),
+    tools: [ClockTool()],
+  ),
+);
+final latest = await client.responses.retrieve(job.id);
+print(latest.status);
+```
+
+Use `client.responses.cancel(job.id)` to stop a background job. Inspect
+`ReasoningTimingOutputItem` for deadline and clock events. When the deadline
+expires, the response is incomplete with reason `reasoning_deadline_exceeded`.
+Repeat the reasoning settings and hosted clock on each continuation. In
+stateless HTTP, request encrypted reasoning content and preserve timing items
+when replaying the output. Mid-turn WebSocket steering keeps the active
+deadline. Persistent reasoning excludes Conversations, input truncation, and
+beta multi-agent mode.
+
+See the [persistent reasoning example](example/responses_persistent_reasoning_example.dart)
+and [OpenAI's guide](https://developers.openai.com/api/docs/guides/persistent-reasoning).
+
+</details>
+
+<details>
 <summary><b>How do I continue a conversation?</b></summary>
 
 Pass the previous response ID with the next input. For separately managed conversation history, use `client.conversations`.

@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../../common/json_helpers.dart';
+import 'experimental_reasoning.dart';
 import 'reasoning_context.dart';
 import 'reasoning_effort.dart';
 import 'reasoning_mode.dart';
@@ -24,8 +26,17 @@ class ReasoningConfig {
   /// When returned on a response, this is the effective execution mode.
   final ReasoningMode? mode;
 
+  /// Experimental controls including persistent reasoning.
+  final ExperimentalReasoning? experimental;
+
   /// Creates a [ReasoningConfig].
-  const ReasoningConfig({this.effort, this.summary, this.context, this.mode});
+  const ReasoningConfig({
+    this.effort,
+    this.summary,
+    this.context,
+    this.mode,
+    this.experimental,
+  });
 
   /// Creates a [ReasoningConfig] from JSON.
   factory ReasoningConfig.fromJson(Map<String, dynamic> json) {
@@ -39,6 +50,14 @@ class ReasoningConfig {
       context: json['context'] != null
           ? ReasoningContext.fromJson(json['context'] as String)
           : null,
+      experimental: json.containsKey('experimental')
+          ? ExperimentalReasoning.fromJson(
+              requireJsonObject(
+                json['experimental'],
+                'ReasoningConfig.experimental',
+              ),
+            )
+          : null,
       mode: json['mode'] != null
           ? ReasoningMode.fromJson(json['mode'] as String)
           : null,
@@ -51,6 +70,7 @@ class ReasoningConfig {
     if (summary != null) 'summary': summary!.toJson(),
     if (context != null) 'context': context!.toJson(),
     if (mode != null) 'mode': mode!.toJson(),
+    if (experimental != null) 'experimental': experimental!.toJson(),
   };
 
   @override
@@ -61,12 +81,13 @@ class ReasoningConfig {
           effort == other.effort &&
           summary == other.summary &&
           context == other.context &&
-          mode == other.mode;
+          mode == other.mode &&
+          experimental == other.experimental;
 
   @override
-  int get hashCode => Object.hash(effort, summary, context, mode);
+  int get hashCode => Object.hash(effort, summary, context, mode, experimental);
 
   @override
   String toString() =>
-      'ReasoningConfig(effort: $effort, summary: $summary, context: $context, mode: $mode)';
+      'ReasoningConfig(effort: $effort, summary: $summary, context: $context, mode: $mode, experimental: ${experimental != null})';
 }

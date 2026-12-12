@@ -8,6 +8,8 @@ import 'package:web_socket/web_socket.dart';
 import '../errors/exceptions.dart';
 import '../models/common/copy_with_sentinel.dart';
 import '../models/common/equality_helpers.dart';
+import '../models/responses/config/experimental_reasoning.dart'
+    show validatePersistentReasoning;
 import '../models/responses/content/input_content.dart'
     show validateResponsesMediaInput;
 import '../models/responses/responses.dart';
@@ -509,6 +511,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       throw ArgumentError('extraBody cannot contain the stream key.');
     }
     final body = {...request.toJson(), ...?extraBody};
+    validatePersistentReasoning(body['reasoning']);
     validateResponsesMediaInput(body['input']);
     return body;
   }

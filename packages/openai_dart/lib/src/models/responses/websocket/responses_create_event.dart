@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/json_helpers.dart';
 import '../config/context_management.dart';
+import '../config/experimental_reasoning.dart' show validatePersistentReasoning;
 import '../config/include.dart';
 import '../create_response_request.dart';
 import '../items/item.dart';
@@ -123,6 +124,7 @@ class ResponsesCreateEvent {
       ..remove('stream')
       ..remove('background');
     _rejectBackgroundOptions(body);
+    validatePersistentReasoning(body['reasoning']);
     return {
       ...body,
       'type': type,
