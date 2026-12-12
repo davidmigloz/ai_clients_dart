@@ -78,6 +78,9 @@ class Response extends ResponsesWireData with ResponsesWireValue {
   /// The service tier used for the request.
   final ServiceTier? serviceTier;
 
+  /// Effective identifier used for safety monitoring, when reported.
+  final String? safetyIdentifier;
+
   /// Effective image context options when returned by the service.
   final ResolvedImageOptions? image;
 
@@ -155,6 +158,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     this.instructions,
     this.previousResponseId,
     this.serviceTier,
+    this.safetyIdentifier,
     this.image,
     this.metadata,
     this.maxOutputTokens,
@@ -275,6 +279,12 @@ class Response extends ResponsesWireData with ResponsesWireValue {
       model: json['model'] as String?,
       instructions: instructions is String ? instructions : null,
       previousResponseId: json['previous_response_id'] as String?,
+      safetyIdentifier: optionalJsonString(
+        json,
+        'safety_identifier',
+        'Response',
+        nullable: true,
+      ),
       serviceTier: json['service_tier'] != null
           ? ServiceTier.fromJson(json['service_tier'] as String)
           : null,
@@ -350,6 +360,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     if (instructions != null) 'instructions': instructions,
     if (previousResponseId != null) 'previous_response_id': previousResponseId,
     if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
+    'safety_identifier': ?safetyIdentifier,
     if (image != null) 'image': image!.toJson(),
     if (metadata != null) 'metadata': metadata,
     if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
@@ -388,6 +399,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     Object? instructions = unsetCopyWithValue,
     Object? previousResponseId = unsetCopyWithValue,
     Object? serviceTier = unsetCopyWithValue,
+    Object? safetyIdentifier = unsetCopyWithValue,
     Object? image = unsetCopyWithValue,
     Object? metadata = unsetCopyWithValue,
     Object? maxOutputTokens = unsetCopyWithValue,
@@ -429,6 +441,9 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     previousResponseId: previousResponseId == unsetCopyWithValue
         ? this.previousResponseId
         : previousResponseId as String?,
+    safetyIdentifier: safetyIdentifier == unsetCopyWithValue
+        ? this.safetyIdentifier
+        : safetyIdentifier as String?,
     serviceTier: serviceTier == unsetCopyWithValue
         ? this.serviceTier
         : serviceTier as ServiceTier?,
@@ -495,6 +510,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
       if (!identical(previousResponseId, unsetCopyWithValue))
         'previous_response_id',
       if (!identical(serviceTier, unsetCopyWithValue)) 'service_tier',
+      if (!identical(safetyIdentifier, unsetCopyWithValue)) 'safety_identifier',
       if (!identical(image, unsetCopyWithValue)) 'image',
       if (!identical(metadata, unsetCopyWithValue)) 'metadata',
       if (!identical(maxOutputTokens, unsetCopyWithValue)) 'max_output_tokens',

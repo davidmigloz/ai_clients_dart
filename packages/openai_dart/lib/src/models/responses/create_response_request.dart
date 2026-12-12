@@ -178,6 +178,9 @@ class CreateResponseRequest {
   /// JSON value must be an object, not `null`.
   final AccessProgramsParam? accessPrograms;
 
+  /// Optional customer-hosted storage routing.
+  final ResponsesStorageRouting? storageRouting;
+
   /// Creates a [CreateResponseRequest].
   const CreateResponseRequest({
     required this.model,
@@ -214,6 +217,7 @@ class CreateResponseRequest {
     this.topLogprobs,
     this.multiAgent,
     this.accessPrograms,
+    this.storageRouting,
   });
 
   /// Creates a simple text request.
@@ -343,6 +347,14 @@ class CreateResponseRequest {
             )
           : null,
       accessPrograms: accessPrograms,
+      storageRouting: json['storage_routing'] == null
+          ? null
+          : ResponsesStorageRouting.fromJson(
+              requireJsonObject(
+                json['storage_routing'],
+                'CreateResponseRequest.storage_routing',
+              ),
+            ),
     );
   }
 
@@ -352,7 +364,7 @@ class CreateResponseRequest {
       'model': model,
       'input': input.toJson(),
       if (instructions != null) 'instructions': instructions,
-      if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
+      if (tools != null) 'tools': tools!.map((e) => e.toRequestJson()).toList(),
       if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
       if (previousResponseId != null)
         'previous_response_id': previousResponseId,
@@ -395,6 +407,7 @@ class CreateResponseRequest {
       if (topLogprobs != null) 'top_logprobs': topLogprobs,
       if (multiAgent != null) 'multi_agent': multiAgent!.toJson(),
       if (accessPrograms != null) 'access_programs': accessPrograms!.toJson(),
+      if (storageRouting != null) 'storage_routing': storageRouting!.toJson(),
     };
   }
 
@@ -437,6 +450,7 @@ class CreateResponseRequest {
     Object? topLogprobs = unsetCopyWithValue,
     Object? multiAgent = unsetCopyWithValue,
     Object? accessPrograms = unsetCopyWithValue,
+    Object? storageRouting = unsetCopyWithValue,
   }) {
     return CreateResponseRequest(
       model: model ?? this.model,
@@ -524,6 +538,9 @@ class CreateResponseRequest {
       multiAgent: multiAgent == unsetCopyWithValue
           ? this.multiAgent
           : multiAgent as MultiAgentConfig?,
+      storageRouting: identical(storageRouting, unsetCopyWithValue)
+          ? this.storageRouting
+          : storageRouting as ResponsesStorageRouting?,
       accessPrograms: identical(accessPrograms, unsetCopyWithValue)
           ? this.accessPrograms
           : accessPrograms as AccessProgramsParam?,
@@ -569,7 +586,8 @@ class CreateResponseRequest {
         promptCacheRetention == other.promptCacheRetention &&
         topLogprobs == other.topLogprobs &&
         multiAgent == other.multiAgent &&
-        accessPrograms == other.accessPrograms;
+        accessPrograms == other.accessPrograms &&
+        storageRouting == other.storageRouting;
   }
 
   @override
@@ -608,6 +626,7 @@ class CreateResponseRequest {
     topLogprobs,
     multiAgent,
     accessPrograms,
+    storageRouting,
   ]);
 
   @override

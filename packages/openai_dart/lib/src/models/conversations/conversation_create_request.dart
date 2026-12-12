@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import '../responses/items/item.dart';
 
 /// Request to create a new conversation.
@@ -37,8 +38,15 @@ class ConversationCreateRequest {
   /// and values up to 512 characters.
   final Map<String, String>? metadata;
 
+  /// Stable identifier used for safety monitoring, when supplied.
+  final String? safetyIdentifier;
+
   /// Creates a [ConversationCreateRequest].
-  const ConversationCreateRequest({this.items, this.metadata});
+  const ConversationCreateRequest({
+    this.items,
+    this.metadata,
+    this.safetyIdentifier,
+  });
 
   /// Creates a [ConversationCreateRequest] from JSON.
   factory ConversationCreateRequest.fromJson(Map<String, dynamic> json) {
@@ -46,6 +54,12 @@ class ConversationCreateRequest {
       items: (json['items'] as List?)
           ?.map((e) => Item.fromJson(e as Map<String, dynamic>))
           .toList(),
+      safetyIdentifier: optionalJsonString(
+        json,
+        'safety_identifier',
+        'ConversationCreateRequest',
+        nullable: true,
+      ),
       metadata: (json['metadata'] as Map<String, dynamic>?)?.map(
         (k, v) => MapEntry(k, v as String),
       ),
@@ -56,6 +70,7 @@ class ConversationCreateRequest {
   Map<String, dynamic> toJson() => {
     if (items != null) 'items': items!.map((e) => e.toJson()).toList(),
     if (metadata != null) 'metadata': metadata,
+    'safety_identifier': ?safetyIdentifier,
   };
 
   @override
@@ -64,12 +79,14 @@ class ConversationCreateRequest {
       other is ConversationCreateRequest &&
           runtimeType == other.runtimeType &&
           listsEqual(items, other.items) &&
-          mapsEqual(metadata, other.metadata);
+          mapsEqual(metadata, other.metadata) &&
+          safetyIdentifier == other.safetyIdentifier;
 
   @override
   int get hashCode => Object.hash(
     items != null ? Object.hashAll(items!) : null,
     mapHash(metadata),
+    safetyIdentifier,
   );
 
   @override

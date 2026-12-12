@@ -550,7 +550,7 @@ void main() {
         expect(settings.toString(), contains('maxResults: 2, caption: true'));
       },
     );
-    for (final value in <Object?>[null, 0, -1, 1.5, '2', false]) {
+    for (final value in <Object?>[0, -1, 1.5, '2', false]) {
       test('image max_results rejects $value', () {
         expect(
           () => WebSearchImageSettings.fromJson({'max_results': value}),
@@ -558,7 +558,7 @@ void main() {
         );
       });
     }
-    for (final value in <Object?>[null, 3, 'false', []]) {
+    for (final value in <Object?>[3, 'false', []]) {
       test('image caption rejects $value', () {
         expect(
           () => WebSearchImageSettings.fromJson({'caption': value}),

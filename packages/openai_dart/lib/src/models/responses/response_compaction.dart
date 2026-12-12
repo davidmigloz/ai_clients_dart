@@ -29,6 +29,12 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
   /// Effective image context options when returned by the service.
   final ResolvedImageOptions? image;
 
+  /// The safety identifier reported by the service, when available.
+  final String? safetyIdentifier;
+
+  /// Exact name of the service tier that processed the compaction.
+  final String? serviceTier;
+
   /// Creates a [ResponseCompaction].
   const ResponseCompaction({
     super.wire,
@@ -38,6 +44,8 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
     required this.createdAt,
     required this.usage,
     this.image,
+    this.safetyIdentifier,
+    this.serviceTier,
   });
 
   /// Creates a [ResponseCompaction] from JSON.
@@ -58,6 +66,18 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
           : ResolvedImageOptions.fromJson(
               requireJsonObject(json['image'], 'ResponseCompaction.image'),
             ),
+      safetyIdentifier: optionalJsonString(
+        json,
+        'safety_identifier',
+        'ResponseCompaction',
+        nullable: true,
+      ),
+      serviceTier: optionalJsonString(
+        json,
+        'service_tier',
+        'ResponseCompaction',
+        nullable: true,
+      ),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -82,6 +102,8 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
     'created_at': createdAt,
     'usage': usage.toJson(),
     if (image != null) 'image': image!.toJson(),
+    'safety_identifier': ?safetyIdentifier,
+    'service_tier': ?serviceTier,
   };
 
   @override

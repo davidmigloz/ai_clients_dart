@@ -354,6 +354,9 @@ sealed class ResponseTool {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson();
+
+  /// Serializes tool configuration for a request, excluding read-only fields.
+  Map<String, dynamic> toRequestJson() => toJson();
 }
 
 /// A function tool.
@@ -747,6 +750,16 @@ class WebSearchTool extends ResponseTool {
         'return_token_budget': returnTokenBudget!.toJson(),
       if (imageSettings != null) 'image_settings': imageSettings!.toJson(),
     };
+  }
+
+  @override
+  Map<String, dynamic> toRequestJson() {
+    final json = toJson();
+    if (type == 'web_search_preview' ||
+        type == 'web_search_preview_2025_03_11') {
+      json.remove('search_content_types');
+    }
+    return json;
   }
 
   /// Creates a copy, with explicit null clearing any optional member.

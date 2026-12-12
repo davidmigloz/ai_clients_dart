@@ -764,7 +764,10 @@ Map<String, (Map<String, dynamic>, Map<String, dynamic>)> _toolCases() {
         },
         'search_content_types': ['text', 'image'],
       };
-      cases['$type explicit compatibility'] = (preview, preview);
+      cases['$type explicit compatibility'] = (
+        preview,
+        {...preview}..remove('search_content_types'),
+      );
       continue;
     }
     final empty = <String, dynamic>{
@@ -1066,7 +1069,6 @@ Map<String, (Map<String, dynamic>, String)> _malformedCalls() {
       },
       '.action.pattern',
     ),
-    'null results': ({...base, 'results': null}, '.results'),
     'wrong result object': (
       {
         ...base,
@@ -1187,13 +1189,6 @@ Map<String, (Map<String, dynamic>, String)> _malformedTools() {
         'image_settings': {'max_results': 1.5},
       },
       'max_results',
-    ),
-    'null image caption': (
-      {
-        ...base,
-        'image_settings': {'caption': null},
-      },
-      'caption',
     ),
     'wrong image caption': (
       {

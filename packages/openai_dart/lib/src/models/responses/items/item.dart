@@ -994,6 +994,9 @@ class WebSearchCallItem extends Item {
   /// mutated after construction. JSON parsing returns an unmodifiable list.
   final List<WebSearchResult>? results;
 
+  /// Whether a null results value was explicitly supplied.
+  final bool sendNullResults;
+
   /// Creates a [WebSearchCallItem].
   const WebSearchCallItem({
     required this.id,
@@ -1001,6 +1004,7 @@ class WebSearchCallItem extends Item {
     this.status,
     this.action,
     this.results,
+    this.sendNullResults = false,
   });
 
   /// Creates a [WebSearchCallItem] from JSON.
@@ -1011,7 +1015,7 @@ class WebSearchCallItem extends Item {
         ? null
         : requireJsonObject(json['agent'], '$context.agent');
     final rawResults = json['results'];
-    if (json.containsKey('results') && rawResults is! List) {
+    if (rawResults != null && rawResults is! List) {
       throw const FormatException('$context.results: expected an array');
     }
     return WebSearchCallItem(
@@ -1035,6 +1039,7 @@ class WebSearchCallItem extends Item {
               context: '$context.action',
             )
           : null,
+      sendNullResults: rawResults == null && json.containsKey('results'),
       results: rawResults is List
           ? List.unmodifiable([
               for (var i = 0; i < rawResults.length; i++)
@@ -1054,7 +1059,8 @@ class WebSearchCallItem extends Item {
     if (agent != null) 'agent': agent!.toJson(),
     if (status != null) 'status': status!.toJson(),
     if (action != null) 'action': action!.toJson(),
-    if (results != null) 'results': results!.map((e) => e.toJson()).toList(),
+    if (results != null || sendNullResults)
+      'results': results?.map((e) => e.toJson()).toList(),
   };
 
   /// Copies every field; explicit null clears an optional value.
@@ -1073,6 +1079,7 @@ class WebSearchCallItem extends Item {
     action: action == unsetCopyWithValue
         ? this.action
         : action as WebSearchAction?,
+    sendNullResults: identical(results, unsetCopyWithValue) && sendNullResults,
     results: results == unsetCopyWithValue
         ? this.results
         : results as List<WebSearchResult>?,
@@ -1087,10 +1094,18 @@ class WebSearchCallItem extends Item {
           agent == other.agent &&
           status == other.status &&
           action == other.action &&
-          listsEqual(results, other.results);
+          listsEqual(results, other.results) &&
+          (results != null || sendNullResults == other.sendNullResults);
 
   @override
-  int get hashCode => Object.hash(id, agent, status, action, listHash(results));
+  int get hashCode => Object.hash(
+    id,
+    agent,
+    status,
+    action,
+    listHash(results),
+    results == null && sendNullResults,
+  );
 
   @override
   String toString() =>
@@ -2747,7 +2762,7 @@ class AdditionalToolsItemParam extends Item {
     if (agent != null) 'agent': agent!.toJson(),
     // Only the `developer` role is supported for this item.
     'role': 'developer',
-    'tools': tools.map((e) => e.toJson()).toList(),
+    'tools': tools.map((e) => e.toRequestJson()).toList(),
   };
 
   @override

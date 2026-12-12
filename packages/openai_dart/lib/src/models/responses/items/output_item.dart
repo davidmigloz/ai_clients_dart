@@ -806,6 +806,9 @@ class WebSearchCallOutputItem extends OutputItem {
   /// mutated after construction. JSON parsing returns an unmodifiable list.
   final List<WebSearchResult>? results;
 
+  /// Whether a null results value was explicitly supplied.
+  final bool sendNullResults;
+
   /// Creates a [WebSearchCallOutputItem].
   const WebSearchCallOutputItem({
     super.wire,
@@ -814,6 +817,7 @@ class WebSearchCallOutputItem extends OutputItem {
     this.status,
     this.action,
     this.results,
+    this.sendNullResults = false,
   });
 
   /// Creates a [WebSearchCallOutputItem] from JSON.
@@ -825,7 +829,7 @@ class WebSearchCallOutputItem extends OutputItem {
         ? null
         : requireJsonObject(json['agent'], '$context.agent');
     final rawResults = json['results'];
-    if (json.containsKey('results') && rawResults is! List) {
+    if (rawResults != null && rawResults is! List) {
       throw const FormatException('$context.results: expected an array');
     }
     return WebSearchCallOutputItem(
@@ -843,6 +847,7 @@ class WebSearchCallOutputItem extends OutputItem {
               requireJsonString(json['status'], '$context.status'),
             )
           : null,
+      sendNullResults: rawResults == null && json.containsKey('results'),
       results: rawResults is List
           ? List.unmodifiable([
               for (var i = 0; i < rawResults.length; i++)
@@ -871,7 +876,8 @@ class WebSearchCallOutputItem extends OutputItem {
     if (agent != null) 'agent': agent!.toJson(),
     if (status != null) 'status': status!.toJson(),
     if (action != null) 'action': action!.toJson(),
-    if (results != null) 'results': results!.map((e) => e.toJson()).toList(),
+    if (results != null || sendNullResults)
+      'results': results?.map((e) => e.toJson()).toList(),
   };
 
   /// Converts to request input while preserving every web-search call field.
@@ -881,6 +887,7 @@ class WebSearchCallOutputItem extends OutputItem {
     status: status,
     action: action,
     results: results,
+    sendNullResults: sendNullResults,
   );
 
   /// Copies every field; explicit null clears an optional value.
@@ -899,6 +906,7 @@ class WebSearchCallOutputItem extends OutputItem {
     action: action == unsetCopyWithValue
         ? this.action
         : action as WebSearchAction?,
+    sendNullResults: identical(results, unsetCopyWithValue) && sendNullResults,
     results: results == unsetCopyWithValue
         ? this.results
         : results as List<WebSearchResult>?,

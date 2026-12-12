@@ -1,12 +1,15 @@
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
+import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 import 'config/image_options.dart';
 import 'config/prompt_cache_options.dart';
 import 'config/prompt_cache_retention.dart';
+import 'config/reasoning_config.dart';
 import 'config/service_tier.dart';
 import 'response_input.dart';
+import 'tools/response_tool.dart';
 
 /// Request to compact response conversation state.
 @immutable
@@ -46,6 +49,15 @@ class CompactResponseRequest {
   /// Request-level image context options.
   final ImageOptions? image;
 
+  /// Identifier used for safety monitoring.
+  final String? safetyIdentifier;
+
+  /// Reasoning settings to use during compaction.
+  final ReasoningConfig? reasoning;
+
+  /// Tool definitions available for compaction, including video reads.
+  final List<ResponseTool>? tools;
+
   /// Creates a [CompactResponseRequest].
   const CompactResponseRequest({
     required this.model,
@@ -57,6 +69,9 @@ class CompactResponseRequest {
     this.promptCacheOptions,
     this.serviceTier,
     this.image,
+    this.safetyIdentifier,
+    this.reasoning,
+    this.tools,
   });
 
   /// Creates a [CompactResponseRequest] from JSON.
@@ -82,6 +97,33 @@ class CompactResponseRequest {
       serviceTier: json['service_tier'] != null
           ? ServiceTier.fromJson(json['service_tier'] as String)
           : null,
+      safetyIdentifier: optionalJsonString(
+        json,
+        'safety_identifier',
+        'CompactResponseRequest',
+        nullable: true,
+      ),
+      reasoning: json['reasoning'] == null
+          ? null
+          : ReasoningConfig.fromJson(
+              requireJsonObject(
+                json['reasoning'],
+                'CompactResponseRequest.reasoning',
+              ),
+            ),
+      tools: switch (json['tools']) {
+        final List<Object?> items => List.unmodifiable(
+          items.map(
+            (item) => ResponseTool.fromJson(
+              requireJsonObject(item, 'CompactResponseRequest.tools'),
+            ),
+          ),
+        ),
+        null => null,
+        _ => throw const FormatException(
+          'CompactResponseRequest.tools must be a list',
+        ),
+      },
       image: json['image'] == null
           ? null
           : ImageOptions.fromJson(
@@ -103,6 +145,10 @@ class CompactResponseRequest {
       'prompt_cache_options': promptCacheOptions!.toJson(),
     if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
     if (image != null) 'image': image!.toJson(),
+    'safety_identifier': ?safetyIdentifier,
+    if (reasoning != null) 'reasoning': reasoning!.toJson(),
+    if (tools != null)
+      'tools': tools!.map((tool) => tool.toRequestJson()).toList(),
   };
 
   /// Creates a copy with replaced values.
@@ -118,6 +164,9 @@ class CompactResponseRequest {
     Object? promptCacheOptions = unsetCopyWithValue,
     Object? serviceTier = unsetCopyWithValue,
     Object? image = unsetCopyWithValue,
+    Object? safetyIdentifier = unsetCopyWithValue,
+    Object? reasoning = unsetCopyWithValue,
+    Object? tools = unsetCopyWithValue,
   }) {
     return CompactResponseRequest(
       model: model ?? this.model,
@@ -141,6 +190,15 @@ class CompactResponseRequest {
           ? this.serviceTier
           : serviceTier as ServiceTier?,
       image: image == unsetCopyWithValue ? this.image : image as ImageOptions?,
+      safetyIdentifier: safetyIdentifier == unsetCopyWithValue
+          ? this.safetyIdentifier
+          : safetyIdentifier as String?,
+      reasoning: reasoning == unsetCopyWithValue
+          ? this.reasoning
+          : reasoning as ReasoningConfig?,
+      tools: tools == unsetCopyWithValue
+          ? this.tools
+          : tools as List<ResponseTool>?,
     );
   }
 
@@ -157,7 +215,10 @@ class CompactResponseRequest {
           promptCacheRetention == other.promptCacheRetention &&
           promptCacheOptions == other.promptCacheOptions &&
           serviceTier == other.serviceTier &&
-          image == other.image;
+          image == other.image &&
+          safetyIdentifier == other.safetyIdentifier &&
+          reasoning == other.reasoning &&
+          listsEqual(tools, other.tools);
 
   @override
   int get hashCode => Object.hash(
@@ -170,6 +231,9 @@ class CompactResponseRequest {
     promptCacheOptions,
     serviceTier,
     image,
+    safetyIdentifier,
+    reasoning,
+    tools == null ? null : Object.hashAll(tools!),
   );
 
   @override
