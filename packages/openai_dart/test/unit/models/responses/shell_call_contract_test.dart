@@ -277,6 +277,20 @@ void _returned<T>(
 }
 
 void main() {
+  test('future shell callers still validate the creator', () {
+    for (final item in [_call(), _result()]) {
+      final wire = {
+        ...item,
+        'caller': {'type': 'future_caller'},
+      };
+      expect(OutputItem.fromJson(wire), isA<UnknownOutputItem>());
+      expect(
+        () => OutputItem.fromJson({...wire, 'created_by': 1}),
+        _bad('created_by'),
+      );
+    }
+  });
+
   test('local environment equality distinguishes derived instances', () {
     expect(
       const LocalShellEnvironment(),

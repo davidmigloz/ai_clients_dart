@@ -66,10 +66,10 @@ class UrlCitation extends Annotation {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'url_citation');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'url_citation',
     'start_index': startIndex,
     'end_index': endIndex,
     'url': url,
@@ -113,10 +113,10 @@ class FileCitation extends Annotation {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'file_citation');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'file_citation',
     'index': index,
     'file_id': fileId,
     'filename': filename,
@@ -169,10 +169,10 @@ class ContainerFileCitation extends Annotation {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'container_file_citation');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'container_file_citation',
     'container_id': containerId,
     'file_id': fileId,
     'start_index': startIndex,
@@ -224,29 +224,35 @@ class FilePathAnnotation extends Annotation {
   /// Creates a [FilePathAnnotation] from JSON.
   factory FilePathAnnotation.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'FilePathAnnotation');
-    if (json.containsKey('file_id') || json.containsKey('index')) {
+    if (json['file_id'] is String && json['index'] is int) {
       return FilePathAnnotation.byId(
-        fileId: requireJsonString(
-          json['file_id'],
-          'FilePathAnnotation.file_id',
-        ),
-        index: requireJsonInt(json['index'], 'FilePathAnnotation.index'),
+        fileId: json['file_id'] as String,
+        index: json['index'] as int,
         wire: ResponsesWireSnapshot(json),
       );
     }
     return FilePathAnnotation(
-      startIndex: json['start_index'] as int,
-      endIndex: json['end_index'] as int,
-      filePath: json['file_path'] as String,
+      startIndex: requireJsonInt(
+        json['start_index'],
+        'FilePathAnnotation.start_index',
+      ),
+      endIndex: requireJsonInt(
+        json['end_index'],
+        'FilePathAnnotation.end_index',
+      ),
+      filePath: requireJsonString(
+        json['file_path'],
+        'FilePathAnnotation.file_path',
+      ),
       wire: ResponsesWireSnapshot(json),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'file_path');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'file_path',
     if (fileId != null) 'file_id': fileId,
     if (index != null) 'index': index,
     if (startIndex != null) 'start_index': startIndex,

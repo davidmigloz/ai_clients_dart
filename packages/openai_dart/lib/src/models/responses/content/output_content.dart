@@ -98,10 +98,10 @@ class OutputTextContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'output_text');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'output_text',
     'text': text,
     if (annotations != null)
       'annotations': annotations!.map((e) => e.toJson()).toList(),
@@ -154,9 +154,10 @@ class ReasoningTextContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'reasoning_text');
 
-  Map<String, dynamic> _typedJson() => {'type': 'reasoning_text', 'text': text};
+  Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
   String toString() => 'ReasoningTextContent(text: $text)';
@@ -181,9 +182,10 @@ class SummaryTextContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'summary_text');
 
-  Map<String, dynamic> _typedJson() => {'type': 'summary_text', 'text': text};
+  Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
   String toString() => 'SummaryTextContent(text: $text)';
@@ -208,9 +210,10 @@ class RefusalContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'refusal');
 
-  Map<String, dynamic> _typedJson() => {'type': 'refusal', 'refusal': refusal};
+  Map<String, dynamic> _typedJson() => {'refusal': refusal};
 
   @override
   String toString() => 'RefusalContent(refusal: $refusal)';
@@ -251,10 +254,10 @@ class InputTextOutputContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'input_text');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'input_text',
     'text': text,
     if (promptCacheBreakpoint != null)
       'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
@@ -303,9 +306,10 @@ class TextOutputContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'text');
 
-  Map<String, dynamic> _typedJson() => {'type': 'text', 'text': text};
+  Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
   String toString() => 'TextOutputContent(text: $text)';
@@ -358,10 +362,10 @@ class InputImageOutputContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'input_image');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'input_image',
     if (imageUrl != null) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
     if (detail != null) 'detail': detail!.toJson(),
@@ -426,10 +430,10 @@ class ComputerScreenshotOutputContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'computer_screenshot');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'computer_screenshot',
     if (imageUrl != null) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
     if (detail != null) 'detail': detail!.toJson(),
@@ -499,10 +503,10 @@ class InputFileOutputContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'input_file');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'input_file',
     if (fileUrl != null) 'file_url': fileUrl,
     if (fileId != null) 'file_id': fileId,
     if (fileData != null) 'file_data': fileData,
@@ -540,12 +544,10 @@ class EncryptedOutputContent extends OutputContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'encrypted_content');
 
-  Map<String, dynamic> _typedJson() => {
-    'type': 'encrypted_content',
-    'encrypted_content': encryptedContent,
-  };
+  Map<String, dynamic> _typedJson() => {'encrypted_content': encryptedContent};
 
   @override
   String toString() =>

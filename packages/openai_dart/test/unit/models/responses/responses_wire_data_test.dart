@@ -3,7 +3,140 @@ import 'dart:isolate';
 import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
+import '../../fixtures/responses_websocket_events.dart';
+
 void main() {
+  test('shared stream events retain envelope and nested provider fields', () {
+    final fixtures = responsesWebSocketEventFixtures();
+    final completed = fixtures.firstWhere(
+      (e) => e['type'] == 'response.completed',
+    );
+    for (final fixture in [
+      ...fixtures,
+      {...completed, 'type': 'response.cancelled'},
+    ]) {
+      final wire = {
+        ...fixture,
+        'provider': null,
+        'agent': {'agent_name': 'worker', 'future': true},
+      };
+      final event = ResponseStreamEvent.fromJson(wire);
+      final envelope = ResponsesStreamEvent.fromJson(wire);
+      expect(event.rawJson, wire, reason: event.type);
+      expect(event.toJson(), {
+        ...wire,
+        if (wire['response'] case final Map<String, dynamic> response)
+          'response': Response.fromJson(response).toJson(),
+      }, reason: event.type);
+      expect(envelope.event, event);
+      expect(envelope.toJson(), wire, reason: event.type);
+      expect(
+        event,
+        isNot(ResponseStreamEvent.fromJson({...wire, 'provider': 1})),
+      );
+    }
+  });
+
+  test('terminal edits only replace the supplied fields', () {
+    final wire = {
+      'type': 'response.completed',
+      'sequence_number': 1,
+      'provider': true,
+      'agent': {'agent_name': 'worker', 'future': true},
+      'response': {
+        'id': 'r',
+        'object': 'response',
+        'created_at': 1,
+        'output': <Object>[],
+        'status': 'completed',
+      },
+    };
+    final envelope = ResponsesStreamEvent.fromJson(wire);
+    final event = envelope.event as ResponseCompletedEvent;
+    final edited = event.copyWith(sequenceNumber: 2);
+    final expected = {...wire, 'sequence_number': 2};
+    expect(edited.rawJson, wire);
+    expect(edited.toJson(), expected);
+    expect(envelope.copyWith(event: edited).toJson(), expected);
+    final cleared = edited.copyWith(agent: null);
+    expect(
+      envelope.copyWith(event: cleared).toJson(),
+      expected..remove('agent'),
+    );
+    expect((event.rawJson['agent'] as Map).clear, throwsUnsupportedError);
+  });
+
+  test('concrete decoders serialize their own discriminator', () {
+    for (final type in [null, 'future_type']) {
+      final wire = {'type': ?type, 'text': 'original', 'other': true};
+      final text = OutputTextContent.fromJson(wire);
+      expect(text.rawJson, wire);
+      expect(text.toJson(), {...wire, 'type': 'output_text'});
+      final edited = text.copyWith(text: 'edited');
+      expect(OutputContent.fromJson(edited.toJson()), edited);
+      final message = MessageOutputItem.fromJson({
+        'type': ?type,
+        'id': 'message',
+        'role': 'assistant',
+        'content': [edited.toJson()],
+      });
+      expect(OutputItem.fromJson(message.toJson()), message);
+      final event = OutputItemDoneEvent.fromJson({
+        'type': ?type,
+        'output_index': 0,
+        'item': message.toJson(),
+      });
+      expect(ResponseStreamEvent.fromJson(event.toJson()), event);
+    }
+  });
+
+  test('future callers cannot mask malformed custom tool output', () {
+    const wire = {
+      'type': 'custom_tool_call_output',
+      'id': 'item',
+      'call_id': 'call',
+      'caller': {'type': 'future_caller'},
+    };
+    expect(() => OutputItem.fromJson(wire), throwsFormatException);
+    for (final invalid in [
+      42,
+      [
+        {'text': 'missing type'},
+      ],
+    ]) {
+      expect(
+        () => OutputItem.fromJson({...wire, 'output': invalid}),
+        throwsFormatException,
+      );
+    }
+    final valid = {...wire, 'output': 'result'};
+    final parsed = OutputItem.fromJson(valid);
+    expect(parsed, isA<UnknownOutputItem>());
+    expect(parsed.toJson(), valid);
+  });
+
+  test('legacy file paths tolerate partial file ID metadata', () {
+    const legacy = {
+      'type': 'file_path',
+      'file_path': '/example.txt',
+      'start_index': 0,
+      'end_index': 11,
+    };
+    for (final extra in [
+      {'index': 3},
+      {'file_id': 'file'},
+    ]) {
+      final wire = {...legacy, ...extra};
+      final annotation = Annotation.fromJson(wire) as FilePathAnnotation;
+      expect(annotation.filePath, '/example.txt');
+      expect(annotation.toJson(), wire);
+      expect(
+        () => Annotation.fromJson({'type': 'file_path', ...extra}),
+        throwsFormatException,
+      );
+    }
+  });
+
   test('mixed returned output keeps its exact wire shape for replay', () {
     final json = {
       'id': 'response',

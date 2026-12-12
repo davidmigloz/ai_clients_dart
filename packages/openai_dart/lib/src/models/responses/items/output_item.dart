@@ -181,10 +181,10 @@ class MessageOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'message');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'message',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
@@ -686,10 +686,10 @@ class CompactionOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'compaction');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'compaction',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'encrypted_content': encryptedContent,
@@ -901,10 +901,10 @@ class FileSearchCallOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'file_search_call');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'file_search_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     if (queries != null) 'queries': queries,
@@ -959,9 +959,10 @@ class CodeInterpreterLogsOutput extends CodeInterpreterOutput {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'logs');
 
-  Map<String, dynamic> _typedJson() => {'type': 'logs', 'logs': logs};
+  Map<String, dynamic> _typedJson() => {'logs': logs};
 
   @override
   String toString() => 'CodeInterpreterLogsOutput(logs: $logs)';
@@ -986,9 +987,10 @@ class CodeInterpreterImageOutput extends CodeInterpreterOutput {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'image');
 
-  Map<String, dynamic> _typedJson() => {'type': 'image', 'url': url};
+  Map<String, dynamic> _typedJson() => {'url': url};
 
   @override
   String toString() => 'CodeInterpreterImageOutput(url: $url)';
@@ -1059,10 +1061,10 @@ class CodeInterpreterCallOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'code_interpreter_call');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'code_interpreter_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     if (containerId != null) 'container_id': containerId,
@@ -1399,10 +1401,10 @@ class LocalShellCallOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'local_shell_call');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'local_shell_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -1464,10 +1466,10 @@ class LocalShellExecAction extends ResponsesWireData with ResponsesWireValue {
 
   /// Converts to JSON.
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'exec');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'exec',
     'command': command,
     'env': env,
     if (timeoutMs != null) 'timeout_ms': timeoutMs,
@@ -1548,8 +1550,8 @@ class ShellCallOutputItem extends OutputItem {
               requireJsonObject(json['environment'], '$context.environment'),
               context: '$context.environment',
             ),
-      caller: shellJsonCaller(json, context),
       createdBy: optionalJsonString(json, 'created_by', context),
+      caller: shellJsonCaller(json, context),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -2182,8 +2184,8 @@ class ShellCallOutputResultItem extends OutputItem {
         'max_output_length',
         context,
       ),
-      caller: shellJsonCaller(json, context),
       createdBy: optionalJsonString(json, 'created_by', context),
+      caller: shellJsonCaller(json, context),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -2313,10 +2315,10 @@ class LocalShellCallOutputResultItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'local_shell_call_output');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'local_shell_call_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     if (callId != null) 'call_id': callId,
@@ -3416,10 +3418,10 @@ class ComputerCallOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'computer_call');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'computer_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -3656,6 +3658,12 @@ class CustomToolCallOutputItem extends OutputItem {
   /// Creates a [CustomToolCallOutputItem] from JSON.
   factory CustomToolCallOutputItem.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'CustomToolCallOutputItem');
+    final output = json['output'];
+    if (output is! String && output is! List) {
+      throw const FormatException(
+        'CustomToolCallOutputItem.output: expected a string or array',
+      );
+    }
     return CustomToolCallOutputItem(
       id: json['id'] as String,
       agent: json['agent'] != null
@@ -3666,19 +3674,28 @@ class CustomToolCallOutputItem extends OutputItem {
           ? FunctionCallOutputStatus.fromJson(json['status'] as String)
           : null,
       createdBy: json['created_by'] as String?,
-      caller: json['caller'] != null
-          ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
-          : null,
-      output: FunctionCallOutput.fromJson(json['output']),
+      caller: _decodeCaller(json['caller'], output),
+      output: FunctionCallOutput.fromJson(output),
       wire: ResponsesWireSnapshot(json),
     );
   }
 
+  static ToolCallCaller? _decodeCaller(Object? caller, Object output) {
+    if (caller == null) return null;
+    try {
+      return ToolCallCaller.fromJson(caller as Map<String, dynamic>);
+    } on UnsupportedResponsesDiscriminator {
+      // Validate the required sibling before allowing an opaque item.
+      FunctionCallOutput.fromJson(output);
+      rethrow;
+    }
+  }
+
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'custom_tool_call_output');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'custom_tool_call_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -3743,10 +3760,10 @@ class AdditionalToolsOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'additional_tools');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'additional_tools',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
@@ -3807,10 +3824,10 @@ class ProgramOutputItemResponse extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'program');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'program',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -3872,10 +3889,10 @@ class ProgramOutputResultItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'program_output');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'program_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -3940,10 +3957,10 @@ class AgentMessageOutputItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'agent_message');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'agent_message',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'author': author,
@@ -4009,10 +4026,10 @@ class MultiAgentCallOutputItemResponse extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'multi_agent_call');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'multi_agent_call',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -4080,10 +4097,10 @@ class MultiAgentCallOutputResultItem extends OutputItem {
   }
 
   @override
-  Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, _typedJson, type: 'multi_agent_call_output');
 
   Map<String, dynamic> _typedJson() => {
-    'type': 'multi_agent_call_output',
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,

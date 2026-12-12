@@ -62,19 +62,26 @@ ResponsesWireSnapshot? editResponsesWire(
 }
 
 /// Serializes an edited object, letting each replacement own its JSON subtree.
+///
+/// Concrete decoders that accept missing or conflicting discriminators supply
+/// their fixed [type] here. The original token stays available in rawJson.
 Map<String, dynamic> responsesWireJson(
   ResponsesWireData value,
-  Map<String, dynamic> Function() typedJson,
-) {
+  Map<String, dynamic> Function() typedJson, {
+  String? type,
+}) {
   final wire = value._wire;
-  if (wire == null) return typedJson();
-  if (wire.replaced.isEmpty) return {...wire.original};
+  if (wire == null) {
+    return type == null ? typedJson() : {'type': type, ...typedJson()};
+  }
+  if (wire.replaced.isEmpty) return {...wire.original, 'type': ?type};
   final typed = typedJson();
   return {
     for (final entry in wire.original.entries)
       if (!wire.replaced.contains(entry.key)) entry.key: entry.value,
     for (final key in wire.replaced)
       if (typed.containsKey(key)) key: typed[key],
+    'type': ?type,
   };
 }
 
