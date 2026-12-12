@@ -28,6 +28,7 @@ import '../websocket/websocket_json_helpers.dart';
 import 'item.dart';
 import 'shell_call_helpers.dart';
 import 'tool_search_item_helpers.dart';
+import 'video_tool_item.dart';
 import 'web_search_action.dart';
 import 'web_search_result.dart';
 
@@ -86,6 +87,10 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
         'file_search_call' => FileSearchCallOutputItem.fromJson(json),
         'code_interpreter_call' => CodeInterpreterCallOutputItem.fromJson(json),
         'image_generation_call' => ImageGenerationCallOutputItem.fromJson(json),
+        'video_metadata_call' ||
+        'video_metadata_call_output' ||
+        'video_read_call' ||
+        'video_read_call_output' => VideoToolOutputItem.fromJson(json),
         'local_shell_call' => LocalShellCallOutputItem.fromJson(json),
         'local_shell_call_output' => LocalShellCallOutputResultItem.fromJson(
           json,
@@ -119,6 +124,37 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
   /// Converts to JSON.
   @override
   Map<String, dynamic> toJson();
+}
+
+/// A video tool call or result emitted in a Responses output.
+@immutable
+final class VideoToolOutputItem extends OutputItem {
+  /// Wraps the typed video call or result.
+  const VideoToolOutputItem(this.item, {super.wire});
+
+  /// The underlying item and its result or arguments.
+  final VideoToolItem item;
+
+  /// Parses a returned video protocol item.
+  factory VideoToolOutputItem.fromJson(Map<String, dynamic> json) {
+    final raw = snapshotResponsesJson(json, 'VideoToolOutputItem');
+    return VideoToolOutputItem(
+      VideoToolItem.fromJson(raw, returned: true),
+      wire: ResponsesWireSnapshot(raw),
+    );
+  }
+
+  /// Carries the exact output item into a follow-up when replay is needed.
+  VideoToolInputItem toInputItem() {
+    item.toInputJson();
+    return VideoToolInputItem(item);
+  }
+
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
+
+  @override
+  String toString() => 'VideoToolOutputItem(type: ${item.type})';
 }
 
 /// A message output item.

@@ -323,7 +323,7 @@ class ResponsesConnection {
       throw ArgumentError('multiAgent requires a beta Responses connection');
     }
     final json = event.toJson();
-    validateResponsesAudioInput(
+    validateResponsesMediaInput(
       json['input'],
       allowBufferReferences: recovery == null,
     );
@@ -455,7 +455,11 @@ class ResponsesConnection {
       );
     }
     final frame = event.toJson();
-    validateResponsesAudioInput(frame['input'], allowAudio: false);
+    validateResponsesMediaInput(
+      frame['input'],
+      allowAudio: false,
+      allowVideo: false,
+    );
     _sendFrame(frame, invalidFrameKind: 'invalid_inject');
   }
 

@@ -10,6 +10,7 @@ import '../../images/svg_options.dart';
 import '../config/search_content_type.dart';
 import '../config/tool_search_execution_type.dart';
 import '../config/web_search_return_token_budget.dart';
+import '../content/responses_video.dart';
 import '../responses_wire_data.dart';
 import 'code_interpreter_container.dart';
 import 'shell_tool_environment.dart';
@@ -23,6 +24,37 @@ import 'web_search_image_settings.dart';
 abstract interface class NamespaceAllowedTool {
   /// Converts this tool to its JSON representation.
   Map<String, dynamic> toJson();
+}
+
+/// Enables video metadata and interval reads for Responses.
+@immutable
+final class VideoReadTool extends ResponseTool {
+  /// Creates the tool. Match [execution] to the source reference.
+  const VideoReadTool({required this.execution});
+
+  /// The reader responsible for serving video requests.
+  final VideoExecution execution;
+
+  /// Parses video tool configuration.
+  factory VideoReadTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'video_read') {
+      throw const FormatException('Expected a video_read tool');
+    }
+    return VideoReadTool(execution: VideoExecution.fromJson(json['execution']));
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'video_read',
+    'execution': execution.name,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is VideoReadTool && execution == other.execution;
+
+  @override
+  int get hashCode => execution.hashCode;
 }
 
 /// Tool definition for the Responses API.
@@ -60,6 +92,7 @@ sealed class ResponseTool {
       'code_interpreter' => CodeInterpreterTool.fromJson(json),
       'computer_use_preview' => ComputerUseTool.fromJson(json),
       'image_generation' => ImageGenerationTool.fromJson(json),
+      'video_read' => VideoReadTool.fromJson(json),
       'computer' => ComputerTool.fromJson(json),
       'mcp' => McpTool.fromJson(json),
       'namespace' => NamespaceTool.fromJson(json),

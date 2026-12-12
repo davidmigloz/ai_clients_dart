@@ -8,6 +8,7 @@ import '../../common/prompt_cache_breakpoint.dart';
 import '../responses_wire_data.dart';
 import 'output_content.dart' show InputAudioOutputContent;
 import 'responses_audio_format.dart';
+import 'responses_video.dart';
 
 part 'input_audio_content.dart';
 
@@ -86,6 +87,7 @@ sealed class InputContent {
         json,
       ),
       'input_video' => InputVideoContent.fromJson(json),
+      'input_video_reference' => InputVideoReferenceContent.fromJson(json),
       'computer_screenshot' => ComputerScreenshotContent.fromJson(json),
       'encrypted_content' => EncryptedContent.fromJson(json),
       _ => throw const UnsupportedResponsesDiscriminator('InputContent'),
@@ -94,6 +96,38 @@ sealed class InputContent {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson();
+}
+
+/// A hosted or client-side source for the Responses video read tool.
+@immutable
+final class InputVideoReferenceContent extends InputContent {
+  /// Attaches a typed source reference to a user message.
+  const InputVideoReferenceContent(this.reference);
+
+  /// The source and its execution mode.
+  final ResponsesVideoReference reference;
+
+  /// Reads a submitted or echoed reference.
+  factory InputVideoReferenceContent.fromJson(
+    Map<String, dynamic> json, {
+    bool returned = false,
+  }) => InputVideoReferenceContent(
+    ResponsesVideoReference.fromJson(json, returned: returned),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => reference.toJson();
+
+  @override
+  bool operator ==(Object other) =>
+      other is InputVideoReferenceContent && reference == other.reference;
+
+  @override
+  int get hashCode => reference.hashCode;
+
+  @override
+  String toString() =>
+      'InputVideoReferenceContent(execution: ${reference.execution})';
 }
 
 /// Text content for user, system, and developer messages.

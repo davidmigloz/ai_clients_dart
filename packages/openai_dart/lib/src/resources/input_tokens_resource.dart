@@ -111,7 +111,7 @@ class InputTokensResource extends ResourceBase {
     if (model != null) body['model'] = model;
     if (input != null) {
       final json = input.toJson();
-      validateResponsesAudioInput(json, allowAudio: false);
+      validateResponsesMediaInput(json, allowAudio: false, allowVideo: false);
       body['input'] = json;
     }
 

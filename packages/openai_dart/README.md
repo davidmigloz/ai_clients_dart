@@ -349,6 +349,28 @@ See the [audio understanding example](example/responses_audio_example.dart).
 </details>
 
 <details>
+<summary><b>How do I ask Responses to inspect a video?</b></summary>
+
+For hosted reads, upload the video with the Files API and use
+`InputVideoReferenceContent(ResponsesVideoReference.hosted(fileId))` in a
+user message. Add `VideoReadTool(execution: VideoExecution.server)` to the
+request. The service samples the video and returns its calls and results.
+
+For a local video, use `ResponsesVideoReference.client(videoId)` with
+`VideoExecution.client`. Handle each `VideoToolOutputItem` and return a
+`VideoToolInputItem` with metadata, frames, or audio. For stored HTTP,
+continue with `previousResponseId`, the same model and tools, and only the
+new tool results. For stateless HTTP, set `store: false`, include
+`Include.reasoningEncryptedContent`, and replay earlier input and output
+items in order. A WebSocket continuation uses the same connection.
+Typed video tool configuration on compaction is tracked in
+[#696](https://github.com/davidmigloz/ai_clients_dart/issues/696).
+
+See the [hosted video example](example/responses_video_example.dart).
+
+</details>
+
+<details>
 <summary><b>How do I run a response in the background?</b></summary>
 
 Set `background: true` and retrieve the response by ID to check its status.

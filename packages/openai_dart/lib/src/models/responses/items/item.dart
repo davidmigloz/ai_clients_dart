@@ -36,6 +36,7 @@ import 'output_item.dart'
         ShellEnvironment;
 import 'shell_call_helpers.dart';
 import 'tool_search_item_helpers.dart';
+import 'video_tool_item.dart';
 import 'web_search_action.dart';
 import 'web_search_result.dart';
 
@@ -88,6 +89,12 @@ sealed class Item {
       'function_call' => FunctionCallItem.fromJson(json),
       'reasoning' => ReasoningInputItem.fromJson(json),
       'image_generation_call' => ImageGenerationCallItem.fromJson(json),
+      'video_metadata_call' ||
+      'video_metadata_call_output' ||
+      'video_read_call' ||
+      'video_read_call_output' => VideoToolInputItem(
+        VideoToolItem.fromJson(json),
+      ),
       'custom_tool_call' => CustomToolCallInputItem.fromJson(json),
       'web_search_call' => WebSearchCallItem.fromJson(json),
       'shell_call' => ShellCallInputItem.fromJson(json),
@@ -117,6 +124,12 @@ sealed class Item {
   factory Item.fromResourceJson(Map<String, dynamic> json) =>
       switch (json['type']) {
         'message' => MessageItem._decode(json, returned: true),
+        'video_metadata_call' ||
+        'video_metadata_call_output' ||
+        'video_read_call' ||
+        'video_read_call_output' => ReturnedVideoToolItem(
+          VideoToolItem.fromJson(json, returned: true),
+        ),
         'computer_call_output' => ComputerCallOutputResourceItem.fromJson(json),
         'configuration_update' => ConfigurationUpdateItemResponse.fromJson(
           json,
@@ -130,6 +143,58 @@ sealed class Item {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson();
+}
+
+/// A video tool result submitted to Responses, or an exact replay item.
+@immutable
+final class VideoToolInputItem extends Item {
+  /// Wraps a typed video call or result for request input.
+  const VideoToolInputItem(this.item);
+
+  /// The underlying video protocol item.
+  final VideoToolItem item;
+
+  @override
+  Map<String, dynamic> toJson() => item.toInputJson();
+
+  @override
+  bool operator ==(Object other) =>
+      other is VideoToolInputItem && item == other.item;
+
+  @override
+  int get hashCode => item.hashCode;
+
+  @override
+  String toString() => 'VideoToolInputItem(type: ${item.type})';
+}
+
+/// A video tool item from stored input history, including partial records.
+@immutable
+final class ReturnedVideoToolItem extends Item {
+  /// Wraps an unmodified returned item.
+  const ReturnedVideoToolItem(this.item);
+
+  /// The typed video call or result.
+  final VideoToolItem item;
+
+  /// Creates request input if the stored item contains replayable media.
+  VideoToolInputItem toInputItem() {
+    item.toInputJson();
+    return VideoToolInputItem(item);
+  }
+
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReturnedVideoToolItem && item == other.item;
+
+  @override
+  int get hashCode => item.hashCode;
+
+  @override
+  String toString() => 'ReturnedVideoToolItem(type: ${item.type})';
 }
 
 /// An image-generation call replayed in input or returned in input history.
@@ -1314,9 +1379,14 @@ class MessageItem extends Item {
       content: (json['content'] as List)
           .cast<Map<String, dynamic>>()
           .map(
-            (e) => returned && e['type'] == 'input_audio'
-                ? ReturnedInputAudioContent(InputAudioOutputContent.fromJson(e))
-                : InputContent.fromJson(e),
+            (e) => switch (e['type']) {
+              'input_audio' when returned => ReturnedInputAudioContent(
+                InputAudioOutputContent.fromJson(e),
+              ),
+              'input_video_reference' when returned =>
+                InputVideoReferenceContent.fromJson(e, returned: true),
+              _ => InputContent.fromJson(e),
+            },
           )
           .toList(),
       status: json['status'] != null
