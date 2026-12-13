@@ -4,6 +4,7 @@ import 'workload_identity_resource.dart';
 
 part 'health_alerts_resource.dart';
 part 'organization_settings_resource.dart';
+part 'spend_alerts_resource.dart';
 
 /// Bounded organization operations, authenticated only by OpenAIAdminClient.
 final class AdminOrganizationResource {
@@ -11,6 +12,17 @@ final class AdminOrganizationResource {
   AdminOrganizationResource(this._http);
   final AdminHttp _http;
   AdminExternalKeysResource? _externalKeys;
+
+  /// Monthly spend notification rules for the organization.
+  AdminSpendAlertsResource get spendAlerts {
+    _http.ensureOpen();
+    return AdminSpendAlertsResource._(
+      _http,
+      '/organization/spend_alerts',
+      'organization.spend_alert',
+    );
+  }
+
   AdminExternalStorageResource? _externalStorage;
   AdminProjectsResource? _projects;
   AdminUsageResource? _usage;
@@ -205,7 +217,7 @@ final class AdminExternalStorageResource {
     return _http.json(
       'POST',
       '/organization/external_storage',
-      ExternalStorage.fromJson,
+      (json) => ExternalStorage.fromJson(json, fromCreate: true),
       body: request.toJson(),
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
@@ -298,6 +310,17 @@ final class AdminProjectsResource {
 
   AdminProjectTextWatermarkingResource? _projectTextWatermarking;
 
+  /// Monthly spend notification rules for one project.
+  AdminSpendAlertsResource spendAlerts(String projectId) {
+    _http.ensureOpen();
+    final project = adminPathId(projectId, 'projectId');
+    return AdminSpendAlertsResource._(
+      _http,
+      '/organization/projects/$project/spend_alerts',
+      'project.spend_alert',
+    );
+  }
+
   /// Read or override project text watermarking.
   AdminProjectTextWatermarkingResource get textWatermarking {
     _http.ensureOpen();
@@ -316,7 +339,7 @@ final class AdminProjectsResource {
     );
   }
 
-  /// API-key permission/expiry updates, including service-account-owned keys.
+  /// Project API keys and service-account key creation.
   AdminProjectApiKeysResource get apiKeys {
     _http.ensureOpen();
     return _apiKeys ??= AdminProjectApiKeysResource(_http);
@@ -371,13 +394,111 @@ final class AdminProjectServiceTierSettingsResource {
   }
 }
 
-/// Updates project API keys without creating, retrieving or deleting credentials.
+/// Manages scoped project API keys with an Admin credential.
 final class AdminProjectApiKeysResource {
   /// Creates a resource sharing an isolated Admin HTTP policy.
   AdminProjectApiKeysResource(this._http);
   final AdminHttp _http;
 
-  /// Updates scopes and/or relative expiry. Empty scopes grants All permissions
+  /// Lists one page of keys, optionally including inactive keys.
+  Future<AdminIdPage<ProjectApiKey>> list(
+    String projectId, {
+    int? limit,
+    String? after,
+    String? status,
+    String? ownerProjectAccess,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    if (status != null &&
+        !const {'active', 'inactive', 'all'}.contains(status)) {
+      throw const FormatException('Unsupported project key status filter');
+    }
+    if (ownerProjectAccess != null &&
+        !const {'active', 'inactive', 'any'}.contains(ownerProjectAccess)) {
+      throw const FormatException('Unsupported project key access filter');
+    }
+    return _http.json(
+      'GET',
+      _keys(projectId),
+      (json) => AdminIdPage.fromJson(
+        json,
+        ProjectApiKey.fromJson,
+        itemId: (key) => key.id,
+      ),
+      query: {
+        if (limit != null) 'limit': '$limit',
+        if (after != null) 'after': adminQueryString(after, 'after'),
+        'status': ?status,
+        'owner_project_access': ?ownerProjectAccess,
+      },
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Retrieves key metadata, optionally including disabled keys.
+  Future<ProjectApiKey> retrieve(
+    String projectId,
+    String apiKeyId, {
+    bool? includeDisabled,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) => _http.json(
+    'GET',
+    _key(projectId, apiKeyId),
+    ProjectApiKey.fromJson,
+    query: {
+      if (includeDisabled != null) 'include_disabled': '$includeDisabled',
+    },
+    additionalHeaders: additionalHeaders,
+    abortTrigger: abortTrigger,
+  );
+
+  /// Deletes an existing key and returns the receipt.
+  Future<AdminDeleted> delete(
+    String projectId,
+    String apiKeyId, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) => _http.json(
+    'DELETE',
+    _key(projectId, apiKeyId),
+    (json) =>
+        AdminDeleted.fromJson(json, 'organization.project.api_key.deleted'),
+    additionalHeaders: additionalHeaders,
+    abortTrigger: abortTrigger,
+  );
+
+  /// Creates a key for an existing service account. Keep its value private.
+  Future<CreatedProjectServiceAccountApiKey> createForServiceAccount(
+    String projectId,
+    String serviceAccountId,
+    CreateProjectServiceAccountApiKeyRequest request, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    request.validate();
+    final project = adminPathId(projectId, 'projectId');
+    final owner = adminPathId(serviceAccountId, 'serviceAccountId');
+    return _http.json(
+      'POST',
+      '/organization/projects/$project/service_accounts/$owner/api_keys',
+      CreatedProjectServiceAccountApiKey.fromJson,
+      body: request.toJson(),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  String _keys(String projectId) =>
+      '/organization/projects/${adminPathId(projectId, 'projectId')}/api_keys';
+
+  String _key(String projectId, String apiKeyId) =>
+      '${_keys(projectId)}/${adminPathId(apiKeyId, 'apiKeyId')}';
+
+  /// Updates scopes, relative expiry, or the monthly spend limit. Empty scopes grants All permissions
   /// within the owner's effective access. Scope strings remain open-ended.
   ///
   /// Expiry is relative to each request; an ordinary HTTP retry reapplies that
@@ -391,11 +512,9 @@ final class AdminProjectApiKeysResource {
   }) {
     _http.ensureOpen();
     request.validate();
-    final project = adminPathId(projectId, 'projectId');
-    final key = adminPathId(apiKeyId, 'apiKeyId');
     return _http.json(
       'POST',
-      '/organization/projects/$project/api_keys/$key',
+      _key(projectId, apiKeyId),
       ProjectApiKey.fromJson,
       body: request.toJson(),
       additionalHeaders: additionalHeaders,

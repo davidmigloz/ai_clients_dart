@@ -10,6 +10,7 @@ export 'organization_reporting.dart';
 export 'organization_settings.dart';
 export 'project_api_key.dart';
 export 'project_service_tiers.dart';
+export 'project_spend.dart';
 export 'workload_identity.dart' hide workloadIdentityMatchers;
 export 'workload_identity_federation_rule.dart';
 export 'workload_identity_provider.dart';

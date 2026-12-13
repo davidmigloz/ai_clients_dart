@@ -1,7 +1,8 @@
 import 'admin_enums.dart';
 import 'admin_json.dart';
 
-/// Native variants: [AwsExternalStorageProviderParams], [AzureExternalStorageProviderParams], [GcpExternalStorageProviderParams], [OciExternalStorageProviderParams] and [UnknownExternalStorageProviderParams].
+/// Native variants include [CustomEndpointStorageProviderParams] and
+/// [AwsExternalStorageProviderParams], [AzureExternalStorageProviderParams], [GcpExternalStorageProviderParams], [OciExternalStorageProviderParams] and [UnknownExternalStorageProviderParams].
 sealed class ExternalStorageProviderParams extends AdminJsonValue {
   const ExternalStorageProviderParams();
 
@@ -17,6 +18,7 @@ sealed class ExternalStorageProviderParams extends AdminJsonValue {
         'azure' => AzureExternalStorageProviderParams.fromJson(json),
         'gcp' => GcpExternalStorageProviderParams.fromJson(json),
         'oci' => OciExternalStorageProviderParams.fromJson(json),
+        'custom_endpoint' => CustomEndpointStorageProviderParams.fromJson(json),
         _ => UnknownExternalStorageProviderParams.fromJson(json),
       };
 }
@@ -34,7 +36,7 @@ final class UnknownExternalStorageProviderParams
       json['type'],
       'UnknownExternalStorageProviderParams.type',
     );
-    if (['aws', 'azure', 'gcp', 'oci'].contains(type)) {
+    if (['aws', 'azure', 'gcp', 'oci', 'custom_endpoint'].contains(type)) {
       throw const FormatException(
         'UnknownExternalStorageProviderParams: expected a future type',
       );
@@ -61,7 +63,8 @@ final class UnknownExternalStorageProviderParams
   );
 }
 
-/// Native variants: [AwsExternalStorageProviderResponse], [AzureExternalStorageProviderResponse], [GcpExternalStorageProviderResponse], [OciExternalStorageProviderResponse] and [UnknownExternalStorageProvider].
+/// Native variants include [CustomEndpointStorageProvider] and
+/// [CreatedCustomEndpointStorageProvider], plus [AwsExternalStorageProviderResponse], [AzureExternalStorageProviderResponse], [GcpExternalStorageProviderResponse], [OciExternalStorageProviderResponse] and [UnknownExternalStorageProvider].
 sealed class ExternalStorageProvider extends AdminJsonValue {
   const ExternalStorageProvider();
 
@@ -77,6 +80,7 @@ sealed class ExternalStorageProvider extends AdminJsonValue {
         'azure' => AzureExternalStorageProviderResponse.fromJson(json),
         'gcp' => GcpExternalStorageProviderResponse.fromJson(json),
         'oci' => OciExternalStorageProviderResponse.fromJson(json),
+        'custom_endpoint' => CustomEndpointStorageProvider.fromJson(json),
         _ => UnknownExternalStorageProvider.fromJson(json),
       };
 }
@@ -91,7 +95,7 @@ final class UnknownExternalStorageProvider extends ExternalStorageProvider {
       json['type'],
       'UnknownExternalStorageProvider.type',
     );
-    if (['aws', 'azure', 'gcp', 'oci'].contains(type)) {
+    if (['aws', 'azure', 'gcp', 'oci', 'custom_endpoint'].contains(type)) {
       throw const FormatException(
         'UnknownExternalStorageProvider: expected a future type',
       );
@@ -1087,8 +1091,12 @@ final class ExternalStorage extends AdminJsonValue {
   /// Immutable finite overflow fields; typed members remain authoritative.
   final Map<String, dynamic> rawJson;
 
-  /// Parses the exact required/null/type contract without coercion.
-  factory ExternalStorage.fromJson(Map<String, dynamic> json) {
+  /// Parses the response. Set [fromCreate] for a create response containing a
+  /// one-time signing secret.
+  factory ExternalStorage.fromJson(
+    Map<String, dynamic> json, {
+    bool fromCreate = false,
+  }) {
     adminTag(
       json,
       'object',
@@ -1114,8 +1122,13 @@ final class ExternalStorage extends AdminJsonValue {
         json,
         'provider',
         'ExternalStorage.provider',
-        (value, context) =>
-            ExternalStorageProvider.fromJson(adminObject(value, context)),
+        (value, context) {
+          final provider = adminObject(value, context);
+          if (fromCreate && provider['type'] == 'custom_endpoint') {
+            return CreatedCustomEndpointStorageProvider.fromJson(provider);
+          }
+          return ExternalStorageProvider.fromJson(provider);
+        },
         nullable: false,
       )!,
       geography: adminRequired<String>(
@@ -1370,5 +1383,181 @@ final class DeletedExternalStorage extends AdminJsonValue {
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
     rawJson: rawJson ?? this.rawJson,
+  );
+}
+
+/// Writable HTTPS external storage endpoint settings.
+final class CustomEndpointStorageProviderParams
+    extends ExternalStorageProviderParams {
+  /// Configures the endpoint and optional storage geography.
+  CustomEndpointStorageProviderParams({
+    required this.endpointUrl,
+    this.geography,
+  }) {
+    validate();
+  }
+
+  /// Parses the writable provider contract.
+  factory CustomEndpointStorageProviderParams.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    adminTag(
+      json,
+      'type',
+      'custom_endpoint',
+      'CustomEndpointStorageProviderParams',
+    );
+    return CustomEndpointStorageProviderParams(
+      endpointUrl: adminString(json['endpoint_url'], 'Custom endpoint URL'),
+      geography: adminOptional(
+        json,
+        'geography',
+        'Custom endpoint geography',
+        adminString,
+      ),
+    );
+  }
+
+  /// Absolute HTTPS endpoint URL.
+  final String endpointUrl;
+
+  /// Storage geography, required for global projects.
+  final String? geography;
+
+  @override
+  String get type => 'custom_endpoint';
+
+  @override
+  void validate() {
+    final uri = Uri.tryParse(endpointUrl);
+    final originalAuthority = RegExp(
+      r'^https://([^/?#]*)',
+      caseSensitive: false,
+    ).firstMatch(endpointUrl)?.group(1);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        originalAuthority == null ||
+        originalAuthority.contains('@') ||
+        uri.port < 1 ||
+        uri.port > 65535 ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        endpointUrl.runes.length > 2048 ||
+        endpointUrl.contains(RegExp(r'\s')) ||
+        endpointUrl.contains(r'\')) {
+      throw const FormatException('Invalid custom HTTPS storage endpoint URL');
+    }
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'endpoint_url': endpointUrl,
+    'geography': ?geography,
+  };
+}
+
+/// Publicly returned endpoint details and the signing-secret hint.
+final class CustomEndpointStorageProvider extends ExternalStorageProvider {
+  /// Parses list, retrieve and validate metadata.
+  CustomEndpointStorageProvider.fromJson(Map<String, dynamic> json)
+    : _extras = _customEndpointExtras(json, 'CustomEndpointStorageProvider'),
+      endpointUrl = adminString(json['endpoint_url'], 'Custom endpoint URL'),
+      signingSecretHint = adminString(
+        json['signing_secret_hint'],
+        'Custom endpoint secret hint',
+      ) {
+    adminTag(json, 'type', 'custom_endpoint', 'CustomEndpointStorageProvider');
+  }
+
+  final Map<String, dynamic> _extras;
+
+  /// Configured HTTPS endpoint URL.
+  final String endpointUrl;
+
+  /// Redacted identifier for the signing secret.
+  final String signingSecretHint;
+
+  @override
+  String get type => 'custom_endpoint';
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._extras,
+    'type': type,
+    'endpoint_url': endpointUrl,
+    'signing_secret_hint': signingSecretHint,
+  };
+}
+
+/// Custom storage metadata returned on creation, including the one-time secret.
+final class CreatedCustomEndpointStorageProvider
+    extends ExternalStorageProvider {
+  /// Decodes the creation response without exposing secrets in diagnostics.
+  CreatedCustomEndpointStorageProvider.fromJson(Map<String, dynamic> json)
+    : _extras = _customEndpointExtras(
+        json,
+        'CreatedCustomEndpointStorageProvider',
+      ),
+      endpointUrl = adminString(json['endpoint_url'], 'Custom endpoint URL'),
+      signingSecretHint = adminString(
+        json['signing_secret_hint'],
+        'Custom endpoint secret hint',
+      ),
+      signingSecret = adminString(
+        json['signing_secret'],
+        'Custom endpoint signing secret',
+      ) {
+    adminTag(
+      json,
+      'type',
+      'custom_endpoint',
+      'CreatedCustomEndpointStorageProvider',
+    );
+  }
+
+  final Map<String, dynamic> _extras;
+
+  /// Configured HTTPS endpoint URL.
+  final String endpointUrl;
+
+  /// Redacted identifier for the signing secret.
+  final String signingSecretHint;
+
+  /// One-time credential used to verify requests from the service.
+  final String signingSecret;
+
+  @override
+  String get type => 'custom_endpoint';
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._extras,
+    'type': type,
+    'endpoint_url': endpointUrl,
+    'signing_secret_hint': signingSecretHint,
+    'signing_secret': signingSecret,
+  };
+}
+
+Map<String, dynamic> _customEndpointExtras(
+  Map<String, dynamic> json,
+  String context,
+) {
+  const known = {
+    'type',
+    'endpoint_url',
+    'signing_secret_hint',
+    'signing_secret',
+  };
+  return adminExtras(
+    {
+      for (final entry in json.entries)
+        if (!known.contains(entry.key)) entry.key: entry.value,
+    },
+    known,
+    context,
   );
 }

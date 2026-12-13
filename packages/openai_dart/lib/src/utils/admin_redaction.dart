@@ -75,8 +75,26 @@ bool isAdminRequest(http.BaseRequest? request) {
   if (suffix(['organization', 'projects', null, 'service_tier_settings'])) {
     return const {'GET', 'POST'}.contains(request.method);
   }
-  return (request.method == 'POST' &&
-          suffix(['organization', 'projects', null, 'api_keys', null])) ||
-      (request.method == 'GET' &&
-          suffix(['organization', 'usage', 'decisions']));
+  if (suffix(const ['organization', 'spend_alerts']) ||
+      suffix(const ['organization', 'projects', null, 'spend_alerts']) ||
+      suffix(const ['organization', 'projects', null, 'api_keys'])) {
+    return const {'GET', 'POST'}.contains(request.method);
+  }
+  if (suffix(const ['organization', 'spend_alerts', null]) ||
+      suffix(const ['organization', 'projects', null, 'spend_alerts', null]) ||
+      suffix(const ['organization', 'projects', null, 'api_keys', null])) {
+    return const {'GET', 'POST', 'DELETE'}.contains(request.method);
+  }
+  if (suffix(const [
+    'organization',
+    'projects',
+    null,
+    'service_accounts',
+    null,
+    'api_keys',
+  ])) {
+    return request.method == 'POST';
+  }
+  return request.method == 'GET' &&
+      suffix(const ['organization', 'usage', 'decisions']);
 }
