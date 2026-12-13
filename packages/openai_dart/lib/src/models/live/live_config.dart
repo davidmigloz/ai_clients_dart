@@ -1040,6 +1040,49 @@ class LiveSessionUpdateParams extends LiveJsonModel {
       'rawJson: [REDACTED])';
 }
 
+/// Wakes a Live media session when it detects speech.
+final class LiveSpeechWakePolicy extends LiveJsonModel {
+  /// Creates the speech wake policy using the API default if unset.
+  const LiveSpeechWakePolicy({this.vadThreshold});
+
+  /// Speech threshold from 0 to 1. Independent of active turn detection.
+  final double? vadThreshold;
+
+  /// Reads a speech wake policy.
+  factory LiveSpeechWakePolicy.fromJson(Map<String, dynamic> json) {
+    const context = 'LiveSpeechWakePolicy';
+    requireClosedLiveJson(json, const {'type', 'vad_threshold'}, context);
+    if (json['type'] != 'speech') {
+      throw const FormatException('Live wake policy must have type speech');
+    }
+    return LiveSpeechWakePolicy(
+      vadThreshold: optionalLiveValue(
+        json,
+        'vad_threshold',
+        context,
+        requireLiveNumber,
+        nullable: false,
+      ),
+    )..validate();
+  }
+
+  @override
+  void validate() {
+    if (vadThreshold case final value?
+        when !value.isFinite || value < 0 || value > 1) {
+      throw const FormatException(
+        'Live speech threshold must be between 0 and 1',
+      );
+    }
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'speech',
+    'vad_threshold': ?vadThreshold,
+  };
+}
+
 /// Startup configuration for a Live media session. Follow the [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting) when writing frontend instructions and the backend prompt under delegation.responses.instructions.
 @immutable
 class LiveMediaSessionCreateParams extends LiveJsonModel {
@@ -1057,6 +1100,8 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     this.safetyIdentifier,
     bool hasSafetyIdentifier = false,
     this.store,
+    this.idleTimeoutSeconds,
+    this.wakePolicy,
     Map<String, dynamic> rawJson = const {},
   }) : triggers = triggers == null ? null : List.unmodifiable(triggers),
        hasDelegation = hasDelegation || delegation != null,
@@ -1081,6 +1126,8 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     'model',
     'safety_identifier',
     'store',
+    'idle_timeout_s',
+    'wake_policy',
   };
 
   /// Independent transcript Decisions triggers, with at most one per event type.
@@ -1121,6 +1168,12 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
 
   /// Whether to store the session for later forking and recording download. Defaults to false for new sessions.
   final bool? store;
+
+  /// Inactivity time before inference pauses when speech wake is enabled.
+  final int? idleTimeoutSeconds;
+
+  /// Enables speech-triggered wake for a media session.
+  final LiveSpeechWakePolicy? wakePolicy;
 
   /// Immutable finite JSON; typed fields control known wire members.
   final Map<String, dynamic> rawJson;
@@ -1201,6 +1254,21 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
         requireLiveBool,
         nullable: false,
       ),
+      idleTimeoutSeconds: optionalLiveValue(
+        json,
+        'idle_timeout_s',
+        'LiveMediaSessionCreateParams',
+        requireLiveInt,
+        nullable: false,
+      ),
+      wakePolicy: optionalLiveValue(
+        json,
+        'wake_policy',
+        'LiveMediaSessionCreateParams',
+        (value, context) =>
+            LiveSpeechWakePolicy.fromJson(requireLiveObject(value, context)),
+        nullable: false,
+      ),
       rawJson: json,
     );
   }
@@ -1217,6 +1285,14 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     _validateLiveTriggers(triggers, 'LiveMediaSessionCreateParams.triggers');
     validateLiveLength(model, 'LiveMediaSessionCreateParams.model', min: 1);
     requireClosedLiveJson(rawJson, _knownKeys, 'LiveMediaSessionCreateParams');
+    if (idleTimeoutSeconds case final seconds?) {
+      if (seconds < 5 || seconds > 60) {
+        throw const FormatException(
+          'Live idle timeout must be 5 to 60 seconds',
+        );
+      }
+    }
+    wakePolicy?.validate();
     audio?.validate();
     client?.validate();
     delegation?.validate();
@@ -1260,6 +1336,8 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     'model': model,
     if (hasSafetyIdentifier) 'safety_identifier': safetyIdentifier,
     if (store != null) 'store': store,
+    'idle_timeout_s': ?idleTimeoutSeconds,
+    if (wakePolicy != null) 'wake_policy': wakePolicy!.toJson(),
   });
 
   /// Copies fields; explicit null clears optional values.
@@ -1277,6 +1355,8 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     Object? safetyIdentifier = liveUnset,
     bool clearSafetyIdentifier = false,
     Object? store = liveUnset,
+    Object? idleTimeoutSeconds = liveUnset,
+    Object? wakePolicy = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveMediaSessionCreateParams(
     triggers: _copyLiveTriggers(
@@ -1334,6 +1414,16 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
       store,
       this.store,
       'LiveMediaSessionCreateParams.store',
+    ),
+    idleTimeoutSeconds: copyLiveValue<int>(
+      idleTimeoutSeconds,
+      this.idleTimeoutSeconds,
+      'LiveMediaSessionCreateParams.idle_timeout_s',
+    ),
+    wakePolicy: copyLiveValue<LiveSpeechWakePolicy>(
+      wakePolicy,
+      this.wakePolicy,
+      'LiveMediaSessionCreateParams.wake_policy',
     ),
     rawJson: rawJson ?? this.rawJson,
   );

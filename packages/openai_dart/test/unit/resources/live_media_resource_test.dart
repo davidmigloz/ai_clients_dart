@@ -19,6 +19,46 @@ Map<String, dynamic> _session() => {
 };
 
 void main() {
+  test(
+    'sideband keeps standby transitions and usage separated from closure',
+    () async {
+      final h = await _Harness.open('sideband');
+      addTearDown(h.dispose);
+      h.socket
+        ..emit({
+          'type': 'session.paused',
+          'event_id': 'paused',
+          'future_metadata': true,
+        })
+        ..emit({
+          'type': 'session.resumed',
+          'event_id': 'resumed',
+          'client_event_id': 'speech',
+        })
+        ..emit({
+          'type': 'session.usage.updated',
+          'event_id': 'usage',
+          'usage': {'seconds': 17, 'active_seconds': 15, 'paused_seconds': 2},
+        });
+      await _tick();
+      expect(h.errors, isEmpty);
+      expect(h.received, hasLength(3));
+      final paused = h.received.first as LiveSessionPaused;
+      expect(paused.toJson()['future_metadata'], isTrue);
+      expect((h.received[1] as LiveSessionResumed).clientEventId, 'speech');
+      final usage = (h.received.last as LiveSessionUsageUpdated).usage;
+      expect(usage.activeSeconds, 15);
+      expect(usage.toJson()['seconds'], isA<int>());
+      expect(
+        LiveSessionUsage.fromJson(const {'seconds': 1.5}).toJson()['seconds'],
+        1.5,
+      );
+      expect(usage.pausedSeconds, 2);
+      expect(h.connection.latestUsageSeconds, 17);
+      expect(h.connection.isClosed, isFalse);
+    },
+  );
+
   for (final channel in ['primary', 'sideband', 'fork']) {
     test(
       '$channel fixture uses fixed PCM24k independently of session format',

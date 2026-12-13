@@ -1444,6 +1444,29 @@ For Live Responses history, `LiveInputItem` preserves GIF and SVG image calls, S
 
 <a id="how-do-i-connect-live-to-decisions"></a>
 <details>
+<summary><b>How do I put Live inference on standby?</b></summary>
+
+On a GPT-Live-1 or GPT-Live-1.1 WebRTC or SIP session, configure a speech
+wake policy and provide an idle timeout from 5 through 60 seconds.
+
+```dart
+final session = LiveMediaSessionCreateParams(
+  model: 'gpt-live-1.1',
+  wakePolicy: const LiveSpeechWakePolicy(),
+  idleTimeoutSeconds: 15,
+);
+```
+
+Read `LiveSessionPaused` and `LiveSessionResumed` from the sideband
+connection. Usage events may include active and paused billable seconds.
+For outbound SIP, set `LiveSIPTrunk.audioCodecPreferences` to an ordered
+list such as `[LiveSipAudioCodec.opus, LiveSipAudioCodec.pcmu]`.
+
+See the [Live HTTP example](example/live_http_example.dart).
+
+</details>
+
+<details>
 <summary><b>How do I connect Live to Decisions?</b></summary>
 
 Configure `LiveDecisionsDelegationParam` for native delegation, or add input/output transcript triggers with `LiveDecisionTriggerInputParam`. Live question groups allow up to 64 questions; use `LiveDecisionQuestion` for their distinct content rules.

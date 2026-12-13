@@ -103,7 +103,9 @@ Future<void> main(List<String> args) async {
     final webrtc = await client.live.sessions.create(
       LiveSessionCreateRequest(
         session: LiveMediaSessionCreateParams(
-          model: 'gpt-live-1',
+          model: 'gpt-live-1.1',
+          idleTimeoutSeconds: 15,
+          wakePolicy: const LiveSpeechWakePolicy(),
           instructions: 'Help the caller find an appointment.',
           store: true,
         ),
@@ -119,7 +121,7 @@ Future<void> main(List<String> args) async {
     // a TLS/Opus/SDES-SRTP trunk and real per-call credentials kept on a server.
     final sip = await client.live.sessions.create(
       LiveSessionCreateRequest(
-        session: LiveMediaSessionCreateParams(model: 'gpt-live-1'),
+        session: LiveMediaSessionCreateParams(model: 'gpt-live-1.1'),
         transport: LiveSIPTransport(
           destination: '+14155550123',
           trunk: LiveSIPTrunk(
