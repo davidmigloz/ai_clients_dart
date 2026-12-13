@@ -15,6 +15,32 @@ bool isAdminRequest(http.BaseRequest? request) {
     return true;
   }
 
+  const organization = ['organization'];
+  const project = ['organization', 'projects', null];
+  for (final scope in [organization, project]) {
+    if (suffix([...scope, 'health', 'alert_rules'])) {
+      return request.method == 'GET' || request.method == 'POST';
+    }
+    if (suffix([...scope, 'health', 'alert_rules', null])) {
+      return const {'GET', 'POST', 'DELETE'}.contains(request.method);
+    }
+    if (suffix([...scope, 'health', 'alerts', null])) {
+      return request.method == 'GET';
+    }
+    if (suffix([...scope, 'text_watermarking'])) {
+      return request.method == 'GET' || request.method == 'POST';
+    }
+  }
+  if (suffix(organization) ||
+      suffix([...organization, 'service_tier_settings']) ||
+      suffix([...organization, 'api_key_settings'])) {
+    return request.method == 'GET' || request.method == 'POST';
+  }
+  if (suffix([...organization, 'costs']) ||
+      suffix([...organization, 'usage', 'completions'])) {
+    return request.method == 'GET';
+  }
+
   if (suffix(const ['organization', 'workload_identity_providers']) ||
       suffix(const [
         'organization',

@@ -1,0 +1,314 @@
+import 'admin_json.dart';
+
+/// One cursor page of report buckets.
+final class OrganizationReportPage<T extends AdminJsonValue>
+    extends AdminJsonValue {
+  OrganizationReportPage._(
+    Iterable<OrganizationReportBucket<T>> data,
+    this.hasMore,
+    this.nextPage,
+  ) : data = List.unmodifiable(data);
+
+  /// Report buckets in this result page.
+  final List<OrganizationReportBucket<T>> data;
+
+  /// Whether more pages are available.
+  final bool hasMore;
+
+  /// Cursor to pass with the same filters and grouping.
+  final String? nextPage;
+
+  /// Reads a usage or cost page with its report-specific result decoder.
+  factory OrganizationReportPage.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) read,
+  ) {
+    adminTag(json, 'object', 'page', 'OrganizationReportPage');
+    return OrganizationReportPage<T>._(
+      adminList(json['data'], 'Report page data').map(
+        (Object? row) => OrganizationReportBucket<T>.fromJson(
+          adminObject(row, 'Report bucket'),
+          read,
+        ),
+      ),
+      adminBool(json['has_more'], 'Report page has_more'),
+      adminRequired(
+        json,
+        'next_page',
+        'Report page next_page',
+        adminString,
+        nullable: true,
+      ),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'object': 'page',
+    'data': data.map((bucket) => bucket.toJson()).toList(),
+    'has_more': hasMore,
+    'next_page': nextPage,
+  };
+}
+
+/// Organization costs or usage during one time interval.
+final class OrganizationReportBucket<T extends AdminJsonValue>
+    extends AdminJsonValue {
+  OrganizationReportBucket._(this.startTime, this.endTime, Iterable<T> results)
+    : results = List.unmodifiable(results);
+
+  /// Inclusive beginning of the interval in Unix seconds.
+  final int startTime;
+
+  /// Exclusive end of the interval in Unix seconds.
+  final int endTime;
+
+  /// Rows matching the requested grouping.
+  final List<T> results;
+
+  /// Reads a report bucket using its result decoder.
+  factory OrganizationReportBucket.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) read,
+  ) {
+    adminTag(json, 'object', 'bucket', 'OrganizationReportBucket');
+    return OrganizationReportBucket<T>._(
+      adminInt(json['start_time'], 'Report bucket start_time'),
+      adminInt(json['end_time'], 'Report bucket end_time'),
+      adminList(
+        json['results'],
+        'Report bucket results',
+      ).map((Object? row) => read(adminObject(row, 'Report result'))),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'object': 'bucket',
+    'start_time': startTime,
+    'end_time': endTime,
+    'results': results.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// A cost result with billing amount and optional attribution dimensions.
+final class OrganizationCostResult extends AdminJsonValue {
+  /// Reads one cost row, preserving exact optional/null field presence.
+  OrganizationCostResult.fromJson(Map<String, dynamic> json)
+    : rawJson = adminSnapshot(json, 'OrganizationCostResult') {
+    adminTag(
+      rawJson,
+      'object',
+      'organization.costs.result',
+      'OrganizationCostResult',
+    );
+    amount;
+    for (final field in ['line_item', 'project_id']) {
+      adminRequired(rawJson, field, field, adminString, nullable: true);
+    }
+    userId;
+    apiKeyId;
+    model;
+    tokenType;
+    apiSource;
+    completionWindow;
+    quantity;
+    quantityUnit;
+  }
+
+  /// Original cost record, including future dimensions.
+  final Map<String, dynamic> rawJson;
+
+  /// Billed amount and ISO currency code.
+  ({double value, String currency}) get amount {
+    final json = adminObject(rawJson['amount'], 'Cost amount');
+    return (
+      value: _reportNumber(json['value'], 'Cost amount.value'),
+      currency: adminString(json['currency'], 'Cost amount.currency'),
+    );
+  }
+
+  /// Billing product line item.
+  String? get lineItem => _reportString(rawJson, 'line_item');
+
+  /// Project that incurred the cost.
+  String? get projectId => _reportString(rawJson, 'project_id');
+
+  /// User attribution, when grouped by user.
+  String? get userId => _reportString(rawJson, 'user_id');
+
+  /// API key attribution, when grouped by key.
+  String? get apiKeyId => _reportString(rawJson, 'api_key_id');
+
+  /// Model associated with the billed product.
+  String? get model => _reportString(rawJson, 'model');
+
+  /// Token category associated with the billed product.
+  String? get tokenType => _reportString(rawJson, 'token_type');
+
+  /// API source attribution.
+  String? get apiSource => _reportString(rawJson, 'api_source');
+
+  /// Background completion window when grouped, including unlabeled activity.
+  String? get completionWindow => _reportString(rawJson, 'completion_window');
+
+  /// Usage quantity associated with a billed amount.
+  double? get quantity => rawJson['quantity'] == null
+      ? null
+      : _reportNumber(rawJson['quantity'], 'Cost quantity');
+
+  /// Unit of the reported quantity, preserved exactly.
+  String? get quantityUnit => _reportString(rawJson, 'quantity_unit');
+
+  @override
+  Map<String, dynamic> toJson() => {...rawJson};
+}
+
+/// A completions usage aggregate, including Responses activity.
+final class OrganizationCompletionUsage extends AdminJsonValue {
+  /// Reads a usage row with its raw dimension and token accounting fields.
+  OrganizationCompletionUsage.fromJson(Map<String, dynamic> json)
+    : rawJson = adminSnapshot(json, 'OrganizationCompletionUsage') {
+    adminTag(
+      rawJson,
+      'object',
+      'organization.usage.completions.result',
+      'OrganizationCompletionUsage',
+    );
+    inputTokens;
+    outputTokens;
+    numModelRequests;
+    completionWindow;
+    apiSource;
+    model;
+    projectId;
+    userId;
+    apiKeyId;
+    serviceTier;
+    batch;
+    inputCachedTokens;
+    inputCacheWriteTokens;
+    inputCacheWrite30mTokens;
+    inputCacheWrite12hTokens;
+    inputUncachedTokens;
+    inputTextTokens;
+    outputTextTokens;
+    inputCachedTextTokens;
+    inputAudioTokens;
+    inputCachedAudioTokens;
+    outputAudioTokens;
+    inputImageTokens;
+    inputCachedImageTokens;
+    outputImageTokens;
+  }
+
+  /// Exact usage row as returned.
+  final Map<String, dynamic> rawJson;
+
+  /// Total input tokens.
+  int get inputTokens =>
+      adminInt(rawJson['input_tokens'], 'Completion usage input_tokens');
+
+  /// Total output tokens.
+  int get outputTokens =>
+      adminInt(rawJson['output_tokens'], 'Completion usage output_tokens');
+
+  /// Number of model requests in this group.
+  int get numModelRequests => adminInt(
+    rawJson['num_model_requests'],
+    'Completion usage num_model_requests',
+  );
+
+  /// The grouped background completion window.
+  String? get completionWindow => _reportString(rawJson, 'completion_window');
+
+  /// API source attribution.
+  String? get apiSource => _reportString(rawJson, 'api_source');
+
+  /// Model attribution.
+  String? get model => _reportString(rawJson, 'model');
+
+  /// Project attribution.
+  String? get projectId => _reportString(rawJson, 'project_id');
+
+  /// User attribution.
+  String? get userId => _reportString(rawJson, 'user_id');
+
+  /// API key attribution.
+  String? get apiKeyId => _reportString(rawJson, 'api_key_id');
+
+  /// Service tier.
+  String? get serviceTier => _reportString(rawJson, 'service_tier');
+
+  /// Whether the row represents Batch API usage.
+  bool? get batch => adminOptional(
+    rawJson,
+    'batch',
+    'Completion usage batch',
+    adminBool,
+    nullable: true,
+  );
+
+  /// Cached input token count, when reported.
+  int? get inputCachedTokens => _reportInt(rawJson, 'input_cached_tokens');
+
+  /// Input tokens written into the cache, when reported.
+  int? get inputCacheWriteTokens =>
+      _reportInt(rawJson, 'input_cache_write_tokens');
+
+  /// Input tokens written using the 30-minute cache.
+  int? get inputCacheWrite30mTokens =>
+      _reportInt(rawJson, 'input_cache_write_30m_tokens');
+
+  /// Input tokens written using the 12-hour cache.
+  int? get inputCacheWrite12hTokens =>
+      _reportInt(rawJson, 'input_cache_write_12h_tokens');
+
+  /// Uncached input token count.
+  int? get inputUncachedTokens => _reportInt(rawJson, 'input_uncached_tokens');
+
+  /// Input text tokens.
+  int? get inputTextTokens => _reportInt(rawJson, 'input_text_tokens');
+
+  /// Output text tokens.
+  int? get outputTextTokens => _reportInt(rawJson, 'output_text_tokens');
+
+  /// Cached input text tokens.
+  int? get inputCachedTextTokens =>
+      _reportInt(rawJson, 'input_cached_text_tokens');
+
+  /// Input audio tokens.
+  int? get inputAudioTokens => _reportInt(rawJson, 'input_audio_tokens');
+
+  /// Cached input audio tokens.
+  int? get inputCachedAudioTokens =>
+      _reportInt(rawJson, 'input_cached_audio_tokens');
+
+  /// Output audio tokens.
+  int? get outputAudioTokens => _reportInt(rawJson, 'output_audio_tokens');
+
+  /// Input image tokens.
+  int? get inputImageTokens => _reportInt(rawJson, 'input_image_tokens');
+
+  /// Cached input image tokens.
+  int? get inputCachedImageTokens =>
+      _reportInt(rawJson, 'input_cached_image_tokens');
+
+  /// Output image tokens.
+  int? get outputImageTokens => _reportInt(rawJson, 'output_image_tokens');
+
+  @override
+  Map<String, dynamic> toJson() => {...rawJson};
+}
+
+String? _reportString(Map<String, dynamic> json, String key) =>
+    adminOptional(json, key, key, adminString, nullable: true);
+int? _reportInt(Map<String, dynamic> json, String key) =>
+    adminOptional(json, key, key, adminInt, nullable: true);
+
+double _reportNumber(Object? value, String context) {
+  if (value is! num || !value.isFinite) {
+    throw FormatException('$context must be a finite number');
+  }
+  return value.toDouble();
+}

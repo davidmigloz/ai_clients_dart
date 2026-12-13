@@ -6,6 +6,7 @@ import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
+part 'health_alert_webhook_event.dart';
 part 'webhook_payloads.dart';
 part 'webhook_json_helpers.dart';
 
@@ -33,6 +34,7 @@ part 'webhook_json_helpers.dart';
 /// - [FineTuningJobSucceededWebhookEvent]
 /// - [LiveCallIncomingWebhookEvent]
 /// - [LiveTransportConnectedWebhookEvent]
+/// - [HealthAlertWebhookEvent]
 /// - [LiveTransportIncomingWebhookEvent]
 /// - [RealtimeCallIncomingWebhookEvent]
 /// - [ResponseCancelledWebhookEvent]
@@ -72,6 +74,8 @@ sealed class WebhookEvent with _WebhookValue {
     final snapshot = _snapshotWebhookJson(json, 'WebhookEvent');
     final type = requireJsonString(snapshot['type'], 'WebhookEvent.type');
     return switch (type) {
+      'health.alert.triggered' ||
+      'health.alert.resolved' => HealthAlertWebhookEvent.fromJson(snapshot),
       'agent.environment.ready' => AgentEnvironmentReadyWebhookEvent.fromJson(
         snapshot,
       ),
