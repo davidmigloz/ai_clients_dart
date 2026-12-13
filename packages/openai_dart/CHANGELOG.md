@@ -1,13 +1,35 @@
-## Unreleased
+## 14.0.0
 
-- **BREAKING** Preserve original Responses wire JSON for provider metadata,
-  unfamiliar output variants, nullable values, and raw replay. Add
-  `ResponseCancelledEvent` and report usage on all terminal events.
-- **BREAKING** Add `extraBody` passthrough to Responses creation methods.
-- Preserve exact Chat finish reason tokens, returned annotations, and
-  provider-specific model metadata.
-- Add a buffered speech method that returns audio bytes with HTTP status
-  and headers.
+> [!CAUTION]
+> This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+> Update exhaustive switches and Responses overrides. Check for null before reading tool item IDs and incomplete response reasons.
+
+You can now ask [GPT-6.3 Astra](https://openai.com/index/introducing-gpt-6-3-astra/) questions about a video through the Responses API. Use the [file ID of an uploaded video](https://github.com/davidmigloz/ai_clients_dart/blob/openai_dart-v14.0.0/packages/openai_dart/example/responses_video_example.dart), or keep the video local and send only the frames and audio Astra requests. Astra also supports audio input and persistent reasoning with a hosted clock.
+
+### OpenAI-compatible APIs
+
+- **Chat Completions**. Read the original finish reason with `finishReasonValue` in buffered and streamed responses. You can distinguish xAI’s `sensitive`, DeepSeek’s `insufficient_system_resource`, and OpenRouter’s `error` even when the enum reports `unknown`.
+- **Model discovery**. Read provider fields such as Mistral’s `capabilities` from `model.additionalProperties` without a separate request to `/models`.
+- **Responses**. Pass provider options through `extraBody`, as you can with Chat Completions. When you replay output, the client preserves unfamiliar fields, explicit nulls, and unknown item types.
+- **Speech**. Use `client.audio.speech.createWithResponse` to get the audio bytes and the server’s `Content-Type` in one call.
+
+### Commits
+
+- **BREAKING** **FEAT**: Manage project keys, spending limits, email alerts, and custom HTTPS storage ([#717](https://github.com/davidmigloz/ai_clients_dart/issues/717)). ([ca0398b3](https://github.com/davidmigloz/ai_clients_dart/commit/ca0398b34520721c78076cf08fb6868fd1f4f3c0))
+- **BREAKING** **FIX**: Redact stream diagnostics and throw `FormatException` for invalid event field types ([#718](https://github.com/davidmigloz/ai_clients_dart/issues/718)). ([4b0d9f9e](https://github.com/davidmigloz/ai_clients_dart/commit/4b0d9f9e9bfcf1c271f27ff9e15bf7167c2ea042))
+- **BREAKING** **FEAT**: Handle expired Agent sessions and supply detailed history when creating a session ([#716](https://github.com/davidmigloz/ai_clients_dart/issues/716)). ([7d4f4a56](https://github.com/davidmigloz/ai_clients_dart/commit/7d4f4a56b61f50825eb68d5c1d86ef1bd103ed83))
+- **BREAKING** **FEAT**: Subscribe to health alerts and report organization costs and completions ([#715](https://github.com/davidmigloz/ai_clients_dart/issues/715)). ([99d89814](https://github.com/davidmigloz/ai_clients_dart/commit/99d898142e5d7536d42e1439c497d21c5a756974))
+- **BREAKING** **FEAT**: Pause and resume Live sessions and configure SIP audio codecs ([#714](https://github.com/davidmigloz/ai_clients_dart/issues/714)). ([4f563070](https://github.com/davidmigloz/ai_clients_dart/commit/4f563070a3f519a998da905c18971f90ba3c8012))
+- **BREAKING** **FEAT**: Configure compaction tools and reasoning, and decode text and image search results ([#713](https://github.com/davidmigloz/ai_clients_dart/issues/713)). ([62a025c4](https://github.com/davidmigloz/ai_clients_dart/commit/62a025c48edc5ffa22676b673b71de861a4411d9))
+- **BREAKING** **FEAT**: Give Agents access to history and memory stores ([#712](https://github.com/davidmigloz/ai_clients_dart/issues/712)). ([ad12ea1a](https://github.com/davidmigloz/ai_clients_dart/commit/ad12ea1a609f77b073807069cef05de14f2d7143))
+- **BREAKING** **FEAT**: Set a deadline and use a hosted clock for persistent reasoning with GPT-6.3 Astra ([#711](https://github.com/davidmigloz/ai_clients_dart/issues/711)). ([2a0c4148](https://github.com/davidmigloz/ai_clients_dart/commit/2a0c414865012b50c9f21dc88707afc1cf56f437))
+- **BREAKING** **FEAT**: Inspect uploaded and local videos with the Responses video tool ([#710](https://github.com/davidmigloz/ai_clients_dart/issues/710)). ([1fc74645](https://github.com/davidmigloz/ai_clients_dart/commit/1fc7464539b8e8d62c63205d6dd5b5c6749bfcdf))
+- **BREAKING** **FEAT**: Send audio clips and manage temporary audio buffers over WebSockets ([#707](https://github.com/davidmigloz/ai_clients_dart/issues/707)). ([8e2c6057](https://github.com/davidmigloz/ai_clients_dart/commit/8e2c60573a413c1a98b6de537e56505c4ff4b95a))
+- **BREAKING** **FEAT**: Preserve provider data, Chat annotations, and speech headers, and handle cancelled Responses ([#691](https://github.com/davidmigloz/ai_clients_dart/issues/691)). ([6b11fb56](https://github.com/davidmigloz/ai_clients_dart/commit/6b11fb568ff08e0a88f9821e9e3ca694cf7a6215))
+- **FEAT**: Manage organization policies and project watermarking settings ([#709](https://github.com/davidmigloz/ai_clients_dart/issues/709)). ([0cc61631](https://github.com/davidmigloz/ai_clients_dart/commit/0cc61631d480ad1ee0f0720f6e7ced86102922b0))
+- **FEAT**: Read the model ID used for image generation and edits ([#708](https://github.com/davidmigloz/ai_clients_dart/issues/708)). ([5a4c7bf9](https://github.com/davidmigloz/ai_clients_dart/commit/5a4c7bf9fe1d72f76cad6bd4ff2f100a37577174))
+- **CHORE**: Update the December API specification and examples ([#719](https://github.com/davidmigloz/ai_clients_dart/issues/719)). ([9b378788](https://github.com/davidmigloz/ai_clients_dart/commit/9b3787880dd3b863109d28c3bf9dee6d81b5485b))
+- **CHORE**: Test HTTP/2 connection reuse and flow control with `http2` 3.2.0 ([#592](https://github.com/davidmigloz/ai_clients_dart/issues/592)). ([cf42f639](https://github.com/davidmigloz/ai_clients_dart/commit/cf42f6398d29d524e187f0c3630bc5f2d280b8f5))
 
 ## 13.0.0
 

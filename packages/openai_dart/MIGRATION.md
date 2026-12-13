@@ -6,7 +6,184 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## December 2026 OpenAI API retirements
+## Migrating from v13.x to v14.0.0
+
+Set `openai_dart: ^14.0.0` in your pubspec. Run `dart pub get` or `flutter pub get`.
+Check your Responses overrides, exhaustive switches, and code that reads tool IDs or reasoning summaries.
+
+### 1) Ask GPT-6.3 Astra about a video
+
+To try [GPT-6.3 Astra](https://openai.com/index/introducing-gpt-6-3-astra/),
+upload a video with the Files API. Pass its file ID to the Responses API
+and let the server select the parts of the video to inspect.
+
+```dart
+Future<String> inspectVideo(OpenAIClient client, String fileId) async {
+  final response = await client.responses.create(
+    CreateResponseRequest(
+      model: 'gpt-6.3-astra',
+      tools: const [VideoReadTool(execution: VideoExecution.server)],
+      input: ResponseInput.items([
+        MessageItem.user([
+          InputVideoReferenceContent(ResponsesVideoReference.hosted(fileId)),
+          const InputContent.text('When does the first slide change?'),
+        ]),
+      ]),
+    ),
+  );
+  return response.outputText;
+}
+```
+
+For a local video, use `ResponsesVideoReference.client(videoId)` and
+`VideoExecution.client`. Your app must answer each `VideoToolOutputItem` with
+a `VideoToolInputItem` containing the requested metadata, frames, or audio.
+See the [hosted video example](example/responses_video_example.dart) and
+[continuation instructions](README.md#responses-api).
+
+### 2) Read provider fields from OpenAI-compatible APIs
+
+Use `finishReason` to branch on standard Chat Completions outcomes.
+Use `finishReasonValue` when you need the exact token from a provider.
+
+```dart
+// Before
+String? reason(ChatChoice choice) => choice.finishReason?.value;
+```
+
+```dart
+// After
+String? reason(ChatChoice choice) => choice.finishReasonValue;
+```
+
+This works for streamed choices, too. For example, you can distinguish
+`sensitive`, `insufficient_system_resource`, and `error` even though all three
+map to `FinishReason.unknown`. Parsed choices also preserve aliases such as
+`eos` when you serialize them. Messages and streaming deltas expose annotations.
+
+- **Model discovery**. Read `model.additionalProperties['capabilities']` from
+  the model list. You can drop a separate raw request for that field.
+  Retry defaults have not changed. To skip retries during discovery,
+  configure a separate client with `RetryPolicy(maxRetries: 0)`.
+- **Mistral**. Keep your adapter if the provider returns reasoning and text
+  as an array. Assistant messages and streamed deltas still expect
+  `content` to be a string or null.
+- **Speech**. Keep `client.audio.speech.create(request)` if you only need bytes.
+  Use `createWithResponse(request)` for `bytes`, `statusCode`, `headers`, and
+  `contentType`. If the server omits `Content-Type`, `contentType` is null.
+
+### 3) Update Responses overrides and mocks
+
+Responses now accepts `extraBody` for provider options. Chat Completions
+has accepted it since v13. The map replaces top-level request fields, even
+when a value is null. The client controls `stream`. Passing that key throws
+`ArgumentError`.
+
+Add `Map<String, Object?>? extraBody` to overrides of `ResponsesResource.create`,
+`createStream`, and `createStreamWithAccumulator`. Forward it to the base
+method. Regenerate mocks that implement these methods.
+
+### 4) Match tool calls and read reasoning summaries
+
+`FunctionCallOutputItemResponse.id` and `CustomToolCallItem.id` can be null.
+Use `callId` to match a call with its result. It identifies the call, while
+`id` identifies the individual output item.
+
+`ReasoningItem.summary` now accepts unknown parts. Select text parts for
+display. Keep the original JSON if you need to replay the full summary.
+
+```dart
+// Before
+String summary(ReasoningItem item) =>
+    item.summary.map((part) => part.text).join();
+```
+
+```dart
+// After
+String summary(ReasoningItem item) => item.summary
+    .whereType<ReasoningSummaryContent>()
+    .map((part) => part.text)
+    .join();
+```
+
+`ReasoningItem.toInput()` requires parts that the request model supports.
+For unknown parts, replay the output with `ResponseInput.fromOutputItems`
+and each item's `toJson()`.
+
+Check `IncompleteDetails.reason` for null. A `FilePathAnnotation.byId`
+identifies a file by `fileId` and `index`. The legacy path, start index,
+and end index can be null.
+
+### 5) Update Responses switches and stream handling
+
+Run `dart analyze` to find exhaustive switches that need new cases.
+
+| Switch on | Cases to handle |
+| --- | --- |
+| `InputContent`, `OutputContent` | Audio clips and video references. Input also accepts audio buffer references. Output can include `UnknownOutputContent`. |
+| `Item`, `OutputItem`, `ResponseTool` | Video reads, reasoning timing records, and the clock tool. Output can also contain `UnknownOutputItem`. |
+| `Annotation`, `CodeInterpreterOutput`, `ReasoningSummaryPart` | `UnknownAnnotation`, `UnknownCodeInterpreterOutput`, and `UnknownReasoningSummaryPart`, respectively. |
+| `ResponsesServerEvent` | `ResponsesAudioBufferAcknowledgement` |
+| `ResponseStreamEvent` | `ResponseCancelledEvent` |
+
+An unfamiliar nested type can make the whole output item an
+`UnknownOutputItem`. Use `rawJson` to check which fields the server sent and
+`Response.statusValue` to read the original status. Parsed objects retain
+explicit nulls and unfamiliar fields. A `copyWith` edit replaces the fields
+you change. Equality compares the resulting JSON.
+
+`ResponseStreamAccumulator.isComplete` means a terminal event arrived.
+Check the response status before treating it as a success. The accumulator
+retains reported usage on failure, cancellation, and incomplete responses too.
+
+If you parse events yourself, catch `FormatException` instead of `TypeError`
+for malformed field types. Diagnostics now redact sensitive text and tool
+data. Read typed fields or call `toJson()` when you need the payload.
+
+### 6) Handle text search results
+
+```dart
+// Before
+String? label(WebSearchResult result) => switch (result) {
+  WebSearchImageResult(:final imageUrl) => imageUrl,
+  UnknownWebSearchResult() => null,
+};
+```
+
+```dart
+// After
+String? label(WebSearchResult result) => switch (result) {
+  WebSearchTextResult(:final title) => title,
+  WebSearchImageResult(:final imageUrl) => imageUrl,
+  UnknownWebSearchResult() => null,
+};
+```
+
+Use the generally available `web_search` tool to request
+`search_content_types`. The preview tool can return this field but omits
+it from requests. If you compare JSON fixtures, include thumbnail and
+caption keys for new or edited image results, even when their values are null.
+
+### 7) Update Agent, Live, and Admin switches
+
+- **Agent tools**. Add history and memory cases to switches on `AgentTool`,
+  `AgentToolResource`, `AgentSessionTool`, and `AgentSessionToolResource`.
+- **Agent sessions**. Handle `AgentSessionExpiredEvent` and
+  `AgentSessionRunResultReason.sessionExpired`. Use
+  `AgentSessionInitialInput.history` to supply detailed history at creation.
+  Handle `AgentSessionInitialInputHistory` when reading it. Existing sessions
+  still accept user messages.
+- **Live**. Handle `LiveSessionPaused` and `LiveSessionResumed`. The client
+  serializes usage in whole seconds. Read active and paused durations when
+  the service reports them.
+- **Health alerts**. Handle `HealthAlertWebhookEvent` and the
+  `WebhookEventType` values `healthAlertTriggered` and `healthAlertResolved`.
+- **HTTPS storage**. Handle `CustomEndpointStorageProviderParams` in requests,
+  `CustomEndpointStorageProvider` in responses, and
+  `CreatedCustomEndpointStorageProvider` at creation. When decoding a saved
+  creation response, pass `fromCreate: true` to `ExternalStorage.fromJson`.
+
+### December 2026 OpenAI API retirements
 
 - **Evals.** OpenAI hosted Evals shut down November 30. Exported datasets and
   grading criteria can be used with Promptfoo. `client.evals` remains a
@@ -26,75 +203,7 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
   through Models and use them with Responses or Chat Completions while their
   base models remain available. Legacy job bindings support compatible backends. [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)
 
-
-## Migrating from v13.x to the next major version
-
-### Responses output and stream events
-
-- Catch `FormatException` when `ResponseStreamEvent.fromJson` rejects a malformed
-  field type. The exception excludes rejected values and replaces the previous
-  cast `TypeError`. Event payloads remain accessible through typed fields and
-  `toJson()`. Automatic event diagnostics redact sensitive delta data.
-- Exhaustive switches gain typed branches for audio inputs and buffer references,
-  video tool and input/output records, and reasoning timing and clock items.
-  Use the returned read-only variants for inspection. Use typed input variants
-  or replay validated output JSON for a subsequent request.
-- Handle `WebSearchTextResult` in exhaustive `WebSearchResult` switches.
-  Request specific search content with the GA `web_search` tool. Preview
-  results can still report those content types.
-
-- Update exhaustive switches over `OutputItem`, `OutputContent`, `Annotation`,
-  `CodeInterpreterOutput`, and `ResponseStreamEvent` for the new opaque
-  variants and `ResponseCancelledEvent`. An unfamiliar nested discriminator
-  can make the enclosing output item opaque.
-- `ReasoningItem.summary` contains `ReasoningSummaryPart` values. Match
-  `ReasoningSummaryContent(:final text)` when reading text. An unknown summary
-  part can be replayed as raw output JSON. `ReasoningItem.toInput()` requires
-  a summary supported by the typed request model.
-- `FunctionCallOutputItemResponse.id` and `CustomToolCallItem.id` are nullable.
-  Use the required `callId` to match returned calls with results.
-  `IncompleteDetails.reason` is nullable when the service omits it or sends null.
-- `FilePathAnnotation.byId` represents Responses file paths with `fileId`
-  and `index`. The legacy path, start index, and end index getters are nullable.
-- Parsed Responses objects retain original wire fields, explicit nulls, and
-  unfamiliar enum tokens. Read `Response.statusValue` for the exact status token
-  and `rawJson` to inspect original presence. Explicit `copyWith` changes take
-  ownership of their fields. Value equality reflects effective serialized JSON.
-- `ResponseStreamAccumulator.isComplete` tracks arrival of a terminal event.
-  Terminal responses expose reported usage for completion, failure,
-  incompleteness, and cancellation.
-
-### Agents, Live and Admin
-
-- Handle `AgentSessionExpiredEvent`, `AgentSessionInitialInputHistory`, and
-  `AgentSessionRunResultReason.sessionExpired` with exhaustive switches.
-  `AgentSessionInitialInput.history` constructs detailed creation input.
-- Handle `LiveSessionPaused` and `LiveSessionResumed` in exhaustive Live event
-  switches. Live usage is written as whole seconds, with active and paused
-  fields available when returned.
-- Handle the `HealthAlertWebhookEvent` envelope and both new health subscription
-  enum values. Add the custom endpoint request, response and creation
-  variants to exhaustive external storage provider switches. Pass
-  `fromCreate: true` when explicitly decoding a captured create response.
-
-### Responses resource overrides
-
-Overrides and implementations of `ResponsesResource.create`, `createStream`,
-and `createStreamWithAccumulator` now accept the optional
-`Map<String, Object?>? extraBody` named parameter. Forward it to the base
-method and update mocks that implement these methods. The map applies a
-top-level override. The `stream` key is reserved.
-
-### Chat Completions, Models, and speech
-
-- Read `finishReasonValue` on Chat choices or streams for the exact provider
-  token. Parsed choices serialize that token, including aliases such as `eos`.
-  Completion messages and streaming deltas expose any returned annotations.
-- Read `Model.additionalProperties` for provider metadata such as
-  `capabilities`.
-- Use `client.audio.speech.createWithResponse` for buffered audio and HTTP
-  metadata. The result exposes `bytes`, `statusCode`, `headers`, and
-  `contentType`.
+---
 
 ## Migrating from v12.x to v13.0.0
 
