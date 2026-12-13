@@ -50,7 +50,7 @@ void main() {
       expect(usage.activeSeconds, 15);
       expect(usage.toJson()['seconds'], isA<int>());
       expect(
-        LiveSessionUsage.fromJson({'seconds': 1.5}).toJson()['seconds'],
+        LiveSessionUsage.fromJson(const {'seconds': 1.5}).toJson()['seconds'],
         1.5,
       );
       expect(usage.pausedSeconds, 2);
