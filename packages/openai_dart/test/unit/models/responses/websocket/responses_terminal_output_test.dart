@@ -199,7 +199,7 @@ void main() {
         'type': 'response.completed',
         'response': wire,
       }),
-      throwsA(isA<TypeError>()),
+      throwsFormatException,
     );
     expect(
       () => ResponsesServerEvent.fromJson({

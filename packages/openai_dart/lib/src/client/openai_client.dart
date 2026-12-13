@@ -821,6 +821,10 @@ class OpenAIClient {
   ///   ),
   /// );
   /// ```
+  ///
+  /// The OpenAI self-serve Fine-tuning API shuts down on December 15, 2026,
+  /// including job, event and checkpoint reads. The binding is available for
+  /// compatible backends. Existing model inference continues on eligible base models.
   FineTuningResource get fineTuning => _fineTuning ??= FineTuningResource(
     config: config,
     httpClient: _resourceHttpClient('fineTuning'),
@@ -831,45 +835,10 @@ class OpenAIClient {
 
   EvalsResource? _evals;
 
-  /// Evals resource for model evaluation and testing.
+  /// Legacy hosted Evals API binding for compatible backends.
   ///
-  /// Use this to create evaluations, run them against data sources,
-  /// and analyze the results.
-  ///
-  /// ## Example
-  ///
-  /// ```dart
-  /// // Create an evaluation
-  /// final eval = await client.evals.create(
-  ///   CreateEvalRequest(
-  ///     name: 'My Evaluation',
-  ///     dataSourceConfig: EvalDataSourceConfig.custom(
-  ///       itemSchema: {
-  ///         'type': 'object',
-  ///         'properties': {'prompt': {'type': 'string'}},
-  ///       },
-  ///     ),
-  ///     testingCriteria: [
-  ///       EvalGrader.stringCheck(
-  ///         name: 'matches_hello',
-  ///         input: '{{sample.output_text}}',
-  ///         operation: StringCheckOperation.ilike,
-  ///         reference: '%hello%',
-  ///       ),
-  ///     ],
-  ///   ),
-  /// );
-  ///
-  /// // Run the evaluation
-  /// final run = await client.evals.runs.create(
-  ///   eval.id,
-  ///   CreateEvalRunRequest(
-  ///     dataSource: EvalRunDataSource.jsonlContent([
-  ///       {'prompt': 'Say hello'},
-  ///     ]),
-  ///   ),
-  /// );
-  /// ```
+  /// OpenAI shut down hosted Evals on November 30, 2026.
+  /// [Migrate evaluations to Promptfoo](https://developers.openai.com/api/docs/guides/evals).
   EvalsResource get evals => _evals ??= EvalsResource(
     config: config,
     httpClient: _resourceHttpClient('evals'),

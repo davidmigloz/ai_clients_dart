@@ -124,7 +124,17 @@ final class _AgentToolDispatcher {
       final encoded = call.arguments is String
           ? call.arguments! as String
           : jsonEncode(call.arguments);
-      final parsed = jsonDecode(encoded);
+      final parsed = jsonDecode(
+        encoded,
+        reviver: (_, value) {
+          if (value is num && !value.isFinite) {
+            throw const FormatException(
+              'Function arguments require finite numbers',
+            );
+          }
+          return value;
+        },
+      );
       if (parsed is! Map<String, dynamic>) {
         throw const FormatException('Function arguments must be a JSON object');
       }

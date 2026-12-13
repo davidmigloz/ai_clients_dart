@@ -1,10 +1,7 @@
 // ignore_for_file: avoid_print, unused_local_variable
-/// Example demonstrating fine-tuning operations with OpenAI.
+/// Legacy fine-tuning example for compatible backends or pre-cutoff export.
 ///
-/// Fine-tuning allows you to train custom models on your own data
-/// for improved performance on specific tasks.
-///
-/// Run with: dart run example/fine_tuning_example.dart
+/// The OpenAI self-serve Fine-tuning API shuts down on December 15, 2026.
 library;
 
 import 'dart:convert';

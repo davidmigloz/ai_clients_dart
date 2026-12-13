@@ -78,6 +78,9 @@ class FineTuningJobsResource extends ResourceBase {
 
   /// Creates a fine-tuning job.
   ///
+  /// OpenAI stops accepting new self-serve jobs on December 15, 2026.
+  /// This compatibility method still forwards the request to its configured backend.
+  ///
   /// ## Parameters
   ///
   /// - [request] - The job creation request.

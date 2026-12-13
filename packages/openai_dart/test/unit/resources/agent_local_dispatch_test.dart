@@ -176,7 +176,15 @@ void main() {
     });
   }
 
-  for (final args in <Object?>['PRIVATE-invalid', '[]', 'null', null, [], 3]) {
+  for (final args in <Object?>[
+    'PRIVATE-invalid',
+    '[]',
+    'null',
+    null,
+    [],
+    3,
+    '{"nested":[1e999]}',
+  ]) {
     test(
       'invalid object arguments submit generic failure ${args.runtimeType} $args',
       () async {
