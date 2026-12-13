@@ -356,10 +356,11 @@ class AgentSessionsResource extends ResourceBase with _AgentSessionHttp {
     );
   }
 
-  /// Deletes public session state; running execution must be cancelled first.
+  /// Deletes public session state and may stop an active turn.
   ///
-  /// Physical cleanup may continue asynchronously. This is distinct from the
-  /// cancel input and does not manage external self-hosted compute cleanup.
+  /// If an active turn blocks deletion, cancel it and wait before retrying.
+  /// Physical cleanup may continue asynchronously. External self-hosted compute
+  /// cleanup remains the caller's responsibility.
   Future<DeletedAgentSession> delete(
     String sessionId, {
     Map<String, String>? additionalHeaders,
@@ -787,7 +788,11 @@ class AgentSessionTurnItemsResource extends ResourceBase
   }
 }
 
-/// The service limits reads and JSON to 16 MiB. Request fewer traces if the service reports this limit. Pages skip unpublished traces and never wait for later updates; IDs are root-turn anchors. Export permission must be enabled for the organization/project.
+/// Pages can contain fewer traces than requested to stay within the 16 MiB
+/// response limit. The service returns `trace_too_large` when the first trace
+/// individually exceeds the limit or cannot fit. Pages skip unpublished traces
+/// and never wait for later updates. IDs are root-turn anchors. Trace export
+/// requires organization or project permission.
 class AgentSessionTracesResource extends ResourceBase with _AgentSessionHttp {
   /// Creates a history resource sharing ordinary client policy and ownership.
   AgentSessionTracesResource({

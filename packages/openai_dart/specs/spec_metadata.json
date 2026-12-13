@@ -2,8 +2,8 @@
   "specs": {
     "main": {
       "current_version": "2.3.0",
-      "last_fetched": "2026-11-17T21:43:24.612857Z",
-      "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/b2fe5a5d9eb3a580da5aed1d3ff2a03b3853e4f8/openapi.json",
+      "last_fetched": "2026-12-12T22:28:39.933455Z",
+      "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/f74d8bb259ed286efbe570540c2d7afbf6eff4d0/openapi.json",
       "title": "OpenAI API",
       "version_history": [
         {
@@ -128,24 +128,45 @@
             }
           },
           "verification_receipt": "api-alignment-2026-10-31/reviews/14-docs-verification.md"
+        },
+        {
+          "fetched_at": "2026-11-17T21:43:24.612857Z",
+          "version": "2.3.0",
+          "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/b2fe5a5d9eb3a580da5aed1d3ff2a03b3853e4f8/openapi.json",
+          "source_commit": "b2fe5a5d9eb3a580da5aed1d3ff2a03b3853e4f8",
+          "cutoff_date": "2026-11-17",
+          "raw_source_sha256": "0e4f742c62eac450b2d169250ac04831a048998cf9bdf7bbc47d9ec2f6819896",
+          "canonical_sha256": "04f87e2fc53cc499388d593c8d957e7da9303bb31c4657faefea42f47db1dd51",
+          "verified_sdks": {
+            "python": {
+              "version": "3.53.0",
+              "commit": "793cb761332de34fc4832668c12e6298e7ed2043"
+            },
+            "node": {
+              "version": "7.58.0",
+              "commit": "68ae47ce196b2885a2f5efa6e9df89444efcca88"
+            }
+          },
+          "verification_receipt": "api-alignment-2026-11-17/verification.md",
+          "note": "Frozen November 17 candidate promoted under #579 with the bounded #568 implementation. The toolkit-normalized JSON has the same content as the immutable source and a different byte digest. See the inventory for scope and the verification receipt for validation results."
         }
       ],
-      "source_commit": "b2fe5a5d9eb3a580da5aed1d3ff2a03b3853e4f8",
-      "cutoff_date": "2026-11-17",
-      "raw_source_sha256": "0e4f742c62eac450b2d169250ac04831a048998cf9bdf7bbc47d9ec2f6819896",
-      "canonical_sha256": "04f87e2fc53cc499388d593c8d957e7da9303bb31c4657faefea42f47db1dd51",
+      "source_commit": "f74d8bb259ed286efbe570540c2d7afbf6eff4d0",
+      "cutoff_date": "2026-12-12",
+      "raw_source_sha256": "0a5eb4ebb255f437ed0438ec4633e4eb884d809226e672fcdbef3d14d2cf0a95",
+      "canonical_sha256": "b3ee2cf359f1ca0a05c374522652908d905fca40585bea0d5c0eb4bb378958d2",
       "verified_sdks": {
         "python": {
-          "version": "3.53.0",
-          "commit": "793cb761332de34fc4832668c12e6298e7ed2043"
+          "version": "3.68.0",
+          "commit": "36545fd1769e316cf140b31551c54b6e4629743c"
         },
         "node": {
-          "version": "7.58.0",
-          "commit": "68ae47ce196b2885a2f5efa6e9df89444efcca88"
+          "version": "7.74.0",
+          "commit": "c407729b6b24a1752ff38ab63407c4bd5703be7d"
         }
       },
-      "verification_receipt": "api-alignment-2026-11-17/verification.md",
-      "note": "Frozen November 17 candidate promoted under #579 with the bounded #568 implementation. The toolkit-normalized JSON has the same content as the immutable source and a different byte digest. See the inventory for scope and the verification receipt for validation results."
+      "verification_receipt": "api-alignment-2026-12-12/verification.md",
+      "note": "Frozen December 12 candidate promoted under #705 for the bounded #692 alignment. See the verification receipt for delivered coverage, compatibility and known remaining toolkit findings."
     }
   }
 }
