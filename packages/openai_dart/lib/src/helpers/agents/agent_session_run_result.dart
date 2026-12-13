@@ -95,6 +95,9 @@ enum AgentSessionRunResultReason {
   /// The service paused the session because its spending cap was reached.
   budgetReached,
 
+  /// The session expired before a result was available.
+  sessionExpired,
+
   /// Required actions need explicit application handling.
   requiresAction,
 
@@ -284,6 +287,7 @@ final class _AgentRunCollector {
   var _idle = false;
   var _sessionFailed = false;
   var _budgetReached = false;
+  var _sessionExpired = false;
   bool get ready => _terminal && _idle;
 
   List<AgentSessionAssistantMessageItemResource> get messages {
@@ -304,6 +308,7 @@ final class _AgentRunCollector {
     if (event is AgentSessionRequiresActionEvent) session = event.session;
     if (event is AgentSessionFailedEvent) session = event.session;
     if (event is AgentSessionBudgetReachedEvent) session = event.session;
+    if (event is AgentSessionExpiredEvent) session = event.session;
     if (session != null) {
       _identity(session.id == run.observedSessionId);
       final next = session.requiredActions
@@ -313,6 +318,7 @@ final class _AgentRunCollector {
       actions = next;
       _sessionFailed |= event is AgentSessionFailedEvent;
       _budgetReached |= event is AgentSessionBudgetReachedEvent;
+      _sessionExpired |= event is AgentSessionExpiredEvent;
       _idle |= event is AgentSessionIdleEvent && _terminal;
     }
     AgentSessionTurn? updated;
@@ -422,6 +428,9 @@ final class _AgentRunCollector {
             !run._dispatcher.canHandle(action.name),
       );
   void checkAction({bool checkRequiredActions = true}) {
+    if (_sessionExpired) {
+      throw error(AgentSessionRunResultReason.sessionExpired);
+    }
     if (_budgetReached) {
       throw error(AgentSessionRunResultReason.budgetReached);
     }

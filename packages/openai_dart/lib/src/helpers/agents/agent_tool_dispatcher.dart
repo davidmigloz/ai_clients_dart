@@ -129,7 +129,7 @@ final class _AgentToolDispatcher {
         throw const FormatException('Function arguments must be a JSON object');
       }
       stage = AgentToolErrorStage.execution;
-      final output = await run._race(
+      final output = await run._raceWhileActive(
         Future<Object?>.sync(() => handler(parsed)),
       );
       run._throwFailure();
@@ -156,11 +156,12 @@ final class _AgentToolDispatcher {
       // Fail unsupported/cyclic values inside the generic failure boundary.
       jsonEncode(result.toJson());
     } catch (error, stack) {
+      if (run._expirationSeen) return;
       run._throwFailure();
       final notify = observer;
       if (notify != null) {
         try {
-          await run._race(
+          await run._raceWhileActive(
             Future<void>.sync(
               () => notify(
                 AgentToolError._(
@@ -187,6 +188,7 @@ final class _AgentToolDispatcher {
         error: 'Tool handler failed.',
       );
     }
+    if (run._expirationSeen) return;
     run._throwFailure();
     final body = CreateAgentSessionEventsRequest.fromJson({
       'events': [result.toJson()],
@@ -199,10 +201,10 @@ final class _AgentToolDispatcher {
       key = _inputKey(null, null).replaceFirst('agent-input-', 'agent-result-');
     }
     final headers = run._headers;
-    for (var attempt = 0; ; attempt++) {
+    for (var attempt = 0; !run._expirationSeen; attempt++) {
       run._throwFailure();
       try {
-        await run._race(
+        await run._raceWhileActive(
           run._sessions.events.create(
             sessionId,
             body,
@@ -231,7 +233,7 @@ final class _AgentToolDispatcher {
     final elapsed = Completer<void>();
     final timer = Timer(Duration(milliseconds: milliseconds), elapsed.complete);
     try {
-      await run._race(elapsed.future);
+      await run._raceWhileActive(elapsed.future);
     } finally {
       timer.cancel();
     }

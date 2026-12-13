@@ -3,19 +3,18 @@ import 'agent_json_helpers.dart';
 
 /// Writable context compaction settings shared by Agents and session overrides.
 ///
-/// Omitted or null `async` selects blocking compaction. No client default is
-/// inserted. A supplied settings object replaces the current compaction object;
-/// omitting the enclosing update field keeps the current settings.
+/// Compaction is blocking. The server accepts `async` for compatibility and
+/// ignores its value. A supplied settings object replaces the current object.
 final class AgentCompactionConfig extends AgentJsonModel {
   /// Creates settings; [clearAsync] sends explicit null rather than omission.
   const AgentCompactionConfig({bool? async, bool clearAsync = false})
     : async = clearAsync ? null : async,
       clearAsync = clearAsync;
 
-  /// Whether compaction runs in the background; false selects blocking mode.
+  /// Legacy option accepted and ignored by the current service.
   final bool? async;
 
-  /// Sends `async: null`, which selects blocking compaction.
+  /// Sends the legacy option as explicit null.
   final bool clearAsync;
 
   /// Parses the closed writable settings without coercing booleans.
@@ -63,7 +62,7 @@ final class AgentCompaction extends AgentJsonModel {
     Map<String, dynamic> rawJson = const {},
   }) : rawJson = agentExtras(rawJson, const ['async'], 'AgentCompaction');
 
-  /// Whether context compaction runs in the background.
+  /// Historical async flag. The current service returns false.
   final bool async;
 
   /// Detached immutable received extras, subordinate to declared fields.

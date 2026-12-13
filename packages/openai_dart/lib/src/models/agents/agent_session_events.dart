@@ -11,6 +11,7 @@ sealed class AgentSessionEvent extends AgentJsonModel {
       'agent.output.command_execution_output.delta' =>
         AgentSessionAgentOutputCommandExecutionOutputDeltaEvent.fromJson(json),
       'agent.session.created' => AgentSessionCreatedEvent.fromJson(json),
+      'agent.session.expired' => AgentSessionExpiredEvent.fromJson(json),
       'agent.session.budget_reached' => AgentSessionBudgetReachedEvent.fromJson(
         json,
       ),
@@ -104,6 +105,13 @@ sealed class AgentSessionEvent extends AgentJsonModel {
     required String? turnId,
     Map<String, dynamic> rawJson,
   }) = AgentSessionAgentOutputCommandExecutionOutputDeltaEvent;
+
+  /// Builds the `agent.session.expired` contract.
+  factory AgentSessionEvent.expired({
+    required String eventId,
+    required AgentSession session,
+    Map<String, dynamic> rawJson,
+  }) = AgentSessionExpiredEvent;
 
   /// Builds the `agent.session.budget_reached` contract.
   factory AgentSessionEvent.budgetReached({
@@ -428,6 +436,7 @@ final class UnknownAgentSessionEvent extends AgentSessionEvent {
     if (const [
       'agent.output.command_execution_output.delta',
       'agent.session.created',
+      'agent.session.expired',
       'agent.session.budget_reached',
       'agent.session.environment.connected',
       'agent.session.environment.disconnected',
@@ -850,6 +859,94 @@ final class AgentSessionBudgetReachedEvent extends AgentSessionEvent {
     AgentSession? session,
     Map<String, dynamic>? rawJson,
   }) => AgentSessionBudgetReachedEvent(
+    eventId: eventId ?? this.eventId,
+    session: session ?? this.session,
+    rawJson: rawJson ?? this.rawJson,
+  );
+}
+
+/// Emitted when a Managed Agents session expires.
+///
+/// Diagnostics redact all payloads. Collections are detached and immutable.
+final class AgentSessionExpiredEvent extends AgentSessionEvent {
+  /// Creates a validated [AgentSessionExpiredEvent].
+  AgentSessionExpiredEvent({
+    required this.eventId,
+    required this.session,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = _agentEventExtras(rawJson, const [
+         'event_id',
+         'session',
+         'type',
+       ], 'AgentSessionExpiredEvent') {
+    validate();
+  }
+
+  /// The unique ID of the event.
+  final String eventId;
+
+  /// The final session snapshot.
+  final AgentSession session;
+
+  /// The type of the object. Always `agent.session.expired`.
+  @override
+  String get type => 'agent.session.expired';
+
+  /// Detached received extras; declared fields cannot be overridden.
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Parses [AgentSessionExpiredEvent] with contextual, payload-free errors.
+  factory AgentSessionExpiredEvent.fromJson(Map<String, dynamic> json) {
+    requireAgentTag(
+      json,
+      'type',
+      'agent.session.expired',
+      'AgentSessionExpiredEvent',
+    );
+    return AgentSessionExpiredEvent(
+      eventId: requiredAgentValue(
+        json,
+        'event_id',
+        'AgentSessionExpiredEvent.eventId',
+        requireAgentString,
+        nullable: false,
+      )!,
+      session: requiredAgentValue(
+        json,
+        'session',
+        'AgentSessionExpiredEvent.session',
+        (value, context) =>
+            AgentSession.fromJson(requireAgentObject(value, context)),
+        nullable: false,
+      )!,
+      rawJson: {
+        for (final entry in json.entries)
+          if (!const ['event_id', 'session', 'type'].contains(entry.key))
+            entry.key: entry.value,
+      },
+    );
+  }
+  @override
+  void validate() {
+    validateAgentLength(eventId, 'AgentSessionExpiredEvent.eventId', min: 0);
+    session.validate();
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ...rawJson,
+    'event_id': eventId,
+    'session': session.toJson(),
+    'type': type,
+  };
+
+  /// Copies values; omitted arguments retain their values and null presence.
+  AgentSessionExpiredEvent copyWith({
+    String? eventId,
+    AgentSession? session,
+    Map<String, dynamic>? rawJson,
+  }) => AgentSessionExpiredEvent(
     eventId: eventId ?? this.eventId,
     session: session ?? this.session,
     rawJson: rawJson ?? this.rawJson,

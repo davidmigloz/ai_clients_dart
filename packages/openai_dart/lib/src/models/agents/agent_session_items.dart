@@ -3366,8 +3366,11 @@ final class AgentSessionSubagent extends AgentJsonModel {
     required this.parentAgentId,
     required this.sessionId,
     required this.status,
+    this.usage,
+    bool hasUsage = false,
     Map<String, dynamic> rawJson = const {},
-  }) : instructions = ownAgentValue<List<AgentSessionContent>>(
+  }) : hasUsage = hasUsage || usage != null,
+       instructions = ownAgentValue<List<AgentSessionContent>>(
          instructions,
          List.unmodifiable,
        ),
@@ -3381,6 +3384,7 @@ final class AgentSessionSubagent extends AgentJsonModel {
          'parent_agent_id',
          'session_id',
          'status',
+         'usage',
        ], 'AgentSessionSubagent') {
     validate();
   }
@@ -3411,6 +3415,12 @@ final class AgentSessionSubagent extends AgentJsonModel {
 
   /// The current status of the subagent.
   final AgentSessionSubagentStatusResource status;
+
+  /// Best-effort token usage attributed to this subagent.
+  final AgentSessionTokenUsageResource? usage;
+
+  /// Whether the field was present, including explicit null.
+  final bool hasUsage;
 
   /// Detached received extras; declared fields cannot be overridden.
   final Map<String, dynamic> rawJson;
@@ -3487,6 +3497,16 @@ final class AgentSessionSubagent extends AgentJsonModel {
         (value, context) => AgentSessionSubagentStatusResource.fromJson(value),
         nullable: false,
       )!,
+      usage: optionalAgentValue(
+        json,
+        'usage',
+        'AgentSessionSubagent.usage',
+        (value, context) => AgentSessionTokenUsageResource.fromJson(
+          requireAgentObject(value, context),
+        ),
+        nullable: true,
+      ),
+      hasUsage: json.containsKey('usage'),
       rawJson: {
         for (final entry in json.entries)
           if (!const [
@@ -3499,6 +3519,7 @@ final class AgentSessionSubagent extends AgentJsonModel {
             'parent_agent_id',
             'session_id',
             'status',
+            'usage',
           ].contains(entry.key))
             entry.key: entry.value,
       },
@@ -3548,6 +3569,7 @@ final class AgentSessionSubagent extends AgentJsonModel {
     'parent_agent_id': parentAgentId,
     'session_id': sessionId,
     'status': status.toJson(),
+    if (hasUsage) 'usage': usage?.toJson(),
   };
 
   /// Copies values; omitted arguments retain their values and null presence.
@@ -3561,6 +3583,8 @@ final class AgentSessionSubagent extends AgentJsonModel {
     String? parentAgentId,
     String? sessionId,
     AgentSessionSubagentStatusResource? status,
+    Object? usage = unsetCopyWithValue,
+    bool? hasUsage,
     Map<String, dynamic>? rawJson,
   }) => AgentSessionSubagent(
     closedAt: copyAgentValue<int>(
@@ -3580,6 +3604,14 @@ final class AgentSessionSubagent extends AgentJsonModel {
     parentAgentId: parentAgentId ?? this.parentAgentId,
     sessionId: sessionId ?? this.sessionId,
     status: status ?? this.status,
+    usage: copyAgentValue<AgentSessionTokenUsageResource>(
+      usage,
+      this.usage,
+      'AgentSessionSubagent.usage',
+    ),
+    hasUsage:
+        hasUsage ??
+        (identical(usage, unsetCopyWithValue) ? this.hasUsage : usage == null),
     rawJson: rawJson ?? this.rawJson,
   );
 }

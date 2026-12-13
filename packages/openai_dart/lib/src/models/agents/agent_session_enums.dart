@@ -646,6 +646,10 @@ final class AgentSessionTurnErrorCodeResource extends AgentJsonModel {
   static const AgentSessionTurnErrorCodeResource usageLimitExceeded =
       AgentSessionTurnErrorCodeResource._('usage_limit_exceeded');
 
+  /// Audio input is unavailable for the organization.
+  static const AgentSessionTurnErrorCodeResource audioInputUnavailable =
+      AgentSessionTurnErrorCodeResource._('audio_input_unavailable');
+
   /// The API key reached its enforced spending cap.
   static const AgentSessionTurnErrorCodeResource apiKeySpendLimitExceeded =
       AgentSessionTurnErrorCodeResource._('api_key_spend_limit_exceeded');
@@ -745,6 +749,7 @@ final class AgentSessionTurnErrorCodeResource extends AgentJsonModel {
       'max_output_tokens' => maxOutputTokens,
       'session_budget_exceeded' => sessionBudgetExceeded,
       'usage_limit_exceeded' => usageLimitExceeded,
+      'audio_input_unavailable' => audioInputUnavailable,
       'api_key_spend_limit_exceeded' => apiKeySpendLimitExceeded,
       'project_spend_limit_exceeded' => projectSpendLimitExceeded,
       'organization_spend_limit_exceeded' => organizationSpendLimitExceeded,
@@ -776,6 +781,7 @@ final class AgentSessionTurnErrorCodeResource extends AgentJsonModel {
     'max_output_tokens',
     'session_budget_exceeded',
     'usage_limit_exceeded',
+    'audio_input_unavailable',
     'api_key_spend_limit_exceeded',
     'project_spend_limit_exceeded',
     'organization_spend_limit_exceeded',

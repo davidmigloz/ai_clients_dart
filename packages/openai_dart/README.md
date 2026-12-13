@@ -1537,6 +1537,22 @@ Future<void> main() async {
 </details>
 
 <details>
+<summary><b>How do I configure session inactivity expiry?</b></summary>
+
+Set `expiresAfter: AgentSessionExpiration(minutes: 120)` when creating or
+updating an Agent session. Set `clearExpiresAfter: true` to explicitly disable
+expiry where the server supports it. Leave both unset when expiration is
+unavailable. The event stream ends with `AgentSessionExpiredEvent` and the run
+helper reports `AgentSessionRunResultReason.sessionExpired` if it is waiting
+for a result.
+
+Use `UpdateAgentSessionRequest(vaultIds: [...])` to replace the attached
+vaults or pass an empty list to clear them. Session usage includes subagent
+tokens. A subagent's own usage subtotal can be absent or null.
+
+</details>
+
+<details>
 <summary><b>How do I share history or memory across Agent sessions?</b></summary>
 
 Create a project store through `client.agents.historyStores` or
@@ -1578,7 +1594,7 @@ When a session requires MCP tool-call approval, show its typed request to the re
 <details>
 <summary><b>How do I configure Agent context and action review?</b></summary>
 
-Use `AgentCompactionConfig(async: true)` to run compaction in the background and `AgentExperimentalConfig(timeAwareness: true)` for periodic current-time reminders. Compaction updates replace the configuration. Null or `{}` restores the service's blocking default. Experimental updates merge supplied keys, preserving omitted values. Request `AgentServiceTierParam.ultrafast` with a supported model when appropriate.
+Agent context compaction blocks. The API accepts the legacy `async` switch for compatibility and ignores it. Use `AgentExperimentalConfig(timeAwareness: true)` for periodic current-time reminders. Experimental updates merge supplied keys, preserving omitted values. Request `AgentServiceTierParam.ultrafast` with a supported model when appropriate.
 
 Set session `review` to `SessionReviewParam.autoReview` to review eligible actions automatically, or `.none` for existing execution behavior. Updates apply to new root turns; existing turns and their subagents keep their mode. Action review is independent of spending limits. Replace session tools through `AgentSessionAgentUpdate`; omission keeps them, while null or `[]` clears them. Function/MCP changes apply on the next model call, and built-in changes by the next turn.
 

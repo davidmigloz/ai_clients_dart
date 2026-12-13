@@ -12,17 +12,43 @@ sealed class AgentSessionInitialInput extends AgentJsonModel {
   factory AgentSessionInitialInput.items(List<AgentSessionInputMessage> items) =
       AgentSessionInitialInputItems;
 
+  /// Builds an initial array containing detailed history.
+  factory AgentSessionInitialInput.history(
+    List<AgentSessionInitialItem> items,
+  ) {
+    if (items.every(
+      (item) =>
+          item is AgentSessionInitialMessage &&
+          item.role == 'user' &&
+          item.text == null,
+    )) {
+      return AgentSessionInitialInputItems(
+        items
+            .cast<AgentSessionInitialMessage>()
+            .map((item) => item.toUserInput())
+            .toList(),
+      );
+    }
+    return AgentSessionInitialInputHistory._(items);
+  }
+
   /// Parses the canonical string or array shape.
   factory AgentSessionInitialInput.fromJson(Object? json) {
     if (json is String) return AgentSessionInitialInputText(json);
-    return AgentSessionInitialInputItems(
-      requireAgentList(json, 'AgentSessionInitialInput')
-          .map(
-            (value) => AgentSessionInputMessage.fromJson(
-              requireAgentObject(value, 'AgentSessionInitialInput item'),
-            ),
-          )
-          .toList(),
+    final items = requireAgentList(json, 'AgentSessionInitialInput')
+        .map(
+          (value) => requireAgentObject(value, 'AgentSessionInitialInput item'),
+        )
+        .toList();
+    if (items.every(
+      (item) => item['role'] == 'user' && item['content'] is List,
+    )) {
+      return AgentSessionInitialInputItems(
+        items.map(AgentSessionInputMessage.fromJson).toList(),
+      );
+    }
+    return AgentSessionInitialInputHistory._(
+      items.map(AgentSessionInitialItem.fromJson).toList(),
     );
   }
 }

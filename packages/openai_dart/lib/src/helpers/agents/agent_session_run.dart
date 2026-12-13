@@ -85,6 +85,10 @@ final class AgentSessionRun {
         ),
       ],
       final AgentSessionInitialInputItems value => value.items,
+      final AgentSessionInitialInputHistory value => value.items.map((item) {
+        if (item is AgentSessionInitialMessage) return item.toUserInput();
+        throw const FormatException('Existing sessions accept only user input');
+      }).toList(),
     };
     if (messages.isEmpty) {
       throw const FormatException('Agent session run input must not be empty');
@@ -188,6 +192,7 @@ final class AgentSessionRun {
   final _recentIds = <String>{};
   final _abortSignal = Completer<void>();
   final _stopped = AgentRunStopSignal();
+  final _expired = AgentRunStopSignal();
   Completer<void>? _changed;
   Completer<void>? _ready;
   Future<void>? _startFuture;
@@ -202,6 +207,7 @@ final class AgentSessionRun {
   var _requestStarted = false;
   var _subscribed = false;
   var _boundarySeen = false;
+  var _expirationSeen = false;
   var _eofBeforeBoundary = false;
   var _terminalDelivered = false;
   var _turnEnded = false;
@@ -457,9 +463,13 @@ final class AgentSessionRun {
         _creation = null;
         return;
       }
+      if (_expirationSeen) {
+        _input = null;
+        return;
+      }
       if (_eofBeforeBoundary) _failPrematureEof();
       _throwFailure();
-      await _race(
+      await _raceWhileActive(
         _sessions.events.create(
           sessionId,
           _input!,
@@ -471,6 +481,10 @@ final class AgentSessionRun {
       _throwFailure();
       _input = null;
     } catch (error, stack) {
+      if (_expirationSeen && _failure == null) {
+        _input = null;
+        return;
+      }
       _fail(error, stack);
       _discardQueue();
       _throwFailure();
@@ -502,6 +516,16 @@ final class AgentSessionRun {
     },
   );
 
+  Future<T> _raceWhileActive<T>(Future<T> operation) => _race(
+    _expired.race(
+      operation,
+      onStop: () => throw const StreamException(
+        message: 'Agent session expired',
+        redactDiagnostics: true,
+      ),
+    ),
+  );
+
   void _accept(AgentSessionEvent event) {
     if (_failure != null || _boundarySeen || _closed) return;
     try {
@@ -531,9 +555,14 @@ final class AgentSessionRun {
         }
         _sessionId = id;
       }
-      if (event is AgentSessionBudgetReachedEvent &&
+      final terminalSessionId = switch (event) {
+        AgentSessionBudgetReachedEvent(:final session) => session.id,
+        AgentSessionExpiredEvent(:final session) => session.id,
+        _ => null,
+      };
+      if (terminalSessionId != null &&
           _sessionId != null &&
-          _sessionId != event.session.id) {
+          _sessionId != terminalSessionId) {
         throw StateError('Observed session identity changed');
       }
       final eventId = json['event_id'];
@@ -567,6 +596,7 @@ final class AgentSessionRun {
       final terminal =
           event is AgentSessionFailedEvent ||
           event is AgentSessionBudgetReachedEvent ||
+          event is AgentSessionExpiredEvent ||
           (event is AgentSessionIdleEvent && _turnEnded);
       final dispatch = _dispatcher.prepare(event);
       _queue.add(
@@ -575,6 +605,11 @@ final class AgentSessionRun {
       _queueBytes += bytes;
       if (terminal) {
         _boundarySeen = true;
+        if (event is AgentSessionExpiredEvent) {
+          _expirationSeen = true;
+          _expired.stop();
+          if (!_abortSignal.isCompleted) _abortSignal.complete();
+        }
         unawaited(_cleanup());
       }
       _wake();
@@ -585,25 +620,27 @@ final class AgentSessionRun {
 
   Future<AgentSessionEvent?> _advance() async {
     _progressStarted = true;
+    if (_cursorPaused) {
+      _cursorPaused = false;
+      _resumeSource();
+    }
     final dispatch = _pendingDispatch;
     _pendingDispatch = null;
-    if (dispatch != null && !_eofBeforeBoundary) {
+    if (dispatch != null && !_eofBeforeBoundary && !_expirationSeen) {
       _dispatching = true;
       try {
         _throwFailure();
         await dispatch();
         _throwFailure();
       } catch (error, stack) {
-        _fail(error, stack);
-        _discardQueue();
-        _throwFailure();
+        if (!_expirationSeen || _failure != null) {
+          _fail(error, stack);
+          _discardQueue();
+          _throwFailure();
+        }
       } finally {
         _dispatching = false;
       }
-    }
-    if (_cursorPaused) {
-      _cursorPaused = false;
-      _resumeSource();
     }
     await _ensureStarted();
     while (true) {
@@ -671,6 +708,7 @@ final class AgentSessionRun {
           );
     _failureStack = stack;
     _stopped.stop();
+    _expired.stop();
     if (!_abortSignal.isCompleted) _abortSignal.complete();
     if (_ready != null && !_ready!.isCompleted) _ready!.complete();
     _releaseCapturedState();
@@ -709,6 +747,7 @@ final class AgentSessionRun {
     }
     _closed = true;
     _stopped.stop();
+    _expired.stop();
     if (!_abortSignal.isCompleted) _abortSignal.complete();
     if (_ready != null && !_ready!.isCompleted) _ready!.complete();
     _discardQueue();
