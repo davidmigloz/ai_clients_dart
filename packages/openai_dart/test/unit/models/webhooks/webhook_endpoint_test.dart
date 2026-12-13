@@ -1183,13 +1183,15 @@ void main() {
       'agent.session.idle',
       'agent.session.failed',
       'safety.alert.created',
+      'health.alert.triggered',
+      'health.alert.resolved',
       'live.transport.connected',
     ];
     test(
-      'contains all 28 canonical choices including the connected transport',
+      'contains all 30 canonical choices including the connected transport',
       () {
         expect(WebhookEventType.values.map((value) => value.value), expected);
-        expect(WebhookEventType.values.length, 28);
+        expect(WebhookEventType.values.length, 30);
       },
     );
     for (final wire in expected) {

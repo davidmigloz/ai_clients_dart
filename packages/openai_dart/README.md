@@ -1814,6 +1814,43 @@ The Admin models are also available through `package:openai_dart/openai_dart_adm
 </details>
 
 <details>
+<summary><b>How do I manage Health Alerts and retrieve cost and completion reports?</b></summary>
+
+Use `admin.organization.health` for organization-wide rules and
+`admin.organization.projects.health(projectId)` for project rules. Each
+scope exposes rule listing, creation, retrieval, updates and deletion. Use
+`retrieveAlert(alertId)` to read a notification. Decode `health.alert.triggered`
+and `health.alert.resolved` with `WebhookEvent.fromJson` after verifying
+the webhook signature.
+
+```dart
+final admin = OpenAIAdminClient.fromEnvironment();
+try {
+  await admin.organization.projects.health('proj_example').create(
+    CreateHealthAlertRuleRequest(
+      name: 'Elevated server error rate',
+      condition: HealthAlertCondition.errorRate(
+        threshold: 0.05,
+        windowSeconds: 300,
+        statusClass: '5xx',
+      ),
+      notifications: HealthAlertNotifications(webhookEnabled: true),
+    ),
+  );
+  final costs = await admin.organization.usage.costs(startTime: 1793404800);
+  final completions = await admin.organization.usage.completions(
+    startTime: 1793404800,
+  );
+  print('Cost buckets: ${costs.data.length}');
+  print('Completion buckets: ${completions.data.length}');
+} finally {
+  admin.close();
+}
+```
+
+</details>
+
+<details>
 <summary><b>How do I change organization policies or text watermarking?</b></summary>
 
 Use an Admin key to manage the organization profile, optional service tiers,

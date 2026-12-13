@@ -415,7 +415,7 @@ void main() {
     }
 
     test(
-      'create and update write the complete 28-choice subscription set',
+      'create and update write the complete 30-choice subscription set',
       () async {
         final requests = <http.Request>[];
         final client = _client((request) async {
@@ -440,7 +440,7 @@ void main() {
         final expected = WebhookEventType.values
             .map((value) => value.value)
             .toList();
-        expect(expected, hasLength(28));
+        expect(expected, hasLength(30));
         expect((jsonDecode(requests[0].body) as Map)['event_types'], expected);
         expect(jsonDecode(requests[1].body), {'event_types': expected});
         expect(
@@ -449,6 +449,8 @@ void main() {
             'video.completed',
             'video.failed',
             'safety.alert.created',
+            'health.alert.triggered',
+            'health.alert.resolved',
             'live.transport.connected',
           ]),
         );

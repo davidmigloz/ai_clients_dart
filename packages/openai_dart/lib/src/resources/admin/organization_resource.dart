@@ -2,6 +2,7 @@ import '../../client/admin_http.dart';
 import '../../models/admin/admin.dart';
 import 'workload_identity_resource.dart';
 
+part 'health_alerts_resource.dart';
 part 'organization_settings_resource.dart';
 
 /// Bounded organization operations, authenticated only by OpenAIAdminClient.
@@ -48,6 +49,12 @@ final class AdminOrganizationResource {
     return _textWatermarking ??= AdminOrganizationTextWatermarkingResource(
       _http,
     );
+  }
+
+  /// Organization-scoped health rules and alert notifications.
+  AdminHealthAlertsResource get health {
+    _http.ensureOpen();
+    return AdminHealthAlertsResource._(_http, '/organization/health');
   }
 
   /// External key registration, inspection, validation and removal.
@@ -299,6 +306,16 @@ final class AdminProjectsResource {
     );
   }
 
+  /// Project-scoped health rules and alert notifications.
+  AdminHealthAlertsResource health(String projectId) {
+    _http.ensureOpen();
+    final project = adminPathId(projectId, 'projectId');
+    return AdminHealthAlertsResource._(
+      _http,
+      '/organization/projects/$project/health',
+    );
+  }
+
   /// API-key permission/expiry updates, including service-account-owned keys.
   AdminProjectApiKeysResource get apiKeys {
     _http.ensureOpen();
@@ -466,7 +483,132 @@ final class AdminUsageResource {
       abortTrigger: abortTrigger,
     );
   }
+
+  /// Returns a page of organization costs grouped by supported billing fields.
+  Future<OrganizationReportPage<OrganizationCostResult>> costs({
+    required int startTime,
+    int? endTime,
+    List<String>? projectIds,
+    List<String>? apiKeyIds,
+    List<String>? lineItems,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _limit(limit, 1, 180);
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'line_item',
+      'api_key_id',
+      'api_source',
+      'completion_window',
+    });
+    return _http.json(
+      'GET',
+      '/organization/costs',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        OrganizationCostResult.fromJson,
+      ),
+      query: _reportQuery(startTime, endTime, limit, page),
+      repeated: _reportFilters({
+        'project_ids': projectIds,
+        'api_key_ids': apiKeyIds,
+        'line_items': lineItems,
+        'group_by': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Returns completions usage including background completion window groups.
+  Future<OrganizationReportPage<OrganizationCompletionUsage>> completions({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? groupBy,
+    bool? batch,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    final max = switch (bucketWidth ?? '1d') {
+      '1m' => 1440,
+      '1h' => 168,
+      '1d' => 31,
+      _ => throw const FormatException(
+        'Unsupported completions usage bucket width',
+      ),
+    };
+    _limit(limit, 1, max);
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+      'batch',
+      'service_tier',
+      'api_source',
+      'completion_window',
+    });
+    return _http.json(
+      'GET',
+      '/organization/usage/completions',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        OrganizationCompletionUsage.fromJson,
+      ),
+      query: {
+        ..._reportQuery(startTime, endTime, limit, page),
+        'bucket_width': ?bucketWidth,
+        if (batch != null) 'batch': '$batch',
+      },
+      repeated: _reportFilters({
+        'project_ids': projectIds,
+        'user_ids': userIds,
+        'api_key_ids': apiKeyIds,
+        'models': models,
+        'group_by': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
 }
+
+Map<String, String> _reportQuery(
+  int start,
+  int? end,
+  int? limit,
+  String? page,
+) {
+  if (!start.isFinite || (end != null && !end.isFinite)) {
+    throw const FormatException('Invalid report timestamp');
+  }
+  return {
+    'start_time': '$start',
+    if (end != null) 'end_time': '$end',
+    if (limit != null) 'limit': '$limit',
+    if (page != null) 'page': adminQueryString(page, 'page'),
+  };
+}
+
+Map<String, List<String>> _reportFilters(Map<String, List<String>?> values) => {
+  for (final entry in values.entries)
+    if (entry.value case final list? when list.isNotEmpty)
+      entry.key: [for (final value in list) adminQueryString(value, entry.key)],
+};
 
 void _limit(int? value, int min, int max) {
   if (value != null && (!value.isFinite || value < min || value > max)) {
@@ -477,5 +619,11 @@ void _limit(int? value, int min, int max) {
 void _knownOrder(AdminListOrder? order) {
   if (order != null && !order.isKnown) {
     throw const FormatException('Unsupported Admin list order.');
+  }
+}
+
+void _validateReportGrouping(List<String>? groups, Set<String> supported) {
+  if (groups?.any((group) => !supported.contains(group)) ?? false) {
+    throw const FormatException('Unsupported report grouping');
   }
 }

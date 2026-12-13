@@ -94,6 +94,12 @@ enum WebhookEventType {
   /// The `safety.alert.created` project notification.
   safetyAlertCreated('safety.alert.created'),
 
+  /// A health alert rule triggered.
+  healthAlertTriggered('health.alert.triggered'),
+
+  /// An active health alert resolved.
+  healthAlertResolved('health.alert.resolved'),
+
   /// The `live.transport.connected` project notification.
   liveTransportConnected('live.transport.connected');
 
@@ -104,6 +110,8 @@ enum WebhookEventType {
 
   /// Parses a canonical writable event type without accepting future values.
   static WebhookEventType fromJson(String value) => switch (value) {
+    'health.alert.triggered' => WebhookEventType.healthAlertTriggered,
+    'health.alert.resolved' => WebhookEventType.healthAlertResolved,
     'batch.completed' => WebhookEventType.batchCompleted,
     'batch.failed' => WebhookEventType.batchFailed,
     'batch.expired' => WebhookEventType.batchExpired,

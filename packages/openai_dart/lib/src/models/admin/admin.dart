@@ -5,6 +5,8 @@ export 'admin_enums.dart';
 export 'decisions_usage.dart';
 export 'external_keys.dart';
 export 'external_storage.dart';
+export 'health_alerts.dart';
+export 'organization_reporting.dart';
 export 'organization_settings.dart';
 export 'project_api_key.dart';
 export 'project_service_tiers.dart';
