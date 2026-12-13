@@ -1,22 +1,33 @@
 import 'admin_json.dart';
+import 'project_spend.dart';
 
 /// UpdateProjectApiKeyRequest
 final class UpdateProjectApiKeyRequest extends AdminJsonValue {
   /// Captures typed fields and immutable permitted overflow JSON.
   UpdateProjectApiKeyRequest({
     this.expiresInSeconds,
+    ProjectKeySpendLimit? spendLimit,
+    this.clearSpendLimit = false,
     List<String>? scopes,
     Map<String, dynamic> rawJson = const {},
-  }) : scopes = scopes == null ? null : List<String>.unmodifiable(scopes),
+  }) : spendLimit = clearSpendLimit ? null : spendLimit,
+       scopes = scopes == null ? null : List<String>.unmodifiable(scopes),
        rawJson = adminExtras(rawJson, {
          'expires_in_seconds',
          'scopes',
+         'spend_limit',
        }, 'UpdateProjectApiKeyRequest') {
     validate();
   }
 
   /// Exact `expires_in_seconds` wire value.
   final int? expiresInSeconds;
+
+  /// Sets the monthly hard spend limit.
+  final ProjectKeySpendLimit? spendLimit;
+
+  /// Sends explicit null to remove the hard limit.
+  final bool clearSpendLimit;
 
   /// Exact `scopes` wire value.
   final List<String>? scopes;
@@ -44,6 +55,16 @@ final class UpdateProjectApiKeyRequest extends AdminJsonValue {
         ],
         nullable: false,
       ),
+      spendLimit: adminOptional(
+        json,
+        'spend_limit',
+        'Project key spend limit',
+        (value, context) =>
+            ProjectKeySpendLimit.fromJson(adminObject(value, context)),
+        nullable: true,
+      ),
+      clearSpendLimit:
+          json.containsKey('spend_limit') && json['spend_limit'] == null,
       rawJson: json,
     );
   }
@@ -57,9 +78,12 @@ final class UpdateProjectApiKeyRequest extends AdminJsonValue {
         );
       }
     }
-    if (scopes == null && expiresInSeconds == null) {
+    if (scopes == null &&
+        expiresInSeconds == null &&
+        spendLimit == null &&
+        !clearSpendLimit) {
       throw const FormatException(
-        'UpdateProjectApiKeyRequest: supply scopes or expiresInSeconds',
+        'UpdateProjectApiKeyRequest: supply scopes, expiry or a spend limit',
       );
     }
   }
@@ -69,12 +93,18 @@ final class UpdateProjectApiKeyRequest extends AdminJsonValue {
     ...rawJson,
     if (expiresInSeconds != null) 'expires_in_seconds': expiresInSeconds,
     if (scopes != null) 'scopes': scopes,
+    if (clearSpendLimit)
+      'spend_limit': null
+    else
+      'spend_limit': ?spendLimit?.toJson(),
   };
 
   /// Copies every field; clear flags omit optional nullable members.
   UpdateProjectApiKeyRequest copyWith({
     Object? expiresInSeconds = unsetCopyWithValue,
     Object? scopes = unsetCopyWithValue,
+    Object? spendLimit = unsetCopyWithValue,
+    bool? clearSpendLimit,
     Map<String, dynamic>? rawJson,
   }) => UpdateProjectApiKeyRequest(
     expiresInSeconds: adminCopy<int>(
@@ -87,6 +117,16 @@ final class UpdateProjectApiKeyRequest extends AdminJsonValue {
       this.scopes,
       'UpdateProjectApiKeyRequest.scopes',
     ),
+    spendLimit: adminCopy<ProjectKeySpendLimit>(
+      spendLimit,
+      this.spendLimit,
+      'Project key spend limit',
+    ),
+    clearSpendLimit:
+        clearSpendLimit ??
+        (identical(spendLimit, unsetCopyWithValue)
+            ? this.clearSpendLimit
+            : spendLimit == null),
     rawJson: rawJson ?? this.rawJson,
   );
 }
@@ -405,6 +445,11 @@ final class ProjectApiKey extends AdminJsonValue {
     required this.redactedValue,
     required this.name,
     required this.createdAt,
+    this.status,
+    this.deletedAt,
+    bool hasDeletedAt = false,
+    this.spendLimit,
+    bool hasSpendLimit = false,
     this.expiresAt,
     bool hasExpiresAt = false,
     required this.lastUsedAt,
@@ -412,12 +457,17 @@ final class ProjectApiKey extends AdminJsonValue {
     required this.ownerProjectAccess,
     required this.owner,
     Map<String, dynamic> rawJson = const {},
-  }) : hasExpiresAt = hasExpiresAt || expiresAt != null,
+  }) : hasDeletedAt = hasDeletedAt || deletedAt != null,
+       hasSpendLimit = hasSpendLimit || spendLimit != null,
+       hasExpiresAt = hasExpiresAt || expiresAt != null,
        rawJson = adminExtras(rawJson, {
          'object',
          'redacted_value',
          'name',
          'created_at',
+         'status',
+         'deleted_at',
+         'spend_limit',
          'expires_at',
          'last_used_at',
          'id',
@@ -435,6 +485,21 @@ final class ProjectApiKey extends AdminJsonValue {
 
   /// Exact `created_at` wire value.
   final int createdAt;
+
+  /// Current key status. Older responses can omit it.
+  final String? status;
+
+  /// When the key was deleted, in Unix seconds.
+  final int? deletedAt;
+
+  /// Whether the deletion timestamp field is present.
+  final bool hasDeletedAt;
+
+  /// The monthly hard limit and its current enforcement state.
+  final ProjectKeySpendLimitStatus? spendLimit;
+
+  /// Whether the spend-limit field is present.
+  final bool hasSpendLimit;
 
   /// Exact `expires_at` wire value.
   final int? expiresAt;
@@ -485,6 +550,24 @@ final class ProjectApiKey extends AdminJsonValue {
         adminInt,
         nullable: false,
       )!,
+      status: adminOptional(json, 'status', 'Project key status', adminString),
+      deletedAt: adminOptional(
+        json,
+        'deleted_at',
+        'Project key deleted_at',
+        adminInt,
+        nullable: true,
+      ),
+      hasDeletedAt: json.containsKey('deleted_at'),
+      spendLimit: adminOptional(
+        json,
+        'spend_limit',
+        'Project key spend limit',
+        (value, context) =>
+            ProjectKeySpendLimitStatus.fromJson(adminObject(value, context)),
+        nullable: true,
+      ),
+      hasSpendLimit: json.containsKey('spend_limit'),
       expiresAt: adminOptional<int>(
         json,
         'expires_at',
@@ -544,6 +627,9 @@ final class ProjectApiKey extends AdminJsonValue {
     'redacted_value': redactedValue,
     'name': name,
     'created_at': createdAt,
+    'status': ?status,
+    if (hasDeletedAt) 'deleted_at': deletedAt,
+    if (hasSpendLimit) 'spend_limit': spendLimit?.toJson(),
     if (hasExpiresAt) 'expires_at': expiresAt,
     'last_used_at': lastUsedAt,
     'id': id,
@@ -556,6 +642,11 @@ final class ProjectApiKey extends AdminJsonValue {
     String? redactedValue,
     String? name,
     int? createdAt,
+    Object? status = unsetCopyWithValue,
+    Object? deletedAt = unsetCopyWithValue,
+    bool? hasDeletedAt,
+    Object? spendLimit = unsetCopyWithValue,
+    bool? hasSpendLimit,
     Object? expiresAt = unsetCopyWithValue,
     bool clearExpiresAt = false,
     Object? lastUsedAt = unsetCopyWithValue,
@@ -567,6 +658,23 @@ final class ProjectApiKey extends AdminJsonValue {
     redactedValue: redactedValue ?? this.redactedValue,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
+    status: adminCopy<String>(status, this.status, 'Project key status'),
+    deletedAt: adminCopy<int>(
+      deletedAt,
+      this.deletedAt,
+      'Project key deleted_at',
+    ),
+    hasDeletedAt:
+        hasDeletedAt ??
+        (!identical(deletedAt, unsetCopyWithValue) || this.hasDeletedAt),
+    spendLimit: adminCopy<ProjectKeySpendLimitStatus>(
+      spendLimit,
+      this.spendLimit,
+      'Project key spend limit',
+    ),
+    hasSpendLimit:
+        hasSpendLimit ??
+        (!identical(spendLimit, unsetCopyWithValue) || this.hasSpendLimit),
     expiresAt: clearExpiresAt
         ? null
         : (adminCopy<int>(

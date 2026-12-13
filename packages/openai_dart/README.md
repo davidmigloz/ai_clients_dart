@@ -1851,6 +1851,22 @@ try {
 </details>
 
 <details>
+<summary><b>How do I set a project key spend limit or configure spend alerts?</b></summary>
+
+Pass `UpdateProjectApiKeyRequest(spendLimit: ProjectKeySpendLimit(thresholdAmount: 10000))`
+to `admin.organization.projects.apiKeys.update` for a monthly USD 100 cap.
+Set `clearSpendLimit: true` to remove it. List keys with `status: 'all'`
+or retrieve a disabled key with `includeDisabled: true`.
+
+Use `admin.organization.spendAlerts` or
+`admin.organization.projects.spendAlerts(projectId)` for monthly email alerts.
+To register custom HTTPS storage, use `CustomEndpointStorageProviderParams`.
+Only creation returns the signing secret. Keep it private and use the hint
+from subsequent reads to identify the secret.
+
+</details>
+
+<details>
 <summary><b>How do I change organization policies or text watermarking?</b></summary>
 
 Use an Admin key to manage the organization profile, optional service tiers,
