@@ -9,7 +9,7 @@ import '../websocket/websocket_json_helpers.dart';
 /// A result returned by the web search tool.
 ///
 /// [WebSearchImageResult] follows the web-search guide. Future result objects are
-/// retained as [UnknownWebSearchResult] without inventing a text-result schema.
+/// retained as [UnknownWebSearchResult].
 sealed class WebSearchResult extends ResponsesWireData with ResponsesWireValue {
   /// Creates a [WebSearchResult].
   const WebSearchResult({super.wire});
@@ -24,6 +24,7 @@ sealed class WebSearchResult extends ResponsesWireData with ResponsesWireValue {
   }) {
     final type = requireResponsesType(json, context);
     return switch (type) {
+      'text_result' => WebSearchTextResult.fromJson(json, context: context),
       'image_result' => WebSearchImageResult.fromJson(json, context: context),
       _ => UnknownWebSearchResult(type: type, data: json),
     };
@@ -32,6 +33,51 @@ sealed class WebSearchResult extends ResponsesWireData with ResponsesWireValue {
   /// Converts to JSON.
   @override
   Map<String, dynamic> toJson();
+}
+
+/// A text result from web search.
+@immutable
+final class WebSearchTextResult extends WebSearchResult {
+  /// Creates a text result with the available fields.
+  const WebSearchTextResult({this.url, this.title, this.snippet, super.wire});
+
+  @override
+  String get type => 'text_result';
+
+  /// URL of the result, when reported.
+  final String? url;
+
+  /// Page title, when reported.
+  final String? title;
+
+  /// Result excerpt, when reported.
+  final String? snippet;
+
+  /// Decodes a text result while preserving future fields.
+  factory WebSearchTextResult.fromJson(
+    Map<String, dynamic> source, {
+    String context = 'WebSearchTextResult',
+  }) {
+    final json = snapshotResponsesJson(source, context);
+    requireJsonType(json, 'text_result', context);
+    return WebSearchTextResult(
+      url: optionalJsonString(json, 'url', context),
+      title: optionalJsonString(json, 'title', context),
+      snippet: optionalJsonString(json, 'snippet', context),
+      wire: ResponsesWireSnapshot(json),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(
+    this,
+    () => {'url': ?url, 'title': ?title, 'snippet': ?snippet},
+    type: type,
+  );
+
+  @override
+  String toString() =>
+      'WebSearchTextResult(type: text_result, content: [REDACTED])';
 }
 
 /// An image result from the web search tool.
@@ -52,6 +98,18 @@ class WebSearchImageResult extends WebSearchResult {
   /// The image caption, when provided.
   final String? caption;
 
+  /// Indexed original width in pixels, when reported.
+  final int? imageWidth;
+
+  /// Indexed original height in pixels, when reported.
+  final int? imageHeight;
+
+  /// Indexed thumbnail width in pixels, when reported.
+  final int? thumbnailWidth;
+
+  /// Indexed thumbnail height in pixels, when reported.
+  final int? thumbnailHeight;
+
   /// Creates an image result.
   const WebSearchImageResult({
     super.wire,
@@ -59,6 +117,10 @@ class WebSearchImageResult extends WebSearchResult {
     required this.sourceWebsiteUrl,
     this.thumbnailUrl,
     this.caption,
+    this.thumbnailHeight,
+    this.thumbnailWidth,
+    this.imageHeight,
+    this.imageWidth,
   });
 
   /// Creates a [WebSearchImageResult] from JSON.
@@ -84,6 +146,10 @@ class WebSearchImageResult extends WebSearchResult {
         nullable: true,
       ),
       caption: optionalJsonString(json, 'caption', context, nullable: true),
+      imageWidth: optionalJsonInt(json, 'image_width', context),
+      imageHeight: optionalJsonInt(json, 'image_height', context),
+      thumbnailWidth: optionalJsonInt(json, 'thumbnail_width', context),
+      thumbnailHeight: optionalJsonInt(json, 'thumbnail_height', context),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -95,16 +161,24 @@ class WebSearchImageResult extends WebSearchResult {
     'type': type,
     'image_url': imageUrl,
     'source_website_url': sourceWebsiteUrl,
-    if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
-    if (caption != null) 'caption': caption,
+    'thumbnail_url': thumbnailUrl,
+    'caption': caption,
+    'thumbnail_height': ?thumbnailHeight,
+    'thumbnail_width': ?thumbnailWidth,
+    'image_height': ?imageHeight,
+    'image_width': ?imageWidth,
   };
 
-  /// Copies every field; explicit null clears optional image metadata.
+  /// Copies every field. The nullable thumbnail and caption serialize as null.
   WebSearchImageResult copyWith({
     String? imageUrl,
     String? sourceWebsiteUrl,
     Object? thumbnailUrl = unsetCopyWithValue,
     Object? caption = unsetCopyWithValue,
+    Object? thumbnailHeight = unsetCopyWithValue,
+    Object? thumbnailWidth = unsetCopyWithValue,
+    Object? imageHeight = unsetCopyWithValue,
+    Object? imageWidth = unsetCopyWithValue,
   }) => WebSearchImageResult(
     imageUrl: imageUrl ?? this.imageUrl,
     sourceWebsiteUrl: sourceWebsiteUrl ?? this.sourceWebsiteUrl,
@@ -112,7 +186,23 @@ class WebSearchImageResult extends WebSearchResult {
         ? this.thumbnailUrl
         : thumbnailUrl as String?,
     caption: caption == unsetCopyWithValue ? this.caption : caption as String?,
+    imageWidth: identical(imageWidth, unsetCopyWithValue)
+        ? this.imageWidth
+        : imageWidth as int?,
+    imageHeight: identical(imageHeight, unsetCopyWithValue)
+        ? this.imageHeight
+        : imageHeight as int?,
+    thumbnailWidth: identical(thumbnailWidth, unsetCopyWithValue)
+        ? this.thumbnailWidth
+        : thumbnailWidth as int?,
+    thumbnailHeight: identical(thumbnailHeight, unsetCopyWithValue)
+        ? this.thumbnailHeight
+        : thumbnailHeight as int?,
     wire: editResponsesWire(this, {
+      if (!identical(thumbnailHeight, unsetCopyWithValue)) 'thumbnail_height',
+      if (!identical(thumbnailWidth, unsetCopyWithValue)) 'thumbnail_width',
+      if (!identical(imageHeight, unsetCopyWithValue)) 'image_height',
+      if (!identical(imageWidth, unsetCopyWithValue)) 'image_width',
       if (imageUrl != null) 'image_url',
       if (sourceWebsiteUrl != null) 'source_website_url',
       if (!identical(thumbnailUrl, unsetCopyWithValue)) 'thumbnail_url',

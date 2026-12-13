@@ -162,6 +162,8 @@ void _showCall(WebSearchCallOutputItem call) {
         :final caption,
       ):
         print('Image: $imageUrl; source: $sourceWebsiteUrl; caption: $caption');
+      case WebSearchTextResult(:final title, :final url):
+        print('Page: $title ($url)');
       case UnknownWebSearchResult(:final type):
         print('Preserved future result: $type');
     }

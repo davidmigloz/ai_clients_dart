@@ -85,7 +85,7 @@ void main() {
       'status': 1,
       'agent': [],
       'action': null,
-      'results': null,
+      'results': false,
     }.entries) {
       test('rejects malformed ${entry.key} contextually', () {
         expect(

@@ -1135,6 +1135,9 @@ class ConversationWebSearchCallItem extends ConversationItem {
   /// mutated after construction. JSON parsing returns an unmodifiable list.
   final List<WebSearchResult>? results;
 
+  /// Whether a null results value was explicitly supplied.
+  final bool sendNullResults;
+
   /// Creates a [ConversationWebSearchCallItem].
   const ConversationWebSearchCallItem({
     required this.id,
@@ -1142,6 +1145,7 @@ class ConversationWebSearchCallItem extends ConversationItem {
     this.status,
     this.action,
     this.results,
+    this.sendNullResults = false,
   });
 
   /// Creates a [ConversationWebSearchCallItem] from JSON.
@@ -1152,7 +1156,7 @@ class ConversationWebSearchCallItem extends ConversationItem {
         ? null
         : requireJsonObject(json['agent'], '$context.agent');
     final rawResults = json['results'];
-    if (json.containsKey('results') && rawResults is! List) {
+    if (rawResults != null && rawResults is! List) {
       throw const FormatException('$context.results: expected an array');
     }
     return ConversationWebSearchCallItem(
@@ -1176,6 +1180,7 @@ class ConversationWebSearchCallItem extends ConversationItem {
               context: '$context.action',
             )
           : null,
+      sendNullResults: rawResults == null && json.containsKey('results'),
       results: rawResults is List
           ? List.unmodifiable([
               for (var i = 0; i < rawResults.length; i++)
@@ -1195,7 +1200,8 @@ class ConversationWebSearchCallItem extends ConversationItem {
     if (agent != null) 'agent': agent!.toJson(),
     if (status != null) 'status': status!.toJson(),
     if (action != null) 'action': action!.toJson(),
-    if (results != null) 'results': results!.map((e) => e.toJson()).toList(),
+    if (results != null || sendNullResults)
+      'results': results?.map((e) => e.toJson()).toList(),
   };
 
   /// Converts to request input while preserving every web-search call field.
@@ -1205,6 +1211,7 @@ class ConversationWebSearchCallItem extends ConversationItem {
     status: status,
     action: action,
     results: results,
+    sendNullResults: sendNullResults,
   );
 
   /// Copies every field; explicit null clears an optional value.
@@ -1223,6 +1230,7 @@ class ConversationWebSearchCallItem extends ConversationItem {
     action: action == unsetCopyWithValue
         ? this.action
         : action as WebSearchAction?,
+    sendNullResults: identical(results, unsetCopyWithValue) && sendNullResults,
     results: results == unsetCopyWithValue
         ? this.results
         : results as List<WebSearchResult>?,
@@ -1237,10 +1245,18 @@ class ConversationWebSearchCallItem extends ConversationItem {
           agent == other.agent &&
           status == other.status &&
           action == other.action &&
-          listsEqual(results, other.results);
+          listsEqual(results, other.results) &&
+          (results != null || sendNullResults == other.sendNullResults);
 
   @override
-  int get hashCode => Object.hash(id, agent, status, action, listHash(results));
+  int get hashCode => Object.hash(
+    id,
+    agent,
+    status,
+    action,
+    listHash(results),
+    results == null && sendNullResults,
+  );
 
   @override
   String toString() =>

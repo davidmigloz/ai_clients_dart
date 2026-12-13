@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/conversations/conversations.dart';
+import '../models/responses/content/input_content.dart'
+    show validateResponsesMediaInput;
 import 'base_resource.dart';
 
 /// Resource for conversations operations.
@@ -75,9 +77,15 @@ class ConversationsResource extends ResourceBase {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_endpoint);
     final headers = requestBuilder.buildHeaders();
+    final body = request.toJson();
+    validateResponsesMediaInput(
+      body['items'],
+      allowAudio: false,
+      allowVideo: false,
+    );
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+      ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
@@ -165,9 +173,15 @@ class ConversationItemsResource extends ResourceBase {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl('/conversations/$conversationId/items');
     final headers = requestBuilder.buildHeaders();
+    final body = request.toJson();
+    validateResponsesMediaInput(
+      body['items'],
+      allowAudio: false,
+      allowVideo: false,
+    );
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+      ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,

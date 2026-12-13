@@ -30,6 +30,7 @@ export 'reasoning_summary.dart';
 export 'response_status.dart';
 export 'search_content_type.dart';
 export 'service_tier.dart';
+export 'storage_routing.dart';
 export 'text_config.dart';
 export 'tool_search_execution_type.dart';
 export 'truncation.dart';

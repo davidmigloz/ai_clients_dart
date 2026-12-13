@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/responses/config/access_programs.dart';
 import '../models/responses/config/personality.dart';
 import '../models/responses/content/input_content.dart';
 import '../models/responses/input_token_count.dart';
@@ -55,6 +56,7 @@ class InputTokensResource extends ResourceBase {
   /// - [toolChoice] - Tool choice configuration.
   /// - [parallelToolCalls] - Whether parallel tool calls would be enabled.
   /// - [truncation] - Truncation strategy ('auto' or 'disabled').
+  /// - [accessPrograms] - Optional access-program settings for token counting.
   /// - [personality] - A model-owned style preset to apply to the request.
   ///   Omit to use the model's default style.
   /// - [beta] - Opts into the multi-agent Responses beta
@@ -102,12 +104,16 @@ class InputTokensResource extends ResourceBase {
     bool? parallelToolCalls,
     String? truncation,
     Personality? personality,
+    AccessProgramsParam? accessPrograms,
     bool beta = false,
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
     final body = <String, dynamic>{};
 
+    if (accessPrograms != null) {
+      body['access_programs'] = accessPrograms.toJson();
+    }
     if (model != null) body['model'] = model;
     if (input != null) {
       final json = input.toJson();
@@ -118,7 +124,7 @@ class InputTokensResource extends ResourceBase {
     if (instructions != null) body['instructions'] = instructions;
 
     if (tools != null) {
-      body['tools'] = tools.map((t) => t.toJson()).toList();
+      body['tools'] = tools.map((t) => t.toRequestJson()).toList();
     }
 
     if (previousResponseId != null) {
