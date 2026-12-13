@@ -350,6 +350,9 @@ sealed class ResponseTool {
   }) => ShellTool(environment: environment, allowedCallers: allowedCallers);
 
   /// Creates a local shell tool.
+  ///
+  /// The legacy `local_shell` tool was retired with `codex-mini-latest`.
+  /// Use the current `shell` tool for new requests.
   static LocalShellTool localShell() => const LocalShellTool();
 
   /// Converts to JSON.

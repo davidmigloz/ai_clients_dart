@@ -73,6 +73,20 @@ sealed class ResponseStreamEvent extends ResponsesWireData {
     Map<String, dynamic> json, {
     bool websocket = false,
   }) {
+    try {
+      return _decode(json, websocket: websocket);
+    } on TypeError {
+      // Dart's JavaScript backends can include the rejected value in a cast error.
+      throw const FormatException(
+        'Responses stream event contains an invalid field type',
+      );
+    }
+  }
+
+  static ResponseStreamEvent _decode(
+    Map<String, dynamic> json, {
+    required bool websocket,
+  }) {
     final type = requireJsonString(json['type'], 'ResponseStreamEvent.type');
     final decodeTerminal = websocket
         ? Response.fromWebSocketJson
@@ -1457,7 +1471,8 @@ class OutputTextDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
   }
 
   @override
-  String toString() => 'OutputTextDeltaEvent(delta: $delta, agent: $agent)';
+  String toString() =>
+      'OutputTextDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when text generation is complete.
@@ -1585,7 +1600,7 @@ class OutputTextDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
 
   @override
   String toString() =>
-      'OutputTextDoneEvent(text: ${text.length > 50 ? '${text.substring(0, 50)}...' : text}, agent: $agent)';
+      'OutputTextDoneEvent(text: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when a text annotation is added.
@@ -1882,7 +1897,8 @@ class RefusalDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
   }
 
   @override
-  String toString() => 'RefusalDeltaEvent(delta: $delta, agent: $agent)';
+  String toString() =>
+      'RefusalDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when refusal generation is complete.
@@ -1993,7 +2009,8 @@ class RefusalDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
   }
 
   @override
-  String toString() => 'RefusalDoneEvent(refusal: $refusal, agent: $agent)';
+  String toString() =>
+      'RefusalDoneEvent(refusal: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 // ============================================================
@@ -2105,7 +2122,7 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'FunctionCallArgumentsDeltaEvent(itemId: $itemId, delta: $delta, agent: $agent)';
+      'FunctionCallArgumentsDeltaEvent(itemId: $itemId, delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when function call arguments are complete.
@@ -2221,7 +2238,7 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'FunctionCallArgumentsDoneEvent(itemId: $itemId, name: $name, arguments: $arguments, agent: $agent)';
+      'FunctionCallArgumentsDoneEvent(itemId: $itemId, name: [REDACTED], arguments: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 // ============================================================
@@ -2341,7 +2358,8 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent
   }
 
   @override
-  String toString() => 'ReasoningTextDeltaEvent(delta: $delta, agent: $agent)';
+  String toString() =>
+      'ReasoningTextDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when reasoning text is complete.
@@ -2457,7 +2475,8 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent
   }
 
   @override
-  String toString() => 'ReasoningTextDoneEvent(text: $text, agent: $agent)';
+  String toString() =>
+      'ReasoningTextDoneEvent(text: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 // Deprecated aliases for migration
@@ -2861,7 +2880,7 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ReasoningSummaryTextDeltaEvent(outputIndex: $outputIndex, delta: $delta, agent: $agent)';
+      'ReasoningSummaryTextDeltaEvent(outputIndex: $outputIndex, delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when reasoning summary text is complete.
@@ -2974,7 +2993,7 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ReasoningSummaryTextDoneEvent(outputIndex: $outputIndex, text: $text, agent: $agent)';
+      'ReasoningSummaryTextDoneEvent(outputIndex: $outputIndex, text: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 // ============================================================
@@ -3203,7 +3222,7 @@ class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ResponseAudioTranscriptDeltaEvent(delta: $delta, agent: $agent)';
+      'ResponseAudioTranscriptDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when audio transcript is complete.
@@ -4108,7 +4127,7 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ResponseCodeInterpreterCallCodeDeltaEvent(delta: $delta, agent: $agent)';
+      'ResponseCodeInterpreterCallCodeDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when code interpreter code generation is complete.
@@ -5701,7 +5720,7 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ResponseMcpCallArgumentsDeltaEvent(delta: $delta, agent: $agent)';
+      'ResponseMcpCallArgumentsDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when MCP call arguments are complete.
@@ -5809,7 +5828,7 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ResponseMcpCallArgumentsDoneEvent(arguments: $arguments, agent: $agent)';
+      'ResponseMcpCallArgumentsDoneEvent(arguments: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when MCP list tools is in progress.
@@ -6188,7 +6207,7 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ResponseCustomToolCallInputDeltaEvent(delta: $delta, agent: $agent)';
+      'ResponseCustomToolCallInputDeltaEvent(delta: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 /// Event emitted when custom tool call input is complete.
@@ -6296,7 +6315,7 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent
 
   @override
   String toString() =>
-      'ResponseCustomToolCallInputDoneEvent(input: $input, agent: $agent)';
+      'ResponseCustomToolCallInputDoneEvent(input: [REDACTED], agent: ${agent == null ? 'null' : '[REDACTED]'})';
 }
 
 // ============================================================

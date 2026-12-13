@@ -1268,7 +1268,7 @@ Use `client.containers` to create a container with a memory tier and network pol
 <details>
 <summary><b>How do I configure hosted shell and return local results?</b></summary>
 
-Configure a hosted shell through Responses tools, or execute local commands in your application and return their outputs. The client does not run local shell commands automatically.
+Use the current Responses `shell` tool with a hosted container or an application-managed local environment. The legacy `local_shell` tool was retired with `codex-mini-latest`.
 
 → [Full example](example/shell_tools_example.dart)
 
@@ -2057,8 +2057,8 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [files_example.dart](example/files_example.dart) | File upload and management |
 | [uploads_example.dart](example/uploads_example.dart) | Large file multipart uploads |
 | [batches_example.dart](example/batches_example.dart) | Batch processing for async jobs |
-| [fine_tuning_example.dart](example/fine_tuning_example.dart) | Fine-tuning job management |
-| [evals_example.dart](example/evals_example.dart) | Historical Evals reference; read-only until November 30, 2026 |
+| [fine_tuning_example.dart](example/fine_tuning_example.dart) | Legacy fine-tuning job management |
+| [evals_example.dart](example/evals_example.dart) | Legacy Evals reference for compatible backends |
 | [models_example.dart](example/models_example.dart) | Model listing, retrieval and announced shutdown dates |
 | [moderation_example.dart](example/moderation_example.dart) | Content moderation |
 | [image_classifier_example.dart](example/image_classifier_example.dart) | **Offline.** Image classifier response decoding |
@@ -2150,8 +2150,8 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | Batches | Asynchronous batch processing |
 | Models | Listing and retrieval |
 | Moderations | Text and image moderation, plus model-specific image classification |
-| Fine-tuning | Job management; some grader/checkpoint operations pending |
-| Evals | Read-only since October 31; scheduled shutdown November 30, 2026 |
+| Fine-tuning | Legacy bindings; OpenAI shuts down self-serve fine-tuning endpoints December 15, 2026 |
+| Evals | Legacy bindings; OpenAI Evals shut down November 30, 2026 |
 | Conversations | Conversation and item management |
 | Containers | Memory, network policy, skills, and files |
 | Content Provenance Checks | C2PA and SynthID inspection |

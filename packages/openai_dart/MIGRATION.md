@@ -6,9 +6,35 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## December 2026 OpenAI API retirements
+
+- **Evals.** OpenAI hosted Evals shut down November 30. Exported datasets and
+  grading criteria can be used with Promptfoo. `client.evals` remains a
+  compatibility binding for alternate servers and the package still reads old
+  webhook deliveries. [OpenAI Evals migration guide](https://developers.openai.com/api/docs/guides/evals)
+- **Saved prompts.** Replace stored prompt IDs with instructions, input and
+  tools in your application-managed `CreateResponseRequest`. The current Dart
+  create request already uses inline configuration. [Saved prompt migration](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object)
+- **Legacy Local Shell.** Replace `ResponseTool.localShell()` with the modern
+  `shell` tool and select a hosted or local environment. Existing
+  `local_shell_call` records still decode. [Shell tool guide](https://developers.openai.com/api/docs/guides/tools-shell)
+- **Videos Batch inputs.** `/v1/videos` is absent from the Batch request enum.
+  Responses video understanding is a separate API surface.
+- **Self-serve fine-tuning.** Export job and checkpoint records before the
+  December 15 shutdown. OpenAI will disable job management, event and checkpoint
+  reads, permissions, graders and limits. Look up existing fine-tuned model IDs
+  through Models and use them with Responses or Chat Completions while their
+  base models remain available. Legacy job bindings support compatible backends. [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)
+
+
 ## Migrating from v13.x to the next major version
 
 ### Responses output and stream events
+
+- Catch `FormatException` when `ResponseStreamEvent.fromJson` rejects a malformed
+  field type. The exception excludes rejected values and replaces the previous
+  cast `TypeError`. Event payloads remain accessible through typed fields and
+  `toJson()`. Automatic event diagnostics redact sensitive delta data.
 
 - Update exhaustive switches over `OutputItem`, `OutputContent`, `Annotation`,
   `CodeInterpreterOutput`, and `ResponseStreamEvent` for the new opaque
