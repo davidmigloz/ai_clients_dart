@@ -70,6 +70,45 @@ Map<String, dynamic> _idle() => {
 
 void main() {
   test(
+    'expiry ends pull-mode observation while a local handler is pending',
+    () async {
+      final peer = _Peer();
+      final client = _client(peer);
+      final handlerStarted = Completer<void>();
+      final handlerResult = Completer<Object?>();
+      final run = client.agents.sessions.stream(
+        'session',
+        input: AgentSessionInitialInput.text('go'),
+        toolHandlers: {
+          'local': (_) {
+            handlerStarted.complete();
+            return handlerResult.future;
+          },
+        },
+      );
+      addTearDown(peer.dispose);
+      addTearDown(client.close);
+      addTearDown(run.close);
+      expect(await run.nextEvent(), isA<AgentSessionTurnCreatedEvent>());
+      expect(await run.nextEvent(), isA<AgentSessionTurnItemAddedEvent>());
+      final next = run.nextEvent();
+      await handlerStarted.future;
+      peer.emit({
+        'type': 'agent.session.expired',
+        'event_id': 'expired',
+        'session': _session(),
+      });
+      expect(
+        await next.timeout(const Duration(seconds: 2)),
+        isA<AgentSessionExpiredEvent>(),
+      );
+      expect(await run.nextEvent(), isNull);
+      handlerResult.complete('late result');
+      expect(peer.results, isEmpty);
+    },
+  );
+
+  test(
     'yield-before-execution; input/handler/header capture and separate result key',
     () async {
       final t = _Peer();

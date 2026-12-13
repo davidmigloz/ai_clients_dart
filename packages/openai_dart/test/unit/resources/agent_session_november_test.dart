@@ -190,6 +190,206 @@ void main() {
     expect(await run.nextEvent(), isNull);
   });
 
+  test(
+    'expiry and vault updates round-trip through public HTTP methods',
+    () async {
+      final requests = <http.Request>[];
+      final client = _client((request) async {
+        requests.add(request);
+        final wire = _session();
+        if (request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          wire['expires_after'] = body['expires_after'];
+          return _json(wire, requests.length == 1 ? 201 : 200);
+        }
+        return _json(wire);
+      });
+      final sessions = client.agents.sessions;
+      final expiration = AgentSessionExpiration(minutes: 120);
+      final created = await sessions.create(
+        _create().copyWith(expiresAfter: expiration),
+      );
+      expect(created.expiresAfter, expiration);
+      expect(created.copyWith().toJson()['expires_after'], expiration.toJson());
+      final updated = await sessions.update(
+        created.id,
+        UpdateAgentSessionRequest(clearExpiresAfter: true, vaultIds: const []),
+      );
+      expect(updated.hasExpiresAfter, isTrue);
+      expect(updated.toJson(), containsPair('expires_after', null));
+      expect(jsonDecode(requests.last.body), {
+        'expires_after': null,
+        'vault_ids': <Object>[],
+      });
+      expect((await sessions.retrieve(created.id)).hasExpiresAfter, isFalse);
+      expect(UpdateAgentSessionRequest().copyWith(vaultIds: null).toJson(), {
+        'vault_ids': null,
+      });
+      expect(() => AgentSessionExpiration(minutes: 0), throwsFormatException);
+      expect(
+        () => AgentSessionExpiration(minutes: 43201),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'expiry reaches SSE and terminates run with a typed result reason',
+    () async {
+      final expired = {
+        'type': 'agent.session.expired',
+        'event_id': 'expired',
+        'session': {
+          ..._session(),
+          'expires_after': {'anchor': 'last_active_at', 'minutes': 1},
+        },
+        'obfuscation': 'fixture',
+      };
+      final client = _client(
+        (request) async => _sse([
+          _event({
+            'type': 'agent.session.created',
+            'event_id': 'created',
+            'session': _session(),
+          }),
+          _event(expired),
+        ], request.method == 'GET' ? 200 : 201),
+      );
+      final sessions = client.agents.sessions;
+      final events = await sessions.events.stream('session').toList();
+      final expiration = events.last as AgentSessionExpiredEvent;
+      expect(expiration.toJson(), expired);
+      expect(expiration.obfuscation, 'fixture');
+      final progress = await sessions.createRun(_create()).events.toList();
+      expect(progress, hasLength(2));
+      expect(progress.last, isA<AgentSessionExpiredEvent>());
+      await expectLater(
+        sessions.createRun(_create()).finalResult(),
+        throwsA(
+          isA<AgentSessionRunResultException>().having(
+            (error) => error.reason,
+            'reason',
+            AgentSessionRunResultReason.sessionExpired,
+          ),
+        ),
+      );
+    },
+  );
+
+  test('create serializes detailed historical items in wire order', () async {
+    final history = AgentSessionInitialInput.history([
+      AgentSessionInitialMessage.developer('Answer briefly'),
+      AgentSessionInitialMessage.fromJson(const {
+        'role': 'assistant',
+        'content': [
+          {'type': 'output_text', 'text': 'Earlier answer'},
+        ],
+        'phase': null,
+      }),
+      AgentSessionInitialFunctionCall(
+        callId: 'call',
+        name: 'lookup',
+        arguments: '{}',
+      ),
+      AgentSessionInitialFunctionOutput(callId: 'call', output: 'result'),
+      AgentSessionInitialMessage.userText('Continue'),
+    ]);
+    final wire = history.toJson();
+    expect(AgentSessionInitialInput.fromJson(wire).toJson(), wire);
+    final client = _client((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['input'], wire);
+      return _json(_session(), 201);
+    });
+    await client.agents.sessions.create(_create().copyWith(input: history));
+    expect(
+      () => AgentSessionInitialInput.history([
+        AgentSessionInitialFunctionOutput(callId: 'missing', output: 'result'),
+      ]),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'subagent retrieval preserves reported, null and omitted usage',
+    () async {
+      var calls = 0;
+      final client = _client(
+        (_) async => _json({
+          ..._wire('SubagentResource'),
+          if (++calls < 3)
+            'usage': calls == 1
+                ? _wire('TurnResource')['usage'] ??
+                      {
+                        'input_tokens': 2,
+                        'input_tokens_details': {'cached_tokens': 0},
+                        'output_tokens': 4,
+                        'output_tokens_details': {'reasoning_tokens': 0},
+                        'total_tokens': 6,
+                      }
+                : null,
+        }),
+      );
+      final resource = client.agents.sessions.subagents;
+      final measured = await resource.retrieve('session', 'subagent');
+      expect(measured.usage, isNotNull);
+      expect(measured.copyWith().usage, measured.usage);
+      final unknown = await resource.retrieve('session', 'subagent');
+      expect(unknown.toJson(), containsPair('usage', null));
+      final omitted = await resource.retrieve('session', 'subagent');
+      expect(omitted.hasUsage, isFalse);
+    },
+  );
+
+  test(
+    'expiry wins over a racing input rejection on an existing session',
+    () async {
+      final client = _client((request) async {
+        if (request.method == 'POST') {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return _json({
+            'error': {'message': 'expired'},
+          }, 409);
+        }
+        if (!request.url.path.endsWith('/events')) {
+          return _json(_session()..['status'] = 'idle');
+        }
+        return _sse([
+          _event({
+            'type': 'agent.session.expired',
+            'event_id': 'expired',
+            'session': _session(),
+          }),
+        ]);
+      });
+      final run = client.agents.sessions.stream(
+        'session',
+        input: AgentSessionInitialInput.text('fixture'),
+      );
+      expect(await run.nextEvent(), isA<AgentSessionExpiredEvent>());
+      expect(await run.nextEvent(), isNull);
+    },
+  );
+
+  test('structured history preserves legacy value equality', () {
+    final value = AgentSessionInitialInput.history([
+      AgentSessionInitialMessage.userParts([
+        AgentSessionInputContent.inputText(text: 'fixture'),
+      ]),
+    ]);
+    expect(AgentSessionInitialInput.fromJson(value.toJson()), value);
+    expect(
+      () => AgentSessionExpiration.fromJson(const {
+        'anchor': 'last_active_at',
+        'minutes': 1,
+        'unknown': true,
+      }),
+      throwsFormatException,
+    );
+    expect(const AgentCompactionConfig(async: true).toJson(), {'async': true});
+    expect(AgentCompaction.fromJson(const {'async': false}).async, isFalse);
+  });
+
   test('HTTP and malformed SSE errors stay exceptions', () async {
     var calls = 0;
     final client = _client(
@@ -218,6 +418,7 @@ void main() {
         AgentSessionTurnErrorCodeResource.apiKeySpendLimitExceeded,
         AgentSessionTurnErrorCodeResource.sessionBudgetExceeded,
         AgentSessionTurnErrorCodeResource.maxOutputTokens,
+        AgentSessionTurnErrorCodeResource.audioInputUnavailable,
       ]) {
         final client = _client((request) async {
           expect(request.url.path, '/v1/agents/sessions/session/turns/turn');

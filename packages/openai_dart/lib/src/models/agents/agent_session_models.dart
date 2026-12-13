@@ -14,6 +14,7 @@ part 'agent_session_enums.dart';
 part 'agent_session_environments.dart';
 part 'agent_session_events.dart';
 part 'agent_session_inputs.dart';
+part 'agent_session_initial_items.dart';
 part 'agent_session_history.dart';
 part 'agent_session_items.dart';
 part 'agent_session_mcp_approvals.dart';

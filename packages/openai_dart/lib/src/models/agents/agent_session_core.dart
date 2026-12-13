@@ -19,6 +19,8 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
     bool clearPromptCacheOptions = false,
     AgentSessionSpendControlConfig? spendControl,
     bool clearSpendControl = false,
+    AgentSessionExpiration? expiresAfter,
+    bool clearExpiresAfter = false,
     this.review,
     bool? stream,
     this.streamOptions,
@@ -33,6 +35,8 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
          Map<String, String>.unmodifiable,
        ),
 
+       clearExpiresAfter = clearExpiresAfter,
+       expiresAfter = clearExpiresAfter ? null : expiresAfter,
        clearPromptCacheOptions = clearPromptCacheOptions,
        promptCacheOptions = clearPromptCacheOptions ? null : promptCacheOptions,
        clearSpendControl = clearSpendControl,
@@ -78,6 +82,12 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
   /// Sends `spend_control: null`.
   final bool clearSpendControl;
 
+  /// Inactivity timeout for the session.
+  final AgentSessionExpiration? expiresAfter;
+
+  /// Sends explicit null to disable expiry.
+  final bool clearExpiresAfter;
+
   /// Action review mode. Omission preserves the current mode on update and
   /// uses none when creating a session. This is independent of spending limits.
   final SessionReviewParam? review;
@@ -104,6 +114,7 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
       'metadata',
       'prompt_cache_options',
       'spend_control',
+      'expires_after',
       'review',
       'stream',
       'stream_options',
@@ -179,6 +190,9 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
       ),
       clearSpendControl:
           json.containsKey('spend_control') && json['spend_control'] == null,
+      expiresAfter: _readSessionExpiration(json, 'CreateAgentSessionRequest'),
+      clearExpiresAfter:
+          json.containsKey('expires_after') && json['expires_after'] == null,
       review: optionalAgentValue(
         json,
         'review',
@@ -313,6 +327,10 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
       'spend_control': null
     else
       'spend_control': ?spendControl?.toJson(),
+    if (clearExpiresAfter)
+      'expires_after': null
+    else
+      'expires_after': ?expiresAfter?._toRequestJson(),
     'review': ?review?.toJson(),
     'stream': ?stream,
     'stream_options': ?streamOptions?.toJson(),
@@ -335,6 +353,8 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
     bool? clearPromptCacheOptions,
     Object? spendControl = unsetCopyWithValue,
     bool? clearSpendControl,
+    Object? expiresAfter = unsetCopyWithValue,
+    bool? clearExpiresAfter,
     Object? review = unsetCopyWithValue,
     Object? stream = unsetCopyWithValue,
     Object? streamOptions = unsetCopyWithValue,
@@ -392,6 +412,16 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
         (identical(spendControl, unsetCopyWithValue)
             ? this.clearSpendControl
             : spendControl == null),
+    expiresAfter: copyAgentValue<AgentSessionExpiration>(
+      expiresAfter,
+      this.expiresAfter,
+      'CreateAgentSessionRequest.expiresAfter',
+    ),
+    clearExpiresAfter:
+        clearExpiresAfter ??
+        (identical(expiresAfter, unsetCopyWithValue)
+            ? this.clearExpiresAfter
+            : expiresAfter == null),
     review: copyAgentValue<SessionReviewParam>(
       review,
       this.review,
@@ -2267,8 +2297,11 @@ final class AgentSession extends AgentJsonModel {
     this.promptCacheOptions,
     bool hasPromptCacheOptions = false,
     this.spendControl,
+    this.expiresAfter,
+    bool hasExpiresAfter = false,
     Map<String, dynamic> rawJson = const {},
-  }) : hasPromptCacheOptions =
+  }) : hasExpiresAfter = hasExpiresAfter || expiresAfter != null,
+       hasPromptCacheOptions =
            hasPromptCacheOptions || promptCacheOptions != null,
        metadata = Map<String, String>.unmodifiable(metadata),
        requiredActions = List.unmodifiable(requiredActions),
@@ -2287,6 +2320,7 @@ final class AgentSession extends AgentJsonModel {
          'spend_control',
          'review',
          'status',
+         'expires_after',
          'usage',
          'vault_ids',
        ], 'AgentSession') {
@@ -2335,11 +2369,17 @@ final class AgentSession extends AgentJsonModel {
   /// The current status of the session.
   final AgentSessionStatusResource status;
 
-  /// Best-effort token usage for the session, or null if unknown. Recorded usage may change.
+  /// Best-effort token usage for the session and its subagents, or null if unknown. Recorded usage may change.
   final AgentSessionTokenUsageResource? usage;
 
   /// The IDs of vaults made available to the session.
   final List<String> vaultIds;
+
+  /// Inactivity timeout, or null when the session does not expire.
+  final AgentSessionExpiration? expiresAfter;
+
+  /// Whether the field was present, including explicit null.
+  final bool hasExpiresAfter;
 
   /// Detached received extras; declared fields cannot be overridden.
   final Map<String, dynamic> rawJson;
@@ -2465,6 +2505,12 @@ final class AgentSession extends AgentJsonModel {
         ).map((value) => requireAgentString(value, context)).toList(),
         nullable: false,
       )!,
+      expiresAfter: _readSessionExpiration(
+        json,
+        'AgentSession',
+        received: true,
+      ),
+      hasExpiresAfter: json.containsKey('expires_after'),
       rawJson: {
         for (final entry in json.entries)
           if (!const [
@@ -2481,6 +2527,7 @@ final class AgentSession extends AgentJsonModel {
             'spend_control',
             'review',
             'status',
+            'expires_after',
             'usage',
             'vault_ids',
           ].contains(entry.key))
@@ -2546,6 +2593,7 @@ final class AgentSession extends AgentJsonModel {
     'spend_control': ?spendControl?.toJson(),
     'review': ?review?.toJson(),
     'status': status.toJson(),
+    if (hasExpiresAfter) 'expires_after': expiresAfter?.toJson(),
     'usage': usage?.toJson(),
     'vault_ids': vaultIds.map((value) => value).toList(),
   };
@@ -2567,6 +2615,8 @@ final class AgentSession extends AgentJsonModel {
     AgentSessionStatusResource? status,
     Object? usage = unsetCopyWithValue,
     List<String>? vaultIds,
+    Object? expiresAfter = unsetCopyWithValue,
+    bool? hasExpiresAfter,
     Map<String, dynamic>? rawJson,
   }) => AgentSession(
     agent: agent ?? this.agent,
@@ -2604,6 +2654,16 @@ final class AgentSession extends AgentJsonModel {
       'AgentSession.usage',
     ),
     vaultIds: vaultIds ?? this.vaultIds,
+    expiresAfter: copyAgentValue<AgentSessionExpiration>(
+      expiresAfter,
+      this.expiresAfter,
+      'AgentSession.expiresAfter',
+    ),
+    hasExpiresAfter:
+        hasExpiresAfter ??
+        (identical(expiresAfter, unsetCopyWithValue)
+            ? this.hasExpiresAfter
+            : expiresAfter == null),
     rawJson: rawJson ?? this.rawJson,
   );
 }
@@ -2978,16 +3038,27 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     bool clearPromptCacheOptions = false,
     AgentSessionSpendControlConfig? spendControl,
     bool clearSpendControl = false,
+    AgentSessionExpiration? expiresAfter,
+    bool clearExpiresAfter = false,
+    List<String>? vaultIds,
+    bool clearVaultIds = false,
     this.review,
   }) : clearMetadata = clearMetadata,
        metadata = ownAgentValue<Map<String, String>>(
          clearMetadata ? null : metadata,
          Map<String, String>.unmodifiable,
        ),
+       clearExpiresAfter = clearExpiresAfter,
+       expiresAfter = clearExpiresAfter ? null : expiresAfter,
        clearPromptCacheOptions = clearPromptCacheOptions,
        promptCacheOptions = clearPromptCacheOptions ? null : promptCacheOptions,
        clearSpendControl = clearSpendControl,
-       spendControl = clearSpendControl ? null : spendControl {
+       spendControl = clearSpendControl ? null : spendControl,
+       clearVaultIds = clearVaultIds,
+       vaultIds = ownAgentValue<List<String>>(
+         clearVaultIds ? null : vaultIds,
+         List.unmodifiable,
+       ) {
     validate();
   }
 
@@ -3012,6 +3083,18 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
   /// Sends `spend_control: null`.
   final bool clearSpendControl;
 
+  /// Inactivity timeout for the session.
+  final AgentSessionExpiration? expiresAfter;
+
+  /// Sends explicit null to disable expiry.
+  final bool clearExpiresAfter;
+
+  /// Replaces the session vault IDs. An empty list clears all IDs.
+  final List<String>? vaultIds;
+
+  /// Sends explicit null to clear all vault IDs.
+  final bool clearVaultIds;
+
   /// Action review mode. Omission preserves the current mode on update and
   /// uses none when creating a session. This is independent of spending limits.
   final SessionReviewParam? review;
@@ -3023,6 +3106,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
       'metadata',
       'prompt_cache_options',
       'spend_control',
+      'expires_after',
+      'vault_ids',
       'review',
     ], 'UpdateAgentSessionRequest');
     return UpdateAgentSessionRequest(
@@ -3066,6 +3151,20 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
       ),
       clearSpendControl:
           json.containsKey('spend_control') && json['spend_control'] == null,
+      expiresAfter: _readSessionExpiration(json, 'UpdateAgentSessionRequest'),
+      clearExpiresAfter:
+          json.containsKey('expires_after') && json['expires_after'] == null,
+      vaultIds: optionalAgentValue(
+        json,
+        'vault_ids',
+        'UpdateAgentSessionRequest.vaultIds',
+        (value, context) => requireAgentList(
+          value,
+          context,
+        ).map((item) => requireAgentString(item, context)).toList(),
+        nullable: true,
+      ),
+      clearVaultIds: json.containsKey('vault_ids') && json['vault_ids'] == null,
       review: optionalAgentValue(
         json,
         'review',
@@ -3106,6 +3205,23 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     }
     promptCacheOptions?.validate();
     spendControl?.validate();
+    final ids = vaultIds;
+    if (ids != null) {
+      validateAgentCount(
+        ids.length,
+        'UpdateAgentSessionRequest.vaultIds',
+        min: 0,
+        max: 16384,
+      );
+      for (final id in ids) {
+        validateAgentLength(
+          id,
+          'UpdateAgentSessionRequest.vaultIds',
+          min: 0,
+          max: 1048576,
+        );
+      }
+    }
     if (review != null) {
       validateAgentEnum(review!.value, const [
         'none',
@@ -3126,6 +3242,11 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
       'spend_control': null
     else
       'spend_control': ?spendControl?.toJson(),
+    if (clearExpiresAfter)
+      'expires_after': null
+    else
+      'expires_after': ?expiresAfter?._toRequestJson(),
+    if (clearVaultIds) 'vault_ids': null else 'vault_ids': ?vaultIds,
     'review': ?review?.toJson(),
   };
 
@@ -3138,6 +3259,10 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     bool? clearPromptCacheOptions,
     Object? spendControl = unsetCopyWithValue,
     bool? clearSpendControl,
+    Object? expiresAfter = unsetCopyWithValue,
+    bool? clearExpiresAfter,
+    Object? vaultIds = unsetCopyWithValue,
+    bool? clearVaultIds,
     Object? review = unsetCopyWithValue,
   }) => UpdateAgentSessionRequest(
     agent: copyAgentValue<AgentSessionAgentUpdate>(
@@ -3175,6 +3300,26 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
         (identical(spendControl, unsetCopyWithValue)
             ? this.clearSpendControl
             : spendControl == null),
+    expiresAfter: copyAgentValue<AgentSessionExpiration>(
+      expiresAfter,
+      this.expiresAfter,
+      'UpdateAgentSessionRequest.expiresAfter',
+    ),
+    clearExpiresAfter:
+        clearExpiresAfter ??
+        (identical(expiresAfter, unsetCopyWithValue)
+            ? this.clearExpiresAfter
+            : expiresAfter == null),
+    vaultIds: copyAgentValue<List<String>>(
+      vaultIds,
+      this.vaultIds,
+      'UpdateAgentSessionRequest.vaultIds',
+    ),
+    clearVaultIds:
+        clearVaultIds ??
+        (identical(vaultIds, unsetCopyWithValue)
+            ? this.clearVaultIds
+            : vaultIds == null),
     review: copyAgentValue<SessionReviewParam>(
       review,
       this.review,
@@ -3456,3 +3601,78 @@ final class AgentSessionReasoningUpdate extends AgentJsonModel {
             : effort == null),
   );
 }
+
+/// Expires a session after a number of minutes since it was last active.
+final class AgentSessionExpiration extends AgentJsonModel {
+  /// Sets the inactivity timeout in minutes.
+  AgentSessionExpiration({required int minutes}) : this._(minutes, const {});
+
+  AgentSessionExpiration._(this.minutes, this._extras) {
+    validate();
+  }
+
+  /// Inactivity duration, from one minute to 30 days.
+  final int minutes;
+
+  final Map<String, dynamic> _extras;
+
+  /// Timestamp used to measure inactivity.
+  String get anchor => 'last_active_at';
+
+  /// Parses the closed writable inactivity timeout.
+  factory AgentSessionExpiration.fromJson(Map<String, dynamic> json) {
+    requireClosedAgentJson(json, const [
+      'anchor',
+      'minutes',
+    ], 'AgentSessionExpiration');
+    return AgentSessionExpiration._fromResource(json);
+  }
+
+  factory AgentSessionExpiration._fromResource(Map<String, dynamic> json) {
+    requireAgentTag(json, 'anchor', 'last_active_at', 'AgentSessionExpiration');
+    return AgentSessionExpiration._(
+      requireAgentInt(json['minutes'], 'AgentSessionExpiration.minutes'),
+      agentExtras(
+        {
+          for (final entry in json.entries)
+            if (entry.key != 'anchor' && entry.key != 'minutes')
+              entry.key: entry.value,
+        },
+        const ['anchor', 'minutes'],
+        'AgentSessionExpiration',
+      ),
+    );
+  }
+
+  @override
+  void validate() {
+    validateAgentInt(
+      minutes,
+      'AgentSessionExpiration.minutes',
+      min: 1,
+      max: 43200,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {..._extras, ..._toRequestJson()};
+
+  Map<String, dynamic> _toRequestJson() => {
+    'anchor': anchor,
+    'minutes': minutes,
+  };
+}
+
+AgentSessionExpiration? _readSessionExpiration(
+  Map<String, dynamic> json,
+  String context, {
+  bool received = false,
+}) => optionalAgentValue(json, 'expires_after', '$context.expiresAfter', (
+  value,
+  field,
+) {
+  final object = requireAgentObject(value, field);
+  return received
+      ? AgentSessionExpiration._fromResource(object)
+      : AgentSessionExpiration.fromJson(object);
+}, nullable: true);
