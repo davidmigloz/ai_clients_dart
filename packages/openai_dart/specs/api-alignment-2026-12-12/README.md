@@ -96,6 +96,8 @@ wire-data paths from #691.
 
 ## Inventory and validation
 
+See the [verification receipt](verification.md) for merged work and final validation.
+
 The [inventory](inventory.json) assigns one primary ticket to every raw
 operation, webhook and named schema delta. The raw comparison includes 37 added
 and 117 modified HTTP operation objects, two new webhook entries, and 310

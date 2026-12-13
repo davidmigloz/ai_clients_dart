@@ -82,9 +82,9 @@ Future<void> main() async {
 
 Keep API keys on trusted infrastructure. For a distributed Flutter or web app, route requests through your backend.
 
-Use `gpt-6.2-sol` for everyday requests or `gpt-6.2-astra` for harder
-reasoning tasks. Both accept basic Chat Completions requests. Use Responses
-for tool calling with these models. [GPT-6.2 guide](https://developers.openai.com/api/docs/guides/latest-model)
+Use `gpt-6.2-sol` for everyday requests or `gpt-6.3-astra` for more demanding
+reasoning, visual design, or analysis. Use Responses for built-in tools and
+direct audio or video understanding. [Current model guide](https://developers.openai.com/api/docs/guides/latest-model)
 
 ## Configuration
 
@@ -235,22 +235,6 @@ Start with the Responses API for a model call and its output. Expand a topic for
 
 ### Responses API
 
-Read `response.statusValue` for the original status token and `response.rawJson`
-to inspect the original payload. To replay returned items selected for the next
-request, pass their `toJson()` results to `ResponseInput.fromOutputItems`.
-Their JSON retains provider-specific fields and unfamiliar item types.
-
-```dart
-final history = ResponseInput.fromOutputItems(
-  response.output.map((item) => item.toJson()).toList(),
-);
-```
-
-Responses creation methods also accept `extraBody` for top-level provider
-options. An extra field replaces the equivalent typed field, including when
-its value is null. The resource manages the `stream` key.
-
-
 <a id="how-do-i-create-a-response"></a>
 <details>
 <summary><b>How do I create a response?</b></summary>
@@ -315,7 +299,28 @@ Future<void> main() async {
 
 </details>
 
-<a id="how-do-i-run-a-response-in-the-background"></a>
+<details>
+<summary><b>How do I inspect raw response metadata or add provider options?</b></summary>
+
+Read `response.statusValue` for the original status token and `response.rawJson`
+to inspect the original payload. To replay returned items selected for the next
+request, pass their `toJson()` results to `ResponseInput.fromOutputItems`.
+Their JSON retains provider-specific fields and unfamiliar item types.
+
+```dart
+final history = ResponseInput.fromOutputItems(
+  response.output.map((item) => item.toJson()).toList(),
+);
+```
+
+Responses creation methods also accept `extraBody` for top-level provider
+options. An extra field replaces the equivalent typed field, including when
+its value is null. The resource manages the `stream` key.
+
+[Responses example](example/responses_example.dart)
+
+</details>
+
 <details>
 <summary><b>How do I ask Responses about an audio clip?</b></summary>
 
@@ -363,13 +368,13 @@ continue with `previousResponseId`, the same model and tools, and only the
 new tool results. For stateless HTTP, set `store: false`, include
 `Include.reasoningEncryptedContent`, and replay earlier input and output
 items in order. A WebSocket continuation uses the same connection.
-Typed video tool configuration on compaction is tracked in
-[#696](https://github.com/davidmigloz/ai_clients_dart/issues/696).
+Use `CompactResponseRequest.tools` to configure the video tool for standalone compaction.
 
 See the [hosted video example](example/responses_video_example.dart).
 
 </details>
 
+<a id="how-do-i-run-a-response-in-the-background"></a>
 <details>
 <summary><b>How do I run a response in the background?</b></summary>
 
@@ -383,7 +388,6 @@ select Standard explicitly.
 
 </details>
 
-<a id="how-do-i-continue-a-conversation"></a>
 <details>
 <summary><b>How do I use persistent reasoning?</b></summary>
 
@@ -422,6 +426,7 @@ and [OpenAI's guide](https://developers.openai.com/api/docs/guides/persistent-re
 
 </details>
 
+<a id="how-do-i-continue-a-conversation"></a>
 <details>
 <summary><b>How do I continue a conversation?</b></summary>
 
@@ -1442,7 +1447,6 @@ For Live Responses history, `LiveInputItem` preserves GIF and SVG image calls, S
 
 </details>
 
-<a id="how-do-i-connect-live-to-decisions"></a>
 <details>
 <summary><b>How do I put Live inference on standby?</b></summary>
 
@@ -1466,6 +1470,7 @@ See the [Live HTTP example](example/live_http_example.dart).
 
 </details>
 
+<a id="how-do-i-connect-live-to-decisions"></a>
 <details>
 <summary><b>How do I connect Live to Decisions?</b></summary>
 
@@ -1549,6 +1554,8 @@ for a result.
 Use `UpdateAgentSessionRequest(vaultIds: [...])` to replace the attached
 vaults or pass an empty list to clear them. Session usage includes subagent
 tokens. A subagent's own usage subtotal can be absent or null.
+
+[Agent session run example](example/agent_session_run_example.dart)
 
 </details>
 
@@ -1648,7 +1655,6 @@ For sequential pulls that pause and continue, use `run.nextEvent()` instead of t
 
 </details>
 
-<a id="session-history-and-traces"></a>
 <details>
 <summary><b>Handle local functions during an Agent turn</b></summary>
 
@@ -1726,6 +1732,7 @@ the parser. Result Futures cache success and failure without replaying work.
 
 </details>
 
+<a id="session-history-and-traces"></a>
 <details>
 <summary><b>Session history and traces</b></summary>
 
@@ -1864,6 +1871,8 @@ try {
 }
 ```
 
+[Offline alert and reporting example](example/admin_alerts_example.dart)
+
 </details>
 
 <details>
@@ -1880,12 +1889,14 @@ To register custom HTTPS storage, use `CustomEndpointStorageProviderParams`.
 Only creation returns the signing secret. Keep it private and use the hint
 from subsequent reads to identify the secret.
 
+[Offline alert and reporting example](example/admin_alerts_example.dart)
+
 </details>
 
 <details>
 <summary><b>How do I change organization policies or text watermarking?</b></summary>
 
-Use an Admin key to manage the organization profile, optional service tiers,
+Use an Admin key to manage organization settings, including the profile, optional service tiers,
 and API-key creation through `admin.organization`. Where text watermarking is
 enabled, set the organization defaults or restore inheritance on a project. Use
 `model (ultrafast)` to select the ultrafast variant in watermarking settings.
@@ -1907,6 +1918,8 @@ try {
   admin.close();
 }
 ```
+
+[Offline Admin example](example/admin_example.dart)
 
 </details>
 

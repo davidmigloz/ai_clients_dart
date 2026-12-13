@@ -35,6 +35,13 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
   field type. The exception excludes rejected values and replaces the previous
   cast `TypeError`. Event payloads remain accessible through typed fields and
   `toJson()`. Automatic event diagnostics redact sensitive delta data.
+- Exhaustive switches gain typed branches for audio inputs and buffer references,
+  video tool and input/output records, and reasoning timing and clock items.
+  Use the returned read-only variants for inspection. Use typed input variants
+  or replay validated output JSON for a subsequent request.
+- Handle `WebSearchTextResult` in exhaustive `WebSearchResult` switches.
+  Request specific search content with the GA `web_search` tool. Preview
+  results can still report those content types.
 
 - Update exhaustive switches over `OutputItem`, `OutputContent`, `Annotation`,
   `CodeInterpreterOutput`, and `ResponseStreamEvent` for the new opaque
@@ -56,6 +63,19 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 - `ResponseStreamAccumulator.isComplete` tracks arrival of a terminal event.
   Terminal responses expose reported usage for completion, failure,
   incompleteness, and cancellation.
+
+### Agents, Live and Admin
+
+- Handle `AgentSessionExpiredEvent`, `AgentSessionInitialInputHistory`, and
+  `AgentSessionRunResultReason.sessionExpired` with exhaustive switches.
+  `AgentSessionInitialInput.history` constructs detailed creation input.
+- Handle `LiveSessionPaused` and `LiveSessionResumed` in exhaustive Live event
+  switches. Live usage is written as whole seconds, with active and paused
+  fields available when returned.
+- Handle the `HealthAlertWebhookEvent` envelope and both new health subscription
+  enum values. Add the custom endpoint request, response and creation
+  variants to exhaustive external storage provider switches. Pass
+  `fromCreate: true` when explicitly decoding a captured create response.
 
 ### Responses resource overrides
 

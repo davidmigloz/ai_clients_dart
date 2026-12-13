@@ -15523,6 +15523,566 @@
       "schema": "BetaFunctionCallOutputItemParam",
       "parent": "Item",
       "note": "GA and beta Responses use the same function result, including the optional namespace. Live owns its separate input adapter."
+    },
+    "InputAudioContent": {
+      "spec": "main",
+      "schema": "InputAudioContent",
+      "kind": "object",
+      "dart_class": "InputAudioOutputContent",
+      "file": "lib/src/models/responses/content/input_audio_output_content.dart",
+      "note": "Audio echoed in a returned input or output item; nested metadata can be incomplete for replay."
+    },
+    "InputAudioParam": {
+      "spec": "main",
+      "schema": "InputAudioParam",
+      "kind": "object",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "Audio payload variants share the public Responses input codec. #707 covers HTTP, replay and lane-scoped WebSocket behavior."
+    },
+    "InputAudioUrlParam": {
+      "spec": "main",
+      "schema": "InputAudioUrlParam",
+      "kind": "object",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "Audio payload variants share the public Responses input codec. #707 covers HTTP, replay and lane-scoped WebSocket behavior."
+    },
+    "InputAudioFileParam": {
+      "spec": "main",
+      "schema": "InputAudioFileParam",
+      "kind": "object",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "Audio payload variants share the public Responses input codec. #707 covers HTTP, replay and lane-scoped WebSocket behavior."
+    },
+    "BetaInputAudioContent": {
+      "spec": "main",
+      "schema": "BetaInputAudioContent",
+      "kind": "object",
+      "dart_class": "InputAudioOutputContent",
+      "file": "lib/src/models/responses/content/input_audio_output_content.dart",
+      "note": "Audio echoed in a returned input or output item; nested metadata can be incomplete for replay."
+    },
+    "BetaInputAudioParam": {
+      "spec": "main",
+      "schema": "BetaInputAudioParam",
+      "kind": "object",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "Audio payload variants share the public Responses input codec. #707 covers HTTP, replay and lane-scoped WebSocket behavior."
+    },
+    "BetaInputAudioUrlParam": {
+      "spec": "main",
+      "schema": "BetaInputAudioUrlParam",
+      "kind": "object",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "Audio payload variants share the public Responses input codec. #707 covers HTTP, replay and lane-scoped WebSocket behavior."
+    },
+    "BetaInputAudioFileParam": {
+      "spec": "main",
+      "schema": "BetaInputAudioFileParam",
+      "kind": "object",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "Audio payload variants share the public Responses input codec. #707 covers HTTP, replay and lane-scoped WebSocket behavior."
+    },
+    "HostedVideoReferenceParam": {
+      "spec": "main",
+      "schema": "HostedVideoReferenceParam",
+      "kind": "object",
+      "dart_class": "ResponsesVideoReference",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "ClientVideoReferenceParam": {
+      "spec": "main",
+      "schema": "ClientVideoReferenceParam",
+      "kind": "object",
+      "dart_class": "ResponsesVideoReference",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaHostedVideoReferenceParam": {
+      "spec": "main",
+      "schema": "BetaHostedVideoReferenceParam",
+      "kind": "object",
+      "dart_class": "ResponsesVideoReference",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaClientVideoReferenceParam": {
+      "spec": "main",
+      "schema": "BetaClientVideoReferenceParam",
+      "kind": "object",
+      "dart_class": "ResponsesVideoReference",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "VideoFrameOptions": {
+      "spec": "main",
+      "schema": "VideoFrameOptions",
+      "kind": "object",
+      "dart_class": "VideoFrameOptions",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaVideoFrameOptions": {
+      "spec": "main",
+      "schema": "BetaVideoFrameOptions",
+      "kind": "object",
+      "dart_class": "VideoFrameOptions",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "VideoMetadata": {
+      "spec": "main",
+      "schema": "VideoMetadata",
+      "kind": "object",
+      "dart_class": "VideoMetadata",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaVideoMetadata": {
+      "spec": "main",
+      "schema": "BetaVideoMetadata",
+      "kind": "object",
+      "dart_class": "VideoMetadata",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "VideoFrame": {
+      "spec": "main",
+      "schema": "VideoFrame",
+      "kind": "object",
+      "dart_class": "VideoFrame",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaVideoFrame": {
+      "spec": "main",
+      "schema": "BetaVideoFrame",
+      "kind": "object",
+      "dart_class": "VideoFrame",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "VideoAudio": {
+      "spec": "main",
+      "schema": "VideoAudio",
+      "kind": "object",
+      "dart_class": "VideoAudio",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaVideoAudio": {
+      "spec": "main",
+      "schema": "BetaVideoAudio",
+      "kind": "object",
+      "dart_class": "VideoAudio",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "VideoMedia": {
+      "spec": "main",
+      "schema": "VideoMedia",
+      "kind": "object",
+      "dart_class": "VideoMedia",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "BetaVideoMedia": {
+      "spec": "main",
+      "schema": "BetaVideoMedia",
+      "kind": "object",
+      "dart_class": "VideoMedia",
+      "file": "lib/src/models/responses/content/responses_video.dart",
+      "note": "Shared video-understanding wire model across GA and beta. See public fixtures from #710."
+    },
+    "ResponseVideoReadTool": {
+      "spec": "main",
+      "schema": "ResponseVideoReadTool",
+      "kind": "object",
+      "dart_class": "VideoReadTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "note": "Shared typed Responses tool used across GA and beta."
+    },
+    "BetaResponseVideoReadTool": {
+      "spec": "main",
+      "schema": "BetaResponseVideoReadTool",
+      "kind": "object",
+      "dart_class": "VideoReadTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "note": "Shared typed Responses tool used across GA and beta."
+    },
+    "ClockToolParam": {
+      "spec": "main",
+      "schema": "ClockToolParam",
+      "kind": "object",
+      "dart_class": "ClockTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "note": "Shared typed Responses tool used across GA and beta."
+    },
+    "BetaClockToolParam": {
+      "spec": "main",
+      "schema": "BetaClockToolParam",
+      "kind": "object",
+      "dart_class": "ClockTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "note": "Shared typed Responses tool used across GA and beta."
+    },
+    "StoreParams": {
+      "spec": "main",
+      "schema": "StoreParams",
+      "kind": "object",
+      "dart_class": "AgentStoreRequest",
+      "file": "lib/src/models/agents/agent_stores.dart",
+      "note": "Scoped store resource validates its discriminator and cursor pagination. #712 covers public routes."
+    },
+    "HistoryStoreResource": {
+      "spec": "main",
+      "schema": "HistoryStoreResource",
+      "kind": "object",
+      "dart_class": "AgentStore",
+      "file": "lib/src/models/agents/agent_stores.dart",
+      "note": "Scoped store resource validates its discriminator and cursor pagination. #712 covers public routes."
+    },
+    "MemoryStoreResource": {
+      "spec": "main",
+      "schema": "MemoryStoreResource",
+      "kind": "object",
+      "dart_class": "AgentStore",
+      "file": "lib/src/models/agents/agent_stores.dart",
+      "note": "Scoped store resource validates its discriminator and cursor pagination. #712 covers public routes."
+    },
+    "HistoryStoreList": {
+      "spec": "main",
+      "schema": "HistoryStoreList",
+      "kind": "object",
+      "dart_class": "AgentStorePage",
+      "file": "lib/src/models/agents/agent_stores.dart",
+      "note": "Scoped store resource validates its discriminator and cursor pagination. #712 covers public routes."
+    },
+    "MemoryStoreList": {
+      "spec": "main",
+      "schema": "MemoryStoreList",
+      "kind": "object",
+      "dart_class": "AgentStorePage",
+      "file": "lib/src/models/agents/agent_stores.dart",
+      "note": "Scoped store resource validates its discriminator and cursor pagination. #712 covers public routes."
+    },
+    "DeletedHistoryStoreResource": {
+      "spec": "main",
+      "schema": "DeletedHistoryStoreResource",
+      "kind": "object",
+      "dart_class": "AgentStoreDeletion",
+      "file": "lib/src/models/agents/agent_stores.dart",
+      "note": "Scoped store resource validates its discriminator and cursor pagination. #712 covers public routes."
+    },
+    "SessionExpirationParam": {
+      "spec": "main",
+      "schema": "SessionExpirationParam",
+      "kind": "object",
+      "dart_class": "AgentSessionExpiration",
+      "file": "lib/src/models/agents/agent_session_core.dart",
+      "note": "Closed request and forward-compatible response share one typed timeout. The resource retains optional or explicit-null presence."
+    },
+    "SessionExpirationResource": {
+      "spec": "main",
+      "schema": "SessionExpirationResource",
+      "kind": "object",
+      "dart_class": "AgentSessionExpiration",
+      "file": "lib/src/models/agents/agent_session_core.dart",
+      "note": "Closed request and forward-compatible response share one typed timeout. The resource retains optional or explicit-null presence."
+    },
+    "SessionEventAgentSessionExpired": {
+      "spec": "main",
+      "schema": "SessionEventAgentSessionExpired",
+      "kind": "object",
+      "dart_class": "AgentSessionExpiredEvent",
+      "file": "lib/src/models/agents/agent_session_events.dart",
+      "note": "Typed expiry with final session record and terminal handling in #716."
+    },
+    "OrganizationApiKeySettingsResource": {
+      "spec": "main",
+      "schema": "OrganizationApiKeySettingsResource",
+      "kind": "object",
+      "dart_class": "OrganizationApiKeySettings",
+      "file": "lib/src/models/admin/organization_settings.dart",
+      "note": "Admin routes and their inherited policy behavior are tested through OpenAIAdminClient."
+    },
+    "OrganizationTextWatermarkingResource": {
+      "spec": "main",
+      "schema": "OrganizationTextWatermarkingResource",
+      "kind": "object",
+      "dart_class": "OrganizationTextWatermarkingSettings",
+      "file": "lib/src/models/admin/organization_settings.dart",
+      "note": "Admin routes and their inherited policy behavior are tested through OpenAIAdminClient."
+    },
+    "ProjectTextWatermarkingResource": {
+      "spec": "main",
+      "schema": "ProjectTextWatermarkingResource",
+      "kind": "object",
+      "dart_class": "ProjectTextWatermarkingSettings",
+      "file": "lib/src/models/admin/organization_settings.dart",
+      "note": "Admin routes and their inherited policy behavior are tested through OpenAIAdminClient."
+    },
+    "UpdateOrganizationTextWatermarkingBody": {
+      "spec": "main",
+      "schema": "UpdateOrganizationTextWatermarkingBody",
+      "kind": "object",
+      "dart_class": "UpdateOrganizationTextWatermarkingRequest",
+      "file": "lib/src/models/admin/organization_settings.dart",
+      "note": "Admin routes and their inherited policy behavior are tested through OpenAIAdminClient."
+    },
+    "UpdateProjectTextWatermarkingBody": {
+      "spec": "main",
+      "schema": "UpdateProjectTextWatermarkingBody",
+      "kind": "object",
+      "dart_class": "UpdateProjectTextWatermarkingRequest",
+      "file": "lib/src/models/admin/organization_settings.dart",
+      "note": "Admin routes and their inherited policy behavior are tested through OpenAIAdminClient."
+    },
+    "AlertRuleFilters": {
+      "spec": "main",
+      "schema": "AlertRuleFilters",
+      "kind": "object",
+      "dart_class": "HealthAlertFilters",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "AlertRuleFiltersParams": {
+      "spec": "main",
+      "schema": "AlertRuleFiltersParams",
+      "kind": "object",
+      "dart_class": "HealthAlertFilters",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "AlertRuleNotifications": {
+      "spec": "main",
+      "schema": "AlertRuleNotifications",
+      "kind": "object",
+      "dart_class": "HealthAlertNotifications",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "AlertRuleNotificationsParams": {
+      "spec": "main",
+      "schema": "AlertRuleNotificationsParams",
+      "kind": "object",
+      "dart_class": "HealthAlertNotifications",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "UpdateAlertRuleNotificationsParams": {
+      "spec": "main",
+      "schema": "UpdateAlertRuleNotificationsParams",
+      "kind": "object",
+      "dart_class": "HealthAlertNotifications",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "CreateHealthAlertRuleBody": {
+      "spec": "main",
+      "schema": "CreateHealthAlertRuleBody",
+      "kind": "object",
+      "dart_class": "CreateHealthAlertRuleRequest",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "UpdateHealthAlertRuleBody": {
+      "spec": "main",
+      "schema": "UpdateHealthAlertRuleBody",
+      "kind": "object",
+      "dart_class": "UpdateHealthAlertRuleRequest",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "HealthAlertResource": {
+      "spec": "main",
+      "schema": "HealthAlertResource",
+      "kind": "object",
+      "dart_class": "HealthAlert",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "HealthAlertRuleResource": {
+      "spec": "main",
+      "schema": "HealthAlertRuleResource",
+      "kind": "object",
+      "dart_class": "HealthAlertRule",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "HealthAlertRulePageResource": {
+      "spec": "main",
+      "schema": "HealthAlertRulePageResource",
+      "kind": "object",
+      "dart_class": "HealthAlertRulePage",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "DeletedHealthAlertRuleResource": {
+      "spec": "main",
+      "schema": "DeletedHealthAlertRuleResource",
+      "kind": "object",
+      "dart_class": "DeletedHealthAlertRule",
+      "file": "lib/src/models/admin/health_alerts.dart",
+      "note": "The typed Admin endpoint selects create/update and response validation appropriate to this shape."
+    },
+    "PublicOrganizationCostsResource": {
+      "spec": "main",
+      "schema": "PublicOrganizationCostsResource",
+      "kind": "object",
+      "dart_class": "OrganizationReportPage",
+      "file": "lib/src/models/admin/organization_reporting.dart",
+      "note": "Generic report page and bucket codecs select the cost or completions row type."
+    },
+    "PublicOrganizationCostBucketModel": {
+      "spec": "main",
+      "schema": "PublicOrganizationCostBucketModel",
+      "kind": "object",
+      "dart_class": "OrganizationReportBucket",
+      "file": "lib/src/models/admin/organization_reporting.dart",
+      "note": "Generic report page and bucket codecs select the cost or completions row type."
+    },
+    "PublicOrganizationCostResultModel": {
+      "spec": "main",
+      "schema": "PublicOrganizationCostResultModel",
+      "kind": "object",
+      "dart_class": "OrganizationCostResult",
+      "file": "lib/src/models/admin/organization_reporting.dart",
+      "note": "Generic report page and bucket codecs select the cost or completions row type."
+    },
+    "UsageCompletionsResult": {
+      "spec": "main",
+      "schema": "UsageCompletionsResult",
+      "kind": "object",
+      "dart_class": "OrganizationCompletionUsage",
+      "file": "lib/src/models/admin/organization_reporting.dart",
+      "note": "Generic report page and bucket codecs select the cost or completions row type."
+    },
+    "WebhookHealthAlertResolved": {
+      "spec": "main",
+      "schema": "WebhookHealthAlertResolved",
+      "kind": "object",
+      "dart_class": "HealthAlertWebhookEvent",
+      "file": "lib/src/models/webhooks/health_alert_webhook_event.dart",
+      "note": "Both health transitions use the same verified webhook envelope and preserve the original type."
+    },
+    "WebhookHealthAlertTriggered": {
+      "spec": "main",
+      "schema": "WebhookHealthAlertTriggered",
+      "kind": "object",
+      "dart_class": "HealthAlertWebhookEvent",
+      "file": "lib/src/models/webhooks/health_alert_webhook_event.dart",
+      "note": "Both health transitions use the same verified webhook envelope and preserve the original type."
+    },
+    "CreateSpendLimitParams": {
+      "spec": "main",
+      "schema": "CreateSpendLimitParams",
+      "kind": "object",
+      "dart_class": "ProjectKeySpendLimit",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "UpdateProjectKeySpendLimitParams": {
+      "spec": "main",
+      "schema": "UpdateProjectKeySpendLimitParams",
+      "kind": "object",
+      "dart_class": "ProjectKeySpendLimit",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "ApiKeySpendLimitBody": {
+      "spec": "main",
+      "schema": "ApiKeySpendLimitBody",
+      "kind": "object",
+      "dart_class": "ProjectKeySpendLimitStatus",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "CreateProjectServiceAccountApiKeyBody": {
+      "spec": "main",
+      "schema": "CreateProjectServiceAccountApiKeyBody",
+      "kind": "object",
+      "dart_class": "CreateProjectServiceAccountApiKeyRequest",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "ServiceAccountApiKeyBody": {
+      "spec": "main",
+      "schema": "ServiceAccountApiKeyBody",
+      "kind": "object",
+      "dart_class": "CreatedProjectServiceAccountApiKey",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "CreateSpendAlertBody": {
+      "spec": "main",
+      "schema": "CreateSpendAlertBody",
+      "kind": "object",
+      "dart_class": "SaveSpendAlertRequest",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "SpendAlertNotificationChannel": {
+      "spec": "main",
+      "schema": "SpendAlertNotificationChannel",
+      "kind": "object",
+      "dart_class": "SpendAlertEmail",
+      "file": "lib/src/models/admin/project_spend.dart",
+      "note": "Key limits and monthly spend notifications are distinct typed Admin values."
+    },
+    "CustomEndpointProviderParams": {
+      "spec": "main",
+      "schema": "CustomEndpointProviderParams",
+      "kind": "object",
+      "dart_class": "CustomEndpointStorageProviderParams",
+      "file": "lib/src/models/admin/external_storage.dart",
+      "note": "External storage creation and ordinary metadata expose distinct credential projections."
+    },
+    "CustomEndpointProviderResponse": {
+      "spec": "main",
+      "schema": "CustomEndpointProviderResponse",
+      "kind": "object",
+      "dart_class": "CustomEndpointStorageProvider",
+      "file": "lib/src/models/admin/external_storage.dart",
+      "note": "External storage creation and ordinary metadata expose distinct credential projections."
+    },
+    "CreatedCustomEndpointProviderResponse": {
+      "spec": "main",
+      "schema": "CreatedCustomEndpointProviderResponse",
+      "kind": "object",
+      "dart_class": "CreatedCustomEndpointStorageProvider",
+      "file": "lib/src/models/admin/external_storage.dart",
+      "note": "External storage creation and ordinary metadata expose distinct credential projections."
+    },
+    "ExternalStorageCreateResource": {
+      "spec": "main",
+      "schema": "ExternalStorageCreateResource",
+      "kind": "object",
+      "dart_class": "ExternalStorage",
+      "file": "lib/src/models/admin/external_storage.dart",
+      "note": "External storage creation and ordinary metadata expose distinct credential projections."
+    },
+    "ContentPartBufferReference": {
+      "spec": "main",
+      "schema": "ContentPartBufferReference",
+      "kind": "object",
+      "dart_class": "InputAudioBufferReference",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "References a connection- and lane-scoped temporary input buffer by ID."
+    },
+    "BetaContentPartBufferReference": {
+      "spec": "main",
+      "schema": "BetaContentPartBufferReference",
+      "kind": "object",
+      "dart_class": "InputAudioBufferReference",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "note": "References a connection- and lane-scoped temporary input buffer by ID."
     }
   }
 }
