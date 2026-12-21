@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -260,6 +261,9 @@ EXPECTED_SKIP_KEYS = {
     ],
     "ollama_dart/openapi-ollama": [
         "ModelOptions",
+        # Inlined numeric codecs on SystemOneAnswer, including integer JSON.
+        "SystemOneConfidence",
+        "SystemOneProbabilities",
     ],
     "open_responses/openapi-open-responses": [
         "AllowedToolsParam",
@@ -517,6 +521,85 @@ class MigratedSkillContractTests(unittest.TestCase):
                     offenders.append(f"{config_dir}: {entry.key}")
         self.assertEqual(offenders, [])
 
+    def test_client_skills_link_to_shared_alignment_and_review(self) -> None:
+        references = ROOT / ".agents/shared/api-toolkit/references"
+        skills = sorted((ROOT / "packages").glob("*/.agents/skills/*/config/specs.json"))
+        self.assertTrue(skills)
+        for specs in skills:
+            skill = specs.parent.parent
+            with self.subTest(skill=skill.name):
+                entry = skill / "SKILL.md"
+                checklist = skill / "references/REVIEW_CHECKLIST.md"
+                self.assertIn(f"name: {skill.name}", entry.read_text().split("---")[1].splitlines())
+                for page, target in (
+                    (entry, references / "sdk-alignment.md"),
+                    (entry, checklist),
+                    (entry, skill / "references/package-guide.md"),
+                    (entry, skill / "references/implementation-patterns.md"),
+                    (checklist, references / "REVIEW_CHECKLIST-core.md"),
+                ):
+                    self.assertTrue(target.is_file(), target)
+                    links = re.findall(r"\]\(([^)#]+)", page.read_text())
+                    self.assertIn(target.resolve(), [(page.parent / link).resolve() for link in links])
+
+    def test_yaml_preparation_uses_independent_parsers(self) -> None:
+        recipe = TOOLKIT_ROOT / "references/yaml-candidate.md"
+        text = recipe.read_text()
+        self.assertRegex(text, r"yq\s+-o=json")
+        self.assertIn("read_structured_file", text)
+        for config in CONFIG_DIRS:
+            spec = load_toolkit_config(config).get_spec(None)[1]
+            if spec.url and spec.url.endswith((".yaml", ".yml")):
+                with self.subTest(config=_config_label(config)):
+                    entry = config.parent / "SKILL.md"
+                    links = re.findall(r"\]\(([^)#]+)", entry.read_text())
+                    self.assertIn(recipe.resolve(), [(entry.parent / link).resolve() for link in links])
+
+    def test_ollama_server_and_client_evidence(self) -> None:
+        skill = ROOT / "packages/ollama_dart/.agents/skills/openapi-ollama"
+        entry = (skill / "SKILL.md").read_text()
+        guide = (skill / "references/package-guide.md").read_text()
+        for source in ("ollama/ollama/releases", "ollama/ollama-python", "ollama/ollama-js",
+                       "api/client.go", "server/routes.go", "docs/openapi.yaml"):
+            self.assertIn(source, entry + guide)
+        self.assertIn("audit.reference_impl.ref", entry)
+        self.assertRegex(entry, r"audit [^\n]*--include-excluded")
+        self.assertRegex(guide, r"(?m)^\|[^\n]*embed[^\n]*\|[^\n]*embeddings\.create")
+
+    def test_mistral_alignment_sources_and_transport_contracts(self) -> None:
+        skill = ROOT / "packages/mistralai_dart/.agents/skills/openapi-mistral"
+        config = load_toolkit_config(skill / "config").specs["main"]
+        entry = (skill / "SKILL.md").read_text()
+        for source in (config.url, config.audit.reference_impl.repo, "mistralai/client-ts",
+                       "docs.mistral.ai/resources/release-notes"):
+            self.assertIn(source, entry)
+        self.assertIn("audit.reference_impl.ref", entry)
+        self.assertRegex(entry, r"audit [^\n]*--include-excluded")
+        patterns = (skill / "references/implementation-patterns.md").read_text()
+        for contract in ("NDJSON", "x-api-key", "stream: false", "stream: true"):
+            self.assertIn(contract, patterns)
+
+    def test_alignment_requires_authorization_for_live_tests(self) -> None:
+        references = TOOLKIT_ROOT / "references"
+        workflow = references / "sdk-alignment.md"
+        self.assertRegex(
+            " ".join(workflow.read_text().lower().split()),
+            r"(?:live|integration) tests?.{0,80}explicit (?:user )?(?:authorization|approval|permission)",
+        )
+        pages = [workflow, references / "REVIEW_CHECKLIST-core.md"]
+        for specs in (ROOT / "packages").glob("*/.agents/skills/*/config/specs.json"):
+            skill = specs.parent.parent
+            pages.extend([skill / "SKILL.md", *(skill / "references").rglob("*.md")])
+        unconditional = re.compile(
+            r"(?i)(?:^|\b(?:always|must) |\*\*: )(?:run|execute) (?:an? |the )?(?:live|integration) tests?\b"
+        )
+        for page in pages:
+            with self.subTest(page=page.relative_to(ROOT)):
+                for sentence in re.split(r"(?<=[.!?])\s+|\n\s*\n|\n- (?:\[ \] )?", page.read_text()):
+                    sentence = " ".join(sentence.split())
+                    if unconditional.search(sentence):
+                        self.assertRegex(sentence, r"(?i)\b(?:authori[sz]\w*|approval|permission)\b")
+
     def test_real_skill_workflows_describe_candidate_spec_promotion(self) -> None:
         for config_dir in CONFIG_DIRS:
             text = (config_dir.parent / "SKILL.md").read_text()
@@ -559,6 +642,44 @@ class MigratedSkillContractTests(unittest.TestCase):
         }
         for path in expected:
             self.assertIn("- Auth: No auth env vars required.", path.read_text(), msg=f"Unexpected auth guidance in {path}")
+
+    def test_googleai_alignment_surfaces_and_provenance(self) -> None:
+        package = ROOT / "packages/googleai_dart"
+        guide = package / ".agents/google-alignment.md"
+        skills = package / ".agents/skills"
+        specs = package / "specs"
+        metadata = json.loads((specs / "spec_metadata.json").read_text())
+        pins = {repo: info["commit"] for repo, info in metadata["alignment"]["sdk_revisions"].items()}
+        rows = set()
+        for path in skills.glob("*/config/specs.json"):
+            skill = path.parent.parent
+            config = json.loads(path.read_text())
+            links = re.findall(r"\]\(([^)#]+)", (skill / "SKILL.md").read_text())
+            targets = {(skill / link).resolve() for link in links}
+            self.assertIn(guide.resolve(), targets)
+            for sibling in ("openapi-googleai", "websocket-googleai"):
+                if skill.name != sibling:
+                    self.assertIn((skills / sibling / "SKILL.md").resolve(), targets)
+            for name, spec in config["specs"].items():
+                row = (skill.name, name, spec["local_file"])
+                rows.add(row)
+                self.assertIn(" | ".join(row), guide.read_text())
+                canonical = (specs / spec["local_file"]).read_bytes()
+                evidence = metadata["specs"][name]
+                self.assertEqual(sha256(canonical).hexdigest(), evidence["sha256"], name)
+                if name == "live":
+                    source = (package / spec["source_file"]).read_bytes()
+                    self.assertEqual(sha256(source).hexdigest(), evidence["source_sha256"])
+                    self.assertEqual(json.loads(source), json.loads(canonical))
+                    self.assertEqual(json.loads(source)["info"]["reference_commits"], pins)
+                else:
+                    ref = spec["audit"]["reference_impl"]
+                    self.assertEqual(ref["ref"], pins[ref["repo"]])
+        self.assertEqual(rows, {
+            ("openapi-googleai", "main", "openapi.json"),
+            ("openapi-googleai", "interactions", "openapi-interactions.json"),
+            ("websocket-googleai", "live", "live-api-schema.json"),
+        })
 
     def test_googleai_main_spec_uses_header_auth_transport(self) -> None:
         specs_path = ROOT / "packages" / "googleai_dart" / ".agents" / "skills" / "openapi-googleai" / "config" / "specs.json"
@@ -639,6 +760,7 @@ class MigratedSkillContractTests(unittest.TestCase):
                     "tags": "models",
                     "generate": "completions",
                     "embed": "embeddings",
+                    "systemone": "system_one",
                 },
                 "excluded_resources": [],
             },
@@ -657,10 +779,10 @@ class MigratedSkillContractTests(unittest.TestCase):
             if label == "anthropic_sdk_dart/openapi-anthropic":
                 continue
             config = load_toolkit_config(config_dir)
-            skipped = sorted(entry.key for entry in config.manifest.types.values() if entry.kind == "skip")
-            if skipped:
-                actual[label] = skipped
-        self.assertEqual(actual, EXPECTED_SKIP_KEYS)
+            actual[label] = sorted(entry.key for entry in config.manifest.types.values() if entry.kind == "skip")
+        for label in sorted(actual.keys() | EXPECTED_SKIP_KEYS.keys()):
+            with self.subTest(config=label):
+                self.assertEqual(actual.get(label), EXPECTED_SKIP_KEYS.get(label, []))
 
     def test_anthropic_manifest_skip_keys_match_promoted_snapshot(self) -> None:
         config_dir = ROOT / "packages" / "anthropic_sdk_dart" / ".agents" / "skills" / "openapi-anthropic" / "config"
@@ -683,7 +805,9 @@ class MigratedSkillContractTests(unittest.TestCase):
                     "excluded_resources": excluded_resources,
                     "excluded_from_examples": excluded_from_examples,
                 }
-        self.assertEqual(actual, EXPECTED_DOC_EXCLUSIONS)
+        for label in sorted(actual.keys() | EXPECTED_DOC_EXCLUSIONS.keys()):
+            with self.subTest(config=label):
+                self.assertEqual(actual.get(label), EXPECTED_DOC_EXCLUSIONS.get(label))
 
     def _assert_mistral_untracked_enum_gap(self, exit_code: int, payload: dict) -> None:
         self.assertEqual(exit_code, 1)
@@ -699,93 +823,96 @@ class MigratedSkillContractTests(unittest.TestCase):
     def test_real_implementation_verify_reports_skip_summary(self) -> None:
         for config_dir in CONFIG_DIRS:
             label = _config_label(config_dir)
-            exit_code, payload = command_verify(
-                type(
-                    "Args",
-                    (),
-                    {
-                        "config_dir": config_dir,
-                        "spec_name": None,
-                        "checks": "implementation",
-                        "scope": "all",
-                        "type_name": None,
-                        "baseline": None,
-                        "git_ref": None,
-                    },
-                )()
-            )
-            if label == "mistralai_dart/openapi-mistral":
-                self._assert_mistral_untracked_enum_gap(exit_code, payload)
-            else:
-                self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
-            result = payload["results"]["implementation"]
-            config = load_toolkit_config(config_dir)
-            selected_spec = config.get_spec(None)[0]
-            expected_skipped = sorted(
-                entry.key
-                for entry in config.manifest.types.values()
-                if entry.spec == selected_spec and entry.kind == "skip"
-            )
-            # Packages where all skips are acknowledged have partial_coverage=False
-            has_unacknowledged = any(
-                "acknowledged" not in entry.tags
-                for entry in config.manifest.types.values()
-                if entry.spec == selected_spec and entry.kind == "skip"
-            )
-            if has_unacknowledged:
-                self.assertTrue(result["coverage_summary"]["partial_coverage"], msg=f"{config_dir}: expected partial implementation coverage")
-                self.assertIn("implementation", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing implementation warning summary")
-            self.assertEqual(result["coverage_summary"]["skipped_entry_count"], len(expected_skipped))
-            self.assertEqual(result["coverage_summary"]["skipped_keys"], expected_skipped)
+            with self.subTest(config=label):
+                exit_code, payload = command_verify(
+                    type(
+                        "Args",
+                        (),
+                        {
+                            "config_dir": config_dir,
+                            "spec_name": None,
+                            "checks": "implementation",
+                            "scope": "all",
+                            "type_name": None,
+                            "baseline": None,
+                            "git_ref": None,
+                        },
+                    )()
+                )
+                if label == "mistralai_dart/openapi-mistral":
+                    self._assert_mistral_untracked_enum_gap(exit_code, payload)
+                else:
+                    self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
+                result = payload["results"]["implementation"]
+                config = load_toolkit_config(config_dir)
+                selected_spec = config.get_spec(None)[0]
+                expected_skipped = sorted(
+                    entry.key
+                    for entry in config.manifest.types.values()
+                    if entry.spec == selected_spec and entry.kind == "skip"
+                )
+                # Packages where all skips are acknowledged have partial_coverage=False
+                has_unacknowledged = any(
+                    "acknowledged" not in entry.tags
+                    for entry in config.manifest.types.values()
+                    if entry.spec == selected_spec and entry.kind == "skip"
+                )
+                if has_unacknowledged:
+                    self.assertTrue(result["coverage_summary"]["partial_coverage"], msg=f"{config_dir}: expected partial implementation coverage")
+                    self.assertIn("implementation", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing implementation warning summary")
+                self.assertEqual(result["coverage_summary"]["skipped_entry_count"], len(expected_skipped))
+                self.assertEqual(result["coverage_summary"]["skipped_keys"], expected_skipped)
 
     def test_real_docs_verify_reports_exclusion_summary(self) -> None:
         for config_dir in CONFIG_DIRS:
             label = _config_label(config_dir)
-            exit_code, payload = command_verify(
-                type(
-                    "Args",
-                    (),
-                    {
-                        "config_dir": config_dir,
-                        "spec_name": None,
-                        "checks": "docs",
-                        "scope": "all",
-                        "type_name": None,
-                        "baseline": None,
-                        "git_ref": None,
-                    },
-                )()
-            )
-            self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
-            result = payload["results"]["docs"]
-            expected_exclusions = EXPECTED_DOC_EXCLUSIONS[label]
-            self.assertEqual(result["coverage_summary"]["excluded_resources"], expected_exclusions["excluded_resources"])
-            self.assertEqual(result["coverage_summary"]["excluded_from_examples"], expected_exclusions["excluded_from_examples"])
-            if result["coverage_summary"]["partial_coverage"]:
-                self.assertIn("docs", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing docs warning summary")
+            with self.subTest(config=label):
+                exit_code, payload = command_verify(
+                    type(
+                        "Args",
+                        (),
+                        {
+                            "config_dir": config_dir,
+                            "spec_name": None,
+                            "checks": "docs",
+                            "scope": "all",
+                            "type_name": None,
+                            "baseline": None,
+                            "git_ref": None,
+                        },
+                    )()
+                )
+                self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
+                result = payload["results"]["docs"]
+                expected_exclusions = EXPECTED_DOC_EXCLUSIONS[label]
+                self.assertEqual(result["coverage_summary"]["excluded_resources"], expected_exclusions["excluded_resources"])
+                self.assertEqual(result["coverage_summary"]["excluded_from_examples"], expected_exclusions["excluded_from_examples"])
+                if result["coverage_summary"]["partial_coverage"]:
+                    self.assertIn("docs", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing docs warning summary")
 
     def test_full_verify_passes_for_all_real_skills(self) -> None:
         for config_dir in CONFIG_DIRS:
             label = _config_label(config_dir)
-            exit_code, payload = command_verify(
-                type(
-                    "Args",
-                    (),
-                    {
-                        "config_dir": config_dir,
-                        "spec_name": None,
-                        "checks": "all",
-                        "scope": "all",
-                        "type_name": None,
-                        "baseline": None,
-                        "git_ref": None,
-                    },
-                )()
-            )
-            if label == "mistralai_dart/openapi-mistral":
-                self._assert_mistral_untracked_enum_gap(exit_code, payload)
-            else:
-                self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
+            with self.subTest(config=label):
+                exit_code, payload = command_verify(
+                    type(
+                        "Args",
+                        (),
+                        {
+                            "config_dir": config_dir,
+                            "spec_name": None,
+                            "checks": "all",
+                            "scope": "all",
+                            "type_name": None,
+                            "baseline": None,
+                            "git_ref": None,
+                        },
+                    )()
+                )
+                if label == "mistralai_dart/openapi-mistral":
+                    self._assert_mistral_untracked_enum_gap(exit_code, payload)
+                else:
+                    self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
 
     def test_openapi_googleai_full_verify_passes_for_each_spec(self) -> None:
         config_dir = ROOT / "packages" / "googleai_dart" / ".agents" / "skills" / "openapi-googleai" / "config"

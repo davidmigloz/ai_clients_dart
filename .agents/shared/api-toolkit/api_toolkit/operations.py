@@ -4449,7 +4449,7 @@ def _render_skill_markdown(package_name: str, display_name: str, shortname: str,
     ref_lines = "\n".join(f"- [{ref}]({ref})" for ref in refs)
     return f"""---
 name: {surface}-{shortname}
-description: Update {package_name} from {display_name} {surface} changes. Use for spec refresh, change review, scaffolding, and verification.
+description: Update {package_name} from {display_name} {surface} changes. Use for full SDK alignment, spec refresh, change review, scaffolding, and verification.
 ---
 
 # {display_name} {surface.title()} Workflow
@@ -4460,6 +4460,10 @@ description: Update {package_name} from {display_name} {surface} changes. Use fo
 - Existing-package commands: run the repo-relative examples from the repository root. If you run them elsewhere, invoke the script via an absolute path and pass an absolute `--config-dir`.
 
 ## Workflow
+
+Read and follow the [shared SDK alignment workflow](../../../../../.agents/shared/api-toolkit/references/sdk-alignment.md)
+and [package checklist](references/REVIEW_CHECKLIST.md). Use the commands below
+at the corresponding stages of the shared workflow.
 
 1. Fetch:
 ```bash
@@ -4472,13 +4476,19 @@ Fetch writes the candidate spec to the configured `output_dir` as `latest-<spec>
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review \\
   --config-dir packages/{package_name}/.agents/skills/{surface}-{shortname}/config
 ```
-3. Implement with `scaffold` plus the package references, then promote the reviewed candidate from `output_dir/latest-<spec>.json` into `packages/{package_name}/specs/` before final verification.
+3. Follow package references and use `scaffold` where suitable. Promote the reviewed candidate from `output_dir/latest-<spec>.json` into `packages/{package_name}/specs/` before final verification.
 4. Verify:
 ```bash
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify \\
   --config-dir packages/{package_name}/.agents/skills/{surface}-{shortname}/config \\
   --checks all --scope all
 ```
+
+## Provider sources and candidate preparation
+
+Complete before onboarding: link the public contract, release notes and
+official SDKs. Specify revision pins, normalization, audit adapters and
+any provider-specific exceptions to the default fetch steps above.
 
 ## Specs
 
@@ -4489,34 +4499,14 @@ python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify \\
 ## Package References
 
 {ref_lines}
-
-## Separate Dart Quality Steps
-
-- `dart analyze --fatal-infos`
-- `dart format --set-exit-if-changed .`
-- `dart test test/unit/`
 """
 
 
-def _render_review_checklist(config_dir: str, package_name: str) -> str:
-    return f"""# Review Checklist
+def _render_review_checklist() -> str:
+    return """# Review Checklist
 
-## Workflow
-
-```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py fetch --config-dir {config_dir}
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir {config_dir}
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir {config_dir} --checks all --scope all
-```
-
-## Package Quality
-
-```bash
-cd packages/{package_name}
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```
+Use the [package skill](../SKILL.md) for candidate preparation and verification.
+Read and apply the [core review checklist](../../../../../../.agents/shared/api-toolkit/references/REVIEW_CHECKLIST-core.md).
 """
 
 
@@ -4546,6 +4536,11 @@ def _render_impl_patterns(package_name: str) -> str:
     return f"""# Implementation Patterns
 
 - Extend the shared core patterns in [implementation-patterns-core.md](../../../../../../.agents/shared/api-toolkit/references/implementation-patterns-core.md).
+## Provider contracts
+
+Complete before onboarding: document operation variants, authentication,
+transport framing, supported platforms and wire fixtures for this client.
+
 - Keep model serialization manual and deterministic.
 - Keep package-specific naming and layering consistent with `packages/{package_name}/lib/src/`.
 """
@@ -5493,10 +5488,7 @@ def command_create(args: Any) -> tuple[int, dict[str, Any]]:
         ),
         skill_dir / "references" / "package-guide.md": _render_package_guide(args.package_name, shortname),
         skill_dir / "references" / "implementation-patterns.md": _render_impl_patterns(args.package_name),
-        skill_dir / "references" / "REVIEW_CHECKLIST.md": _render_review_checklist(
-            f"packages/{args.package_name}/.agents/skills/{skill_name}/config",
-            args.package_name,
-        ),
+        skill_dir / "references" / "REVIEW_CHECKLIST.md": _render_review_checklist(),
         skill_dir / "agents" / "openai.yaml": _default_skill_yaml(skill_name, args.display_name, "OpenAPI"),
         creation_plan_path: _creation_plan(args.package_name, args.display_name, shortname, manifest),
         package_root / "LICENSE": license_content,

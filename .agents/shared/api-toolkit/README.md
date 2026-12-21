@@ -2,6 +2,8 @@
 
 Unified shared toolkit for OpenAPI and WebSocket package maintenance.
 
+For client upgrades follow the [shared SDK alignment workflow](references/sdk-alignment.md) and [core review checklist](references/REVIEW_CHECKLIST-core.md) alongside the package skill.
+
 ## Public CLI
 
 ```bash
@@ -62,18 +64,13 @@ Auth transport config shape:
 
 ## Workflow
 
-Existing package update loop:
-1. `fetch`
-2. `review`
-3. implement with `scaffold` plus package refs
-4. `verify --checks all --scope all`
-5. run separate package-level Dart quality steps
+For existing clients use the package skill to prepare the frozen input.
+Some providers require independent normalization instead of remote fetch.
+Follow the [shared workflow](references/sdk-alignment.md) through review,
+implementation and verification in both scopes. Use `scaffold` where suitable.
 
-New package bootstrap loop:
-1. `create`
-2. implement with `scaffold`
-3. `verify --checks all --scope all`
-4. run separate package-level Dart quality steps
+For new clients run `create`, complete the provider guidance, implement
+the API and run full verification and the package checks.
 
 ## Path Resolution
 

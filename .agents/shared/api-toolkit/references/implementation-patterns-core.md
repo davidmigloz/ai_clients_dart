@@ -13,7 +13,7 @@
 |------|---------|
 | `object` | Standalone classes (no sealed parent) |
 | `sealed_parent` | Base sealed class with discriminator |
-| `sealed_variant` | Concrete subclass of a sealed parent (has `parent` field). Auto-excludes discriminator fields from all ancestor sealed parents during verification. **Always use this for sealed children — never `object`.** |
+| `sealed_variant` | Concrete subclass of a sealed parent (has `parent` field). Auto-excludes discriminator fields from all ancestor sealed parents during verification. Use for ordinary sealed children. Directional message wrappers may use separately evidenced mappings when dispatch and nested fields are tested independently. |
 | `extension` | Dart-only subclass with no spec schema (schema is `null`) |
 | `enum` | Enum types |
 | `skip` | Entries excluded from verification (with `note` explaining why) |
@@ -61,14 +61,13 @@ deterministic mapping source is established in the manifest.
 
 ## `toString` Convention
 
-Every `@immutable` model class should include **all fields** in its `toString`
-output so that the toolkit verifier can confirm completeness. To keep output
-readable, truncate or summarize noisy values:
+Review diagnostic output for each field. Omit or redact credentials,
+opaque data and private content. Summarize large values safely. For example:
 
 - **Lists**: show count — `tools: ${tools.length} items`
 - **Maps**: show count — `metadata: ${metadata.length} entries`
-- **Long strings**: first N chars — `instructions: ${instructions?.substring(0, 50)}...`
-- **Nested objects**: use their own toString or show a summary field
+- **Long strings**: report a length for non-sensitive values
+- **Nested objects**: use a safe summary after checking nested redaction
 
 For **nullable** collections, do not write `${list?.length} items` — when the
 field is `null` that renders the misleading literal `"null items"`. Print `null`
@@ -136,11 +135,10 @@ int get hashCode => mapDeepHashCode(json);
 
 ### New Field Checklist
 
-When adding a field to a model class, update **all four**:
-1. `operator ==` — compare the field
-2. `hashCode` — include the field
-3. `toString` — print the field
-4. `copyWith` — expose the field
+Review equality and hashing together. Include value fields for structural
+models and preserve intentional identity keys for entities. Check copying,
+nullable clearing and safe diagnostics against package conventions. Test
+serialized fields directly when equality cannot detect changes.
 
 ## `copyWith` Nullable Clear Semantics
 
@@ -224,8 +222,10 @@ factory ChatVariant.fromJson(Map<String, dynamic> json) {
 
 ### Unknown Fallback Variant
 
-Sealed `fromJson` dispatch should never throw on unknown discriminator values.
-Provide a fallback that preserves the raw JSON for forward compatibility:
+For extensible inbound unions, preserve raw JSON for unknown discriminator
+values as shown below. Closed writable unions can reject unknown values.
+When a type supports both directions, validate replay separately so decoding
+a historical variant cannot silently authorize a new request.
 
 ```dart
 factory MySealed.fromJson(Map<String, dynamic> json) {
@@ -488,7 +488,9 @@ the shape.
 
 ### Dart Implementation
 
-Add a `Map<String, dynamic>? extra` field to capture undeclared keys:
+For pass-through objects capture undeclared keys, for example with an
+`extra` map. For typed request options document and test the policy for
+unknown keys separately.
 
 ```dart
 @immutable
@@ -537,9 +539,9 @@ class InputSchema {
 
 ### Toolkit Detection
 
-The verifier (`verify --checks implementation`) **errors** when a schema with
-`additionalProperties: true` lacks an overflow field — this is blocking, not
-advisory, because a missing overflow silently drops user data (see issue #165).
+Inspect the actual implementation checks for open schemas. Skipped entries
+and manual mappings can bypass them. Verify pass-through fields with a
+round-trip fixture so user data cannot disappear silently (see issue #165).
 The scaffold generates the `extra` field automatically for open schemas.
 
 ## HTTP Client Patterns
@@ -598,18 +600,11 @@ whatever key the surrounding code actually reads or removes.)
 
 ### Upload Endpoint URLs
 
-Google APIs use a separate `/upload/` prefix for media upload endpoints. When
-constructing upload URLs manually (bypassing `requestBuilder.buildUrl`), always
-verify the full path — including the action suffix — against the OpenAPI spec.
-Do not assume the action name matches a shortened version:
-
-```dart
-// WRONG — shortened action name, causes 404
-'${config.baseUrl}/upload/${config.apiVersion.value}/$parent:upload'
-
-// CORRECT — exact spec path action
-'${config.baseUrl}/upload/${config.apiVersion.value}/$parent:uploadToFileSearchStore'
-```
+Verify each upload method, media prefix, resumable offset and action suffix
+against its target backend. For example, the Google File Search upload action
+uses `:uploadToFileSearchStore`. Other upload operations may use different
+paths. Test native redirects, browser restrictions and unsupported stubs
+according to their own contracts.
 
 ### Request Object Finalization
 
@@ -737,7 +732,7 @@ specification.
 
 ### `[DONE]` Termination
 
-When the SSE stream sends `data: [DONE]`, the parser must flush any buffered
+For providers using this sentinel, when the SSE stream sends `data: [DONE]`, the parser must flush any buffered
 event data and terminate cleanly. Do not attempt to JSON-parse `[DONE]` as a
 data payload.
 
@@ -761,9 +756,9 @@ payload.
 ### Streaming Field Nullability
 
 In streaming APIs, content and delta types may receive partial events that only
-contain the type discriminator (e.g., `{"type": "text"}`). All non-discriminator
-fields on such types must be nullable to handle these partial events without
-throwing.
+contain the type discriminator (e.g., `{"type": "text"}`). Represent these events
+with a dedicated partial type or allow missing fields on the event model.
+Keep required fields on complete messages and validate the assembled result.
 
 ### Eager `ensureNotClosed` Wrapping for `async*`
 
@@ -773,8 +768,9 @@ inside an `async*` body fails *late*: callers who construct a stream on a closed
 client won't see the error until they try to read from it, which is often in a
 different stack frame and far from the original mistake.
 
-Wrap the `async*` body in a non-`async*` public method so the guard runs
-synchronously when the stream is constructed:
+For a package promising synchronous rejection at stream construction, a
+non-`async*` wrapper can run the guard eagerly. Equivalent lifecycle guards
+are valid when they preserve the documented timing and prevent transport work.
 
 ```dart
 // WRONG — ensureNotClosed runs only when the returned stream is listened to
@@ -799,65 +795,20 @@ The same split is the right default for any other synchronous precondition
 
 ## Stream Connection Lifecycle
 
-Connection wrappers (WebSocket/Realtime-style) that expose incoming frames as a
-`Stream` often buffer events that arrive **before the first listener attaches**,
-then drain the buffer in the controller's `onListen`. Three lifecycle hazards
-recur in this shape — handle all three, and apply each fix to every parallel
-connection class (e.g. realtime, translation, transcription variants):
+Define the delivery guarantee and ownership before implementing a queue.
+Distinguish transport termination, consumer cancellation, session disposal
+and reusable client shutdown. For an ordered first-listener contract:
 
-1. **Idempotent done/close.** The done handler can fire more than once — e.g. the
-   IO connector emits `CloseReceived` from inside its own `onDone`, so both the
-   `CloseReceived` event branch and the subscription's `onDone` call it. Guard with
-   an early return so `_eventController.close()` runs exactly once.
-2. **Guard emit/drain against a closed controller.** If the socket closes before
-   any listener attaches and a listener subscribes *later*, the buffered drain (or
-   a straggler frame) runs after `close()` — `add`/`addError` then throw
-   `StateError: Cannot add new events after calling close`. Short-circuit drain and
-   emit paths when `_closed`.
-3. **Bound the pre-listener buffer.** A consumer that attaches late or never makes
-   `_earlyEvents` grow without limit for the life of the connection. Cap it with a
-   drop policy (drop-oldest is usually right — keep the most recent frames).
-
-```dart
-final _eventController = StreamController<RealtimeEvent>(onListen: _drainBuffer);
-final _earlyEvents = <Object>[];        // buffered events/errors, pre-listener
-static const _maxEarlyEvents = 1024;
-var _closed = false;
-
-void _handleDone() {
-  if (_closed) return;                  // (1) idempotent — close() fires once
-  _closed = true;
-  _eventController.close();
-}
-
-void _emitEvent(RealtimeEvent event) {
-  if (_closed) return;                  // (2) never add after close
-  if (!_eventController.hasListener) {
-    if (_earlyEvents.length >= _maxEarlyEvents) {
-      _earlyEvents.removeAt(0);         // (3) drop oldest
-    }
-    _earlyEvents.add(event);
-    return;
-  }
-  _eventController.add(event);
-}
-
-void _drainBuffer() {
-  if (_closed) {                        // (2) socket already closed; just clear
-    _earlyEvents.clear();
-    return;
-  }
-  for (final e in _earlyEvents) {
-    if (e is RealtimeEvent) _eventController.add(e);
-    // ... addError for buffered errors
-  }
-  _earlyEvents.clear();
-}
-```
-
-`StreamController.close()` is itself idempotent, but the explicit `_closed` guard
-makes the contract clear and keeps the drain/emit short-circuits correct if the
-close logic later grows.
+1. Subscribe before setup. Buffer events and errors in arrival order until
+   the first subscriber can drain them. Bound both count and bytes for
+   variable payloads. Signal overflow explicitly. Drop only events documented
+   as lossy, never required initialization frames or terminal errors.
+2. On peer termination, stop input and release transport resources. Retain
+   the required prefix and terminal signal for delayed delivery. Drain in
+   order before completing the consumer stream. Ignore late callbacks.
+3. Make cleanup idempotent on close, cancellation and errors. Test paused
+   or slow consumers, close before subscription, double close, overflow,
+   late callbacks and new connections after reusable shutdown.
 
 ### Teardown When `close()` May Throw
 

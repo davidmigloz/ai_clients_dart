@@ -6,31 +6,21 @@
 
 ## OpenAI-Specific Patterns
 
-### Base64 Fields Require Data URL Format
+### Binary field encodings
 
-OpenAI API fields that accept inline binary data (e.g., `file_data`,
-`image_url` with base64) require **data URL format**, not raw base64 strings.
-The spec descriptions are misleading — they say "base64 encoded data" but the
-API rejects raw base64 and expects `data:<mediaType>;base64,<data>`.
+Choose the encoding for the exact endpoint, event and field. Test the actual
+outbound value with offline fixtures, including non-UTF-8 bytes.
 
-When adding convenience factories for binary data fields, follow the existing
-`ContentPart.imageBase64()` pattern:
+| Context | Wire value |
+| --- | --- |
+| Inline image and file fields accepting data URLs | `data:<mediaType>;base64,<data>` |
+| Responses inline audio | Data URL with MIME type matching the audio format |
+| Responses WebSocket audio buffer append | Standard base64 for each chunk. Reject data URL prefixes. |
+| Multipart file uploads | Binary bytes in the file part |
+| Other binary fields | Check the pinned field contract and serializer |
 
-```dart
-// WRONG — raw base64, API returns 400
-static ContentPart fileData({required String data, ...}) =>
-    FileContentPart(fileData: data, ...);
-
-// CORRECT — data URL with MIME type
-static ContentPart fileData({
-  required String data,
-  required String mediaType,
-  ...
-}) => FileContentPart(fileData: 'data:$mediaType;base64,$data', ...);
-```
-
-Always run an integration test when adding new binary data factories to catch
-spec-vs-reality mismatches.
+Live verification requires explicit user authorization. If authorized,
+clean up created resources even when assertions fail.
 
 ### Multi-Model Response Shapes
 

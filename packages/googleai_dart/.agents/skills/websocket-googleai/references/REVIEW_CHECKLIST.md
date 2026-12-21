@@ -1,22 +1,29 @@
 # Review Checklist
 
-## Toolkit Workflow
-
-```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py fetch --config-dir packages/googleai_dart/.agents/skills/websocket-googleai/config
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir packages/googleai_dart/.agents/skills/websocket-googleai/config
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir packages/googleai_dart/.agents/skills/websocket-googleai/config --checks all --scope all
-```
-
-## Package Quality
-
-```bash
-cd packages/googleai_dart
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```
+Use the [package skill](../SKILL.md) for candidate preparation and verification.
 
 ## Implementation Review
 
 Read and apply the [core review checklist](../../../../../../.agents/shared/api-toolkit/references/REVIEW_CHECKLIST-core.md) — it contains the full implementation review checklist applicable to all packages.
+
+## Offline protocol sequences
+
+- [ ] Rebuild the [directional inventory](live-api-schema.md) and apply
+  [delivery checks](implementation-patterns.md). Verify both backends and
+  negative auth cases from the [joint guide](../../../google-alignment.md).
+- [ ] Test setup ACK, error and timeout. Cancel during credentials, upgrade
+  and setup. Late completion must not start work. Assert safe close reason,
+  code, error/done order and cleanup of subscriptions, timers and sockets.
+- [ ] Exercise text and binary JSON, malformed UTF-8, unknown envelopes,
+  invalid known frames, top-level usage and voice activity alone and beside
+  primary events, legacy nested usage and decimal-string counts.
+- [ ] Check PCM and video MIME and bytes, manual VAD start/end versus boolean
+  audioStreamEnd, interruption, interim/final transcription, generationComplete,
+  turnComplete and waitingForInput. Interleave tool IDs, scheduling, replies
+  and cancellation. Verify omitted versus empty context tools.
+- [ ] Exercise goAway, non-resumable updates after usable handles, transparent
+  indexes, compression, reconnect and replay without duplicate output. State
+  who owns recovery. Check transcription toggle persistence and setup (#728).
+- [ ] Test Lyria configuration, prompts, playback/reset and audio separately.
+  For Genie check scoped token, connect-before-control, batches, JPEG/PCM,
+  signaling, frame sizes, peer cleanup and detach versus complete/cancel.

@@ -35,3 +35,36 @@
   retries clone bytes instead of re-finalizing a consumed MultipartRequest.
 - `showManifests` forces `all_manifests` and rejects runner selection; `show` rejects
   all-manifests responses. Preserve copy warnings and older empty 200 responses.
+
+## Native completion and framing
+
+For each NDJSON method document its success signal and malformed-line
+policy. Preserve existing leniency unless intentionally migrating callers.
+Test a valid final record without newline, truncated JSON, EOF before the
+expected terminal, stalled body after terminal, HTTP 200 inline errors after
+partial output, duplicate or late records, pause/resume and cancellation.
+Assert delivered output, error and close counts and cleanup separately.
+Transport EOF alone cannot establish operation success.
+
+- Chat and generate retain final text, reasoning, indexed calls, reason and
+  metrics including older omissions. Accumulate exactly once and replay tool
+  results with name and ID on the next request.
+- Model create, pull and push use status and digest. Exercise multiple layers,
+  reset counters, missing or zero totals, terminal status, subsequent errors
+  and cancelled pulls. A server-side pull does not imply a binary blob GET.
+- Keep speech bytes separate from transcription and translation SSE delta
+  and done events. Check non-streamed results, idle teardown, nested errors
+  and multipart retries. Do not assume a generic terminal sentinel.
+
+## Cross-consumer fixtures
+
+- Pass omitted format, `json` and nested schemas through buffered and streaming
+  Chat and Generate. Join partial JSON before decoding. Preserve arbitrary
+  thinking levels, runner selectors and tool schemas.
+- Embed text, lists, single media and ordered mixed batches. Verify invalid
+  nesting, base64 bytes, dimensions, truncation, result order and optional runner.
+- Compare every ModelOptions key (31 at the previous alignment) with released
+  Options, Runner, FromMap, Modelfile and saved model rules. Test defaults,
+  explicit zero and false, obsolete and unsupported settings. Decide whether
+  to preserve, reject or drop unknown options. Exercise scalar and list stop
+  and numeric copy sentinels across all relevant consumers. See [#723](https://github.com/davidmigloz/ai_clients_dart/issues/723).
