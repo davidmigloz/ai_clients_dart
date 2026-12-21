@@ -224,8 +224,10 @@ factory ChatVariant.fromJson(Map<String, dynamic> json) {
 
 ### Unknown Fallback Variant
 
-Sealed `fromJson` dispatch should never throw on unknown discriminator values.
-Provide a fallback that preserves the raw JSON for forward compatibility:
+For extensible inbound unions, preserve raw JSON for unknown discriminator
+values as shown below. Closed writable unions can reject unknown values.
+When a type supports both directions, validate replay separately so decoding
+a historical variant cannot silently authorize a new request.
 
 ```dart
 factory MySealed.fromJson(Map<String, dynamic> json) {
@@ -761,9 +763,9 @@ payload.
 ### Streaming Field Nullability
 
 In streaming APIs, content and delta types may receive partial events that only
-contain the type discriminator (e.g., `{"type": "text"}`). All non-discriminator
-fields on such types must be nullable to handle these partial events without
-throwing.
+contain the type discriminator (e.g., `{"type": "text"}`). Represent these events
+with a dedicated partial type or allow missing fields on the event model.
+Keep required fields on complete messages and validate the assembled result.
 
 ### Eager `ensureNotClosed` Wrapping for `async*`
 
@@ -773,8 +775,9 @@ inside an `async*` body fails *late*: callers who construct a stream on a closed
 client won't see the error until they try to read from it, which is often in a
 different stack frame and far from the original mistake.
 
-Wrap the `async*` body in a non-`async*` public method so the guard runs
-synchronously when the stream is constructed:
+For a package promising synchronous rejection at stream construction, a
+non-`async*` wrapper can run the guard eagerly. Equivalent lifecycle guards
+are valid when they preserve the documented timing and prevent transport work.
 
 ```dart
 // WRONG — ensureNotClosed runs only when the returned stream is listened to
