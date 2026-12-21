@@ -23,9 +23,14 @@ existing callers, platform differences, beta access and deprecation dates.
 Record disagreements with sources, the chosen Dart behavior and test evidence.
 Absence from a schema or SDK alone does not establish retirement.
 
-Prepare and review each candidate using the package skill. Archive the diff
-and hashes before promotion. Preserve the frozen input across PRs. A local
-fetch may only copy a committed file and can overwrite an upstream candidate.
+Prepare and review each candidate in a separate worktree using the package
+skill. Remote fetch writes tracked spec metadata and may update the URL in
+`config/specs.json`. Keep these changes and any local schema source edits in
+that worktree until promotion. Archive the inputs, diff and hashes outside
+the configured output directory. Multiple worktrees may share that directory,
+and a local fetch can overwrite a candidate with the committed snapshot.
+Check the archived digest when restaging a candidate for review or promotion.
+
 For packages without toolkit configuration, compare pinned sources directly
 with public Dart exports and wire fixtures. Skip only toolkit-specific steps.
 
@@ -69,7 +74,9 @@ the toolkit's `generate-llms-txt` command.
 
 Run the [verification checks](REVIEW_CHECKLIST-core.md#verification) and use
 `$create-pr` for every PR, including planning, docs and promotion. Check the
-repository template, issue links, labels and CODEOWNERS assignees.
+repository template, issue links, labels and CODEOWNERS assignees. Scope
+`$create-pr` to the current slice and check the file list before committing.
+Exclude candidate sources, metadata and pin changes from earlier PRs.
 
 Give an independent reviewer who did not author the change the ticket, source
 pins, head SHA and actual diff. Ask them to disprove claims through public
@@ -84,7 +91,9 @@ ticket. If blocked, record the exact blocker and continue independent work.
 
 ## 5. Promote and reconcile
 
-Promote only the reviewed candidate to the configured canonical filename.
+Bring the matching source edits and metadata from the preparation worktree
+into the promotion PR alongside the reviewed candidate. Check for intervening
+changes on main before writing the configured canonical file.
 Check its digest and update applicable pins, source metadata, version history,
 manifest mappings, aliases, exclusions and skip reasons. Recompute the delta
 from the frozen snapshots. Reconcile inventory rows against actual public
