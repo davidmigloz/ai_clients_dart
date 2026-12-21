@@ -47,289 +47,29 @@ DEAD_SPEC_KEYS = {
 }
 
 
-EXPECTED_SKIP_KEYS = {
-    "chromadb/openapi-chromadb": [
-        "DeleteCollectionRecordsPayload",
-        "DeleteCollectionResponse",
-        "SearchRequestPayload",
-    ],
-    "googleai_dart/openapi-googleai": [
-        "AgentOption",
-        "AudioDelta",
-        "CodeExecutionCallArguments",
-        "CodeExecutionCallContent",
-        "CodeExecutionCallDelta",
-        "CodeExecutionResultDelta",
-        "ContentDelta",
-        "ContentStart",
-        "ContentStop",
-        "CreateAgentInteractionParams",
-        "CreateModelInteractionParams",
-        "DocumentDelta",
-        "Error",
-        "ErrorEvent",
-        "FileCitation",
-        "FileSearchCallDelta",
-        "FileSearchResultDelta",
-        "Function",
-        "FunctionCallDelta",
-        "FunctionResultDelta",
-        "FunctionResultSubcontent",
-        "GoogleMapsCallArguments",
-        "GoogleMapsCallContent",
-        "GoogleMapsCallDelta",
-        "GoogleMapsResultDelta",
-        "GoogleSearchCallArguments",
-        "GoogleSearchCallContent",
-        "GoogleSearchCallDelta",
-        "GoogleSearchResult",
-        "GoogleSearchResultDelta",
-        "ImageDelta",
-        "ImageSearch",
-        "Interaction",
-        "InteractionCompleteEvent",
-        "InteractionSseEvent",
-        "InteractionStartEvent",
-        "InteractionStatusUpdate",
-        "InteractionsInput",
-        "McpServerToolCallDelta",
-        "McpServerToolResultContent",
-        "McpServerToolResultDelta",
-        "MediaResolution",
-        "ModelOption",
-        "Part",
-        "PlaceCitation",
-        "ResponseModality",
-        "TextDelta",
-        "ThinkingLevel",
-        "ThinkingSummaries",
-        "ThoughtSignatureDelta",
-        "ThoughtSummary",
-        "ThoughtSummaryContent",
-        "ThoughtSummaryDelta",
-        "ToolChoiceConfig",
-        "ToolChoiceType",
-        "ToolSearch",
-        "ToolSearchCallDelta",
-        "ToolSearchCallStep",
-        "ToolSearchResultDelta",
-        "ToolSearchResultStep",
-        "ToolType",
-        "UrlCitation",
-        "UrlContextCallArguments",
-        "UrlContextCallContent",
-        "UrlContextCallDelta",
-        "UrlContextResultDelta",
-        "VideoDelta",
-        "WebSearch",
-        "interactions:CodeExecution",
-        "interactions:ComputerUse",
-        "interactions:Content",
-        "interactions:FileSearch",
-        "interactions:GoogleMaps",
-        "interactions:GoogleSearch",
-        "interactions:McpServer",
-        "interactions:MediaResolution",
-        "interactions:UrlContext",
-    ],
-    "googleai_dart/websocket-googleai": [
-        "ActivityHandling",
-        "AutomaticActivityDetection",
-        "BidiGenerateContentClientContent",
-        "BidiGenerateContentRealtimeInput",
-        "BidiGenerateContentServerContent",
-        "BidiGenerateContentSetup",
-        "BidiGenerateContentSetupComplete",
-        "BidiGenerateContentToolCall",
-        "BidiGenerateContentToolCallCancellation",
-        "BidiGenerateContentToolResponse",
-        "ContextWindowCompressionConfig",
-        "EndSensitivity",
-        "GoAway",
-        "LiveConfig",
-        "LiveGenerationConfig",
-        "PrebuiltVoiceConfig",
-        "ProactivityConfig",
-        "RealtimeInputConfig",
-        "SessionResumptionUpdate",
-        "SlidingWindow",
-        "SpeechConfig",
-        "StartSensitivity",
-        "Transcription",
-        "TurnCoverage",
-        "VoiceConfig",
-    ],
-    "mistralai_dart/openapi-mistral": [
-        "Annotations",
-        "ApiEndpoint",
-        "AudioContent",
-        "AuthData",
-        "BaseFieldDefinition",
-        "BaseTaskStatus",
-        "BlobResourceContents",
-        "BuiltInConnectors",
-        "CampaignPreview",
-        "CampaignPreviews",
-        "CampaignSelectedEvents",
-        "CampaignStatus",
-        "ChatCompletionEvent",
-        "ChatCompletionEventIds",
-        "ChatCompletionEventPreview",
-        "ChatCompletionEvents",
-        "ChatCompletionFieldOptions",
-        "ChatCompletionFields",
-        "ChatTranscriptionEvent",
-        "CompletionArgs",
-        "CompletionArgsStop",
-        "Connector",
-        "ConnectorMCPCreate",
-        "ConnectorMCPUpdate",
-        "ConnectorSupportedLanguage",
-        "ConnectorsQueryFilters",
-        "ConversationPayload",
-        "ConversationSource",
-        "Dataset",
-        "DatasetExport",
-        "DatasetImportTask",
-        "DatasetImportTasks",
-        "DatasetPreview",
-        "DatasetPreviews",
-        "DatasetRecord",
-        "DatasetRecords",
-        "DeleteDatasetRecordsInSchema",
-        "EmbeddedResource",
-        "ExecutionConfig",
-        "FeedResult_ChatCompletionEventPreview_",
-        "FieldGroup",
-        "FieldOptionCountItem",
-        "FieldOptionCounts",
-        "FieldOptionCountsInSchema",
-        "FilterCondition",
-        "FilterGroup",
-        "FilterPayload",
-        "GetChatCompletionEventIdsInSchema",
-        "GetChatCompletionEventsInSchema",
-        "HTTPValidationError",
-        "ImageContent",
-        "JudgeClassificationOutput",
-        "JudgeClassificationOutputOption",
-        "JudgeOutput",
-        "JudgeOutputType",
-        "JudgePreview",
-        "JudgePreviews",
-        "JudgeRegressionOutput",
-        "MCPResultMetadata",
-        "MCPServerIcon",
-        "MCPToolCallMetadata",
-        "MCPToolCallRequest",
-        "MCPToolCallResponse",
-        "MessageResponse",
-        "OutputContentChunks",
-        "PaginatedConnectors",
-        "PaginatedResult_CampaignPreview_",
-        "PaginatedResult_ChatCompletionEventPreview_",
-        "PaginatedResult_DatasetImportTask_",
-        "PaginatedResult_DatasetPreview_",
-        "PaginatedResult_DatasetRecord_",
-        "PaginatedResult_JudgePreview_",
-        "PaginationInfo",
-        "PaginationResponse",
-        "PatchDatasetInSchema",
-        "PostCampaignInSchema",
-        "PostChatCompletionEventJudgingInSchema",
-        "PostDatasetImportFromCampaignInSchema",
-        "PostDatasetImportFromDatasetInSchema",
-        "PostDatasetImportFromExplorerInSchema",
-        "PostDatasetImportFromFileInSchema",
-        "PostDatasetImportFromPlaygroundInSchema",
-        "PostDatasetInSchema",
-        "PostDatasetRecordInSchema",
-        "PostDatasetRecordJudgingInSchema",
-        "PostJudgeInSchema",
-        "PutDatasetRecordPayloadInSchema",
-        "PutDatasetRecordPropertiesInSchema",
-        "PutJudgeInSchema",
-        "ResourceLink",
-        "ResourceVisibility",
-        "SpeechStreamEvents",
-        "TextContent",
-        "TextResourceContents",
-        "ValidationError",
-        "WorkflowExecutionTraceSummaryAttributesValues",
-        "integrations__schemas__api__tool__Tool",
-        "integrations__schemas__turbine__ToolLocale",
-    ],
-    "ollama_dart/openapi-ollama": [
-        "ModelOptions",
-        # Inlined numeric codecs on SystemOneAnswer, including integer JSON.
-        "SystemOneConfidence",
-        "SystemOneProbabilities",
-    ],
-    "open_responses/openapi-open-responses": [
-        "AllowedToolsParam",
-        "AssistantMessageItemParam",
-        "InputImageContent",
-        "LogProb",
-        "OutputTextContent",
-        "ResponseReasoningSummaryDeltaStreamingEvent",
-        "ResponseReasoningSummaryDoneStreamingEvent",
-        "ResponseReasoningSummaryPartAddedStreamingEvent",
-        "ResponseResource",
-        "SpecificFunctionParam",
-        "TopLogProb",
-    ],
-    "openai_dart/openapi-openai": [
-        "ChatCompletionAllowedToolsChoice",
-        "ChatCompletionNamedToolChoice",
-        "ChatCompletionNamedToolChoiceCustom",
-        "ChatCompletionRequestFunctionMessage",
-        "ChatCompletionRequestMessage",
-        "ChatModel",
-        "ChatStreamEvent",
-        "ClickParam",
-        "CompletionUsage",
-        "ComputerCallOutputStatus",
-        "ComputerToolCallOutputResource",
-        "ConversationItem",
-        "CreateChatCompletionRequest",
-        "CreateChatCompletionResponse",
-        "CreateChatCompletionStreamResponse",
-        "CreateImageRequest",
-        "CreateSpeechRequest",
-        "CreateTranscriptionRequest",
-        "CreateVideoBody",
-        "CreateVideoCharacterBody",
-        "CreateVideoEditJsonBody",
-        "CreateVideoEditMultipartBody",
-        "CreateVideoExtendJsonBody",
-        "CreateVideoExtendMultipartBody",
-        "CreateVideoJsonBody",
-        "CreateVideoMultipartBody",
-        "CustomToolCallOutputResource",
-        "CustomToolCallResource",
-        "DoubleClickAction",
-        "DragParam",
-        "FileDetailEnum",
-        "FileInputDetail",
-        "FunctionToolCallOutputResource",
-        "FunctionToolCallResource",
-        "FunctionToolParam",
-        "InputFileContent",
-        "InputFileContentParam",
-        "ItemResource",
-        "Message",
-        "MoveParam",
-        "OAuthErrorCode",
-        "OutputItem",
-        "ResponseProperties",
-        "RunObject",
-        "ScrollParam",
-        "TextResponseFormatJsonSchema",
-        "VideoCharacterResource",
-        "VideoReferenceInputParam",
-        "VoiceIdsOrCustomVoice",
-    ],
+FIXTURES = Path(__file__).with_name("fixtures")
+EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
+# These are failing verifier runs. Keep their exact diagnostics visible and
+# reject additions, removals and substitutions. See fixtures/README.md.
+ERROR_BASELINES = {
+    "mistralai_dart/openapi-mistral": "mistral-errors.jsonl",
+    "open_responses/openapi-open-responses": "open-responses-errors.jsonl",
+    "openai_dart/openapi-openai": "openai-errors.jsonl",
 }
+OPENAI_MISSING_EXPORTS = [
+    "lib/src/models/admin/admin_json.dart",
+    "lib/src/models/audio/audio_json_helpers.dart",
+    "lib/src/models/audio/audio_upload_helpers.dart",
+    "lib/src/models/audio/file_audio_json_helpers.dart",
+    "lib/src/models/chat/chat_annotations.dart",
+    "lib/src/models/containers/container_json_helpers.dart",
+    "lib/src/models/decisions/decision_helpers.dart",
+    "lib/src/models/images/image_json_helpers.dart",
+    "lib/src/models/responses/items/shell_call_helpers.dart",
+    "lib/src/models/responses/items/tool_search_item_helpers.dart",
+    "lib/src/models/responses/responses_wire_data.dart",
+    "lib/src/models/responses/websocket/websocket_json_helpers.dart",
+]
 
 
 EXPECTED_DOC_EXCLUSIONS = {
@@ -358,7 +98,7 @@ EXPECTED_DOC_EXCLUSIONS = {
         "excluded_from_examples": [],
     },
     "mistralai_dart/openapi-mistral": {
-        "excluded_resources": ["base_resource", "streaming_resource"],
+        "excluded_resources": ["base_resource", "platform_resource", "streaming_resource"],
         "excluded_from_examples": [],
     },
     "ollama_dart/openapi-ollama": {
@@ -391,6 +131,11 @@ EXPECTED_DOC_EXCLUSIONS = {
         "excluded_from_examples": [],
     },
 }
+
+
+def _diagnostic_path(path: str | None) -> str | None:
+    # Preserve case and the entire relative path, including any parent segments.
+    return None if path is None else path.replace("\\", "/")
 
 
 def _config_label(config_dir: Path) -> str:
@@ -745,7 +490,11 @@ class MigratedSkillContractTests(unittest.TestCase):
                 "excluded_resources": [],
             },
             ROOT / "packages" / "mistralai_dart" / ".agents" / "skills" / "openapi-mistral" / "config": {
-                "resource_aliases": {},
+                "resource_aliases": {
+                    "client": "realtime",
+                    "context": "managed_search_indexes",
+                    "whoami": "users",
+                },
                 "excluded_resources": [],
             },
             ROOT / "packages" / "ollama_dart" / ".agents" / "skills" / "openapi-ollama" / "config": {
@@ -772,6 +521,15 @@ class MigratedSkillContractTests(unittest.TestCase):
                 self.assertEqual(coverage.get("resource_aliases", {}), coverage_expectation["resource_aliases"], msg=f"Unexpected resource_aliases in {config_dir}")
                 self.assertEqual(coverage.get("excluded_resources", []), coverage_expectation["excluded_resources"], msg=f"Unexpected excluded_resources in {config_dir}")
 
+    def test_real_manifest_skips_are_acknowledged_and_explained(self) -> None:
+        for config_dir in CONFIG_DIRS:
+            config = load_toolkit_config(config_dir)
+            for entry in config.manifest.types.values():
+                if entry.kind == "skip":
+                    with self.subTest(config=_config_label(config_dir), spec=entry.spec, key=entry.key):
+                        self.assertIn("acknowledged", entry.tags)
+                        self.assertTrue((entry.note or "").strip(), "Missing skip rationale")
+
     def test_real_manifest_skip_keys_match_audited_snapshot(self) -> None:
         actual = {}
         for config_dir in CONFIG_DIRS:
@@ -779,15 +537,22 @@ class MigratedSkillContractTests(unittest.TestCase):
             if label == "anthropic_sdk_dart/openapi-anthropic":
                 continue
             config = load_toolkit_config(config_dir)
-            actual[label] = sorted(entry.key for entry in config.manifest.types.values() if entry.kind == "skip")
-        for label in sorted(actual.keys() | EXPECTED_SKIP_KEYS.keys()):
+            groups = {}
+            for entry in config.manifest.types.values():
+                if entry.kind == "skip":
+                    groups.setdefault(entry.spec, []).append(entry.key)
+            actual[label] = {spec: sorted(keys) for spec, keys in groups.items()}
+        for label in sorted(actual.keys() | EXPECTED_SKIPS.keys()):
             with self.subTest(config=label):
-                self.assertEqual(actual.get(label), EXPECTED_SKIP_KEYS.get(label, []))
+                self.assertEqual(actual.get(label), EXPECTED_SKIPS.get(label))
 
     def test_anthropic_manifest_skip_keys_match_promoted_snapshot(self) -> None:
         config_dir = ROOT / "packages" / "anthropic_sdk_dart" / ".agents" / "skills" / "openapi-anthropic" / "config"
         config = load_toolkit_config(config_dir)
         skipped = sorted(entry.key for entry in config.manifest.types.values() if entry.kind == "skip")
+        self._assert_anthropic_skips(skipped)
+
+    def _assert_anthropic_skips(self, skipped: list[str]) -> None:
         self.assertEqual(len(skipped), 957)
         self.assertEqual(
             sha256("\n".join(skipped).encode()).hexdigest(),
@@ -809,16 +574,39 @@ class MigratedSkillContractTests(unittest.TestCase):
             with self.subTest(config=label):
                 self.assertEqual(actual.get(label), EXPECTED_DOC_EXCLUSIONS.get(label))
 
-    def _assert_mistral_untracked_enum_gap(self, exit_code: int, payload: dict) -> None:
-        self.assertEqual(exit_code, 1)
-        self.assertEqual(payload["summary"]["failing_checks"], ["implementation"])
-        errors = [issue for issue in payload["results"]["implementation"]["issues"] if issue["level"] == "error"]
-        self.assertEqual(errors, [{
-            "file": "lib/src/models/batch/batch_job_status.dart",
-            "level": "error",
-            "message": "Enum value 'TIMEOUT_EXCEEDED' not found in file",
-            "name": "BatchJobStatus",
-        }])
+    def _assert_verification(self, label: str, exit_code: int, payload: dict, *, full: bool) -> None:
+        results = payload["results"]
+        checks = ["implementation", "exports", "docs", "readme", "consistency"] if full else ["implementation"]
+        self.assertCountEqual(results, checks)
+        expected_errors = []
+        if label in ERROR_BASELINES:
+            for line in (FIXTURES / ERROR_BASELINES[label]).read_text().splitlines():
+                name, file, messages = json.loads(line)
+                for message in messages:
+                    expected_errors.append((name, file, message))
+        expected_exports = OPENAI_MISSING_EXPORTS if full and label == "openai_dart/openapi-openai" else []
+        expected_failures = ["implementation"] if expected_errors else []
+        if expected_exports:
+            expected_failures.append("exports")
+        self.assertEqual(exit_code, int(bool(expected_failures)))
+        self.assertEqual(payload["summary"]["failing_checks"], expected_failures)
+        for check in checks:
+            errors = [
+                (issue["name"], _diagnostic_path(issue.get("file")), issue["message"])
+                for issue in results[check].get("issues", [])
+                if issue["level"] == "error"
+            ]
+            self.assertCountEqual(errors, expected_errors if check == "implementation" else [], msg=check)
+        if full:
+            exports = [_diagnostic_path(path) for path in results["exports"]["missing_exports"]]
+            self.assertCountEqual(exports, expected_exports)
+
+    def test_diagnostic_paths_preserve_identity_across_platforms(self) -> None:
+        self.assertIsNone(_diagnostic_path(None))
+        self.assertEqual(_diagnostic_path(r"lib\src\example.dart"), "lib/src/example.dart")
+        for path in (r"lib\other\example.dart", r"lib\src\Example.dart", r"lib\src\..\example.dart"):
+            with self.subTest(path=path):
+                self.assertNotEqual(_diagnostic_path(path), "lib/src/example.dart")
 
     def test_real_implementation_verify_reports_skip_summary(self) -> None:
         for config_dir in CONFIG_DIRS:
@@ -839,29 +627,23 @@ class MigratedSkillContractTests(unittest.TestCase):
                         },
                     )()
                 )
-                if label == "mistralai_dart/openapi-mistral":
-                    self._assert_mistral_untracked_enum_gap(exit_code, payload)
-                else:
-                    self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
-                result = payload["results"]["implementation"]
-                config = load_toolkit_config(config_dir)
-                selected_spec = config.get_spec(None)[0]
-                expected_skipped = sorted(
-                    entry.key
-                    for entry in config.manifest.types.values()
-                    if entry.spec == selected_spec and entry.kind == "skip"
-                )
-                # Packages where all skips are acknowledged have partial_coverage=False
-                has_unacknowledged = any(
-                    "acknowledged" not in entry.tags
-                    for entry in config.manifest.types.values()
-                    if entry.spec == selected_spec and entry.kind == "skip"
-                )
-                if has_unacknowledged:
-                    self.assertTrue(result["coverage_summary"]["partial_coverage"], msg=f"{config_dir}: expected partial implementation coverage")
-                    self.assertIn("implementation", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing implementation warning summary")
-                self.assertEqual(result["coverage_summary"]["skipped_entry_count"], len(expected_skipped))
-                self.assertEqual(result["coverage_summary"]["skipped_keys"], expected_skipped)
+                self._assert_verification(label, exit_code, payload, full=False)
+                spec_name = load_toolkit_config(config_dir).get_spec(None)[0]
+                self._assert_skip_summary(label, spec_name, payload)
+
+    def _assert_skip_summary(self, label: str, spec_name: str, payload: dict) -> None:
+        summary = payload["results"]["implementation"]["coverage_summary"]
+        keys = summary["skipped_keys"]
+        if label == "anthropic_sdk_dart/openapi-anthropic":
+            self._assert_anthropic_skips(keys)
+        else:
+            self.assertEqual(keys, EXPECTED_SKIPS[label][spec_name])
+        self.assertIs(summary["partial_coverage"], False)
+        self.assertEqual(summary["skipped_entry_count"], len(keys))
+        self.assertEqual(summary["acknowledged_skip_count"], len(keys))
+        self.assertEqual(summary["unacknowledged_skip_count"], 0)
+        self.assertEqual(summary["unacknowledged_keys"], [])
+        self.assertEqual(summary["selected_entry_count"], summary["manifest_entry_count"] - len(keys))
 
     def test_real_docs_verify_reports_exclusion_summary(self) -> None:
         for config_dir in CONFIG_DIRS:
@@ -890,7 +672,7 @@ class MigratedSkillContractTests(unittest.TestCase):
                 if result["coverage_summary"]["partial_coverage"]:
                     self.assertIn("docs", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing docs warning summary")
 
-    def test_full_verify_passes_for_all_real_skills(self) -> None:
+    def test_full_verify_matches_reviewed_diagnostics_for_all_real_skills(self) -> None:
         for config_dir in CONFIG_DIRS:
             label = _config_label(config_dir)
             with self.subTest(config=label):
@@ -909,10 +691,7 @@ class MigratedSkillContractTests(unittest.TestCase):
                         },
                     )()
                 )
-                if label == "mistralai_dart/openapi-mistral":
-                    self._assert_mistral_untracked_enum_gap(exit_code, payload)
-                else:
-                    self.assertEqual(exit_code, 0, msg=f"{config_dir}: {payload['summary']}")
+                self._assert_verification(label, exit_code, payload, full=True)
 
     def test_openapi_googleai_full_verify_passes_for_each_spec(self) -> None:
         config_dir = ROOT / "packages" / "googleai_dart" / ".agents" / "skills" / "openapi-googleai" / "config"
@@ -932,7 +711,9 @@ class MigratedSkillContractTests(unittest.TestCase):
                     },
                 )()
             )
-            self.assertEqual(exit_code, 0, msg=f"{spec_name}: {payload['summary']}")
+            with self.subTest(spec=spec_name):
+                self._assert_verification(_config_label(config_dir), exit_code, payload, full=True)
+                self._assert_skip_summary(_config_label(config_dir), spec_name, payload)
 
 
 if __name__ == "__main__":

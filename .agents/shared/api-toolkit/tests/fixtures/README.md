@@ -1,0 +1,51 @@
+# Real skill verification fixtures
+
+These expectations describe the repository at `2250e0e3` (#720). They only
+feed the contract tests. The CLI continues to return 1 for the three affected
+skills. A passing test confirms reproducible diagnostics, not API completeness.
+
+## Verification errors
+
+Each JSON Lines record holds a manifest key or resource name, a package-relative
+file (null for a missing resource), and the list of error messages. Both full
+and implementation-only tests check every occurrence, independent of order.
+The full run also checks the exact missing exports and rejects failures in
+other checks.
+
+- Mistral's [November verification](../../../../../packages/mistralai_dart/specs/api-alignment-2026-11-27/verification.md)
+  records five missing copy methods and the Admin resource split (#722).
+  `BatchJobStatus.timedOut` now handles `TIMEOUT_EXCEEDED`.
+- Open Responses [preserves absent and nullable error types](../../../../../packages/open_responses/test/unit/models/nullable_error_test.dart)
+  for provider compatibility. Its stricter schema still produces one finding.
+- OpenAI's [December verification](../../../../../packages/openai_dart/specs/api-alignment-2026-12-12/verification.md)
+  records 1,522 implementation errors and 12 internal helper export findings.
+  These include unresolved coverage gaps as well as shared codecs and getter
+  conventions. The fixture makes no blanket claim that they are false positives.
+
+## Manifest decisions
+
+`manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
+separate promoted snapshot check. The manifest notes describe individual
+exceptions. Every skip must retain an acknowledgment and a nonblank rationale.
+The tests also check skip counts and partial coverage against the snapshot.
+Acknowledgment alone does not demonstrate wire coverage.
+
+| Skill | Skips | Evidence for the change |
+| --- | ---: | --- |
+| ChromaDB | 5 | The two sparse index types are nested in the collection schema map. |
+| Google REST | 26 main, 82 Interactions | [Core](../../../../../packages/googleai_dart/specs/api-alignment-2026-11-28/core-delivery.md) and [Interactions](../../../../../packages/googleai_dart/specs/api-alignment-2026-11-28/interactions-delivery.md) cover shared environment shapes, internal media descriptors, replaced call content and event dispatch. |
+| Google Live | 15 | [Live](../../../../../packages/googleai_dart/specs/api-alignment-2026-11-28/live.md) covers the 14 promoted configs and enums. Context updates, usage metadata, response modality and voice activity use custom mappings. |
+| Mistral | 252 | Historical observability, campaign and Vespa contracts, nested MCP server cards and generic pages account for much of the change. PlatformResource is a transport mixin. The client, context and whoami routes belong to realtime, managed search and users respectively. |
+| Ollama | 3 | Unchanged. |
+| Open Responses | 15 | OutputItem variants and the composed WebSocket create body account for the four additions. |
+| OpenAI | 52 | Shared item unions, request-only or multipart encodings and deferred Admin coverage coexist with newly tracked models. |
+
+## Updating expectations
+
+Run `python -m unittest discover -s .agents/shared/api-toolkit/tests` at the
+repository root. Compare the affected skill's full verification and manifest
+with the prior revision. Review the exact changes against Dart code, wire
+fixtures and package receipts before editing the relevant rows. Remove
+resolved findings, even when the error count is unchanged. When the last
+error disappears, remove its baseline entry and file. Keep the tests
+independent of the current verifier output.
