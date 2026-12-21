@@ -26,7 +26,9 @@ other checks.
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
 separate promoted snapshot check. The manifest notes describe individual
-exceptions. Acknowledgment alone does not demonstrate wire coverage.
+exceptions. Every skip must retain an acknowledgment and a nonblank rationale.
+The tests also check skip counts and partial coverage against the snapshot.
+Acknowledgment alone does not demonstrate wire coverage.
 
 | Skill | Skips | Evidence for the change |
 | --- | ---: | --- |

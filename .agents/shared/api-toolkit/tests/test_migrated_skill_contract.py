@@ -133,6 +133,11 @@ EXPECTED_DOC_EXCLUSIONS = {
 }
 
 
+def _diagnostic_path(path: str | None) -> str | None:
+    # Preserve case and the entire relative path, including any parent segments.
+    return None if path is None else path.replace("\\", "/")
+
+
 def _config_label(config_dir: Path) -> str:
     rel = config_dir.relative_to(ROOT / "packages")
     return f"{rel.parts[0]}/{rel.parts[3]}"
@@ -516,6 +521,15 @@ class MigratedSkillContractTests(unittest.TestCase):
                 self.assertEqual(coverage.get("resource_aliases", {}), coverage_expectation["resource_aliases"], msg=f"Unexpected resource_aliases in {config_dir}")
                 self.assertEqual(coverage.get("excluded_resources", []), coverage_expectation["excluded_resources"], msg=f"Unexpected excluded_resources in {config_dir}")
 
+    def test_real_manifest_skips_are_acknowledged_and_explained(self) -> None:
+        for config_dir in CONFIG_DIRS:
+            config = load_toolkit_config(config_dir)
+            for entry in config.manifest.types.values():
+                if entry.kind == "skip":
+                    with self.subTest(config=_config_label(config_dir), spec=entry.spec, key=entry.key):
+                        self.assertIn("acknowledged", entry.tags)
+                        self.assertTrue((entry.note or "").strip(), "Missing skip rationale")
+
     def test_real_manifest_skip_keys_match_audited_snapshot(self) -> None:
         actual = {}
         for config_dir in CONFIG_DIRS:
@@ -536,6 +550,9 @@ class MigratedSkillContractTests(unittest.TestCase):
         config_dir = ROOT / "packages" / "anthropic_sdk_dart" / ".agents" / "skills" / "openapi-anthropic" / "config"
         config = load_toolkit_config(config_dir)
         skipped = sorted(entry.key for entry in config.manifest.types.values() if entry.kind == "skip")
+        self._assert_anthropic_skips(skipped)
+
+    def _assert_anthropic_skips(self, skipped: list[str]) -> None:
         self.assertEqual(len(skipped), 957)
         self.assertEqual(
             sha256("\n".join(skipped).encode()).hexdigest(),
@@ -575,13 +592,21 @@ class MigratedSkillContractTests(unittest.TestCase):
         self.assertEqual(payload["summary"]["failing_checks"], expected_failures)
         for check in checks:
             errors = [
-                (issue["name"], issue.get("file"), issue["message"])
+                (issue["name"], _diagnostic_path(issue.get("file")), issue["message"])
                 for issue in results[check].get("issues", [])
                 if issue["level"] == "error"
             ]
             self.assertCountEqual(errors, expected_errors if check == "implementation" else [], msg=check)
         if full:
-            self.assertCountEqual(results["exports"]["missing_exports"], expected_exports)
+            exports = [_diagnostic_path(path) for path in results["exports"]["missing_exports"]]
+            self.assertCountEqual(exports, expected_exports)
+
+    def test_diagnostic_paths_preserve_identity_across_platforms(self) -> None:
+        self.assertIsNone(_diagnostic_path(None))
+        self.assertEqual(_diagnostic_path(r"lib\src\example.dart"), "lib/src/example.dart")
+        for path in (r"lib\other\example.dart", r"lib\src\Example.dart", r"lib\src\..\example.dart"):
+            with self.subTest(path=path):
+                self.assertNotEqual(_diagnostic_path(path), "lib/src/example.dart")
 
     def test_real_implementation_verify_reports_skip_summary(self) -> None:
         for config_dir in CONFIG_DIRS:
@@ -603,25 +628,22 @@ class MigratedSkillContractTests(unittest.TestCase):
                     )()
                 )
                 self._assert_verification(label, exit_code, payload, full=False)
-                result = payload["results"]["implementation"]
-                config = load_toolkit_config(config_dir)
-                selected_spec = config.get_spec(None)[0]
-                expected_skipped = sorted(
-                    entry.key
-                    for entry in config.manifest.types.values()
-                    if entry.spec == selected_spec and entry.kind == "skip"
-                )
-                # Packages where all skips are acknowledged have partial_coverage=False
-                has_unacknowledged = any(
-                    "acknowledged" not in entry.tags
-                    for entry in config.manifest.types.values()
-                    if entry.spec == selected_spec and entry.kind == "skip"
-                )
-                self.assertEqual(result["coverage_summary"]["partial_coverage"], has_unacknowledged)
-                if has_unacknowledged:
-                    self.assertIn("implementation", payload["summary"]["warning_checks"], msg=f"{config_dir}: missing implementation warning summary")
-                self.assertEqual(result["coverage_summary"]["skipped_entry_count"], len(expected_skipped))
-                self.assertEqual(result["coverage_summary"]["skipped_keys"], expected_skipped)
+                spec_name = load_toolkit_config(config_dir).get_spec(None)[0]
+                self._assert_skip_summary(label, spec_name, payload)
+
+    def _assert_skip_summary(self, label: str, spec_name: str, payload: dict) -> None:
+        summary = payload["results"]["implementation"]["coverage_summary"]
+        keys = summary["skipped_keys"]
+        if label == "anthropic_sdk_dart/openapi-anthropic":
+            self._assert_anthropic_skips(keys)
+        else:
+            self.assertEqual(keys, EXPECTED_SKIPS[label][spec_name])
+        self.assertIs(summary["partial_coverage"], False)
+        self.assertEqual(summary["skipped_entry_count"], len(keys))
+        self.assertEqual(summary["acknowledged_skip_count"], len(keys))
+        self.assertEqual(summary["unacknowledged_skip_count"], 0)
+        self.assertEqual(summary["unacknowledged_keys"], [])
+        self.assertEqual(summary["selected_entry_count"], summary["manifest_entry_count"] - len(keys))
 
     def test_real_docs_verify_reports_exclusion_summary(self) -> None:
         for config_dir in CONFIG_DIRS:
@@ -689,7 +711,9 @@ class MigratedSkillContractTests(unittest.TestCase):
                     },
                 )()
             )
-            self.assertEqual(exit_code, 0, msg=f"{spec_name}: {payload['summary']}")
+            with self.subTest(spec=spec_name):
+                self._assert_verification(_config_label(config_dir), exit_code, payload, full=True)
+                self._assert_skip_summary(_config_label(config_dir), spec_name, payload)
 
 
 if __name__ == "__main__":
