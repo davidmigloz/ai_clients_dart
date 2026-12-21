@@ -1,4 +1,4 @@
 interface:
   display_name: "Anthropic OpenAPI"
   short_description: "Manage Anthropic OpenAPI workflow"
-  default_prompt: "Use $openapi-anthropic to review API changes, scaffold updates, and verify this package."
+  default_prompt: "Use $openapi-anthropic to align anthropic_sdk_dart with the public Claude API using Rust and TypeScript, from source audit and tickets through independent review and release readiness."

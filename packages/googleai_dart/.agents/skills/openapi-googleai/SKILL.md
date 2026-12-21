@@ -1,6 +1,6 @@
 ---
 name: openapi-googleai
-description: Update googleai_dart from Google AI OpenAPI changes. Use for spec refresh, change review, scaffolding, and verification.
+description: Update googleai_dart from Google AI OpenAPI changes. Use for full SDK alignment, spec refresh, change review, scaffolding, and verification.
 ---
 
 # Google AI OpenAPI Workflow
@@ -12,6 +12,10 @@ description: Update googleai_dart from Google AI OpenAPI changes. Use for spec r
 - Existing-package commands: run the repo-relative examples from the repository root. If you run them elsewhere, invoke the script via an absolute path and pass an absolute `--config-dir`.
 
 ## Workflow
+
+Read and follow the [shared SDK alignment workflow](../../../../../.agents/shared/api-toolkit/references/sdk-alignment.md)
+and [package checklist](references/REVIEW_CHECKLIST.md). Use the commands below
+at the corresponding stages of the shared workflow.
 
 1. Fetch the spec you are updating:
 ```bash
@@ -56,14 +60,6 @@ Use `--spec-name interactions` when reviewing or verifying the interactions spec
 - [references/implementation-patterns.md](references/implementation-patterns.md)
 - [references/REVIEW_CHECKLIST.md](references/REVIEW_CHECKLIST.md)
 
-## Separate Dart Quality Steps
-
-```bash
-cd packages/googleai_dart
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```
 
 ## Pull Request
 

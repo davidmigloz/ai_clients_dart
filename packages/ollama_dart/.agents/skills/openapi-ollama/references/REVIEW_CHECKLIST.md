@@ -1,22 +1,6 @@
 # Review Checklist
 
-## Toolkit Workflow
-
-```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py fetch --config-dir packages/ollama_dart/.agents/skills/openapi-ollama/config
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir packages/ollama_dart/.agents/skills/openapi-ollama/config
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir packages/ollama_dart/.agents/skills/openapi-ollama/config --checks all --scope all
-```
-
-## Package Quality
-
-```bash
-cd packages/ollama_dart
-dart format --show=none --summary=line .
-dart fix --apply
-dart analyze --fatal-infos
-dart test --reporter=failures-only test/unit/
-```
+Use the [package skill](../SKILL.md) for candidate preparation and verification.
 
 ## Implementation Review
 

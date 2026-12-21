@@ -1,6 +1,6 @@
 ---
 name: openapi-open-responses
-description: Update open_responses from OpenResponses OpenAPI changes. Use for spec refresh, change review, scaffolding, and verification.
+description: Update open_responses from OpenResponses OpenAPI changes. Use for full SDK alignment, spec refresh, change review, scaffolding, and verification.
 ---
 
 # OpenResponses OpenAPI Workflow
@@ -12,6 +12,10 @@ description: Update open_responses from OpenResponses OpenAPI changes. Use for s
 - Existing-package commands: run the repo-relative examples from the repository root. If you run them elsewhere, invoke the script via an absolute path and pass an absolute `--config-dir`.
 
 ## Workflow
+
+Read and follow the [shared SDK alignment workflow](../../../../../.agents/shared/api-toolkit/references/sdk-alignment.md)
+and [package checklist](references/REVIEW_CHECKLIST.md). Use the commands below
+at the corresponding stages of the shared workflow.
 
 1. Fetch:
 ```bash
@@ -39,12 +43,3 @@ python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify   --config-dir 
 - [references/package-guide.md](references/package-guide.md)
 - [references/implementation-patterns.md](references/implementation-patterns.md)
 - [references/REVIEW_CHECKLIST.md](references/REVIEW_CHECKLIST.md)
-
-## Separate Dart Quality Steps
-
-```bash
-cd packages/open_responses
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```

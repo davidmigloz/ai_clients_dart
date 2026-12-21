@@ -517,6 +517,20 @@ class MigratedSkillContractTests(unittest.TestCase):
                     offenders.append(f"{config_dir}: {entry.key}")
         self.assertEqual(offenders, [])
 
+    def test_client_skills_link_to_shared_alignment_and_review(self) -> None:
+        references = ROOT / ".agents/shared/api-toolkit/references"
+        for config in CONFIG_DIRS:
+            skill = config.parent
+            with self.subTest(skill=skill.name):
+                for page, target in (
+                    (skill / "SKILL.md", references / "sdk-alignment.md"),
+                    (skill / "SKILL.md", skill / "references/REVIEW_CHECKLIST.md"),
+                    (skill / "references/REVIEW_CHECKLIST.md", references / "REVIEW_CHECKLIST-core.md"),
+                ):
+                    self.assertTrue(target.is_file(), target)
+                    links = [part.split(")", 1)[0] for part in page.read_text().split("](")[1:]]
+                    self.assertIn(target.resolve(), [(page.parent / link).resolve() for link in links])
+
     def test_real_skill_workflows_describe_candidate_spec_promotion(self) -> None:
         for config_dir in CONFIG_DIRS:
             text = (config_dir.parent / "SKILL.md").read_text()

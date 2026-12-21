@@ -1,6 +1,6 @@
 ---
 name: websocket-googleai
-description: Update googleai_dart from Google AI WebSocket schema changes. Use for live schema refresh, change review, scaffolding, and verification.
+description: Update googleai_dart from Google AI WebSocket schema changes. Use for full SDK alignment, live schema refresh, change review, scaffolding, and verification.
 ---
 
 # Google AI WebSocket Workflow
@@ -12,6 +12,14 @@ description: Update googleai_dart from Google AI WebSocket schema changes. Use f
 - Existing-package commands: run the repo-relative examples from the repository root. If you run them elsewhere, invoke the script via an absolute path and pass an absolute `--config-dir`.
 
 ## Workflow
+
+Read and follow the [shared SDK alignment workflow](../../../../../.agents/shared/api-toolkit/references/sdk-alignment.md)
+and [package checklist](references/REVIEW_CHECKLIST.md). Use the commands below
+at the corresponding stages of the shared workflow.
+
+Compare the Live API guides and SDK events with `specs/live-api-schema.source.json`.
+Update that local source before staging. Fetch copies it to the candidate path.
+Promote the reviewed result to `specs/live-api-schema.json`.
 
 1. Fetch:
 ```bash
@@ -40,12 +48,3 @@ python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify   --config-dir 
 - [references/implementation-patterns.md](references/implementation-patterns.md)
 - [references/REVIEW_CHECKLIST.md](references/REVIEW_CHECKLIST.md)
 - [references/live-api-schema.md](references/live-api-schema.md)
-
-## Separate Dart Quality Steps
-
-```bash
-cd packages/googleai_dart
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```

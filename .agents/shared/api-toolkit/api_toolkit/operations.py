@@ -4449,7 +4449,7 @@ def _render_skill_markdown(package_name: str, display_name: str, shortname: str,
     ref_lines = "\n".join(f"- [{ref}]({ref})" for ref in refs)
     return f"""---
 name: {surface}-{shortname}
-description: Update {package_name} from {display_name} {surface} changes. Use for spec refresh, change review, scaffolding, and verification.
+description: Update {package_name} from {display_name} {surface} changes. Use for full SDK alignment, spec refresh, change review, scaffolding, and verification.
 ---
 
 # {display_name} {surface.title()} Workflow
@@ -4460,6 +4460,10 @@ description: Update {package_name} from {display_name} {surface} changes. Use fo
 - Existing-package commands: run the repo-relative examples from the repository root. If you run them elsewhere, invoke the script via an absolute path and pass an absolute `--config-dir`.
 
 ## Workflow
+
+Read and follow the [shared SDK alignment workflow](../../../../../.agents/shared/api-toolkit/references/sdk-alignment.md)
+and [package checklist](references/REVIEW_CHECKLIST.md). Use the commands below
+at the corresponding stages of the shared workflow.
 
 1. Fetch:
 ```bash
@@ -4489,34 +4493,14 @@ python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify \\
 ## Package References
 
 {ref_lines}
-
-## Separate Dart Quality Steps
-
-- `dart analyze --fatal-infos`
-- `dart format --set-exit-if-changed .`
-- `dart test test/unit/`
 """
 
 
-def _render_review_checklist(config_dir: str, package_name: str) -> str:
-    return f"""# Review Checklist
+def _render_review_checklist() -> str:
+    return """# Review Checklist
 
-## Workflow
-
-```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py fetch --config-dir {config_dir}
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir {config_dir}
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir {config_dir} --checks all --scope all
-```
-
-## Package Quality
-
-```bash
-cd packages/{package_name}
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```
+Use the [package skill](../SKILL.md) for candidate preparation and verification.
+Read and apply the [core review checklist](../../../../../../.agents/shared/api-toolkit/references/REVIEW_CHECKLIST-core.md).
 """
 
 
@@ -5493,10 +5477,7 @@ def command_create(args: Any) -> tuple[int, dict[str, Any]]:
         ),
         skill_dir / "references" / "package-guide.md": _render_package_guide(args.package_name, shortname),
         skill_dir / "references" / "implementation-patterns.md": _render_impl_patterns(args.package_name),
-        skill_dir / "references" / "REVIEW_CHECKLIST.md": _render_review_checklist(
-            f"packages/{args.package_name}/.agents/skills/{skill_name}/config",
-            args.package_name,
-        ),
+        skill_dir / "references" / "REVIEW_CHECKLIST.md": _render_review_checklist(),
         skill_dir / "agents" / "openai.yaml": _default_skill_yaml(skill_name, args.display_name, "OpenAPI"),
         creation_plan_path: _creation_plan(args.package_name, args.display_name, shortname, manifest),
         package_root / "LICENSE": license_content,

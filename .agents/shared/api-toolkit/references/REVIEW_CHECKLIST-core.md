@@ -1,16 +1,28 @@
 # Core Review Checklist
 
-## Toolkit Verification
+Follow the [shared SDK alignment workflow](sdk-alignment.md). For a full upgrade check off each milestone.
 
-Run these after implementation, before creating a PR:
+- [ ] Baseline, cutoff, pinned sources, disagreements and prior gaps recorded.
+- [ ] Inventory and linked tickets cover the public contract and acceptance criteria.
+- [ ] Historical regressions and related client behavior checked with local fixtures.
+- [ ] Documentation, migration examples, links and example index verified.
+- [ ] Every PR uses `$create-pr`. Independent review and required CI cleared the same SHA before any authorized merge.
+- [ ] Promoted sources and inventory reconciled against merged code. Integrated results and outstanding blockers recorded.
+
+## Verification
+
+From the repository root, use the package skill to prepare and review the
+frozen candidate. Avoid refetching over it. For each configured spec run
+`verify --checks all --scope all` with its config directory and spec name.
+Before each PR and on integrated main, run the applicable checks below from
+the package directory. Only run local tests. Live tests need explicit authorization.
 
 ```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py fetch --config-dir <config-dir>
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir <config-dir>
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir <config-dir> --checks all --scope all
+dart format --output=none --set-exit-if-changed .
+dart fix --dry-run
+dart analyze --fatal-infos .
+dart test --reporter=failures-only test/unit/
 ```
-
-After toolkit verification, run the package-level Dart quality steps documented in the package skill.
 
 ## Implementation Review
 
@@ -115,7 +127,7 @@ Use this checklist during code review and before finalizing changes. For detaile
 
 ### Cross-Cutting
 - [ ] **Cross-package patterns**: When fixing a bug, `grep -r '<pattern>' packages/` for the same issue in sibling packages that share API types.
-- [ ] **Integration tests for binary data**: Run integration tests for any new factory that handles base64/binary data before merging — spec descriptions can be misleading about expected formats.
+- [ ] **Binary data**: Assert exact encoded bytes and media types against documented fixtures. Run live integration tests only with explicit authorization.
 
 ### Cleanup
 - [ ] **Dead code**: Run `dart analyze --fatal-infos` after refactoring to catch unused imports, variables, and classes.

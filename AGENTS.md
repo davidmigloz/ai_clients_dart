@@ -13,6 +13,13 @@ ai_clients_dart/
 └── analysis_options.yaml # Dart linting rules
 ```
 
+## SDK upgrades
+
+For every client, follow the [shared SDK alignment workflow](.agents/shared/api-toolkit/references/sdk-alignment.md).
+Read the affected package's OpenAPI or WebSocket skills and checklists for
+provider-specific steps. The shared process also applies to packages without
+a toolkit skill. Respect the package's supported scope and deprecation status.
+
 ## Development Commands
 
 ### Dart Monorepo Setup

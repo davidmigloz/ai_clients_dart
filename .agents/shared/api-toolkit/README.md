@@ -2,6 +2,8 @@
 
 Unified shared toolkit for OpenAPI and WebSocket package maintenance.
 
+For client upgrades follow the [shared SDK alignment workflow](references/sdk-alignment.md) and [core review checklist](references/REVIEW_CHECKLIST-core.md) alongside the package skill.
+
 ## Public CLI
 
 ```bash

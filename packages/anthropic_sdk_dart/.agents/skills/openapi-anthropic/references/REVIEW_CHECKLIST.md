@@ -1,22 +1,6 @@
 # Review Checklist
 
-## Toolkit Workflow
-
-Prepare a hash-checked candidate from the official SDK bundles using [SKILL.md](../SKILL.md). Use `fetch` only to stage the committed snapshot for offline checks.
-
-```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir packages/anthropic_sdk_dart/.agents/skills/openapi-anthropic/config
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir packages/anthropic_sdk_dart/.agents/skills/openapi-anthropic/config --checks all --scope all
-```
-
-## Package Quality
-
-```bash
-cd packages/anthropic_sdk_dart
-dart analyze --fatal-infos
-dart format --set-exit-if-changed .
-dart test test/unit/
-```
+Use the [package skill](../SKILL.md) for candidate preparation and verification.
 
 ## Implementation Review
 
@@ -25,9 +9,11 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 ### Package-Specific Checks
 
 - [ ] **Built-in tool routing**: New built-in tools are added to `_isBuiltInType` in `tool_definition.dart` (prefix check), `BuiltInTool.fromJson` dispatch, and have a convenience factory on `BuiltInTool`.
-- [ ] **Beta header assertions on gated resources**: Resources gated by an `anthropic-beta` header (Memory Stores, Files, Managed Agents, etc.) must assert `request.headers['anthropic-beta'] == '<spec value>'` in *every* endpoint test in the resource — not just the first one. A missing header silently routes the request to a different API surface and only surfaces as a 4xx in integration. Match the gating value to `config/specs.json` so spec promotions stay synchronized.
+- [ ] **Wire behavior**: Import the public library and check the exact method, path, query, headers and body for every gated endpoint. Derive required, alternative and opt-in beta selectors from the pinned SDKs and HTTP guides. Assert composition with caller flags and absence on GA paths where appropriate. Cover current and legacy versions, provider routing and rejected requests before dispatch.
+- [ ] **Failure and streaming paths**: Cover partial SSE chunks, unknown events, errors, early cancellation, pagination termination and malformed responses as applicable. Include a negative fixture that would fail if the behavior regressed.
+- [ ] **Nested fields**: Exercise JSON decoding through public dispatch as well as typed constructors. Compare nested tool results, citations, cache controls and transformations across create, response wrappers, streaming, token counting and batches, including beta variants where supported.
 - [ ] **Input block pairing**: New response content blocks have a matching `*InputBlock` in `input_content_block.dart` for multi-turn round-tripping. Check `additionalProperties` in the request schema — exclude fields not in the spec.
 - [ ] **Enum round-trip fidelity**: Forward-compatible enums that appear in round-trippable content store the raw wire string and derive the typed enum via a getter, so unknown values serialize back unchanged.
 - [ ] **Raw JSON fields**: Unknown/fallback types storing `Map<String, dynamic> raw` use `mapsDeepEqual`/`mapDeepHashCode` (not shallow `mapsEqual`/`mapHash`).
-- [ ] **Spec promotion**: `pinned_hash` in `config/specs.json` equals the SHA-256 of the promoted `specs/openapi.yaml` bytes. Verify both official compressed archives against the recorded archive SHA-256, and retain the preceding pin in spec metadata.
-- [ ] **Documentation artifacts**: Example file, README (features + examples table), and `llms.txt` are updated (see SKILL.md).
+- [ ] Compare pinned Rust types and serializers with TypeScript and the documented HTTP contract. Check prior bugs against `openai_dart`.
+- [ ] Verify all recorded archive digests and canonical `pinned_hash`, Python adapter revision and previous spec metadata.
