@@ -488,7 +488,9 @@ the shape.
 
 ### Dart Implementation
 
-Add a `Map<String, dynamic>? extra` field to capture undeclared keys:
+For pass-through objects capture undeclared keys, for example with an
+`extra` map. For typed request options document and test the policy for
+unknown keys separately.
 
 ```dart
 @immutable
@@ -537,9 +539,9 @@ class InputSchema {
 
 ### Toolkit Detection
 
-The verifier (`verify --checks implementation`) **errors** when a schema with
-`additionalProperties: true` lacks an overflow field — this is blocking, not
-advisory, because a missing overflow silently drops user data (see issue #165).
+Inspect the actual implementation checks for open schemas. Skipped entries
+and manual mappings can bypass them. Verify pass-through fields with a
+round-trip fixture so user data cannot disappear silently (see issue #165).
 The scaffold generates the `extra` field automatically for open schemas.
 
 ## HTTP Client Patterns

@@ -31,43 +31,17 @@ See the [November inventory](../../../specs/api-alignment-2026-11-27/inventory.j
 
 ### Prepare one reproducible candidate
 
-In the isolated preparation worktree, use Mike Farah yq v4 and Python with
-PyYAML installed in the toolkit environment (`python3 -m pip install PyYAML`).
-Record both versions. Archive the exact [public OpenAPI YAML](https://docs.mistral.ai/openapi.yaml)
-once. Avoid remote toolkit fetch here. It can replace provenance and coerce
-YAML scalars. Compare the toolkit loader and independent YAML 1.2 conversion
-on identical bytes. Run these blocks from the repository root in one shell.
+Run from the repository root in one shell. Set the [public OpenAPI YAML](https://docs.mistral.ai/openapi.yaml)
+source and toolkit configuration.
 
 ```bash
 config_dir=packages/mistralai_dart/.agents/skills/openapi-mistral/config
-archive=$(mktemp -d)
-(
-  set -eu
-  cd "${archive:?}"
-  curl -fsSL --retry 2 -o openapi.yaml https://docs.mistral.ai/openapi.yaml
-  shasum -a 256 openapi.yaml
-  yq -o=json '.' openapi.yaml > parsed.json
-  python3 -c 'import json, sys; print(json.dumps(json.load(sys.stdin), sort_keys=True, indent=2, allow_nan=False))' < parsed.json > openapi.json
-  shasum -a 256 openapi.json
-)
+source_url=https://docs.mistral.ai/openapi.yaml
 ```
 
-```bash
-PYTHONPATH=.agents/shared/api-toolkit python3 - "${archive:?}" <<'PYTHON'
-import sys
-from pathlib import Path
-from api_toolkit.config import read_structured_file, write_json
-folder = Path(sys.argv[1])
-write_json(folder / "toolkit.json", read_structured_file(folder / "openapi.yaml"))
-PYTHON
-diff -u "$archive/toolkit.json" "$archive/openapi.json"
-```
-
-Stop on preparation errors. Investigate every difference including numeric
-bounds, booleans, nulls and quoted strings. In November three Admin maxima
-written as `1e+06` became strings under PyYAML. Verify they remain numbers
-where present. Preserve the archive and record both digests, the comparison
-and normalization decision. Stage only the reviewed normalized JSON.
+Follow the [shared YAML normalization recipe](../../../../../.agents/shared/api-toolkit/references/yaml-candidate.md) before staging.
+In November three Admin maxima written as `1e+06` became strings under
+PyYAML. Verify they remain numbers where present.
 
 Set `specs.main.audit.reference_impl.ref` in [config/specs.json](config/specs.json)
 to the pinned Python commit before auditing. Check the effective SHA, status,
@@ -77,6 +51,7 @@ reference can return success. Resolve or document missing coverage.
 ```bash
 mkdir -p /tmp/openapi-mistralai-dart
 cp "${archive:?}/openapi.json" /tmp/openapi-mistralai-dart/latest-main.json
+cmp "$archive/openapi.json" /tmp/openapi-mistralai-dart/latest-main.json
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir "${config_dir:?}"
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py audit --config-dir "$config_dir" --checks all --include-excluded
 ```

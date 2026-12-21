@@ -38,3 +38,21 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
   and retain copy warning status strings.
 - Check equality/hash contracts for model lists, progress totals/completed values,
   and push/pull request options.
+
+## Evidence beyond schema selection
+
+- [ ] Apply the [account matrix and reference mapping](package-guide.md) and
+  [cross-consumer fixtures](implementation-patterns.md#cross-consumer-fixtures).
+  Revisit #437 cancellation, #311 thinking/blob/web and the v5 migrations.
+  Compare OpenAI multipart, binary and SSE handling for audio independently
+  from native NDJSON progress.
+- [ ] Treat `expected_properties` as manual inventory. Mutate emitted keys
+  for runner, draft_num_predict and voice in isolation. Require public wire
+  fixtures to catch each mutation even when the toolkit stays green.
+- [ ] Reconcile ModelOptions and inline SystemOneConfidence and
+  SystemOneProbabilities skips. Exercise integer and fractional JSON, ordered
+  maps, ties and scoring. Check the systemone resource alias, Thinking.default
+  exclusion, enum and duration spelling and UTC offsets by symbol.
+- [ ] Compile offline examples or use injected mocks. Check
+  `embeddings.create`, `usage.totals` and balance and usage coverage in the
+  shared account example. Localhost inference also needs authorization.

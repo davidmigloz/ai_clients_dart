@@ -1,6 +1,6 @@
 # SDK alignment workflow
 
-For a full client upgrade, follow all stages. Read the client's API skills,
+For a full client upgrade, follow all stages. Before preparation read the client's source guide, API skills,
 package checklists and [core checklist](REVIEW_CHECKLIST-core.md) first.
 Local instructions define sources, supported platforms, candidate preparation
 and package conventions. For a scoped review, fix or offline verification,
@@ -27,6 +27,7 @@ is compatible and which fixture proves it. If evidence is insufficient, record
 the blocker and what would resolve it.
 Absence from a schema or SDK alone does not establish retirement.
 
+For YAML use the [independent parser comparison](yaml-candidate.md).
 Use an isolated preparation worktree for one candidate or a compatible
 group. Keep each snapshot, metadata change and scratch output identifiable
 and reproducible. Follow the package skill.
@@ -54,7 +55,9 @@ unchanged surfaces for older gaps even if the spec diff is empty. Record each
 item's source, disposition, Dart evidence and owning issue. Distinguish existing
 support, implementation, docs only, deprecated, retired and blocked work.
 
-Build the inventory from three comparisons and retain the commands, inputs
+Publish immutable evidence pins, digests and reproduction commands with the
+plan even while canonical config changes wait. Build the inventory from the
+applicable comparisons and retain the commands, inputs
 and item identifiers so another reviewer can reproduce it.
 
 1. Diff the full parsed upstream documents before normalization. Compare
@@ -66,6 +69,11 @@ and item identifiers so another reviewer can reproduce it.
    individual entries remain traceable.
 3. Add changes found in official SDKs and documentation, including helpers
    and transport behavior outside the schema.
+4. For public reference servers diff released routes by method and path.
+   Follow middleware, delegated handlers, decoders, validators, defaults,
+   emitted events, errors and tests. Compare client helpers. Record each
+   route's disposition even if excluded. Separate stable and unreleased
+   evidence and distinguish local support from hosted behavior.
 
 For older gaps, revisit previous inventories, deferrals and verification
 reports, open issues and merged fixes. Inspect manifest exclusions, skips,
@@ -75,7 +83,8 @@ for each disposition. Reuse existing trackers for bounded deferrals and keep
 incidental discoveries from expanding the agreed scope.
 
 For each retirement record announcement, deprecation and effective shutdown
-dates separately. Decide what remains available on hosted and compatible
+dates separately. Mark unknown dates and review release ranges, temporary
+removals and recheck triggers. Decide what remains available on hosted and compatible
 backends, what callers may still create or write and what historical
 responses, stored data and webhooks must still decode. Update annotations,
 migrations, active examples and replacements accordingly.
@@ -84,7 +93,7 @@ Reuse open issues. Link tickets to a parent with dependencies, acceptance
 criteria and verification plans. Cover historical regressions, cross-client comparisons,
 a package-wide documentation audit and integrated closeout. Combine related
 work in one ticket when each outcome can be verified independently.
-If working locally only, keep the plan and ticket drafts in the workspace.
+For local-only work keep ticket drafts locally and mark remote gates pending.
 
 ## 3. Implement and challenge each slice
 
@@ -130,7 +139,16 @@ Run the [verification checks](REVIEW_CHECKLIST-core.md#verification) and use
 `$create-pr` for every PR, including planning, docs and promotion. Check the
 repository template, issue links, labels and CODEOWNERS assignees. Scope
 `$create-pr` to the current slice and check the file list before committing.
-Exclude candidate sources, metadata and pin changes from earlier PRs.
+Keep canonical files and pin changes out of earlier PRs. Verify candidate
+behavior in an isolated tree with the candidate and proposed mappings
+overlaid. Land schema-dependent mappings together with the snapshot, allowing
+the last dependent slice to serve as promotion. Verify each intermediate
+merged tree against its own committed inputs.
+
+Before choosing each PR title, compare public consumers against the last
+published version using the [compatibility checks](REVIEW_CHECKLIST-core.md#api-design).
+Record affected callers, migration steps and semver impact. Check final
+conventional commit titles and bodies for breaking changes before squash.
 
 Give an independent reviewer who did not author the change the ticket, source
 pins, head SHA and actual diff. Ask them to disprove claims through public
@@ -147,6 +165,11 @@ Have reviewers read sources and tests independently of the author’s summary.
 Resolve findings with evidence and repeat review after each revision until
 no actionable findings remain. Diagnose failing CI and retry only transient failures.
 
+Record reviewer identity, affected files, verdict and tested SHA outside
+the reviewed diff. Authors cannot clear their own contributions, including
+shared helpers. Missing independent review blocks merge while other
+preparation can continue. Check mergeability and unresolved review threads.
+
 Require clean independent review and passing required CI on the same head SHA.
 Verify the expected jobs actually ran, including affected package tests.
 Record the PR, base and reviewed head SHAs, verdict, CI results and resulting
@@ -158,7 +181,11 @@ ticket. If blocked, record the exact blocker and continue independent work.
 
 ## 5. Promote and reconcile
 
-Bring the matching source edits and metadata from the preparation worktree
+If the spec is unchanged, reconcile the new server, documentation and SDK
+pins against previous ones in a dated record. Require fixtures even with
+an empty changed selection. Close out without duplicating snapshot history.
+
+For changed snapshots, bring the matching source edits and metadata from the preparation worktree
 into the promotion PR alongside the reviewed candidate. Check for intervening
 changes on main before writing the configured canonical file.
 Check its digest and update applicable pins, source metadata, version history,
@@ -192,6 +219,9 @@ SDK support locally or in CI, affected siblings, runnable offline examples and
 contents, README, example presentation and warnings. Document failed,
 skipped or substituted checks, reasons and remaining risk.
 
+Run affected shared contract tests for manifest, alias, skip or documentation
+exclusion changes. Check each provider independently, explain each relevant
+baseline failure and attach toolkit results separately from Dart CI.
 For shared toolkit changes run its test suite
 and verify all managed packages and specs. Report merged PRs, checks, remaining
 gaps, proposed version and migrations. Continue independent work while main CI runs.
