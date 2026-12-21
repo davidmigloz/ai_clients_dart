@@ -43,34 +43,6 @@ jobs:
       - name: Analyze project
         run: dart analyze --fatal-infos
 
-  codegen:
-    name: Code generation (${{ matrix.sdk }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        sdk: ['3.12', stable]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
-        with:
-          sdk: ${{ matrix.sdk }}
-      - run: dart pub get
-      - name: Resolve tooling lower bounds
-        if: matrix.sdk == '3.12'
-        run: dart pub add --dev "build_runner:2.15.1" "freezed:3.2.5" "test:1.31.1"
-      - name: Generate and verify models
-        run: |
-          for pkg in openai_realtime_dart tavily_dart; do
-            (
-              cd "packages/$pkg"
-              dart run build_runner build
-              dart analyze --fatal-infos
-              dart test test/unit --reporter failures-only
-            )
-          done
-
   # ---------------------------------------------------------------------------
   # PR: detect which packages changed and test only those (parallel matrix)
   # ---------------------------------------------------------------------------
@@ -147,9 +119,9 @@ jobs:
         with:
           sdk: ${{ matrix.sdk }}
       - run: dart pub get
-      - name: Resolve tooling lower bounds
+      - name: Resolve the test package lower bound
         if: matrix.sdk == '3.12'
-        run: dart pub add --dev "build_runner:2.15.1" "freezed:3.2.5" "test:1.31.1"
+        run: dart pub add --dev "test:1.31.1"
       - name: Run unit tests
         run: |
           echo "Testing packages/${{ matrix.package }}"
@@ -167,7 +139,7 @@ jobs:
   test-result:
     name: Test result
     if: always() && github.event_name == 'pull_request'
-    needs: [format, analyze, codegen, detect-changes, test]
+    needs: [format, analyze, detect-changes, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -27,11 +27,4 @@ dependencies:
   web_socket_channel: ^3.0.2
 
 dev_dependencies:
-  build_runner: ^2.15.1
-  freezed: '>=3.2.5 <5.0.0'
-  json_serializable: ^6.11.1
-  openapi_spec:
-    git:
-      url: https://github.com/davidmigloz/openapi_spec.git
-      ref: 4fbc3c3841faf90c6799cb6d871a4f3b0ef82624
   test: ^1.31.1
