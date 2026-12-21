@@ -11,9 +11,32 @@ Follow the [shared SDK alignment workflow](sdk-alignment.md). For a full upgrade
 
 ## Verification
 
-From the repository root, use the package skill to prepare and review the
-frozen candidate. Avoid refetching over it. For each configured spec run
-`verify --checks all --scope all` with its config directory and spec name.
+Prepare the frozen candidate with the package skill. Before promotion run
+the package checks and save the normalized review. At promotion and again
+on integrated main, run both commands from the repository root for each
+configured spec. Set `config_dir` and `spec_name` from the package skill and
+`baseline_sha` to the full main commit frozen at the start of the round.
+Confirm that commit contains the old canonical file. For a first snapshot
+without a predecessor, record that limitation and audit the full surface.
+
+```bash
+python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir "${config_dir:?}" --spec-name "${spec_name:?}" --checks all --scope all
+python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir "${config_dir:?}" --spec-name "${spec_name:?}" --checks all --scope changed --git-ref "${baseline_sha:?}"
+```
+
+- [ ] Save both reports even if one fails. Changed scope prefers the scratch
+  candidate when present. Ensure it matches the promoted file or use a clean
+  output directory. Without an explicit baseline the promoted file may be
+  compared with itself.
+- [ ] Match the changed selection to the expected normalized delta and explain
+  differences from the raw inventory. Investigate unexpected empty selections.
+- [ ] Classify new and changed diagnostics. Investigate disappearing findings
+  when coverage, mappings or exclusions change. Cite evidence for verifier
+  limitations. Never suppress checks, exclude types or expose public symbols
+  solely to make verification pass.
+- [ ] Complete the [integrated matrix](sdk-alignment.md#5-promote-and-reconcile)
+  for supported targets, minimum SDK, siblings, offline examples and package dry run.
+
 Before each PR and on integrated main, run the applicable checks below from
 the package directory. Only run local tests. Live tests need explicit authorization.
 
@@ -26,7 +49,7 @@ dart test --reporter=failures-only test/unit/
 
 ## Implementation Review
 
-Use this checklist during code review and before finalizing changes. For detailed code examples and rationale behind each item, see [implementation-patterns-core.md](implementation-patterns-core.md).
+Apply rules to the relevant contract and platform. Helper names and lifecycle patterns are examples. Document equivalent package conventions or shared codecs and test the observable behavior. Use this checklist during code review and before finalizing changes. For detailed code examples and rationale behind each item, see [implementation-patterns-core.md](implementation-patterns-core.md).
 
 ### Model Classes
 - [ ] **`==`/`hashCode` contract**: Every `@immutable` class that overrides `==` must compare the same fields used in `hashCode`. Never do runtimeType-only `==` with field-based `hashCode`. Never pair content-based `==` helpers (`listsEqual`/`mapsEqual`) with identity-based `hashCode` (`list.hashCode`/`map.hashCode`) — both sides must use content-based helpers.
@@ -40,17 +63,17 @@ Use this checklist during code review and before finalizing changes. For detaile
 - [ ] **Bidirectional field coverage**: When adding a request field that instructs the API to return extra structured data (e.g., `documentAnnotationFormat` → response `documentAnnotation`), add the matching response field. Missing response fields silently drop API payload data.
 - [ ] **Nested equality completeness**: When asserting `==` on a container type in round-trip tests, the nested element type's `==`/`hashCode` must include all user-visible fields — shallow comparison (e.g., `data.length`) silently passes tests even when serialization of nested fields regresses. Upgrade the nested `==`/`hashCode` rather than weakening the assertion.
 - [ ] **Nullable field serialization**: Optional-nullable fields use `if (field != null) 'key': field` (scalars) or `if (field != null) 'key': field!.toJson()` (nested models) to omit nulls. Required-nullable fields always emit the key. Distinguish required vs optional from the OpenAPI spec — see [implementation-patterns-core.md](implementation-patterns-core.md#nullable-field-serialization) for the full decision table.
-- [ ] **Model-variant nullability**: Fields only returned by a subset of API models must be nullable so all model variants parse without throwing. In streaming APIs, all non-discriminator fields on content/delta types must also be nullable since partial events may only include the `type` field.
+- [ ] **Model-variant nullability**: Support fields absent in older models and partial stream events where allowed. Use distinct types or nullable fields as appropriate. Validate complete messages separately.
 - [ ] **Spec type fidelity**: Verify field types match the OpenAPI spec exactly — array fields use `List<T>`, string parameters use `String` even for numeric-looking values. Never model a spec `type: array` field as a single object; check the spec for `items` to determine the list element type.
 - [ ] **Open object handling**: Schemas with `additionalProperties: true` must have an overflow field (e.g., `Map<String, dynamic>? extra`) that preserves and round-trips unknown keys via `fromJson`/`toJson`. The toolkit verifier flags missing overflow fields as errors (blocking).
 - [ ] **Constant/closed-value spec fields**: When the spec marks a field as a required `const` (`type: "remote"`, `ranking_config: "rank_service"`) or a closed single-member enum (`["disabled"]`), don't model it as a freely-settable field. Make a fixed discriminator a constant getter (remove it from the constructor and `copyWith`) that always serializes the constant, and have `fromJson` throw (`FormatException`/`ArgumentError`) on any other value — invalid configs become unrepresentable. For const-*default* fields that may legitimately appear in input (e.g. a `developer`-only `role`), stay lenient on omission but validate when present and reject mismatches rather than silently re-normalizing on output. Const discriminators are excluded from manifest verification (like the URL-path `model`). See [implementation-patterns-core.md](implementation-patterns-core.md#constant-and-closed-value-spec-fields).
 
 ### Sealed Classes
 - [ ] **Doc comment subtypes**: Sealed class doc comments must enumerate all subtypes. Update the parent's doc comment when adding a variant.
-- [ ] **Unknown fallback variant**: Sealed class `fromJson` must include an unknown/fallback variant preserving raw JSON — never throw on unrecognized discriminator values.
+- [ ] **Unknown fallback variant**: For extensible inbound unions preserve unknown variants and raw JSON. Keep closed writable unions strict. Document and test whether an inbound variant is legal to replay.
 - [ ] **Unknown-fallback divider placement**: In sealed-class files that use section dividers, keep the "Unknown fallback" divider immediately above the `Unknown*` class. When adding new concrete variants, place them under their own header above that divider — don't leave the Unknown-fallback label orphaned in front of concrete variants.
 - [ ] **Const factory constructors**: Sealed union types should use `const factory` redirecting constructors, not static methods, so consumers can use `const` contexts. Be consistent across all sealed unions.
-- [ ] **Enum forward compatibility**: Enum `fromString`/`fromJson` must return a forward-compatible fallback (e.g., `unknown`/`null`) for unrecognized values — never silently default to a meaningful enum member like `mp3` or `high`.
+- [ ] **Enum forward compatibility**: Handle unknown inbound values on extensible enums without silently substituting meaningful values. Preserve raw values where replay requires it. Reject unsupported values in closed writable contracts.
 - [ ] **Enum `fromString` force-unwrap**: Never use `!` on the result of an enum `fromString()` documented to return `null` for unrecognized values. Throw `FormatException('Unknown <EnumName>: "$value"')` on null instead — a bare `Null check operator used on a null value` gives no context for diagnosing forward-compatibility failures.
 - [ ] **Enum unknown doc accuracy**: If an enum `fromJson` maps unrecognized values to a static `unknown` constant (losing the raw string), the doc comment must not claim "preserves the raw value." Either update the doc to match the implementation, or store the raw string so the claim is true.
 
@@ -72,7 +95,7 @@ Use this checklist during code review and before finalizing changes. For detaile
 ### fromJson / toJson
 - [ ] **Discriminator validation**: Sealed subtype `fromJson` must validate the discriminator field matches the expected value.
 - [ ] **Constructor validation parity**: Validation constraints in constructors (asserts, mutual exclusivity) must also be enforced in `fromJson`.
-- [ ] **Required fields fail fast**: When the spec marks a field as required, `fromJson` must throw `FormatException` on missing/null — never silently default to empty collections or synthetic values. Deferred failures mask malformed responses and resurface as confusing errors downstream (e.g., `first` on an empty list). Don't force-cast a required field with `json['x'] as String` either — that throws an unhelpful generic `TypeError` with no field context; null-check and throw `FormatException('<Type>: missing required "x"')`, matching sibling models.
+- [ ] **Required fields fail fast**: For complete payloads reject missing required keys and null for non-nullable fields. Accept explicit null on required nullable fields. Document and test any historical decoding exceptions or partial event shapes separately.
 - [ ] **readOnly fields are response-only**: Fields the spec marks `readOnly: true` (output-only) must never be serialized in request params or bodies — drop them from create/update params and `*Params.toJson()`, and don't expose a setter parameter for them. Use the writable sibling instead (e.g. an `environment` ref rather than `environment_id`). Keep parsing them on the response model. Sending a readOnly field is out-of-spec and redundant.
 - [ ] **Enum wire-value fidelity**: Enum variant wire strings must match the spec's enum members verbatim — don't substitute a conventional spelling (e.g. `url` when the spec's `delivery` enum is `["inline", "uri"]`). A wrong wire value serializes invalid requests *and* fails to parse legitimate responses.
 - [ ] **No explicit null for object-or-omitted fields**: When a spec field is an object that is *optional but not* `nullable` (object-or-omitted), `toJson` must omit it when absent — never emit `"key": null`. The API rejects an explicit null (4xx); "clear" is expressed another way (e.g. empty arrays inside the object). Update any test that asserted the key serializes as `null`.
@@ -110,17 +133,17 @@ Use this checklist during code review and before finalizing changes. For detaile
 - [ ] **No top-level test initializers**: Test resources (sample directories, fixture files, shared configs) must be resolved inside `main()`/`setUpAll()`, not as top-level initializers — top-level resolution runs at import/test-discovery time and can break unrelated test files when the directory is unexpected.
 - [ ] **Multipart field value scoping**: Multipart-body assertions must scope values to their field name — bare `contains('\r\nhigh\r\n')` can accidentally match an unrelated field's value. Use a helper that matches `name="{field}"\r\n\r\n{value}\r\n` end-to-end.
 - [ ] **Multipart header case**: `http.MultipartRequest.finalize()` stores the boundary header under the lowercase key `content-type`. Tests asserting the multipart Content-Type must use the lowercase key (or a case-insensitive lookup) — `headers['Content-Type']` will silently return `null`.
-- [ ] **Fixture completeness**: Response-JSON test fixtures must include every field the spec marks as required. Incomplete fixtures diverge from real payloads and mask parser regressions for the missing required fields.
+- [ ] **Fixture completeness**: Include all required fields in complete success fixtures. Label deliberately partial, historical and invalid payloads and assert the expected differences.
 - [ ] **Regression-test every changed parsing path**: When a change tolerates missing/renamed fields across several event or model types, add a regression test for *each* changed path, not a representative subset — untested paths can silently regress back to throwing (e.g. cover `annotation_index` and `summary_index`, not just `output_index`/`content_index`).
 - [ ] **Fixtures must model the claimed condition**: A test fixture must actually instantiate the scenario its name/docstring claims. A "required + nullable field" fixture needs both `required this.x` *and* `X? x` with `toJson` always emitting the key — a helper that makes the field optional and omits it when null tests a different shape and gives false confidence.
 
 ### Streaming / SSE
 - [ ] **Streaming examples**: Ensure streaming examples process events before closing — no `listen()` + immediate `close()`.
 - [ ] **SSE parser boundaries**: Blank lines must unconditionally reset ALL event state (type, data buffer, metadata). Multi-`data:` lines for the same event must be joined with `\n` per the SSE spec. `data: [DONE]` must flush any buffered event and terminate.
-- [ ] **SSE error events**: Synthetic error maps must include a `type` field for consumer dispatch. `withoutEventType()` must preserve `_rawData` for error event consumers.
+- [ ] **SSE error events**: Preserve dispatch information and raw error data through package event transformations.
 - [ ] **Error consistency**: Streaming and non-streaming paths must map the same HTTP status codes to the same exception types.
-- [ ] **Closed-client guard**: Streaming resource methods must call `ensureNotClosed()` before opening a subscription, matching the guard pattern used by sibling methods in the same resource class. Missing guards let callers start streams after `close()`.
-- [ ] **Eager `ensureNotClosed` for `async*`**: `async*` method bodies are lazy — nothing runs until the stream is listened to, so an `ensureNotClosed()` call inside an `async*` body fails late. Wrap it: the public method is a non-`async*` wrapper that calls the guard synchronously, then returns a private `async*` helper stream. See [implementation-patterns-core.md](implementation-patterns-core.md#eager-ensurenotclosed-wrapping-for-async).
+- [ ] **Closed-client guard**: Prevent new subscriptions or transport work after close. Test the documented error and timing, including lazy streams.
+- [ ] **Eager `ensureNotClosed` for `async*`**: `async*` method bodies are lazy — nothing runs until the stream is listened to, so an `ensureNotClosed()` call inside an `async*` body fails late. For synchronous rejection, one option is this pattern: the public method is a non-`async*` wrapper that calls the guard synchronously, then returns a private `async*` helper stream. See [implementation-patterns-core.md](implementation-patterns-core.md#eager-ensurenotclosed-wrapping-for-async).
 - [ ] **Non-streaming methods reject `stream=true`**: When a request body supports a `stream` flag, the non-streaming resource methods (`generate()`, `edit()`, `create()`) must throw `ArgumentError` on `request.stream == true`, pointing at the streaming variant. Otherwise SSE responses silently fail opaque JSON parsing.
 - [ ] **Stream connection lifecycle**: For connection wrappers that buffer events before the first listener attaches behind a `StreamController`: make the done/close handler idempotent (`if (_closed) return;`), guard every `add`/`addError`/drain path against a closed controller (a late listener can trigger a drain after the socket already closed → `StateError`), and bound the pre-listener buffer (cap with a drop policy) so a listener that attaches late or never can't grow it without limit. Apply the same fix to every parallel connection class (e.g., translation/transcription variants). See [implementation-patterns-core.md](implementation-patterns-core.md#stream-connection-lifecycle).
 - [ ] **Teardown in `finally` when close may throw**: When a cleanup path calls a `close()` that can throw something other than the expected "already closed" signal (e.g. `_socket.close()` raising `ArgumentError` for an invalid close code, or a `WebSocketException`), move the controller/stream teardown into a `finally` block so cleanup always runs and listeners aren't left hanging. Swallow the idempotent-close signal (e.g. `WebSocketConnectionClosed`); let unexpected errors propagate to the caller *after* cleanup. See [implementation-patterns-core.md](implementation-patterns-core.md#stream-connection-lifecycle).

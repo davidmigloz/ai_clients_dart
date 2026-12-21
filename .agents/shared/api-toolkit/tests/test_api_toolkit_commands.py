@@ -1584,6 +1584,10 @@ class ApiToolkitCommandTests(unittest.TestCase):
             self.assertIn('  display_name: "Bootstrap Client OpenAPI"\n', skill_yaml_text)
             self.assertIn('  short_description: "Manage Bootstrap Client OpenAPI workflow"\n', skill_yaml_text)
             skill_markdown = (skill_root / "SKILL.md").read_text()
+            self.assertIn(f"name: {skill_root.name}", skill_markdown.split("---")[1].splitlines())
+            for local_ref in ("package-guide.md", "implementation-patterns.md", "REVIEW_CHECKLIST.md"):
+                self.assertIn(f"](references/{local_ref})", skill_markdown)
+                self.assertTrue((skill_root / "references" / local_ref).is_file())
             self.assertIn("](../../../../../.agents/shared/api-toolkit/references/sdk-alignment.md)", skill_markdown)
             checklist = (skill_root / "references" / "REVIEW_CHECKLIST.md").read_text()
             self.assertIn("](../../../../../../.agents/shared/api-toolkit/references/REVIEW_CHECKLIST-core.md)", checklist)

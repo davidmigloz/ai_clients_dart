@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -519,17 +520,45 @@ class MigratedSkillContractTests(unittest.TestCase):
 
     def test_client_skills_link_to_shared_alignment_and_review(self) -> None:
         references = ROOT / ".agents/shared/api-toolkit/references"
-        for config in CONFIG_DIRS:
-            skill = config.parent
+        skills = sorted((ROOT / "packages").glob("*/.agents/skills/*/config/specs.json"))
+        self.assertTrue(skills)
+        for specs in skills:
+            skill = specs.parent.parent
             with self.subTest(skill=skill.name):
+                entry = skill / "SKILL.md"
+                checklist = skill / "references/REVIEW_CHECKLIST.md"
+                self.assertIn(f"name: {skill.name}", entry.read_text().split("---")[1].splitlines())
                 for page, target in (
-                    (skill / "SKILL.md", references / "sdk-alignment.md"),
-                    (skill / "SKILL.md", skill / "references/REVIEW_CHECKLIST.md"),
-                    (skill / "references/REVIEW_CHECKLIST.md", references / "REVIEW_CHECKLIST-core.md"),
+                    (entry, references / "sdk-alignment.md"),
+                    (entry, checklist),
+                    (entry, skill / "references/package-guide.md"),
+                    (entry, skill / "references/implementation-patterns.md"),
+                    (checklist, references / "REVIEW_CHECKLIST-core.md"),
                 ):
                     self.assertTrue(target.is_file(), target)
-                    links = [part.split(")", 1)[0] for part in page.read_text().split("](")[1:]]
+                    links = re.findall(r"\]\(([^)#]+)", page.read_text())
                     self.assertIn(target.resolve(), [(page.parent / link).resolve() for link in links])
+
+    def test_alignment_requires_authorization_for_live_tests(self) -> None:
+        references = TOOLKIT_ROOT / "references"
+        workflow = references / "sdk-alignment.md"
+        self.assertRegex(
+            " ".join(workflow.read_text().lower().split()),
+            r"(?:live|integration) tests?.{0,80}explicit (?:user )?(?:authorization|approval|permission)",
+        )
+        pages = [workflow, references / "REVIEW_CHECKLIST-core.md"]
+        for specs in (ROOT / "packages").glob("*/.agents/skills/*/config/specs.json"):
+            skill = specs.parent.parent
+            pages.extend([skill / "SKILL.md", *(skill / "references").rglob("*.md")])
+        unconditional = re.compile(
+            r"(?i)(?:^|\b(?:always|must) |\*\*: )(?:run|execute) (?:an? |the )?(?:live|integration) tests?\b"
+        )
+        for page in pages:
+            with self.subTest(page=page.relative_to(ROOT)):
+                for sentence in re.split(r"(?<=[.!?])\s+|\n\s*\n|\n- (?:\[ \] )?", page.read_text()):
+                    sentence = " ".join(sentence.split())
+                    if unconditional.search(sentence):
+                        self.assertRegex(sentence, r"(?i)\b(?:authori[sz]\w*|approval|permission)\b")
 
     def test_real_skill_workflows_describe_candidate_spec_promotion(self) -> None:
         for config_dir in CONFIG_DIRS:

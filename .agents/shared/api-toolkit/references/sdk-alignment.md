@@ -20,11 +20,17 @@ Read release notes since the previous round and follow links to HTTP or event
 references, guides, migrations and retirements. Compare the public contract
 with actual SDK types, serializers and transport defaults. Examine API versions,
 existing callers, platform differences, beta access and deprecation dates.
-Record disagreements with sources, the chosen Dart behavior and test evidence.
+For disputed fields or operations cite exact declarations and revisions.
+Separate requests from responses and check release lag, platform and version
+differences. Explain which evidence applies in context, why the Dart behavior
+is compatible and which fixture proves it. If evidence is insufficient, record
+the blocker and what would resolve it.
 Absence from a schema or SDK alone does not establish retirement.
 
-Prepare and review each candidate in a separate worktree using the package
-skill. Remote fetch writes tracked spec metadata and may update the URL in
+Use an isolated preparation worktree for one candidate or a compatible
+group. Keep each snapshot, metadata change and scratch output identifiable
+and reproducible. Follow the package skill.
+Remote fetch writes tracked spec metadata and may update the URL in
 `config/specs.json`. Keep these changes and any local schema source edits in
 that worktree until promotion. Archive the inputs, diff and hashes outside
 the configured output directory. Multiple worktrees may share that directory,
@@ -43,9 +49,36 @@ unchanged surfaces for older gaps even if the spec diff is empty. Record each
 item's source, disposition, Dart evidence and owning issue. Distinguish existing
 support, implementation, docs only, deprecated, retired and blocked work.
 
+Build the inventory from three comparisons and retain the commands, inputs
+and item identifiers so another reviewer can reproduce it.
+
+1. Diff the full parsed upstream documents before normalization. Compare
+   operations, inline and named schemas, parameters, headers, response status
+   codes, media types, requiredness, nullability, discriminators, removed
+   values, webhooks and events.
+2. Run the normalized toolkit review where available. Explain discrepancies
+   with the raw comparison. Group equivalent documentation edits only if
+   individual entries remain traceable.
+3. Add changes found in official SDKs and documentation, including helpers
+   and transport behavior outside the schema.
+
+For older gaps, revisit previous inventories, deferrals and verification
+reports, open issues and merged fixes. Inspect manifest exclusions, skips,
+aliases and untracked schemas. Compare official SDK resources and exports
+with public Dart resources, variants and individual fields. Record a rationale
+for each disposition. Reuse existing trackers for bounded deferrals and keep
+incidental discoveries from expanding the agreed scope.
+
+For each retirement record announcement, deprecation and effective shutdown
+dates separately. Decide what remains available on hosted and compatible
+backends, what callers may still create or write and what historical
+responses, stored data and webhooks must still decode. Update annotations,
+migrations, active examples and replacements accordingly.
+
 Reuse open issues. Link tickets to a parent with dependencies, acceptance
-criteria and verification plans. Include dedicated historical regression and
-cross-client work, a package-wide documentation audit and integrated closeout.
+criteria and verification plans. Cover historical regressions, cross-client comparisons,
+a package-wide documentation audit and integrated closeout. Combine related
+work in one ticket when each outcome can be verified independently.
 If working locally only, keep the plan and ticket drafts in the workspace.
 
 ## 3. Implement and challenge each slice
@@ -57,7 +90,18 @@ values. Exercise failure paths, pagination, cancellation and partial stream or
 WebSocket events where supported. Show that regression tests catch broken
 behavior, including silent field loss and unknown variants.
 
-Trace previous bugs through sibling paths. Compare with a pinned related client
+For each changed shared type, map its consumers to fixtures. Check request
+construction and serialization, response decoding, stream events and
+accumulation, persisted history and retrieval, continuation, replay and
+resubmission, helpers, copying and public exports where applicable. Include
+old payloads and unknown future variants. Record raw preservation, typed
+access, validation and writable support separately.
+
+Build a regression inventory from prior incidents, contributor fixes,
+official SDK bug-fix releases and sibling Dart changes. For each applicable
+pattern record affected implementations, reproduction or existing regression
+test, disposition and remaining gaps. Trace previous bugs through sibling paths.
+Compare with a pinned related client
 and check shared patterns such as timeout cleanup, retries, request IDs, file
 transfers, header casing and credential forwarding. Keep unrelated sibling
 findings visible separately.
@@ -68,7 +112,10 @@ restrictions and retirements. Give reasons and before/after migration examples
 for breaking changes. Audit all examples, indexes, README and migration snippets,
 Dartdoc and links at closeout. Analyze snippets and exercise examples locally.
 Where configured, check documentation mappings and regenerate `llms.txt` with
-the toolkit's `generate-llms-txt` command.
+the toolkit's `generate-llms-txt` command. Reconcile every new user workflow
+against README discoverability, runnable example or justified omission,
+example index, `llms.txt`, public Dartdoc, migration guidance and platform,
+access or beta limits. Remove stale defaults, capabilities and retired advice.
 
 ## 4. Gate every PR
 
@@ -82,11 +129,21 @@ Give an independent reviewer who did not author the change the ticket, source
 pins, head SHA and actual diff. Ask them to disprove claims through public
 client behavior, missed requirements, compatibility regressions, wire
 mismatches and tests that could pass despite a broken implementation.
-Resolve every finding with evidence and request another review after any
-revision. Diagnose failing CI and retry only transient failures.
+Have reviewers read sources and tests independently of the author’s summary.
+
+- Planning reviewers reconstruct coverage from frozen sources.
+- Implementation reviewers compare the upstream contract directly, including
+  requirements missed by the ticket.
+- Promotion reviewers check inventory integrity, source provenance and
+  consumer docs. Split source and consumer reviews for large closeouts.
+
+Resolve findings with evidence and repeat review after each revision until
+no actionable findings remain. Diagnose failing CI and retry only transient failures.
 
 Require clean independent review and passing required CI on the same head SHA.
-When authorized, squash-merge with a head SHA guard and proceed to the next
+Verify the expected jobs actually ran, including affected package tests.
+Record the PR, reviewed SHA, verdict and CI results, then the merge commit
+after integration. When authorized, squash-merge with a head SHA guard and proceed to the next
 ticket. If blocked, record the exact blocker and continue independent work.
 
 ## 5. Promote and reconcile
@@ -100,8 +157,18 @@ from the frozen snapshots. Reconcile inventory rows against actual public
 symbols, routes and tests. Check that missing or swapped evidence fails
 verification. Link deferred work to a follow-up with an unblock condition.
 
-Repeat verification on merged main. Compare with baseline, fix regressions
-and document existing findings. For shared toolkit changes run its test suite
+Run the [full and changed checks](REVIEW_CHECKLIST-core.md#verification)
+for every configured spec on the promotion candidate and again on merged main.
+Compare with baseline, fix regressions and document existing findings.
+
+Record an integrated verification matrix covering supported runtimes and
+compilation targets, browser execution for browser-sensitive changes, minimum
+SDK support locally or in CI, affected siblings, runnable offline examples and
+`dart pub publish --dry-run` for publishable packages. Inspect the package
+contents, README, example presentation and warnings. Document failed,
+skipped or substituted checks, reasons and remaining risk.
+
+For shared toolkit changes run its test suite
 and verify all managed packages and specs. Report merged PRs, checks, remaining
 gaps, proposed version and migrations. Close the parent only after planned
 work is merged and integrated verification is complete. Reserve version bumps,
