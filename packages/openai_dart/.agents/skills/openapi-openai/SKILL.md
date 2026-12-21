@@ -59,7 +59,7 @@ mismatch before continuing.
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py audit --checks all --include-excluded --config-dir packages/openai_dart/.agents/skills/openapi-openai/config
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir packages/openai_dart/.agents/skills/openapi-openai/config
 ```
-3. Implement with `scaffold` plus the package references, then promote the reviewed candidate from `output_dir/latest-<spec>.json` into `packages/openai_dart/specs/` before final verification.
+3. Follow package references and use `scaffold` where suitable. Promote the reviewed candidate from `output_dir/latest-<spec>.json` into `packages/openai_dart/specs/` before final verification.
 4. Verify both scopes with `baseline_sha` set to the frozen pre-upgrade main SHA:
 ```bash
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify   --config-dir packages/openai_dart/.agents/skills/openapi-openai/config   --checks all --scope all

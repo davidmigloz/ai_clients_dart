@@ -4476,13 +4476,19 @@ Fetch writes the candidate spec to the configured `output_dir` as `latest-<spec>
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review \\
   --config-dir packages/{package_name}/.agents/skills/{surface}-{shortname}/config
 ```
-3. Implement with `scaffold` plus the package references, then promote the reviewed candidate from `output_dir/latest-<spec>.json` into `packages/{package_name}/specs/` before final verification.
+3. Follow package references and use `scaffold` where suitable. Promote the reviewed candidate from `output_dir/latest-<spec>.json` into `packages/{package_name}/specs/` before final verification.
 4. Verify:
 ```bash
 python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify \\
   --config-dir packages/{package_name}/.agents/skills/{surface}-{shortname}/config \\
   --checks all --scope all
 ```
+
+## Provider sources and candidate preparation
+
+Complete before onboarding: link the public contract, release notes and
+official SDKs. Specify revision pins, normalization, audit adapters and
+any provider-specific exceptions to the default fetch steps above.
 
 ## Specs
 
@@ -4530,6 +4536,11 @@ def _render_impl_patterns(package_name: str) -> str:
     return f"""# Implementation Patterns
 
 - Extend the shared core patterns in [implementation-patterns-core.md](../../../../../../.agents/shared/api-toolkit/references/implementation-patterns-core.md).
+## Provider contracts
+
+Complete before onboarding: document operation variants, authentication,
+transport framing, supported platforms and wire fixtures for this client.
+
 - Keep model serialization manual and deterministic.
 - Keep package-specific naming and layering consistent with `packages/{package_name}/lib/src/`.
 """

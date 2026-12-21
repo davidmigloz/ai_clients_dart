@@ -61,14 +61,13 @@ deterministic mapping source is established in the manifest.
 
 ## `toString` Convention
 
-Every `@immutable` model class should include **all fields** in its `toString`
-output so that the toolkit verifier can confirm completeness. To keep output
-readable, truncate or summarize noisy values:
+Review diagnostic output for each field. Omit or redact credentials,
+opaque data and private content. Summarize large values safely. For example:
 
 - **Lists**: show count — `tools: ${tools.length} items`
 - **Maps**: show count — `metadata: ${metadata.length} entries`
-- **Long strings**: first N chars — `instructions: ${instructions?.substring(0, 50)}...`
-- **Nested objects**: use their own toString or show a summary field
+- **Long strings**: report a length for non-sensitive values
+- **Nested objects**: use a safe summary after checking nested redaction
 
 For **nullable** collections, do not write `${list?.length} items` — when the
 field is `null` that renders the misleading literal `"null items"`. Print `null`
@@ -136,11 +135,10 @@ int get hashCode => mapDeepHashCode(json);
 
 ### New Field Checklist
 
-When adding a field to a model class, update **all four**:
-1. `operator ==` — compare the field
-2. `hashCode` — include the field
-3. `toString` — print the field
-4. `copyWith` — expose the field
+Review equality and hashing together. Include value fields for structural
+models and preserve intentional identity keys for entities. Check copying,
+nullable clearing and safe diagnostics against package conventions. Test
+serialized fields directly when equality cannot detect changes.
 
 ## `copyWith` Nullable Clear Semantics
 
@@ -739,7 +737,7 @@ specification.
 
 ### `[DONE]` Termination
 
-When the SSE stream sends `data: [DONE]`, the parser must flush any buffered
+For providers using this sentinel, when the SSE stream sends `data: [DONE]`, the parser must flush any buffered
 event data and terminate cleanly. Do not attempt to JSON-parse `[DONE]` as a
 data payload.
 

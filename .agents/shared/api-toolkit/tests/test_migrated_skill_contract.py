@@ -539,6 +539,21 @@ class MigratedSkillContractTests(unittest.TestCase):
                     links = re.findall(r"\]\(([^)#]+)", page.read_text())
                     self.assertIn(target.resolve(), [(page.parent / link).resolve() for link in links])
 
+    def test_mistral_alignment_sources_and_transport_contracts(self) -> None:
+        skill = ROOT / "packages/mistralai_dart/.agents/skills/openapi-mistral"
+        config = load_toolkit_config(skill / "config").specs["main"]
+        entry = (skill / "SKILL.md").read_text()
+        for source in (config.url, config.audit.reference_impl.repo, "mistralai/client-ts",
+                       "docs.mistral.ai/resources/release-notes"):
+            self.assertIn(source, entry)
+        self.assertRegex(entry, r"yq\s+-o=json")
+        self.assertIn("read_structured_file", entry)
+        self.assertIn("audit.reference_impl.ref", entry)
+        self.assertRegex(entry, r"audit [^\n]*--include-excluded")
+        patterns = (skill / "references/implementation-patterns.md").read_text()
+        for contract in ("NDJSON", "x-api-key", "stream: false", "stream: true"):
+            self.assertIn(contract, patterns)
+
     def test_alignment_requires_authorization_for_live_tests(self) -> None:
         references = TOOLKIT_ROOT / "references"
         workflow = references / "sdk-alignment.md"

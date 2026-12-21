@@ -37,6 +37,11 @@ the configured output directory. Multiple worktrees may share that directory,
 and a local fetch can overwrite a candidate with the committed snapshot.
 Check the archived digest when restaging a candidate for review or promotion.
 
+When a reference adapter exists, pin its effective configuration in preparation.
+Inspect the audit status, repository, revision, extraction warnings and type
+and resource or method counts for that adapter. Investigate unavailable or
+empty results even on exit zero. Supply independent evidence for gaps.
+
 For packages without toolkit configuration, compare pinned sources directly
 with public Dart exports and wire fixtures. Skip only toolkit-specific steps.
 
@@ -101,7 +106,9 @@ Build a regression inventory from prior incidents, contributor fixes,
 official SDK bug-fix releases and sibling Dart changes. For each applicable
 pattern record affected implementations, reproduction or existing regression
 test, disposition and remaining gaps. Trace previous bugs through sibling paths.
-Compare with a pinned related client
+Include contributor fixes and previous closeout corrections.
+Select siblings by shared mechanism. Record the pinned revision, relevant
+fix, local entry points, evidence and conclusion for each comparison
 and check shared patterns such as timeout cleanup, retries, request IDs, file
 transfers, header casing and credential forwarding. Keep unrelated sibling
 findings visible separately.
@@ -142,8 +149,11 @@ no actionable findings remain. Diagnose failing CI and retry only transient fail
 
 Require clean independent review and passing required CI on the same head SHA.
 Verify the expected jobs actually ran, including affected package tests.
-Record the PR, reviewed SHA, verdict and CI results, then the merge commit
-after integration. When authorized, squash-merge with a head SHA guard and proceed to the next
+Record the PR, base and reviewed head SHAs, verdict, CI results and resulting
+squash commit. Before merging, reassess intervening changes to the package,
+shared tools or contract. Repeat affected review and verification if integration
+changes behavior. Compare the integrated tree with the reviewed change and
+explain differences. When authorized, squash-merge with a head SHA guard and proceed to the next
 ticket. If blocked, record the exact blocker and continue independent work.
 
 ## 5. Promote and reconcile
@@ -152,14 +162,28 @@ Bring the matching source edits and metadata from the preparation worktree
 into the promotion PR alongside the reviewed candidate. Check for intervening
 changes on main before writing the configured canonical file.
 Check its digest and update applicable pins, source metadata, version history,
-manifest mappings, aliases, exclusions and skip reasons. Recompute the delta
+manifest mappings, aliases, exclusions and skip reasons. Compare generated
+metadata with the frozen baseline. Reconstruct missing history before
+promotion. Archive prior provider fields and SDK pins on content changes
+even at the same advertised version. Distinguish raw and normalized hashes.
+Avoid duplicate history for identical snapshots. See [fetch limitations](https://github.com/davidmigloz/ai_clients_dart/issues/721).
+Recompute the delta
 from the frozen snapshots. Reconcile inventory rows against actual public
 symbols, routes and tests. Check that missing or swapped evidence fails
 verification. Link deferred work to a follow-up with an unblock condition.
 
 Run the [full and changed checks](REVIEW_CHECKLIST-core.md#verification)
 for every configured spec on the promotion candidate and again on merged main.
-Compare with baseline, fix regressions and document existing findings.
+Compare diagnostic identities, symbols and coverage against baseline.
+Classify each new or changed finding and record its resolution.
+
+| Finding | Required evidence or action |
+| --- | --- |
+| Wire defect or new regression | Fix and verify before merging |
+| Newly detected old debt | Prove its history and assign resolution |
+| Intentional compatibility | Explain the decision and add a regression fixture |
+| Verifier limitation | Provide independent evidence and track the tooling fix |
+| Unresolved uncertainty | Keep blocked with an unblock condition |
 
 Record an integrated verification matrix covering supported runtimes and
 compilation targets, browser execution for browser-sensitive changes, minimum
@@ -170,6 +194,8 @@ skipped or substituted checks, reasons and remaining risk.
 
 For shared toolkit changes run its test suite
 and verify all managed packages and specs. Report merged PRs, checks, remaining
-gaps, proposed version and migrations. Close the parent only after planned
-work is merged and integrated verification is complete. Reserve version bumps,
+gaps, proposed version and migrations. Continue independent work while main CI runs.
+Close the parent only after planned work is merged, integrated verification
+is complete and the full push-to-main CI suite passed on the final integrated
+commit. Record that SHA and run. Reserve version bumps,
 generated changelogs, tags and publication for separately approved `$release`.
