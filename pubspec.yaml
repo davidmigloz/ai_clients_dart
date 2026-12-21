@@ -46,8 +46,6 @@ melos:
         web_socket: ^1.0.1
       dev_dependencies:
         # Keep a Dart 3.12-compatible lower bound while allowing current tooling.
-        build_runner: ^2.15.1
-        freezed: '>=3.2.5 <5.0.0'
         test: ^1.31.1
         mocktail: ^1.0.4
         coverage: ^1.15.0
