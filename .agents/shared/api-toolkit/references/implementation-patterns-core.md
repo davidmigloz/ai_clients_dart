@@ -13,7 +13,7 @@
 |------|---------|
 | `object` | Standalone classes (no sealed parent) |
 | `sealed_parent` | Base sealed class with discriminator |
-| `sealed_variant` | Concrete subclass of a sealed parent (has `parent` field). Auto-excludes discriminator fields from all ancestor sealed parents during verification. **Always use this for sealed children — never `object`.** |
+| `sealed_variant` | Concrete subclass of a sealed parent (has `parent` field). Auto-excludes discriminator fields from all ancestor sealed parents during verification. Use for ordinary sealed children. Directional message wrappers may use separately evidenced mappings when dispatch and nested fields are tested independently. |
 | `extension` | Dart-only subclass with no spec schema (schema is `null`) |
 | `enum` | Enum types |
 | `skip` | Entries excluded from verification (with `note` explaining why) |
@@ -600,18 +600,11 @@ whatever key the surrounding code actually reads or removes.)
 
 ### Upload Endpoint URLs
 
-Google APIs use a separate `/upload/` prefix for media upload endpoints. When
-constructing upload URLs manually (bypassing `requestBuilder.buildUrl`), always
-verify the full path — including the action suffix — against the OpenAPI spec.
-Do not assume the action name matches a shortened version:
-
-```dart
-// WRONG — shortened action name, causes 404
-'${config.baseUrl}/upload/${config.apiVersion.value}/$parent:upload'
-
-// CORRECT — exact spec path action
-'${config.baseUrl}/upload/${config.apiVersion.value}/$parent:uploadToFileSearchStore'
-```
+Verify each upload method, media prefix, resumable offset and action suffix
+against its target backend. For example, the Google File Search upload action
+uses `:uploadToFileSearchStore`. Other upload operations may use different
+paths. Test native redirects, browser restrictions and unsupported stubs
+according to their own contracts.
 
 ### Request Object Finalization
 
@@ -802,65 +795,20 @@ The same split is the right default for any other synchronous precondition
 
 ## Stream Connection Lifecycle
 
-Connection wrappers (WebSocket/Realtime-style) that expose incoming frames as a
-`Stream` often buffer events that arrive **before the first listener attaches**,
-then drain the buffer in the controller's `onListen`. Three lifecycle hazards
-recur in this shape — handle all three, and apply each fix to every parallel
-connection class (e.g. realtime, translation, transcription variants):
+Define the delivery guarantee and ownership before implementing a queue.
+Distinguish transport termination, consumer cancellation, session disposal
+and reusable client shutdown. For an ordered first-listener contract:
 
-1. **Idempotent done/close.** The done handler can fire more than once — e.g. the
-   IO connector emits `CloseReceived` from inside its own `onDone`, so both the
-   `CloseReceived` event branch and the subscription's `onDone` call it. Guard with
-   an early return so `_eventController.close()` runs exactly once.
-2. **Guard emit/drain against a closed controller.** If the socket closes before
-   any listener attaches and a listener subscribes *later*, the buffered drain (or
-   a straggler frame) runs after `close()` — `add`/`addError` then throw
-   `StateError: Cannot add new events after calling close`. Short-circuit drain and
-   emit paths when `_closed`.
-3. **Bound the pre-listener buffer.** A consumer that attaches late or never makes
-   `_earlyEvents` grow without limit for the life of the connection. Cap it with a
-   drop policy (drop-oldest is usually right — keep the most recent frames).
-
-```dart
-final _eventController = StreamController<RealtimeEvent>(onListen: _drainBuffer);
-final _earlyEvents = <Object>[];        // buffered events/errors, pre-listener
-static const _maxEarlyEvents = 1024;
-var _closed = false;
-
-void _handleDone() {
-  if (_closed) return;                  // (1) idempotent — close() fires once
-  _closed = true;
-  _eventController.close();
-}
-
-void _emitEvent(RealtimeEvent event) {
-  if (_closed) return;                  // (2) never add after close
-  if (!_eventController.hasListener) {
-    if (_earlyEvents.length >= _maxEarlyEvents) {
-      _earlyEvents.removeAt(0);         // (3) drop oldest
-    }
-    _earlyEvents.add(event);
-    return;
-  }
-  _eventController.add(event);
-}
-
-void _drainBuffer() {
-  if (_closed) {                        // (2) socket already closed; just clear
-    _earlyEvents.clear();
-    return;
-  }
-  for (final e in _earlyEvents) {
-    if (e is RealtimeEvent) _eventController.add(e);
-    // ... addError for buffered errors
-  }
-  _earlyEvents.clear();
-}
-```
-
-`StreamController.close()` is itself idempotent, but the explicit `_closed` guard
-makes the contract clear and keeps the drain/emit short-circuits correct if the
-close logic later grows.
+1. Subscribe before setup. Buffer events and errors in arrival order until
+   the first subscriber can drain them. Bound both count and bytes for
+   variable payloads. Signal overflow explicitly. Drop only events documented
+   as lossy, never required initialization frames or terminal errors.
+2. On peer termination, stop input and release transport resources. Retain
+   the required prefix and terminal signal for delayed delivery. Drain in
+   order before completing the consumer stream. Ignore late callbacks.
+3. Make cleanup idempotent on close, cancellation and errors. Test paused
+   or slow consumers, close before subscription, double close, overflow,
+   late callbacks and new connections after reusable shutdown.
 
 ### Teardown When `close()` May Throw
 

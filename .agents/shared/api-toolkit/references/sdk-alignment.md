@@ -27,6 +27,14 @@ is compatible and which fixture proves it. If evidence is insufficient, record
 the blocker and what would resolve it.
 Absence from a schema or SDK alone does not establish retirement.
 
+Discover every applicable skill and named spec in the package. For shared
+types assign one owner and separate transport acceptance checks. Use one
+release report with independent evidence per spec. For local inputs compare
+parsed data and byte digests independently. Retain canonical bytes and
+history on formatting-only changes. Merge shared metadata by spec key against
+current main and recheck all final hashes. Follow the [verification sequence](REVIEW_CHECKLIST-core.md#verification)
+including the empty control and pre-implementation changed comparison.
+
 For YAML use the [independent parser comparison](yaml-candidate.md).
 Use an isolated preparation worktree for one candidate or a compatible
 group. Keep each snapshot, metadata change and scratch output identifiable

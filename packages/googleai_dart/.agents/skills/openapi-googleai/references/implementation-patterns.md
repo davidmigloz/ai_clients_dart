@@ -6,8 +6,10 @@
 
 ## Reference Implementations
 
-- **Python SDK** (primary): `github.com/googleapis/python-genai` — used by the toolkit audit for resource and type coverage
-- **JavaScript/TypeScript SDK** (secondary): `github.com/googleapis/js-genai` (`src/types.ts`) — useful for verifying schema design decisions, especially when the spec is ambiguous
+Use the [joint source map](../../../google-alignment.md). Main's Python
+adapter reads Client and types.py. Interactions filters to interactions and
+`_gaos/types/__init__.py`. Inspect managed resources, converters, SDK HTTP
+defaults and Cloud behavior separately. Recheck empty markers for new fields.
 
 When a spec schema has no properties (e.g. `ImageSearch`, `WebSearch`), check js-genai `src/types.ts` to confirm the type is intentionally an empty marker interface before implementing as an empty Dart class. For such empty-marker schemas, keep the manifest entry as `kind: "skip"` (or otherwise exclude it) rather than mapping it as an `object`, because the toolkit verifier fails on object schemas with no properties ("No spec fields found").
 
@@ -80,8 +82,7 @@ final response = await httpClient.get(url);
 return response.bodyBytes;
 ```
 
-Apply the `queryParams: const {'alt': 'media'}` change to every platform variant
-(`_io`, `_web`, `_stub`), update the dartdoc's canonical URL to include
+For supported raw media downloads pass `alt=media`, update the dartdoc's canonical URL to include
 `?alt=media`, and add a unit assertion on
 `req.url.queryParameters['alt'] == 'media'` so a regression that drops the
 parameter fails the test rather than silently returning envelope bytes.

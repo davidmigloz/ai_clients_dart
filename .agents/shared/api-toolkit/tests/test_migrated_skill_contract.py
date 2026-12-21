@@ -643,6 +643,44 @@ class MigratedSkillContractTests(unittest.TestCase):
         for path in expected:
             self.assertIn("- Auth: No auth env vars required.", path.read_text(), msg=f"Unexpected auth guidance in {path}")
 
+    def test_googleai_alignment_surfaces_and_provenance(self) -> None:
+        package = ROOT / "packages/googleai_dart"
+        guide = package / ".agents/google-alignment.md"
+        skills = package / ".agents/skills"
+        specs = package / "specs"
+        metadata = json.loads((specs / "spec_metadata.json").read_text())
+        pins = {repo: info["commit"] for repo, info in metadata["alignment"]["sdk_revisions"].items()}
+        rows = set()
+        for path in skills.glob("*/config/specs.json"):
+            skill = path.parent.parent
+            config = json.loads(path.read_text())
+            links = re.findall(r"\]\(([^)#]+)", (skill / "SKILL.md").read_text())
+            targets = {(skill / link).resolve() for link in links}
+            self.assertIn(guide.resolve(), targets)
+            for sibling in ("openapi-googleai", "websocket-googleai"):
+                if skill.name != sibling:
+                    self.assertIn((skills / sibling / "SKILL.md").resolve(), targets)
+            for name, spec in config["specs"].items():
+                row = (skill.name, name, spec["local_file"])
+                rows.add(row)
+                self.assertIn(" | ".join(row), guide.read_text())
+                canonical = (specs / spec["local_file"]).read_bytes()
+                evidence = metadata["specs"][name]
+                self.assertEqual(sha256(canonical).hexdigest(), evidence["sha256"], name)
+                if name == "live":
+                    source = (package / spec["source_file"]).read_bytes()
+                    self.assertEqual(sha256(source).hexdigest(), evidence["source_sha256"])
+                    self.assertEqual(json.loads(source), json.loads(canonical))
+                    self.assertEqual(json.loads(source)["info"]["reference_commits"], pins)
+                else:
+                    ref = spec["audit"]["reference_impl"]
+                    self.assertEqual(ref["ref"], pins[ref["repo"]])
+        self.assertEqual(rows, {
+            ("openapi-googleai", "main", "openapi.json"),
+            ("openapi-googleai", "interactions", "openapi-interactions.json"),
+            ("websocket-googleai", "live", "live-api-schema.json"),
+        })
+
     def test_googleai_main_spec_uses_header_auth_transport(self) -> None:
         specs_path = ROOT / "packages" / "googleai_dart" / ".agents" / "skills" / "openapi-googleai" / "config" / "specs.json"
         raw = json.loads(specs_path.read_text())

@@ -6,13 +6,7 @@
 - Skill config: `packages/googleai_dart/.agents/skills/openapi-googleai/config`
 - Canonical specs: `packages/googleai_dart/specs/`
 
-## Toolkit Commands
+Use the [joint source, deployment and runtime guide](../../../google-alignment.md)
+and [package skill](../SKILL.md) for named candidate and verification commands.
 
-```bash
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py describe --config-dir packages/googleai_dart/.agents/skills/openapi-googleai/config
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py review --config-dir packages/googleai_dart/.agents/skills/openapi-googleai/config --spec-name main
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py scaffold --config-dir packages/googleai_dart/.agents/skills/openapi-googleai/config --spec-name main --target schema --name ExampleSchema --dry-run
-python3 .agents/shared/api-toolkit/scripts/api_toolkit.py verify --config-dir packages/googleai_dart/.agents/skills/openapi-googleai/config --spec-name interactions --checks all --scope all
-```
-
-Use exact manifest keys such as `interactions:Tool` when a schema name overlaps across specs.
+Use exact manifest keys such as `interactions:Tool` when names overlap.

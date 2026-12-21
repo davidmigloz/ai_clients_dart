@@ -16,7 +16,7 @@ ai_clients_dart/
 ## SDK upgrades
 
 For every client, follow the [shared SDK alignment workflow](.agents/shared/api-toolkit/references/sdk-alignment.md).
-Read the affected package's OpenAPI or WebSocket skills and checklists for
+Read the affected package's applicable OpenAPI and WebSocket skills and checklists for
 provider-specific steps. The shared process also applies to packages without
 a toolkit skill. Respect the package's supported scope and deprecation status.
 

@@ -11,6 +11,15 @@ Follow the [shared SDK alignment workflow](sdk-alignment.md). For a full upgrade
 
 ## Verification
 
+Save a full baseline and an expected-empty self-diff with clean scratch.
+Before coding, run changed scope against the frozen old canonical and
+reviewed staged input. Repeat both scopes at promotion and on integrated main.
+Keep raw exits and reports. Deduplicate selection issues by skill, spec,
+schema and reason while retaining both check names. Trace unmatched additions,
+modifications and removals to an owner, disposition and fixture or retirement
+evidence. Unexplained rows block closeout. A documented verifier exception
+does not turn a failing command into a pass.
+
 Prepare the frozen candidate with the package skill. Before promotion run
 the package checks and save the normalized review. At promotion and again
 on integrated main, run both commands from the repository root for each
@@ -159,10 +168,10 @@ cited evidence or record an explicit blocker. Helper names and lifecycle pattern
 - [ ] **SSE boundaries**: Reset event-local state on blank lines and join multiple data lines with `\n`. Respect provider terminal events. Handle `[DONE]` only for protocols that define it.
 - [ ] **SSE error events**: Preserve dispatch information and raw error data through package event transformations.
 - [ ] **Error consistency**: Streaming and non-streaming paths must map the same HTTP status codes to the same exception types.
-- [ ] **Closed-client guard**: Prevent new subscriptions or transport work after close. Test the documented error and timing, including lazy streams.
+- [ ] **Closed-client guard**: After terminal disposal prevent new transport work. Preserve delayed listeners where promised and distinguish reusable clients from disposed sessions. Test the documented error and timing, including lazy streams.
 - [ ] **Eager `ensureNotClosed` for `async*`**: `async*` method bodies are lazy — nothing runs until the stream is listened to, so an `ensureNotClosed()` call inside an `async*` body fails late. For synchronous rejection, one option is this pattern: the public method is a non-`async*` wrapper that calls the guard synchronously, then returns a private `async*` helper stream. See [implementation-patterns-core.md](implementation-patterns-core.md#eager-ensurenotclosed-wrapping-for-async).
 - [ ] **Transport consistency**: Match the selected method to the actual transport. Preserve existing rejection or normalization of conflicting stream flags. Test both flags through public methods and verify the original request remains reusable.
-- [ ] **Stream connection lifecycle**: For connection wrappers that buffer events before the first listener attaches behind a `StreamController`: make the done/close handler idempotent (`if (_closed) return;`), guard every `add`/`addError`/drain path against a closed controller (a late listener can trigger a drain after the socket already closed → `StateError`), and bound the pre-listener buffer (cap with a drop policy) so a listener that attaches late or never can't grow it without limit. Apply the same fix to every parallel connection class (e.g., translation/transcription variants). See [implementation-patterns-core.md](implementation-patterns-core.md#stream-connection-lifecycle).
+- [ ] **Stream connection lifecycle**: Test bounded event and byte queues, explicit overflow, required prefix and error ordering, slow or paused listeners, peer close before subscription, repeated close, late callbacks and reuse. Drop only documented lossy events. See [delivery guarantees](implementation-patterns-core.md#stream-connection-lifecycle).
 - [ ] **Teardown in `finally` when close may throw**: When a cleanup path calls a `close()` that can throw something other than the expected "already closed" signal (e.g. `_socket.close()` raising `ArgumentError` for an invalid close code, or a `WebSocketException`), move the controller/stream teardown into a `finally` block so cleanup always runs and listeners aren't left hanging. Swallow the idempotent-close signal (e.g. `WebSocketConnectionClosed`); let unexpected errors propagate to the caller *after* cleanup. See [implementation-patterns-core.md](implementation-patterns-core.md#stream-connection-lifecycle).
 
 ### Cross-Cutting
