@@ -1426,10 +1426,11 @@ print(response.text);
 ```
 
 The profile methods use the API key for the organization that owns the
-profile. An Admin API key is unnecessary. The `userProfileId` argument
+profile. An Admin API key is unnecessary. On the Claude API, `userProfileId`
 adds `anthropic-user-profile-id` to an inference request. It works with
 Messages, token counting, and batch creation. On a batch it applies to all
-entries.
+entries. Bedrock Runtime places the profile in invocation JSON and omits
+it on token counts. Runtime ignores workspace selection for both operations.
 
 Profile management is also available on Claude Platform on AWS with the
 appropriate IAM actions. Anthropic-managed Google Cloud supports create, list,

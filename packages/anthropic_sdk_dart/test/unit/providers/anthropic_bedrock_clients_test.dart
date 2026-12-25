@@ -376,7 +376,8 @@ void main() {
         }),
       );
       addTearDown(client.close);
-      for (final budget in [null, 128, 4096]) {
+      // 128 is a local wire-only probe below the supported minimum of 1024.
+      for (final budget in [null, 128, 1024, 4096]) {
         final count = await client.messages.countTokens(
           TokenCountRequest.fromMessageCreateRequest(
             _request().copyWith(
@@ -386,12 +387,14 @@ void main() {
             ),
           ),
           userProfileId: 'customer',
+          workspaceId: 'work',
           betas: const ['beta-a', ' beta-b, beta-a, '],
         );
         expect(count.inputTokens, 23);
         final raw = requests.last;
         expect(raw.url.pathSegments, ['model', _arn, 'count-tokens']);
         expect(raw.headers['anthropic-user-profile-id'], isNull);
+        expect(raw.headers['anthropic-workspace-id'], isNull);
         expect(raw.headers['anthropic-beta'], isNull);
         expect(raw.headers['anthropic-version'], isNull);
         final outer = jsonDecode(raw.body) as Map<String, dynamic>;
@@ -403,7 +406,10 @@ void main() {
         expect(inner['messages'], _request().toJson()['messages']);
         expect(inner['anthropic_version'], AnthropicConfig.defaultApiVersion);
         expect(inner['anthropic_beta'], ['beta-a', 'beta-b']);
-        expect(inner['max_tokens'], budget == 4096 ? 4097 : 1024);
+        expect(
+          inner['max_tokens'],
+          budget != null && budget >= 1024 ? budget + 1 : 1024,
+        );
         expect(inner, isNot(contains('model')));
         expect(inner, isNot(contains('user_profile_id')));
       }

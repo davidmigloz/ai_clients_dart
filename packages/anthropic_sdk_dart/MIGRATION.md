@@ -8,6 +8,28 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Choose the Bedrock counting endpoint explicitly
+
+Runtime now accepts `messages.countTokens` and sends it to AWS CountTokens.
+If you previously caught a local `UnsupportedError` to select Mantle,
+choose the client before sending based on model and region support.
+
+```dart
+// Before
+try {
+  return await runtime.messages.countTokens(request);
+} on UnsupportedError {
+  return mantle.messages.countTokens(request);
+}
+
+// After
+final client = supportsAwsCountTokens ? runtime : mantle;
+return client.messages.countTokens(request);
+```
+
+Runtime now sends `userProfileId` in invocation JSON. It ignores that
+argument on counts and ignores workspace selection on both paths.
+
 ### Check Managed Agents custom tool permissions
 
 Regenerate implementations and mocks of the changed custom tool, session,
