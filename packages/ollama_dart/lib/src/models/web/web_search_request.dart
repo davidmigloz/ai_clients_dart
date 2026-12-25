@@ -8,7 +8,7 @@ class WebSearchRequest {
   /// Search query string.
   final String query;
 
-  /// Maximum results (at most ten). Omit to use the server default of five.
+  /// Omit or pass zero for three results. The server caps values at ten.
   final int? maxResults;
 
   /// Creates a [WebSearchRequest].

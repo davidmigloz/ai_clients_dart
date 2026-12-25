@@ -66,6 +66,22 @@ JSON lines, which invalidate a preceding create success if no final success foll
 Custom resource implementations overriding `streamRequest` should accept the
 optional `isTerminal` predicate and `waitForEof` flag.
 
+### Host, account and HTTP behavior
+
+Regenerate implementations and mocks for `OllamaClient.whoami` and
+`AuthenticationException.signinUrl`. Web search and fetch responses now
+serialize missing `results` and `links` as explicit nulls. Older payloads
+still decode. `fromEnvironment` normalizes bare hosts, wildcard addresses
+and IPv6. Use explicit HTTP(S) proxy URLs without embedded credentials.
+
+Set `OllamaConfig.timeout` for long-running requests. Credential lookup and
+each buffered attempt now enforce this duration independently. Streaming
+uses the same setting as an idle limit. Native abort signals combine the
+caller trigger with timeouts. Configure a final URL for authenticated
+requests or those with query parameters, since redirects are disabled
+for those requests. Unfollowed redirects are errors. Diagnostic URLs no
+longer carry query parameters or user information.
+
 ## Migrating from v4.x to v5.0.0
 
 `EmbedInput` gains two variants for media and mixed batches. Update exhaustive

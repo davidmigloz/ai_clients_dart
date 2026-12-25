@@ -286,7 +286,7 @@ void main() {
 
     test('forwards abortTrigger and converts transport cancellation', () async {
       final abort = Completer<void>();
-      final transport = _AbortingClient(abort.future);
+      final transport = _AbortingClient();
       final client = OllamaClient(httpClient: transport);
       addTearDown(client.close);
       addTearDown(transport.close);
@@ -298,23 +298,23 @@ void main() {
       final expectation = expectLater(result, throwsA(isA<AbortedException>()));
       abort.complete();
       await expectation;
+      await transport.canceled.future.timeout(const Duration(seconds: 2));
     });
   });
 }
 
 class _AbortingClient extends http.BaseClient {
-  _AbortingClient(this.expectedTrigger);
-
-  final Future<void> expectedTrigger;
+  final canceled = Completer<void>();
   final Completer<void> started = Completer<void>();
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     expect(request, isA<http.Abortable>());
     final abortable = request as http.Abortable;
-    expect(abortable.abortTrigger, same(expectedTrigger));
+    expect(abortable.abortTrigger, isNotNull);
     started.complete();
     await abortable.abortTrigger;
+    canceled.complete();
     throw http.RequestAbortedException(request.url);
   }
 }

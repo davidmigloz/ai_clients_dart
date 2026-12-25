@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../auth/auth_provider.dart';
 import '../errors/exceptions.dart';
+import '../utils/http_diagnostics.dart';
 import '../utils/request_id.dart';
 import '../utils/streaming_parser.dart';
 import 'base_resource.dart';
@@ -68,9 +69,10 @@ mixin StreamingResource on ResourceBase {
 
     http.StreamedResponse streamedResponse;
     try {
+      request.followRedirects = allowRedirects(request, config.redactionList);
       streamedResponse = await httpClient.send(request);
 
-      if (streamedResponse.statusCode >= 400) {
+      if (streamedResponse.statusCode >= 300) {
         final response = await http.Response.fromStream(streamedResponse);
         throw mapHttpError(response);
       }
@@ -222,7 +224,7 @@ mixin StreamingResource on ResourceBase {
               )
               ..headers.addAll(prepared.headers)
               ..bodyBytes = prepared.bodyBytes
-              ..followRedirects = prepared.followRedirects
+              ..followRedirects = allowRedirects(prepared, config.redactionList)
               ..maxRedirects = prepared.maxRedirects
               ..persistentConnection = prepared.persistentConnection;
         final response = await httpClient.send(abortable);
@@ -236,7 +238,7 @@ mixin StreamingResource on ResourceBase {
           if (chunk.isNotEmpty) resetTimeout();
           return chunk;
         });
-        if (response.statusCode >= 400) {
+        if (response.statusCode >= 300) {
           final errorBytes = <int>[];
           subscription = bytes.listen(
             errorBytes.addAll,
@@ -321,7 +323,9 @@ mixin StreamingResource on ResourceBase {
     http.Request request,
     AuthCredentials? credentials,
   ) {
-    if (credentials == null) return request;
+    if (credentials == null || request.headers.containsKey('Authorization')) {
+      return request;
+    }
 
     return switch (credentials) {
       BearerTokenCredentials(:final token) =>
@@ -347,9 +351,9 @@ mixin StreamingResource on ResourceBase {
     final requestId = request.headers['X-Request-ID'] ?? generateRequestId();
 
     if (config.logLevel.value <= Level.INFO.value) {
-      Logger(
-        'Ollama.HTTP',
-      ).info('REQUEST [$requestId] ${request.method} ${request.url}');
+      Logger('Ollama.HTTP').info(
+        'REQUEST [$requestId] ${request.method} ${diagnosticUrl(request.url)}',
+      );
     }
 
     if (config.sendRequestIdHeader &&
@@ -391,7 +395,10 @@ mixin StreamingResource on ResourceBase {
     }
 
     if (statusCode == 401) {
-      return AuthenticationException(message: message);
+      return AuthenticationException(
+        message: message,
+        signinUrl: signInHint(response.body),
+      );
     }
 
     if (statusCode == 429) {
@@ -417,7 +424,9 @@ mixin StreamingResource on ResourceBase {
   /// Logs a streaming error.
   void _logStreamError(Object error, String requestId) {
     if (config.logLevel.value <= Level.SEVERE.value) {
-      Logger('Ollama.HTTP').severe('STREAM ERROR [$requestId] $error', error);
+      Logger(
+        'Ollama.HTTP',
+      ).severe('STREAM ERROR [$requestId] ${error.runtimeType}');
     }
   }
 
@@ -433,7 +442,6 @@ mixin StreamingResource on ResourceBase {
       {'message': final String detail} => detail,
       _ => 'Unknown stream error',
     };
-    Logger('Ollama.HTTP').warning('Inline stream error: $message');
     throw StreamException(message: message, partialData: jsonEncode(json));
   }
 }
