@@ -313,8 +313,8 @@ final class MessageThread {
             interrupted.inputs,
             null,
             interrupted.token,
-            interrupted.disable,
             interrupted.start,
+            disable: interrupted.disable,
           )
         : _ThreadTurn(
             _history,
@@ -323,10 +323,10 @@ final class MessageThread {
             messages.isEmpty
                 ? nextToken ?? _turnSettings.resumption?.token
                 : null,
-            _disableOnEmpty && messages.isEmpty && _staged.isEmpty,
             messages.isEmpty && nextToken != null
                 ? _pausedStart
                 : _history.length,
+            disable: _disableOnEmpty && messages.isEmpty && _staged.isEmpty,
           );
     _activeTurn = turn;
     return turn;
@@ -500,9 +500,9 @@ class _ThreadTurn {
     this.inputs,
     this.previousMessageId,
     this.token,
-    this.disable,
-    this.start,
-  );
+    this.start, {
+    required this.disable,
+  });
   final String? token;
   final bool disable;
   final int start;
