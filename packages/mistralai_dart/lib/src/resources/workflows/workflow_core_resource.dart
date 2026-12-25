@@ -24,6 +24,17 @@ import '../base_resource.dart';
 /// Provides methods to list, get, update, archive/unarchive, and execute
 /// workflows.
 class WorkflowCoreResource extends ResourceBase {
+  /// Gets the scheduler namespace associated with this workspace key.
+  Future<String> getSchedulerNamespace() async {
+    ensureNotClosed?.call();
+    final uri = requestBuilder.buildUrl('/v1/workflows/workers/whoami');
+    final response = await interceptorChain.execute(
+      http.Request('GET', uri)..headers.addAll(requestBuilder.buildHeaders()),
+    );
+    final info = jsonDecode(response.body) as Map<String, dynamic>;
+    return info['namespace'] as String;
+  }
+
   /// Creates a [WorkflowCoreResource].
   WorkflowCoreResource({
     required super.config,

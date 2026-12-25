@@ -22,6 +22,8 @@ void main() {
           'received_type': 'text',
         },
         {'type': 'max_candidates_too_small', 'max_candidates': 10, 'top_k': 20},
+        {'type': 'zero_embedding'},
+        {'type': 'value_out_of_range', 'name': 'score', 'min': 0, 'max': 1.5},
         {'type': 'missing_embedding'},
         {'type': 'missing_field', 'name': 'department'},
         {'type': 'top_k_too_large', 'limit': 100, 'top_k': 200},
@@ -87,6 +89,8 @@ void main() {
                   receivedType: 'text',
                 ),
                 const SearchMaxCandidatesTooSmall(maxCandidates: 10, topK: 20),
+                const SearchZeroEmbedding(),
+                const SearchValueOutOfRange(name: 'score', min: 0, max: 1.5),
                 const SearchMissingEmbedding(),
                 const SearchMissingField(name: 'department'),
                 const SearchTopKTooLarge(limit: 100, topK: 200),
@@ -97,7 +101,7 @@ void main() {
               return errors.length;
             },
             'typed issues',
-            7,
+            9,
           ),
         ),
       );

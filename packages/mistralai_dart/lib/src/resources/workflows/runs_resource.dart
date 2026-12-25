@@ -4,12 +4,54 @@ import 'package:http/http.dart' as http;
 
 import '../../models/workflows/workflow_execution_list_response.dart';
 import '../../models/workflows/workflow_execution_response.dart';
+import '../../models/workflows/workflow_history_event.dart';
+import '../../utils/streaming_parser.dart';
 import '../base_resource.dart';
+import '../streaming_resource.dart';
 
 /// Resource for workflow run operations.
 ///
 /// Provides methods to list, get, and view history of workflow runs.
-class RunsResource extends ResourceBase {
+class RunsResource extends ResourceBase with StreamingResource {
+  /// Streams individual Temporal events until the server announces completion.
+  ///
+  /// Resume after the last [WorkflowHistoryEvent.eventId] for this run with
+  /// [lastEventId]. The optional [lastEventIdHeader] takes precedence. An
+  /// inline error terminates the stream with a stream exception.
+  Stream<WorkflowHistoryEvent> streamHistory({
+    required String runId,
+    bool? decodePayloads,
+    String? lastEventId,
+    String? lastEventIdHeader,
+    Future<void>? abortTrigger,
+  }) => streamRequest(
+    () {
+      final uri = requestBuilder.buildUrl(
+        '/v1/workflows/runs/${Uri.encodeComponent(runId)}/history/stream',
+        queryParams: {
+          'decode_payloads': ?decodePayloads?.toString(),
+          'last_event_id': ?lastEventId,
+        },
+      );
+      return http.Request('GET', uri)
+        ..headers.addAll(
+          requestBuilder.buildHeaders(
+            additionalHeaders: {
+              'Accept': 'text/event-stream',
+              'Last-Event-ID': ?lastEventIdHeader,
+            },
+          ),
+        );
+    },
+    WorkflowHistoryEvent.fromJson,
+    parseEvents: (bytes) => parseSSE(
+      bytes,
+      includeEventId: true,
+      historyEnvelope: true,
+    ).takeWhile((json) => json['_event'] != 'done'),
+    abortTrigger: abortTrigger,
+  );
+
   /// Creates a [RunsResource].
   RunsResource({
     required super.config,

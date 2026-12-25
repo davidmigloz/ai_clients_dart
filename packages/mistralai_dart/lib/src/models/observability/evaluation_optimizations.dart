@@ -111,8 +111,12 @@ class ListOptimizationsResponse {
 /// The Optimization wire payload.
 @immutable
 class EvaluationOptimization {
+  /// Optimizer configuration as supplied by the caller.
+  final Map<String, dynamic>? config;
+
   /// Creates a [EvaluationOptimization].
   const EvaluationOptimization({
+    this.config,
     required this.algorithm,
     required this.createdAt,
     required this.creatorId,
@@ -224,6 +228,7 @@ class EvaluationOptimization {
       throw const FormatException('EvaluationOptimization: missing updated_at');
     }
     return EvaluationOptimization(
+      config: (json['config'] as Map?)?.cast<String, dynamic>(),
       algorithm: json['algorithm'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       creatorId: json['creator_id'] as String,
@@ -268,6 +273,7 @@ class EvaluationOptimization {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'config': ?config,
     'algorithm': algorithm,
     'created_at': createdAt.toIso8601String(),
     'creator_id': creatorId,
@@ -291,6 +297,7 @@ class EvaluationOptimization {
 
   /// Creates a copy with the given fields replaced.
   EvaluationOptimization copyWith({
+    Object? config = unsetCopyWithValue,
     String? algorithm,
     DateTime? createdAt,
     String? creatorId,
@@ -311,6 +318,9 @@ class EvaluationOptimization {
     Object? workflowExecutionId = unsetCopyWithValue,
     Object? workflowRunId = unsetCopyWithValue,
   }) => EvaluationOptimization(
+    config: config == unsetCopyWithValue
+        ? this.config
+        : (config as Map?)?.cast<String, dynamic>(),
     algorithm: algorithm ?? this.algorithm,
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
@@ -354,6 +364,7 @@ class EvaluationOptimization {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvaluationOptimization &&
+          valuesDeepEqual(config, other.config) &&
           runtimeType == other.runtimeType &&
           algorithm == other.algorithm &&
           createdAt == other.createdAt &&
@@ -377,6 +388,7 @@ class EvaluationOptimization {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(config),
     algorithm,
     createdAt,
     creatorId,
@@ -425,8 +437,12 @@ class EvaluationOptimization {
 /// The OptimizationDetail wire payload.
 @immutable
 class EvaluationOptimizationDetail {
+  /// Optimizer configuration as supplied by the caller.
+  final Map<String, dynamic>? config;
+
   /// Creates a [EvaluationOptimizationDetail].
   const EvaluationOptimizationDetail({
+    this.config,
     required this.algorithm,
     required this.createdAt,
     required this.creatorId,
@@ -562,6 +578,7 @@ class EvaluationOptimizationDetail {
       );
     }
     return EvaluationOptimizationDetail(
+      config: (json['config'] as Map?)?.cast<String, dynamic>(),
       algorithm: json['algorithm'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       creatorId: json['creator_id'] as String,
@@ -616,6 +633,7 @@ class EvaluationOptimizationDetail {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'config': ?config,
     'algorithm': algorithm,
     'created_at': createdAt.toIso8601String(),
     'creator_id': creatorId,
@@ -641,6 +659,7 @@ class EvaluationOptimizationDetail {
 
   /// Creates a copy with the given fields replaced.
   EvaluationOptimizationDetail copyWith({
+    Object? config = unsetCopyWithValue,
     String? algorithm,
     DateTime? createdAt,
     String? creatorId,
@@ -663,6 +682,9 @@ class EvaluationOptimizationDetail {
     Object? workflowExecutionId = unsetCopyWithValue,
     Object? workflowRunId = unsetCopyWithValue,
   }) => EvaluationOptimizationDetail(
+    config: config == unsetCopyWithValue
+        ? this.config
+        : (config as Map?)?.cast<String, dynamic>(),
     algorithm: algorithm ?? this.algorithm,
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
@@ -712,6 +734,7 @@ class EvaluationOptimizationDetail {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvaluationOptimizationDetail &&
+          valuesDeepEqual(config, other.config) &&
           runtimeType == other.runtimeType &&
           algorithm == other.algorithm &&
           createdAt == other.createdAt &&
@@ -737,6 +760,7 @@ class EvaluationOptimizationDetail {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(config),
     algorithm,
     createdAt,
     creatorId,

@@ -2,11 +2,15 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import 'execution_error.dart';
 import 'workflow_execution_status.dart';
 
 /// Response for workflow execution trace events.
 @immutable
 class WorkflowExecutionTraceEventsResponse {
+  /// Structured failure for an unsuccessful execution.
+  final ExecutionError? error;
+
   /// The workflow name.
   final String workflowName;
 
@@ -54,6 +58,7 @@ class WorkflowExecutionTraceEventsResponse {
 
   /// Creates a [WorkflowExecutionTraceEventsResponse].
   WorkflowExecutionTraceEventsResponse({
+    this.error,
     this.searchKeys,
     required this.workflowName,
     required this.executionId,
@@ -124,6 +129,9 @@ class WorkflowExecutionTraceEventsResponse {
       );
     }
     return WorkflowExecutionTraceEventsResponse(
+      error: json['error'] == null
+          ? null
+          : ExecutionError.fromJson(json['error'] as Map<String, dynamic>),
       searchKeys: (json['search_keys'] as Map<String, dynamic>?)
           ?.cast<String, String?>(),
       workflowName: workflowName,
@@ -147,6 +155,7 @@ class WorkflowExecutionTraceEventsResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'error': ?error?.toJson(),
     if (searchKeys != null) 'search_keys': searchKeys,
     'workflow_name': workflowName,
     'execution_id': executionId,
@@ -166,6 +175,7 @@ class WorkflowExecutionTraceEventsResponse {
 
   /// Creates a copy with replaced values.
   WorkflowExecutionTraceEventsResponse copyWith({
+    Object? error = unsetCopyWithValue,
     Object? searchKeys = unsetCopyWithValue,
     String? workflowName,
     String? executionId,
@@ -183,6 +193,9 @@ class WorkflowExecutionTraceEventsResponse {
     Object? workflowId = unsetCopyWithValue,
   }) {
     return WorkflowExecutionTraceEventsResponse(
+      error: error == unsetCopyWithValue
+          ? this.error
+          : error as ExecutionError?,
       searchKeys: searchKeys == unsetCopyWithValue
           ? this.searchKeys
           : searchKeys == null
@@ -223,6 +236,7 @@ class WorkflowExecutionTraceEventsResponse {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! WorkflowExecutionTraceEventsResponse) return false;
+    if (!(error == other.error)) return false;
     if (runtimeType != other.runtimeType) return false;
     if (!listOfMapsDeepEqual(events, other.events)) return false;
     return mapsEqual(searchKeys, other.searchKeys) &&
@@ -243,6 +257,7 @@ class WorkflowExecutionTraceEventsResponse {
 
   @override
   int get hashCode => Object.hashAll([
+    error,
     workflowName,
     executionId,
     rootExecutionId,

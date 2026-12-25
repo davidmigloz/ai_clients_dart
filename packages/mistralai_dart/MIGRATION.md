@@ -8,6 +8,18 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 9.0.0 (unreleased)
 
+Update exhaustive switches for the new Search filter and query errors,
+trigger states, webhook providers, evaluation operators and pass statistics.
+Add `destinations` to Observability mocks and cover the new workflow,
+Search, prompt and scorer methods.
+
+Score sorting now accepts arbitrary metric keys. Change
+`ScoreSortInput(evaluatorName: 'quality', metric: NumericScoreMetric.avg)`
+to `ScoreSortInput(evaluatorName: 'quality', metric: 'avg')`. Custom metric
+names survive serialization. Use top-level deployment build fields in
+place of `backendSpec` on current platforms. Supply a single source per
+worker, such as a repository, archive or prebuilt image.
+
 Update mocks for `MistralClient.apiKeys`, `MistralAdminClient.spending` and
 the added resource methods. Handle new audit, usage and connector enum
 values in exhaustive switches. Key list responses can omit actions. Keep

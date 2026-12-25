@@ -7,6 +7,7 @@ import '../models/rag/summary_field_response.dart';
 import '../models/rag/summary_language.dart';
 import '../models/rag/summary_stream_event.dart';
 import '../models/rag/update_summary_request.dart';
+import '../models/search/document_updates.dart';
 import '../models/search/managed_index.dart';
 import '../models/search/managed_search_query_error.dart';
 import '../models/search/search_documents.dart';
@@ -128,6 +129,59 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
     body: request.toJson(),
   );
 
+  /// Sets declared document fields on all chunks without touching embeddings.
+  Future<UpdateSearchDocumentResponse> updateDocument({
+    required String indexName,
+    required String documentId,
+    required Map<String, dynamic> fields,
+  }) async {
+    if (fields.isEmpty) {
+      throw ArgumentError('Supply at least one document field.');
+    }
+    try {
+      return await _json(
+        'PATCH',
+        '${_index(indexName)}/documents/${Uri.encodeComponent(documentId)}',
+        UpdateSearchDocumentResponse.fromJson,
+        body: fields,
+      );
+    } on ApiException catch (error, stack) {
+      if (error.statusCode != 404 || error.details.isNotEmpty) rethrow;
+      // A missing index has a detail message. A missing document carries
+      // its ID in a top-level object retained by the interceptor.
+      Object? body;
+      try {
+        body = jsonDecode(error.message);
+      } on FormatException {
+        body = null;
+      }
+      if (body case {
+        'type': 'document_not_found',
+        'document_id': final String id,
+      }) {
+        Error.throwWithStackTrace(
+          ManagedSearchQueryException._(error, [
+            SearchDocumentNotFound(documentId: id),
+          ]),
+          stack,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Deletes up to 1000 matching documents. Repeat while `hasMore` is true.
+  Future<DeleteSearchDocumentsByFilterResponse> deleteDocumentsByFilter({
+    required String indexName,
+    required DeleteSearchDocumentsByFilterRequest request,
+  }) => _json(
+    'POST',
+    '${_index(indexName)}/documents/delete',
+    DeleteSearchDocumentsByFilterResponse.fromJson,
+    queryErrors: true,
+    body: request.toJson(),
+  );
+
   /// Runs a keyword, vector, or hybrid search.
   ///
   /// Throws [ManagedSearchQueryException] when the server returns a validation
@@ -135,27 +189,14 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
   Future<ManagedSearchResults> search({
     required String indexName,
     required ManagedSearchRequest request,
-  }) async {
-    try {
-      return await _json(
-        'POST',
-        '${_index(indexName)}/search',
-        ManagedSearchResults.fromJson,
-        body: request.toJson(),
-      );
-    } on ApiException catch (error, stack) {
-      if (error.statusCode != 400 ||
-          error.responseMetadata == null ||
-          error.details.isNotEmpty) {
-        rethrow;
-      }
-      final errors = _queryErrors(error.message);
-      if (errors == null) rethrow;
-      Error.throwWithStackTrace(
-        ManagedSearchQueryException._(error, errors),
-        stack,
-      );
-    }
+  }) {
+    return _json(
+      'POST',
+      '${_index(indexName)}/search',
+      ManagedSearchResults.fromJson,
+      queryErrors: true,
+      body: request.toJson(),
+    );
   }
 
   /// Finds chunks before or after a selected range.
@@ -258,9 +299,25 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
     T Function(Map<String, dynamic>) decode, {
     Map<String, dynamic>? query,
     Map<String, dynamic>? body,
+    bool queryErrors = false,
   }) async {
-    final response = await _send(method, path, query: query, body: body);
-    return decode(jsonDecode(response.body) as Map<String, dynamic>);
+    try {
+      final response = await _send(method, path, query: query, body: body);
+      return decode(jsonDecode(response.body) as Map<String, dynamic>);
+    } on ApiException catch (error, stack) {
+      if (!queryErrors ||
+          error.statusCode != 400 ||
+          error.responseMetadata == null ||
+          error.details.isNotEmpty) {
+        rethrow;
+      }
+      final errors = _queryErrors(error.message);
+      if (errors == null) rethrow;
+      Error.throwWithStackTrace(
+        ManagedSearchQueryException._(error, errors),
+        stack,
+      );
+    }
   }
 
   Future<http.Response> _send(

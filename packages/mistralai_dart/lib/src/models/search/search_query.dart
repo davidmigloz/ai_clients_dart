@@ -5,7 +5,7 @@ import '../common/equality_helpers.dart';
 
 /// A managed Search ManagedSearchFilter variant.
 ///
-/// [SearchAndFilter], [SearchOrFilter], [SearchNotFilter], [SearchEqualFilter], [SearchInFilter], [SearchRangeFilter], or [UnknownManagedSearchFilter].
+/// [SearchAndFilter], [SearchOrFilter], [SearchNotFilter], [SearchEqualFilter], [SearchInFilter], [SearchContainsFilter], [SearchRangeFilter], or [UnknownManagedSearchFilter].
 @immutable
 sealed class ManagedSearchFilter {
   const ManagedSearchFilter();
@@ -17,6 +17,7 @@ sealed class ManagedSearchFilter {
         'or' => SearchOrFilter.fromJson(json),
         'not' => SearchNotFilter.fromJson(json),
         'equal' => SearchEqualFilter.fromJson(json),
+        'contains' => SearchContainsFilter.fromJson(json),
         'in' => SearchInFilter.fromJson(json),
         'range' => SearchRangeFilter.fromJson(json),
         _ => UnknownManagedSearchFilter(json),
@@ -811,6 +812,88 @@ class SearchInFilter extends ManagedSearchFilter {
   @override
   String toString() =>
       'SearchInFilter('
+      'field: $field, '
+      'values: ${values.length})';
+}
+
+/// The array field contains any or all of these strings or numbers.
+@immutable
+class SearchContainsFilter extends ManagedSearchFilter {
+  /// Creates a [SearchContainsFilter].
+  const SearchContainsFilter({
+    required this.field,
+    required this.mode,
+    required this.values,
+  });
+
+  /// The fixed type discriminator.
+  String get type => 'contains';
+
+  /// The field field.
+  final String field;
+
+  /// Match `any` or `all` of the requested elements.
+  final String mode;
+
+  /// Values to look up in the array.
+  final List<Object> values;
+
+  /// Parses a [SearchContainsFilter] from JSON.
+  factory SearchContainsFilter.fromJson(Map<String, dynamic> json) {
+    if (json['type'] case final value? when value != 'contains') {
+      throw FormatException('SearchContainsFilter: unexpected type $value');
+    }
+    if (json['field'] == null) {
+      throw const FormatException('SearchContainsFilter: missing field');
+    }
+    if (json['values'] == null) {
+      throw const FormatException('SearchContainsFilter: missing values');
+    }
+    return SearchContainsFilter(
+      mode: json['mode'] as String,
+      field: json['field'] as String,
+      values: (json['values'] as List).map((item) => item as Object).toList(),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() {
+    if (!const {'any', 'all'}.contains(mode) ||
+        values.isEmpty ||
+        values.any((v) => v is! num && v is! String)) {
+      throw ArgumentError(
+        'Expected any or all and at least one string or number.',
+      );
+    }
+    return {'mode': mode, 'type': type, 'field': field, 'values': values};
+  }
+
+  /// Creates a copy with the given fields replaced.
+  SearchContainsFilter copyWith({
+    String? mode,
+    String? field,
+    List<Object>? values,
+  }) => SearchContainsFilter(
+    mode: mode ?? this.mode,
+    field: field ?? this.field,
+    values: values ?? this.values,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchContainsFilter &&
+          runtimeType == other.runtimeType &&
+          field == other.field &&
+          mode == other.mode &&
+          valuesDeepEqual(values, other.values);
+
+  @override
+  int get hashCode => Object.hashAll([mode, field, valueDeepHashCode(values)]);
+
+  @override
+  String toString() =>
+      'SearchContainsFilter('
       'field: $field, '
       'values: ${values.length})';
 }

@@ -945,8 +945,44 @@ class EvaluationRecordScore {
 /// The EvaluationRunV2Response wire payload.
 @immutable
 class EvaluationRun {
+  /// Optional progress snapshot for this run.
+  final RunProgressSnapshot? progressSnapshot;
+
+  /// Reason for the last lifecycle transition.
+  final String? statusReason;
+
+  /// Total number of input records.
+  final int? inputRecordCount;
+
+  /// Last heartbeat in ISO 8601 format.
+  final String? lastHeartbeatAt;
+
+  /// Optional evaluation for this run.
+  final RunEvaluationSummary? evaluation;
+
+  /// Optional project for this run.
+  final RunProjectSummary? project;
+
+  /// Workspace that owns the run.
+  final String? workspaceId;
+
+  /// Organization that owns the run.
+  final String? organizationId;
+
+  /// Dataset subset selected for this run.
+  final DatasetQuery? datasetQuery;
+
   /// Creates a [EvaluationRun].
   const EvaluationRun({
+    this.progressSnapshot,
+    this.statusReason,
+    this.inputRecordCount,
+    this.lastHeartbeatAt,
+    this.evaluation,
+    this.project,
+    this.workspaceId,
+    this.organizationId,
+    this.datasetQuery,
     required this.createdAt,
     required this.creatorId,
     this.creatorType,
@@ -1088,6 +1124,29 @@ class EvaluationRun {
       throw const FormatException('EvaluationRun: missing updated_at');
     }
     return EvaluationRun(
+      progressSnapshot: json['progress_snapshot'] == null
+          ? null
+          : RunProgressSnapshot.fromJson(
+              json['progress_snapshot'] as Map<String, dynamic>,
+            ),
+      statusReason: json['status_reason'] as String?,
+      inputRecordCount: json['input_record_count'] as int?,
+      lastHeartbeatAt: json['last_heartbeat_at'] as String?,
+      evaluation: json['evaluation'] == null
+          ? null
+          : RunEvaluationSummary.fromJson(
+              json['evaluation'] as Map<String, dynamic>,
+            ),
+      project: json['project'] == null
+          ? null
+          : RunProjectSummary.fromJson(json['project'] as Map<String, dynamic>),
+      workspaceId: json['workspace_id'] as String?,
+      organizationId: json['organization_id'] as String?,
+      datasetQuery: json['dataset_query'] == null
+          ? null
+          : DatasetQuery.fromJson(
+              json['dataset_query'] as Map<String, dynamic>,
+            ),
       createdAt: DateTime.parse(json['created_at'] as String),
       creatorId: json['creator_id'] as String,
       creatorType: json['creator_type'] == null
@@ -1176,6 +1235,15 @@ class EvaluationRun {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'progress_snapshot': ?progressSnapshot?.toJson(),
+    'status_reason': ?statusReason,
+    'input_record_count': ?inputRecordCount,
+    'last_heartbeat_at': ?lastHeartbeatAt,
+    'evaluation': ?evaluation?.toJson(),
+    'project': ?project?.toJson(),
+    'workspace_id': ?workspaceId,
+    'organization_id': ?organizationId,
+    'dataset_query': ?datasetQuery?.toJson(),
     'created_at': createdAt.toIso8601String(),
     'creator_id': creatorId,
     if (creatorType != null) 'creator_type': creatorType!.value,
@@ -1213,6 +1281,15 @@ class EvaluationRun {
 
   /// Creates a copy with the given fields replaced.
   EvaluationRun copyWith({
+    Object? progressSnapshot = unsetCopyWithValue,
+    Object? statusReason = unsetCopyWithValue,
+    Object? inputRecordCount = unsetCopyWithValue,
+    Object? lastHeartbeatAt = unsetCopyWithValue,
+    Object? evaluation = unsetCopyWithValue,
+    Object? project = unsetCopyWithValue,
+    Object? workspaceId = unsetCopyWithValue,
+    Object? organizationId = unsetCopyWithValue,
+    Object? datasetQuery = unsetCopyWithValue,
     DateTime? createdAt,
     String? creatorId,
     Object? creatorType = unsetCopyWithValue,
@@ -1239,6 +1316,33 @@ class EvaluationRun {
     List<String>? tags,
     DateTime? updatedAt,
   }) => EvaluationRun(
+    progressSnapshot: progressSnapshot == unsetCopyWithValue
+        ? this.progressSnapshot
+        : progressSnapshot as RunProgressSnapshot?,
+    statusReason: statusReason == unsetCopyWithValue
+        ? this.statusReason
+        : statusReason as String?,
+    inputRecordCount: inputRecordCount == unsetCopyWithValue
+        ? this.inputRecordCount
+        : inputRecordCount as int?,
+    lastHeartbeatAt: lastHeartbeatAt == unsetCopyWithValue
+        ? this.lastHeartbeatAt
+        : lastHeartbeatAt as String?,
+    evaluation: evaluation == unsetCopyWithValue
+        ? this.evaluation
+        : evaluation as RunEvaluationSummary?,
+    project: project == unsetCopyWithValue
+        ? this.project
+        : project as RunProjectSummary?,
+    workspaceId: workspaceId == unsetCopyWithValue
+        ? this.workspaceId
+        : workspaceId as String?,
+    organizationId: organizationId == unsetCopyWithValue
+        ? this.organizationId
+        : organizationId as String?,
+    datasetQuery: datasetQuery == unsetCopyWithValue
+        ? this.datasetQuery
+        : datasetQuery as DatasetQuery?,
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
     creatorType: creatorType == unsetCopyWithValue
@@ -1296,6 +1400,15 @@ class EvaluationRun {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvaluationRun &&
+          progressSnapshot == other.progressSnapshot &&
+          statusReason == other.statusReason &&
+          inputRecordCount == other.inputRecordCount &&
+          lastHeartbeatAt == other.lastHeartbeatAt &&
+          evaluation == other.evaluation &&
+          project == other.project &&
+          workspaceId == other.workspaceId &&
+          organizationId == other.organizationId &&
+          datasetQuery == other.datasetQuery &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           creatorId == other.creatorId &&
@@ -1325,6 +1438,15 @@ class EvaluationRun {
 
   @override
   int get hashCode => Object.hashAll([
+    progressSnapshot,
+    statusReason,
+    inputRecordCount,
+    lastHeartbeatAt,
+    evaluation,
+    project,
+    workspaceId,
+    organizationId,
+    datasetQuery,
     createdAt,
     creatorId,
     creatorType,
@@ -1385,8 +1507,36 @@ class EvaluationRun {
 /// The EvaluationRunV2WithRefsResponse wire payload.
 @immutable
 class SearchEvaluationRun {
+  /// Optional progress snapshot for this run.
+  final RunProgressSnapshot? progressSnapshot;
+
+  /// Reason for the last lifecycle transition.
+  final String? statusReason;
+
+  /// Total number of input records.
+  final int? inputRecordCount;
+
+  /// Last heartbeat in ISO 8601 format.
+  final String? lastHeartbeatAt;
+
+  /// Workspace that owns the run.
+  final String? workspaceId;
+
+  /// Organization that owns the run.
+  final String? organizationId;
+
+  /// Dataset subset selected for this run.
+  final DatasetQuery? datasetQuery;
+
   /// Creates a [SearchEvaluationRun].
   const SearchEvaluationRun({
+    this.progressSnapshot,
+    this.statusReason,
+    this.inputRecordCount,
+    this.lastHeartbeatAt,
+    this.workspaceId,
+    this.organizationId,
+    this.datasetQuery,
     required this.createdAt,
     required this.creatorId,
     this.creatorType,
@@ -1538,6 +1688,21 @@ class SearchEvaluationRun {
       throw const FormatException('SearchEvaluationRun: missing updated_at');
     }
     return SearchEvaluationRun(
+      progressSnapshot: json['progress_snapshot'] == null
+          ? null
+          : RunProgressSnapshot.fromJson(
+              json['progress_snapshot'] as Map<String, dynamic>,
+            ),
+      statusReason: json['status_reason'] as String?,
+      inputRecordCount: json['input_record_count'] as int?,
+      lastHeartbeatAt: json['last_heartbeat_at'] as String?,
+      workspaceId: json['workspace_id'] as String?,
+      organizationId: json['organization_id'] as String?,
+      datasetQuery: json['dataset_query'] == null
+          ? null
+          : DatasetQuery.fromJson(
+              json['dataset_query'] as Map<String, dynamic>,
+            ),
       createdAt: DateTime.parse(json['created_at'] as String),
       creatorId: json['creator_id'] as String,
       creatorType: json['creator_type'] == null
@@ -1634,6 +1799,13 @@ class SearchEvaluationRun {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'progress_snapshot': ?progressSnapshot?.toJson(),
+    'status_reason': ?statusReason,
+    'input_record_count': ?inputRecordCount,
+    'last_heartbeat_at': ?lastHeartbeatAt,
+    'workspace_id': ?workspaceId,
+    'organization_id': ?organizationId,
+    'dataset_query': ?datasetQuery?.toJson(),
     'created_at': createdAt.toIso8601String(),
     'creator_id': creatorId,
     if (creatorType != null) 'creator_type': creatorType!.value,
@@ -1673,6 +1845,13 @@ class SearchEvaluationRun {
 
   /// Creates a copy with the given fields replaced.
   SearchEvaluationRun copyWith({
+    Object? progressSnapshot = unsetCopyWithValue,
+    Object? statusReason = unsetCopyWithValue,
+    Object? inputRecordCount = unsetCopyWithValue,
+    Object? lastHeartbeatAt = unsetCopyWithValue,
+    Object? workspaceId = unsetCopyWithValue,
+    Object? organizationId = unsetCopyWithValue,
+    Object? datasetQuery = unsetCopyWithValue,
     DateTime? createdAt,
     String? creatorId,
     Object? creatorType = unsetCopyWithValue,
@@ -1701,6 +1880,27 @@ class SearchEvaluationRun {
     List<String>? tags,
     DateTime? updatedAt,
   }) => SearchEvaluationRun(
+    progressSnapshot: progressSnapshot == unsetCopyWithValue
+        ? this.progressSnapshot
+        : progressSnapshot as RunProgressSnapshot?,
+    statusReason: statusReason == unsetCopyWithValue
+        ? this.statusReason
+        : statusReason as String?,
+    inputRecordCount: inputRecordCount == unsetCopyWithValue
+        ? this.inputRecordCount
+        : inputRecordCount as int?,
+    lastHeartbeatAt: lastHeartbeatAt == unsetCopyWithValue
+        ? this.lastHeartbeatAt
+        : lastHeartbeatAt as String?,
+    workspaceId: workspaceId == unsetCopyWithValue
+        ? this.workspaceId
+        : workspaceId as String?,
+    organizationId: organizationId == unsetCopyWithValue
+        ? this.organizationId
+        : organizationId as String?,
+    datasetQuery: datasetQuery == unsetCopyWithValue
+        ? this.datasetQuery
+        : datasetQuery as DatasetQuery?,
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
     creatorType: creatorType == unsetCopyWithValue
@@ -1764,6 +1964,13 @@ class SearchEvaluationRun {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SearchEvaluationRun &&
+          progressSnapshot == other.progressSnapshot &&
+          statusReason == other.statusReason &&
+          inputRecordCount == other.inputRecordCount &&
+          lastHeartbeatAt == other.lastHeartbeatAt &&
+          workspaceId == other.workspaceId &&
+          organizationId == other.organizationId &&
+          datasetQuery == other.datasetQuery &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           creatorId == other.creatorId &&
@@ -1795,6 +2002,13 @@ class SearchEvaluationRun {
 
   @override
   int get hashCode => Object.hashAll([
+    progressSnapshot,
+    statusReason,
+    inputRecordCount,
+    lastHeartbeatAt,
+    workspaceId,
+    organizationId,
+    datasetQuery,
     createdAt,
     creatorId,
     creatorType,
@@ -2728,4 +2942,376 @@ class EvaluationSystem {
       'params: ${params.length}, '
       'spec: ${spec?.length}, '
       'updatedAt: $updatedAt)';
+}
+
+/// The split a run evaluated: the records whose label at `path` equals `key`.
+@immutable
+class DatasetQuerySplit {
+  /// Creates a [DatasetQuerySplit].
+  const DatasetQuerySplit({required this.key, this.path, this.recordCount});
+
+  /// The split the selected records carry as their label, e.g. `test`.
+  final String key;
+
+  /// Where the label is read in each record: `payload` or `properties`, then
+  /// the nested keys.
+  final String? path;
+
+  /// Records in the split when the run started. Set by the server.
+  final int? recordCount;
+
+  /// Decodes a complete API payload.
+  factory DatasetQuerySplit.fromJson(Map<String, dynamic> json) {
+    if (json['key'] == null) {
+      throw const FormatException('DatasetQuerySplit: missing key');
+    }
+    return DatasetQuerySplit(
+      key: json['key'] as String,
+      path: json['path'] == null ? null : json['path'] as String,
+      recordCount: json['record_count'] == null
+          ? null
+          : json['record_count'] as int,
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {'key': key, 'path': ?path, 'record_count': ?recordCount};
+  }
+
+  /// Creates a copy with the supplied values.
+  DatasetQuerySplit copyWith({
+    String? key,
+    Object? path = unsetCopyWithValue,
+    Object? recordCount = unsetCopyWithValue,
+  }) => DatasetQuerySplit(
+    key: key ?? this.key,
+    path: path == unsetCopyWithValue ? this.path : path as String?,
+    recordCount: recordCount == unsetCopyWithValue
+        ? this.recordCount
+        : recordCount as int?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is DatasetQuerySplit &&
+      key == other.key &&
+      path == other.path &&
+      recordCount == other.recordCount;
+
+  @override
+  int get hashCode => Object.hashAll([key, path, recordCount]);
+
+  @override
+  String toString() => 'DatasetQuerySplit()';
+}
+
+/// The part of its dataset a run evaluated: a `split`, a range (`offset`,
+/// `limit`), both (a range within the split), or a list of `record_ids`. Null
+/// on a run that covers the whole dataset, or that has no dataset.
+@immutable
+class DatasetQuery {
+  /// Creates a [DatasetQuery].
+  const DatasetQuery({
+    this.datasetRecordCount,
+    this.limit,
+    this.offset,
+    this.recordIds,
+    this.split,
+  });
+
+  /// Range or split selection: records in the dataset when the run started. Set
+  /// by the server.
+  final int? datasetRecordCount;
+
+  /// Range selection: most records selected from `offset`. Null means up to the
+  /// end of the dataset.
+  final int? limit;
+
+  /// Range selection: index of the first record, in the order the dataset lists
+  /// its records (within the split when there is one).
+  final int? offset;
+
+  /// Record selection: the dataset records the run evaluated, in the order it
+  /// evaluated them.
+  final List<String>? recordIds;
+
+  /// Split selection: the records whose label at `split.path` equals
+  /// `split.key`.
+  final DatasetQuerySplit? split;
+
+  /// Decodes a complete API payload.
+  factory DatasetQuery.fromJson(Map<String, dynamic> json) {
+    return DatasetQuery(
+      datasetRecordCount: json['dataset_record_count'] == null
+          ? null
+          : json['dataset_record_count'] as int,
+      limit: json['limit'] == null ? null : json['limit'] as int,
+      offset: json['offset'] == null ? null : json['offset'] as int,
+      recordIds: json['record_ids'] == null
+          ? null
+          : (json['record_ids'] as List).cast<String>(),
+      split: json['split'] == null
+          ? null
+          : DatasetQuerySplit.fromJson(json['split'] as Map<String, dynamic>),
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {
+      'dataset_record_count': ?datasetRecordCount,
+      'limit': ?limit,
+      'offset': ?offset,
+      'record_ids': ?recordIds,
+      'split': ?split?.toJson(),
+    };
+  }
+
+  /// Creates a copy with the supplied values.
+  DatasetQuery copyWith({
+    Object? datasetRecordCount = unsetCopyWithValue,
+    Object? limit = unsetCopyWithValue,
+    Object? offset = unsetCopyWithValue,
+    Object? recordIds = unsetCopyWithValue,
+    Object? split = unsetCopyWithValue,
+  }) => DatasetQuery(
+    datasetRecordCount: datasetRecordCount == unsetCopyWithValue
+        ? this.datasetRecordCount
+        : datasetRecordCount as int?,
+    limit: limit == unsetCopyWithValue ? this.limit : limit as int?,
+    offset: offset == unsetCopyWithValue ? this.offset : offset as int?,
+    recordIds: recordIds == unsetCopyWithValue
+        ? this.recordIds
+        : recordIds as List<String>?,
+    split: split == unsetCopyWithValue
+        ? this.split
+        : split as DatasetQuerySplit?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is DatasetQuery &&
+      datasetRecordCount == other.datasetRecordCount &&
+      limit == other.limit &&
+      offset == other.offset &&
+      valuesDeepEqual(recordIds, other.recordIds) &&
+      split == other.split;
+
+  @override
+  int get hashCode => Object.hashAll([
+    datasetRecordCount,
+    limit,
+    offset,
+    valueDeepHashCode(recordIds),
+    split,
+  ]);
+
+  @override
+  String toString() => 'DatasetQuery()';
+}
+
+/// Active Record Progress.
+@immutable
+class ActiveRecordProgress {
+  /// Creates a [ActiveRecordProgress].
+  const ActiveRecordProgress({
+    this.completedGenerations = 0,
+    this.failedGenerations = 0,
+    this.runningGenerations = 0,
+    required this.inputRecordId,
+    this.totalGenerations = 1,
+  });
+
+  /// Completed generations.
+  final int completedGenerations;
+
+  /// Failed generations.
+  final int failedGenerations;
+
+  /// Running generations.
+  final int runningGenerations;
+
+  /// Input record id.
+  final String inputRecordId;
+
+  /// Total generations.
+  final int totalGenerations;
+
+  /// Decodes a complete API payload.
+  factory ActiveRecordProgress.fromJson(Map<String, dynamic> json) {
+    if (json['input_record_id'] == null) {
+      throw const FormatException(
+        'ActiveRecordProgress: missing input_record_id',
+      );
+    }
+    return ActiveRecordProgress(
+      completedGenerations: json['completed_generations'] as int? ?? 0,
+      failedGenerations: json['failed_generations'] as int? ?? 0,
+      runningGenerations: json['running_generations'] as int? ?? 0,
+      inputRecordId: json['input_record_id'] as String,
+      totalGenerations: json['total_generations'] as int? ?? 1,
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {
+      'completed_generations': completedGenerations,
+      'failed_generations': failedGenerations,
+      'running_generations': runningGenerations,
+      'input_record_id': inputRecordId,
+      'total_generations': totalGenerations,
+    };
+  }
+
+  /// Creates a copy with the supplied values.
+  ActiveRecordProgress copyWith({
+    int? completedGenerations,
+    int? failedGenerations,
+    int? runningGenerations,
+    String? inputRecordId,
+    int? totalGenerations,
+  }) => ActiveRecordProgress(
+    completedGenerations: completedGenerations ?? this.completedGenerations,
+    failedGenerations: failedGenerations ?? this.failedGenerations,
+    runningGenerations: runningGenerations ?? this.runningGenerations,
+    inputRecordId: inputRecordId ?? this.inputRecordId,
+    totalGenerations: totalGenerations ?? this.totalGenerations,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ActiveRecordProgress &&
+      completedGenerations == other.completedGenerations &&
+      failedGenerations == other.failedGenerations &&
+      runningGenerations == other.runningGenerations &&
+      inputRecordId == other.inputRecordId &&
+      totalGenerations == other.totalGenerations;
+
+  @override
+  int get hashCode => Object.hashAll([
+    completedGenerations,
+    failedGenerations,
+    runningGenerations,
+    inputRecordId,
+    totalGenerations,
+  ]);
+
+  @override
+  String toString() => 'ActiveRecordProgress()';
+}
+
+/// Run Progress Snapshot.
+@immutable
+class RunProgressSnapshot {
+  /// Creates a [RunProgressSnapshot].
+  const RunProgressSnapshot({
+    this.completedGenerations = 0,
+    this.failedGenerations = 0,
+    this.runningGenerations = 0,
+    this.totalGenerations,
+    this.activeRecords,
+    this.activeRecordsTotal,
+  });
+
+  /// Completed generations.
+  final int completedGenerations;
+
+  /// Failed generations.
+  final int failedGenerations;
+
+  /// Running generations.
+  final int runningGenerations;
+
+  /// Total generations.
+  final int? totalGenerations;
+
+  /// Active records.
+  final List<ActiveRecordProgress>? activeRecords;
+
+  /// Active records total.
+  final int? activeRecordsTotal;
+
+  /// Decodes a complete API payload.
+  factory RunProgressSnapshot.fromJson(Map<String, dynamic> json) {
+    return RunProgressSnapshot(
+      completedGenerations: json['completed_generations'] as int? ?? 0,
+      failedGenerations: json['failed_generations'] as int? ?? 0,
+      runningGenerations: json['running_generations'] as int? ?? 0,
+      totalGenerations: json['total_generations'] == null
+          ? null
+          : json['total_generations'] as int,
+      activeRecords: json['active_records'] == null
+          ? null
+          : (json['active_records'] as List)
+                .map(
+                  (item) => ActiveRecordProgress.fromJson(
+                    item as Map<String, dynamic>,
+                  ),
+                )
+                .toList(),
+      activeRecordsTotal: json['active_records_total'] == null
+          ? null
+          : json['active_records_total'] as int,
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {
+      'completed_generations': completedGenerations,
+      'failed_generations': failedGenerations,
+      'running_generations': runningGenerations,
+      'total_generations': ?totalGenerations,
+      'active_records': ?activeRecords?.map((item) => item.toJson()).toList(),
+      'active_records_total': ?activeRecordsTotal,
+    };
+  }
+
+  /// Creates a copy with the supplied values.
+  RunProgressSnapshot copyWith({
+    int? completedGenerations,
+    int? failedGenerations,
+    int? runningGenerations,
+    Object? totalGenerations = unsetCopyWithValue,
+    Object? activeRecords = unsetCopyWithValue,
+    Object? activeRecordsTotal = unsetCopyWithValue,
+  }) => RunProgressSnapshot(
+    completedGenerations: completedGenerations ?? this.completedGenerations,
+    failedGenerations: failedGenerations ?? this.failedGenerations,
+    runningGenerations: runningGenerations ?? this.runningGenerations,
+    totalGenerations: totalGenerations == unsetCopyWithValue
+        ? this.totalGenerations
+        : totalGenerations as int?,
+    activeRecords: activeRecords == unsetCopyWithValue
+        ? this.activeRecords
+        : activeRecords as List<ActiveRecordProgress>?,
+    activeRecordsTotal: activeRecordsTotal == unsetCopyWithValue
+        ? this.activeRecordsTotal
+        : activeRecordsTotal as int?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is RunProgressSnapshot &&
+      completedGenerations == other.completedGenerations &&
+      failedGenerations == other.failedGenerations &&
+      runningGenerations == other.runningGenerations &&
+      totalGenerations == other.totalGenerations &&
+      valuesDeepEqual(activeRecords, other.activeRecords) &&
+      activeRecordsTotal == other.activeRecordsTotal;
+
+  @override
+  int get hashCode => Object.hashAll([
+    completedGenerations,
+    failedGenerations,
+    runningGenerations,
+    totalGenerations,
+    valueDeepHashCode(activeRecords),
+    activeRecordsTotal,
+  ]);
+
+  @override
+  String toString() => 'RunProgressSnapshot()';
 }

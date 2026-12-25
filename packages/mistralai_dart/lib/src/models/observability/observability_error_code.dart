@@ -198,6 +198,30 @@ enum ObservabilityErrorCode {
   /// Ocsf not enabled.
   ocsfNotEnabled('OCSF_NOT_ENABLED'),
 
+  /// Wire value `DESTINATION_NOT_FOUND`.
+  destinationNotFound('DESTINATION_NOT_FOUND'),
+
+  /// Wire value `DESTINATION_ALREADY_EXISTS`.
+  destinationAlreadyExists('DESTINATION_ALREADY_EXISTS'),
+
+  /// Wire value `WORKSPACE_NOT_FOUND`.
+  workspaceNotFound('WORKSPACE_NOT_FOUND'),
+
+  /// Wire value `SCORER_IN_USE`.
+  scorerInUse('SCORER_IN_USE'),
+
+  /// Wire value `SCORER_TEMPLATE_NOT_FOUND`.
+  scorerTemplateNotFound('SCORER_TEMPLATE_NOT_FOUND'),
+
+  /// Wire value `EVALUATION_RUN_NOT_IN_EVALUATION`.
+  evaluationRunNotInEvaluation('EVALUATION_RUN_NOT_IN_EVALUATION'),
+
+  /// Wire value `COMPARISON_WORK_LIMIT_EXCEEDED`.
+  comparisonWorkLimitExceeded('COMPARISON_WORK_LIMIT_EXCEEDED'),
+
+  /// Wire value `COMPARISON_RUNS_CHANGED`.
+  comparisonRunsChanged('COMPARISON_RUNS_CHANGED'),
+
   /// Unknown error code (forward-compatible fallback).
   unknown('UNKNOWN');
 

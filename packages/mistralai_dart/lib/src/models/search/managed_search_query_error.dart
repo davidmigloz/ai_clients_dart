@@ -11,6 +11,10 @@ sealed class ManagedSearchQueryError {
   /// Decodes an issue, preserving unrecognized discriminators.
   factory ManagedSearchQueryError.fromJson(Map<String, dynamic> json) =>
       switch (json['type']) {
+        'empty_filter_group' => SearchEmptyFilterGroup.fromJson(json),
+        'zero_embedding' => SearchZeroEmbedding.fromJson(json),
+        'document_not_found' => SearchDocumentNotFound.fromJson(json),
+        'value_out_of_range' => SearchValueOutOfRange.fromJson(json),
         'embedding_mismatch' => SearchEmbeddingMismatch.fromJson(json),
         'incorrect_field_type' => SearchIncorrectFieldType.fromJson(json),
         'max_candidates_too_small' => SearchMaxCandidatesTooSmall.fromJson(
@@ -346,4 +350,126 @@ void _checkType(Map<String, dynamic> json, String expected) {
 T _required<T extends Object>(Map<String, dynamic> json, String key) {
   if (json[key] case final T value) return value;
   throw FormatException('Invalid Managed Search error field "$key".');
+}
+
+/// Search validation failure with wire type `empty_filter_group`.
+final class SearchEmptyFilterGroup extends ManagedSearchQueryError {
+  /// Creates the reported validation failure.
+  const SearchEmptyFilterGroup();
+
+  /// Decodes the issue.
+  factory SearchEmptyFilterGroup.fromJson(Map<String, dynamic> json) {
+    _checkType(json, 'empty_filter_group');
+    return const SearchEmptyFilterGroup();
+  }
+
+  @override
+  String get type => 'empty_filter_group';
+  @override
+  Map<String, dynamic> toJson() => {'type': type};
+  @override
+  bool operator ==(Object other) => other is SearchEmptyFilterGroup;
+  @override
+  int get hashCode => Object.hashAll([type]);
+  @override
+  String toString() => 'SearchEmptyFilterGroup()';
+}
+
+/// Search validation failure with wire type `zero_embedding`.
+final class SearchZeroEmbedding extends ManagedSearchQueryError {
+  /// Creates the reported validation failure.
+  const SearchZeroEmbedding();
+
+  /// Decodes the issue.
+  factory SearchZeroEmbedding.fromJson(Map<String, dynamic> json) {
+    _checkType(json, 'zero_embedding');
+    return const SearchZeroEmbedding();
+  }
+
+  @override
+  String get type => 'zero_embedding';
+  @override
+  Map<String, dynamic> toJson() => {'type': type};
+  @override
+  bool operator ==(Object other) => other is SearchZeroEmbedding;
+  @override
+  int get hashCode => Object.hashAll([type]);
+  @override
+  String toString() => 'SearchZeroEmbedding()';
+}
+
+/// Search validation failure with wire type `document_not_found`.
+final class SearchDocumentNotFound extends ManagedSearchQueryError {
+  /// Creates the reported validation failure.
+  const SearchDocumentNotFound({required this.documentId});
+
+  /// Decodes the issue.
+  factory SearchDocumentNotFound.fromJson(Map<String, dynamic> json) {
+    _checkType(json, 'document_not_found');
+    return SearchDocumentNotFound(
+      documentId: _required<String>(json, 'document_id'),
+    );
+  }
+
+  /// Reported document_id.
+  final String documentId;
+  @override
+  String get type => 'document_not_found';
+  @override
+  Map<String, dynamic> toJson() => {'type': type, 'document_id': documentId};
+  @override
+  bool operator ==(Object other) =>
+      other is SearchDocumentNotFound && other.documentId == documentId;
+  @override
+  int get hashCode => Object.hashAll([type, documentId]);
+  @override
+  String toString() => 'SearchDocumentNotFound()';
+}
+
+/// Search validation failure with wire type `value_out_of_range`.
+final class SearchValueOutOfRange extends ManagedSearchQueryError {
+  /// Creates the reported validation failure.
+  const SearchValueOutOfRange({
+    required this.name,
+    required this.min,
+    required this.max,
+  });
+
+  /// Decodes the issue.
+  factory SearchValueOutOfRange.fromJson(Map<String, dynamic> json) {
+    _checkType(json, 'value_out_of_range');
+    return SearchValueOutOfRange(
+      name: _required<String>(json, 'name'),
+      min: _required<num>(json, 'min'),
+      max: _required<num>(json, 'max'),
+    );
+  }
+
+  /// Reported name.
+  final String name;
+
+  /// Reported min.
+  final num min;
+
+  /// Reported max.
+  final num max;
+  @override
+  String get type => 'value_out_of_range';
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'name': name,
+    'min': min,
+    'max': max,
+  };
+  @override
+  bool operator ==(Object other) =>
+      other is SearchValueOutOfRange &&
+      other.name == name &&
+      other.min == min &&
+      other.max == max;
+  @override
+  int get hashCode => Object.hashAll([type, name, min, max]);
+  @override
+  String toString() => 'SearchValueOutOfRange()';
 }

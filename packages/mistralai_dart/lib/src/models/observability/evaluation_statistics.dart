@@ -6,8 +6,20 @@ import '../common/equality_helpers.dart';
 /// The CategoricalStatistics wire payload.
 @immutable
 final class CategoricalStatistics extends EvaluatorStatistics {
+  /// Number of task failures.
+  final int? taskErrorCount;
+
+  /// Number of scoring failures.
+  final int? scorerErrorCount;
+
+  /// Expected evaluations before task and scoring failures.
+  final int? expectedCount;
+
   /// Creates a [CategoricalStatistics].
   const CategoricalStatistics({
+    this.taskErrorCount,
+    this.scorerErrorCount,
+    this.expectedCount,
     this.confusionMatrix,
     required this.count,
     this.excludedCount,
@@ -52,6 +64,9 @@ final class CategoricalStatistics extends EvaluatorStatistics {
       throw const FormatException('CategoricalStatistics: missing mode');
     }
     return CategoricalStatistics(
+      taskErrorCount: json['task_error_count'] as int?,
+      scorerErrorCount: json['scorer_error_count'] as int?,
+      expectedCount: json['expected_count'] as int?,
       confusionMatrix: json['confusion_matrix'] == null
           ? null
           : ConfusionMatrix.fromJson(
@@ -81,6 +96,9 @@ final class CategoricalStatistics extends EvaluatorStatistics {
 
   @override
   Map<String, dynamic> toJson() => {
+    'task_error_count': ?taskErrorCount,
+    'scorer_error_count': ?scorerErrorCount,
+    'expected_count': ?expectedCount,
     'type': type,
     if (confusionMatrix != null) 'confusion_matrix': confusionMatrix!.toJson(),
     'count': count,
@@ -92,6 +110,9 @@ final class CategoricalStatistics extends EvaluatorStatistics {
 
   /// Creates a copy with the given fields replaced.
   CategoricalStatistics copyWith({
+    Object? taskErrorCount = unsetCopyWithValue,
+    Object? scorerErrorCount = unsetCopyWithValue,
+    Object? expectedCount = unsetCopyWithValue,
     Object? confusionMatrix = unsetCopyWithValue,
     int? count,
     Object? excludedCount = unsetCopyWithValue,
@@ -99,6 +120,15 @@ final class CategoricalStatistics extends EvaluatorStatistics {
     List<String>? mode,
     Object? values = unsetCopyWithValue,
   }) => CategoricalStatistics(
+    taskErrorCount: taskErrorCount == unsetCopyWithValue
+        ? this.taskErrorCount
+        : taskErrorCount as int?,
+    scorerErrorCount: scorerErrorCount == unsetCopyWithValue
+        ? this.scorerErrorCount
+        : scorerErrorCount as int?,
+    expectedCount: expectedCount == unsetCopyWithValue
+        ? this.expectedCount
+        : expectedCount as int?,
     confusionMatrix: confusionMatrix == unsetCopyWithValue
         ? this.confusionMatrix
         : confusionMatrix as ConfusionMatrix?,
@@ -117,6 +147,9 @@ final class CategoricalStatistics extends EvaluatorStatistics {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CategoricalStatistics &&
+          taskErrorCount == other.taskErrorCount &&
+          scorerErrorCount == other.scorerErrorCount &&
+          expectedCount == other.expectedCount &&
           runtimeType == other.runtimeType &&
           confusionMatrix == other.confusionMatrix &&
           count == other.count &&
@@ -127,6 +160,9 @@ final class CategoricalStatistics extends EvaluatorStatistics {
 
   @override
   int get hashCode => Object.hashAll([
+    taskErrorCount,
+    scorerErrorCount,
+    expectedCount,
     confusionMatrix,
     count,
     excludedCount,
@@ -557,8 +593,16 @@ class GoalResult {
 /// The GoalResultItem wire payload.
 @immutable
 class GoalResultItem {
+  /// Fraction of successful evaluations.
+  final double? coverage;
+
+  /// Minimum fraction of successful evaluations required.
+  final double? minCoverage;
+
   /// Creates a [GoalResultItem].
   const GoalResultItem({
+    this.coverage,
+    this.minCoverage,
     required this.actual,
     this.direction,
     required this.metric,
@@ -608,6 +652,8 @@ class GoalResultItem {
       throw const FormatException('GoalResultItem: missing passed');
     }
     return GoalResultItem(
+      coverage: (json['coverage'] as num?)?.toDouble(),
+      minCoverage: (json['min_coverage'] as num?)?.toDouble(),
       actual: (json['actual'] as num).toDouble(),
       direction: json['direction'] == null ? null : json['direction'] as String,
       metric: json['metric'] as String,
@@ -627,6 +673,8 @@ class GoalResultItem {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'coverage': ?coverage,
+    'min_coverage': ?minCoverage,
     'actual': actual,
     'direction': ?direction,
     'metric': metric,
@@ -639,6 +687,8 @@ class GoalResultItem {
 
   /// Creates a copy with the given fields replaced.
   GoalResultItem copyWith({
+    Object? coverage = unsetCopyWithValue,
+    Object? minCoverage = unsetCopyWithValue,
     double? actual,
     Object? direction = unsetCopyWithValue,
     String? metric,
@@ -648,6 +698,12 @@ class GoalResultItem {
     Object? targetMax = unsetCopyWithValue,
     Object? targetMin = unsetCopyWithValue,
   }) => GoalResultItem(
+    coverage: coverage == unsetCopyWithValue
+        ? this.coverage
+        : (coverage as num?)?.toDouble(),
+    minCoverage: minCoverage == unsetCopyWithValue
+        ? this.minCoverage
+        : (minCoverage as num?)?.toDouble(),
     actual: actual ?? this.actual,
     direction: direction == unsetCopyWithValue
         ? this.direction
@@ -670,6 +726,8 @@ class GoalResultItem {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is GoalResultItem &&
+          coverage == other.coverage &&
+          minCoverage == other.minCoverage &&
           runtimeType == other.runtimeType &&
           actual == other.actual &&
           direction == other.direction &&
@@ -682,6 +740,8 @@ class GoalResultItem {
 
   @override
   int get hashCode => Object.hashAll([
+    coverage,
+    minCoverage,
     actual,
     direction,
     metric,
@@ -708,8 +768,12 @@ class GoalResultItem {
 /// The GoalSpec wire payload.
 @immutable
 class GoalSpec {
+  /// Minimum fraction of successful evaluations required.
+  final double? minCoverage;
+
   /// Creates a [GoalSpec].
   const GoalSpec({
+    this.minCoverage,
     this.max,
     this.metric,
     this.min,
@@ -739,6 +803,7 @@ class GoalSpec {
   /// Parses a [GoalSpec] from JSON.
   factory GoalSpec.fromJson(Map<String, dynamic> json) {
     return GoalSpec(
+      minCoverage: (json['min_coverage'] as num?)?.toDouble(),
       max: json['max'] == null ? null : (json['max'] as num).toDouble(),
       metric: json['metric'] == null ? null : json['metric'] as String,
       min: json['min'] == null ? null : (json['min'] as num).toDouble(),
@@ -752,6 +817,7 @@ class GoalSpec {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'min_coverage': ?minCoverage,
     'max': ?max,
     'metric': ?metric,
     'min': ?min,
@@ -762,6 +828,7 @@ class GoalSpec {
 
   /// Creates a copy with the given fields replaced.
   GoalSpec copyWith({
+    Object? minCoverage = unsetCopyWithValue,
     Object? max = unsetCopyWithValue,
     Object? metric = unsetCopyWithValue,
     Object? min = unsetCopyWithValue,
@@ -769,6 +836,9 @@ class GoalSpec {
     Object? value = unsetCopyWithValue,
     Object? values = unsetCopyWithValue,
   }) => GoalSpec(
+    minCoverage: minCoverage == unsetCopyWithValue
+        ? this.minCoverage
+        : (minCoverage as num?)?.toDouble(),
     max: max == unsetCopyWithValue ? this.max : (max as num?)?.toDouble(),
     metric: metric == unsetCopyWithValue ? this.metric : metric as String?,
     min: min == unsetCopyWithValue ? this.min : (min as num?)?.toDouble(),
@@ -785,6 +855,7 @@ class GoalSpec {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is GoalSpec &&
+          minCoverage == other.minCoverage &&
           runtimeType == other.runtimeType &&
           max == other.max &&
           metric == other.metric &&
@@ -795,6 +866,7 @@ class GoalSpec {
 
   @override
   int get hashCode => Object.hashAll([
+    minCoverage,
     max,
     metric,
     min,
@@ -1019,8 +1091,28 @@ enum NumericScoreMetric {
 /// The NumericStatistics wire payload.
 @immutable
 final class NumericStatistics extends EvaluatorStatistics {
+  /// Histogram buckets and counts.
+  final List<HistogramBin>? histogram;
+
+  /// Standard error of the mean.
+  final double? stdError;
+
+  /// Number of task failures.
+  final int? taskErrorCount;
+
+  /// Number of scoring failures.
+  final int? scorerErrorCount;
+
+  /// Expected evaluations before task and scoring failures.
+  final int? expectedCount;
+
   /// Creates a [NumericStatistics].
   const NumericStatistics({
+    this.histogram,
+    this.stdError,
+    this.taskErrorCount,
+    this.scorerErrorCount,
+    this.expectedCount,
     this.avg,
     this.count,
     this.max,
@@ -1060,6 +1152,13 @@ final class NumericStatistics extends EvaluatorStatistics {
       throw FormatException('NumericStatistics: unexpected type $value');
     }
     return NumericStatistics(
+      histogram: (json['histogram'] as List?)
+          ?.map((e) => HistogramBin.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      stdError: (json['std_error'] as num?)?.toDouble(),
+      taskErrorCount: json['task_error_count'] as int?,
+      scorerErrorCount: json['scorer_error_count'] as int?,
+      expectedCount: json['expected_count'] as int?,
       avg: json['avg'] == null ? null : (json['avg'] as num).toDouble(),
       count: json['count'] == null ? null : json['count'] as int,
       max: json['max'] == null ? null : (json['max'] as num).toDouble(),
@@ -1082,6 +1181,11 @@ final class NumericStatistics extends EvaluatorStatistics {
 
   @override
   Map<String, dynamic> toJson() => {
+    'histogram': ?histogram?.map((e) => e.toJson()).toList(),
+    'std_error': ?stdError,
+    'task_error_count': ?taskErrorCount,
+    'scorer_error_count': ?scorerErrorCount,
+    'expected_count': ?expectedCount,
     'type': type,
     'avg': ?avg,
     'count': ?count,
@@ -1094,6 +1198,11 @@ final class NumericStatistics extends EvaluatorStatistics {
 
   /// Creates a copy with the given fields replaced.
   NumericStatistics copyWith({
+    Object? histogram = unsetCopyWithValue,
+    Object? stdError = unsetCopyWithValue,
+    Object? taskErrorCount = unsetCopyWithValue,
+    Object? scorerErrorCount = unsetCopyWithValue,
+    Object? expectedCount = unsetCopyWithValue,
     Object? avg = unsetCopyWithValue,
     Object? count = unsetCopyWithValue,
     Object? max = unsetCopyWithValue,
@@ -1102,6 +1211,21 @@ final class NumericStatistics extends EvaluatorStatistics {
     Object? std = unsetCopyWithValue,
     Object? values = unsetCopyWithValue,
   }) => NumericStatistics(
+    histogram: histogram == unsetCopyWithValue
+        ? this.histogram
+        : (histogram as List?)?.cast<HistogramBin>(),
+    stdError: stdError == unsetCopyWithValue
+        ? this.stdError
+        : (stdError as num?)?.toDouble(),
+    taskErrorCount: taskErrorCount == unsetCopyWithValue
+        ? this.taskErrorCount
+        : taskErrorCount as int?,
+    scorerErrorCount: scorerErrorCount == unsetCopyWithValue
+        ? this.scorerErrorCount
+        : scorerErrorCount as int?,
+    expectedCount: expectedCount == unsetCopyWithValue
+        ? this.expectedCount
+        : expectedCount as int?,
     avg: avg == unsetCopyWithValue ? this.avg : (avg as num?)?.toDouble(),
     count: count == unsetCopyWithValue ? this.count : count as int?,
     max: max == unsetCopyWithValue ? this.max : (max as num?)?.toDouble(),
@@ -1119,6 +1243,11 @@ final class NumericStatistics extends EvaluatorStatistics {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is NumericStatistics &&
+          valuesDeepEqual(histogram, other.histogram) &&
+          stdError == other.stdError &&
+          taskErrorCount == other.taskErrorCount &&
+          scorerErrorCount == other.scorerErrorCount &&
+          expectedCount == other.expectedCount &&
           runtimeType == other.runtimeType &&
           avg == other.avg &&
           count == other.count &&
@@ -1130,6 +1259,11 @@ final class NumericStatistics extends EvaluatorStatistics {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(histogram),
+    stdError,
+    taskErrorCount,
+    scorerErrorCount,
+    expectedCount,
     avg,
     count,
     max,
@@ -1478,8 +1612,22 @@ final class SimpleNumericStatisticSpec extends EvaluatorStatisticSpec {
 /// The UnsupportedStatistics wire payload.
 @immutable
 final class UnsupportedStatistics extends EvaluatorStatistics {
+  /// Number of task failures.
+  final int? taskErrorCount;
+
+  /// Number of scoring failures.
+  final int? scorerErrorCount;
+
+  /// Expected evaluations before task and scoring failures.
+  final int? expectedCount;
+
   /// Creates a [UnsupportedStatistics].
-  const UnsupportedStatistics({required this.count});
+  const UnsupportedStatistics({
+    this.taskErrorCount,
+    this.scorerErrorCount,
+    this.expectedCount,
+    required this.count,
+  });
 
   /// The fixed type discriminator.
   String get type => 'unsupported';
@@ -1495,25 +1643,55 @@ final class UnsupportedStatistics extends EvaluatorStatistics {
     if (json['count'] == null) {
       throw const FormatException('UnsupportedStatistics: missing count');
     }
-    return UnsupportedStatistics(count: json['count'] as int);
+    return UnsupportedStatistics(
+      taskErrorCount: json['task_error_count'] as int?,
+      scorerErrorCount: json['scorer_error_count'] as int?,
+      expectedCount: json['expected_count'] as int?,
+      count: json['count'] as int,
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'count': count};
+  Map<String, dynamic> toJson() => {
+    'task_error_count': ?taskErrorCount,
+    'scorer_error_count': ?scorerErrorCount,
+    'expected_count': ?expectedCount,
+    'type': type,
+    'count': count,
+  };
 
   /// Creates a copy with the given fields replaced.
-  UnsupportedStatistics copyWith({int? count}) =>
-      UnsupportedStatistics(count: count ?? this.count);
+  UnsupportedStatistics copyWith({
+    Object? taskErrorCount = unsetCopyWithValue,
+    Object? scorerErrorCount = unsetCopyWithValue,
+    Object? expectedCount = unsetCopyWithValue,
+    int? count,
+  }) => UnsupportedStatistics(
+    taskErrorCount: taskErrorCount == unsetCopyWithValue
+        ? this.taskErrorCount
+        : taskErrorCount as int?,
+    scorerErrorCount: scorerErrorCount == unsetCopyWithValue
+        ? this.scorerErrorCount
+        : scorerErrorCount as int?,
+    expectedCount: expectedCount == unsetCopyWithValue
+        ? this.expectedCount
+        : expectedCount as int?,
+    count: count ?? this.count,
+  );
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is UnsupportedStatistics &&
+          taskErrorCount == other.taskErrorCount &&
+          scorerErrorCount == other.scorerErrorCount &&
+          expectedCount == other.expectedCount &&
           runtimeType == other.runtimeType &&
           count == other.count;
 
   @override
-  int get hashCode => Object.hashAll([count]);
+  int get hashCode =>
+      Object.hashAll([taskErrorCount, scorerErrorCount, expectedCount, count]);
 
   @override
   String toString() =>
@@ -1534,6 +1712,7 @@ sealed class EvaluatorStatisticSpec {
         'max' ||
         'std' ||
         'count' => SimpleNumericStatisticSpec.fromJson(json),
+        'pass_at' || 'pass_k' => PassStatisticSpec.fromJson(json),
         'percentile' => PercentileStatisticSpec.fromJson(json),
         'precision' ||
         'recall' ||
@@ -1564,4 +1743,156 @@ final class UnknownEvaluatorStatisticSpec extends EvaluatorStatisticSpec {
 
   @override
   int get hashCode => mapDeepHashCode(raw);
+}
+
+/// One bin of a numeric evaluator's score histogram: the scores from ``start``
+/// up to ``end``. A bin includes ``start`` and excludes ``end``, except the
+/// last bin, which includes ``end``. The first and last bins also count the
+/// scores below and above the range.
+@immutable
+class HistogramBin {
+  /// Creates a [HistogramBin].
+  const HistogramBin({
+    required this.count,
+    required this.end,
+    required this.start,
+  });
+
+  /// Count.
+  final int count;
+
+  /// End.
+  final double end;
+
+  /// Start.
+  final double start;
+
+  /// Decodes a complete API payload.
+  factory HistogramBin.fromJson(Map<String, dynamic> json) {
+    if (json['count'] == null) {
+      throw const FormatException('HistogramBin: missing count');
+    }
+    if (json['end'] == null) {
+      throw const FormatException('HistogramBin: missing end');
+    }
+    if (json['start'] == null) {
+      throw const FormatException('HistogramBin: missing start');
+    }
+    return HistogramBin(
+      count: json['count'] as int,
+      end: (json['end'] as num).toDouble(),
+      start: (json['start'] as num).toDouble(),
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {'count': count, 'end': end, 'start': start};
+  }
+
+  /// Creates a copy with the supplied values.
+  HistogramBin copyWith({int? count, double? end, double? start}) =>
+      HistogramBin(
+        count: count ?? this.count,
+        end: end ?? this.end,
+        start: start ?? this.start,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is HistogramBin &&
+      count == other.count &&
+      end == other.end &&
+      start == other.start;
+
+  @override
+  int get hashCode => Object.hashAll([count, end, start]);
+
+  @override
+  String toString() => 'HistogramBin()';
+}
+
+/// Pass statistic over generations of the same output record.
+@immutable
+final class PassStatisticSpec extends EvaluatorStatisticSpec {
+  /// Creates a [PassStatisticSpec].
+  const PassStatisticSpec({
+    this.goal,
+    this.k,
+    required this.kind,
+    required this.threshold,
+  });
+
+  /// Goal.
+  final GoalSpec? goal;
+
+  /// Positive number of generations. Supply this explicitly when sending.
+  final int? k;
+
+  /// Use `pass_at` for pass@k or `pass_k` for pass^k.
+  final String kind;
+
+  /// Minimum passing score.
+  final double threshold;
+
+  /// Decodes a complete API payload.
+  factory PassStatisticSpec.fromJson(Map<String, dynamic> json) {
+    if (json['kind'] == null) {
+      throw const FormatException('PassStatisticSpec: missing kind');
+    }
+    if (json['threshold'] == null) {
+      throw const FormatException('PassStatisticSpec: missing threshold');
+    }
+    return PassStatisticSpec(
+      goal: json['goal'] == null
+          ? null
+          : GoalSpec.fromJson(json['goal'] as Map<String, dynamic>),
+      k: json['k'] == null ? null : json['k'] as int,
+      kind: json['kind'] as String,
+      threshold: (json['threshold'] as num).toDouble(),
+    );
+  }
+
+  /// Encodes this value for the wire.
+  @override
+  Map<String, dynamic> toJson() {
+    if ((kind != 'pass_at' && kind != 'pass_k') || k == null || k! < 1) {
+      throw ArgumentError(
+        'Pass statistics require pass_at or pass_k and positive k.',
+      );
+    }
+    return {
+      'goal': ?goal?.toJson(),
+      'k': ?k,
+      'kind': kind,
+      'threshold': threshold,
+    };
+  }
+
+  /// Creates a copy with the supplied values.
+  PassStatisticSpec copyWith({
+    Object? goal = unsetCopyWithValue,
+    Object? k = unsetCopyWithValue,
+    String? kind,
+    double? threshold,
+  }) => PassStatisticSpec(
+    goal: goal == unsetCopyWithValue ? this.goal : goal as GoalSpec?,
+    k: k == unsetCopyWithValue ? this.k : k as int?,
+    kind: kind ?? this.kind,
+    threshold: threshold ?? this.threshold,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PassStatisticSpec &&
+      goal == other.goal &&
+      k == other.k &&
+      kind == other.kind &&
+      threshold == other.threshold;
+
+  @override
+  int get hashCode => Object.hashAll([goal, k, kind, threshold]);
+
+  @override
+  String toString() => 'PassStatisticSpec()';
 }

@@ -16,9 +16,14 @@ import 'dart:convert';
 Stream<Map<String, dynamic>> parseSSE(
   Stream<List<int>> byteStream, {
   bool includeEventId = false,
+  bool historyEnvelope = false,
 }) => _parseLines(
   byteStream,
-  (sink) => _SseSink(sink, includeEventId: includeEventId),
+  (sink) => _SseSink(
+    sink,
+    includeEventId: includeEventId,
+    historyEnvelope: historyEnvelope,
+  ),
 );
 
 // Queue parsed events before delivering done so normal HTTP EOF can be
@@ -55,14 +60,37 @@ class _SseSink implements EventSink<String> {
   String? _lastEventId;
   bool _closed = false;
 
-  _SseSink(this._sink, {required this._includeEventId});
+  final bool _historyEnvelope;
+  int? _retry;
+  _SseSink(
+    this._sink, {
+    required this._includeEventId,
+    required this._historyEnvelope,
+  });
 
   void _flush() {
-    if (_dataBuffer.isEmpty) return;
+    if (_historyEnvelope && _event == 'done') {
+      _dataBuffer.clear();
+      _sink.add({'_event': 'done'});
+      return;
+    }
+    if (_dataBuffer.isEmpty) {
+      if (_historyEnvelope && _event == 'error') _sink.add({'_event': 'error'});
+      return;
+    }
     final data = _dataBuffer.toString();
     _dataBuffer.clear();
     try {
       final json = jsonDecode(data) as Map<String, dynamic>;
+      if (_historyEnvelope && _event != 'error') {
+        _sink.add({
+          '_event': _event,
+          'id': ?_lastEventId,
+          'retry': ?_retry,
+          'data': json,
+        });
+        return;
+      }
       if (_event != null) json['_event'] = _event;
       if (_includeEventId) {
         // SSE metadata is supplied by the transport, not the JSON payload.
@@ -92,6 +120,9 @@ class _SseSink implements EventSink<String> {
       if (!value.contains('\u0000')) {
         _lastEventId = value.isEmpty ? null : value;
       }
+    } else if (_historyEnvelope && line.startsWith('retry:')) {
+      final value = line.substring(6).trim();
+      if (RegExp(r'^[0-9]+$').hasMatch(value)) _retry = int.tryParse(value);
     } else if (line.startsWith('data:')) {
       final data = line.substring(5).trim();
       if (data == '[DONE]') {
@@ -103,6 +134,7 @@ class _SseSink implements EventSink<String> {
     } else if (line.isEmpty) {
       _flush();
       _event = null;
+      _retry = null;
     }
   }
 
