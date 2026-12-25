@@ -226,7 +226,7 @@ final class OrganizationPluginVersionsResource {
   }) => _transport.sendBytes(
     '${_version(pluginId, _explicitVersion(versionId, 'versionId'))}/content',
     query: {'organization_id': ?organizationId},
-    accept: 'application/binary',
+    accept: 'application/zip',
     beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );

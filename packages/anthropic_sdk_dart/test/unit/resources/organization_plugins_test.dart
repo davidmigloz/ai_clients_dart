@@ -139,7 +139,35 @@ void main() {
         transport.requests[1].headers['content-type'],
         contains('boundary='),
       );
-      expect(transport.requests[2].headers['accept'], 'application/binary');
+      expect(transport.requests[2].headers['accept'], 'application/zip');
+      expect(transport.requests[2].headers['content-type'], isNull);
+    },
+  );
+
+  test(
+    'GA ZIP requests clear configured JSON headers regardless of case',
+    () async {
+      final gaClient = AnthropicClient(
+        httpClient: transport,
+        config: const AnthropicConfig(
+          defaultHeaders: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+      addTearDown(gaClient.close);
+      transport.enqueue(_zip, headers: {'content-type': 'application/zip'});
+      expect(
+        await gaClient.organization.plugins.versions.download(
+          _plugin,
+          _version,
+        ),
+        _zip,
+      );
+      expect(transport.lastRequest.headers['accept'], 'application/zip');
+      expect(transport.lastRequest.headers['content-type'], isNull);
+      expect(transport.lastRequest.headers['anthropic-beta'], isNull);
     },
   );
 
@@ -357,7 +385,7 @@ void main() {
         '/plugins/$_plugin/versions/$_version/content',
         query: {'organization_id': _org},
       );
-      expect(transport.lastRequest.headers['accept'], 'application/binary');
+      expect(transport.lastRequest.headers['accept'], 'application/zip');
     },
   );
 

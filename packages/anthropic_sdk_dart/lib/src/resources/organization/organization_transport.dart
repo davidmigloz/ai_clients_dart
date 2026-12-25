@@ -107,7 +107,8 @@ final class OrganizationTransport {
     final request = http.Request('GET', _url(path, query))
       ..followRedirects = false
       ..headers.addAll(_headers(beta: beta, requiredBeta: requiredBeta));
-    if (accept != null) request.headers['accept'] = accept;
+    request.headers.remove('content-type');
+    request.headers['accept'] = accept ?? '*/*';
     return (await _execute(request, abortTrigger)).bodyBytes;
   }
 
