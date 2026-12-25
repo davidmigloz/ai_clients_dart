@@ -1,11 +1,13 @@
 import 'package:meta/meta.dart';
 
 import '../assistants/tool_resources.dart';
+import '../common/equality_helpers.dart';
+import 'vector_contract.dart';
 
 /// A vector store for semantic file search.
 ///
 /// Vector stores process and index files for efficient semantic search
-/// within the Assistants API.
+/// with Responses file search.
 @immutable
 class VectorStore {
   /// Creates a [VectorStore].
@@ -21,10 +23,15 @@ class VectorStore {
     this.expiresAt,
     this.lastActiveAt,
     required this.metadata,
+    this.metadataWasNull = false,
+    this.expiresAtWasNull = false,
   });
 
   /// Creates a [VectorStore] from JSON.
   factory VectorStore.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'vector_store') {
+      throw const FormatException('Unexpected vector store object');
+    }
     return VectorStore(
       id: json['id'] as String,
       object: json['object'] as String,
@@ -42,6 +49,9 @@ class VectorStore {
           : null,
       expiresAt: json['expires_at'] as int?,
       lastActiveAt: json['last_active_at'] as int?,
+      metadataWasNull: json.containsKey('metadata') && json['metadata'] == null,
+      expiresAtWasNull:
+          json.containsKey('expires_at') && json['expires_at'] == null,
       metadata:
           (json['metadata'] as Map<String, dynamic>?)?.cast<String, String>() ??
           {},
@@ -81,6 +91,12 @@ class VectorStore {
   /// Custom metadata.
   final Map<String, String> metadata;
 
+  /// The server returned null metadata. [metadata] remains an empty map.
+  final bool metadataWasNull;
+
+  /// The optional expiration timestamp was explicitly null.
+  final bool expiresAtWasNull;
+
   /// Whether the vector store is ready for use.
   bool get isReady => status == VectorStoreStatus.completed;
 
@@ -89,14 +105,14 @@ class VectorStore {
     'id': id,
     'object': object,
     'created_at': createdAt,
-    if (name != null) 'name': name,
+    'name': name,
     'usage_bytes': usageBytes,
     'file_counts': fileCounts.toJson(),
     'status': status.toJson(),
     if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-    if (expiresAt != null) 'expires_at': expiresAt,
-    if (lastActiveAt != null) 'last_active_at': lastActiveAt,
-    'metadata': metadata,
+    if (expiresAt != null || expiresAtWasNull) 'expires_at': expiresAt,
+    'last_active_at': lastActiveAt,
+    'metadata': metadataWasNull && metadata.isEmpty ? null : metadata,
   };
 
   @override
@@ -165,12 +181,9 @@ class VectorStoreList {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is VectorStoreList &&
-          runtimeType == other.runtimeType &&
-          data.length == other.data.length;
-
+      other is VectorStoreList && mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => data.length.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'VectorStoreList(${data.length} stores)';
@@ -183,16 +196,30 @@ class CreateVectorStoreRequest {
   const CreateVectorStoreRequest({
     this.fileIds,
     this.name,
+    this.description,
     this.expiresAfter,
     this.chunkingStrategy,
     this.metadata,
+    this.sendNullMetadata = false,
   });
 
   /// Creates a [CreateVectorStoreRequest] from JSON.
   factory CreateVectorStoreRequest.fromJson(Map<String, dynamic> json) {
+    for (final key in [
+      'name',
+      'description',
+      'file_ids',
+      'chunking_strategy',
+      'expires_after',
+    ]) {
+      if (json.containsKey(key) && json[key] == null) {
+        throw FormatException('Expected a non-null $key');
+      }
+    }
     return CreateVectorStoreRequest(
       fileIds: (json['file_ids'] as List<dynamic>?)?.cast<String>(),
       name: json['name'] as String?,
+      description: json['description'] as String?,
       expiresAfter: json['expires_after'] != null
           ? ExpirationPolicy.fromJson(
               json['expires_after'] as Map<String, dynamic>,
@@ -203,6 +230,8 @@ class CreateVectorStoreRequest {
               json['chunking_strategy'] as Map<String, dynamic>,
             )
           : null,
+      sendNullMetadata:
+          json.containsKey('metadata') && json['metadata'] == null,
       metadata: (json['metadata'] as Map<String, dynamic>?)
           ?.cast<String, String>(),
     );
@@ -214,6 +243,9 @@ class CreateVectorStoreRequest {
   /// The name of the vector store.
   final String? name;
 
+  /// Description used to explain the purpose of this store.
+  final String? description;
+
   /// The expiration policy.
   final ExpirationPolicy? expiresAfter;
 
@@ -223,23 +255,33 @@ class CreateVectorStoreRequest {
   /// Custom metadata.
   final Map<String, String>? metadata;
 
+  /// Whether to send null for omitted metadata.
+  final bool sendNullMetadata;
+
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    if (fileIds != null) 'file_ids': fileIds,
+    if (fileIds case final ids?)
+      'file_ids': ids.length <= 500
+          ? ids
+          : throw const FormatException(
+              'At most 500 files may be attached when creating a store',
+            ),
     if (name != null) 'name': name,
+    'description': ?description,
     if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
     if (chunkingStrategy != null)
-      'chunking_strategy': chunkingStrategy!.toJson(),
-    if (metadata != null) 'metadata': metadata,
+      'chunking_strategy': vectorChunking(chunkingStrategy!),
+    if (metadata != null || sendNullMetadata)
+      'metadata': vectorAttributes(metadata),
   };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CreateVectorStoreRequest && runtimeType == other.runtimeType;
-
+      other is CreateVectorStoreRequest &&
+          mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => Object.hash(name, fileIds);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'CreateVectorStoreRequest(name: $name)';
@@ -249,12 +291,23 @@ class CreateVectorStoreRequest {
 @immutable
 class ModifyVectorStoreRequest {
   /// Creates a [ModifyVectorStoreRequest].
-  const ModifyVectorStoreRequest({this.name, this.expiresAfter, this.metadata});
+  const ModifyVectorStoreRequest({
+    this.name,
+    this.expiresAfter,
+    this.metadata,
+    this.clearName = false,
+    this.clearExpiresAfter = false,
+    this.clearMetadata = false,
+  });
 
   /// Creates a [ModifyVectorStoreRequest] from JSON.
   factory ModifyVectorStoreRequest.fromJson(Map<String, dynamic> json) {
     return ModifyVectorStoreRequest(
       name: json['name'] as String?,
+      clearName: json.containsKey('name') && json['name'] == null,
+      clearExpiresAfter:
+          json.containsKey('expires_after') && json['expires_after'] == null,
+      clearMetadata: json.containsKey('metadata') && json['metadata'] == null,
       expiresAfter: json['expires_after'] != null
           ? ExpirationPolicy.fromJson(
               json['expires_after'] as Map<String, dynamic>,
@@ -268,6 +321,15 @@ class ModifyVectorStoreRequest {
   /// The name of the vector store.
   final String? name;
 
+  /// Send an explicit null name.
+  final bool clearName;
+
+  /// Disable the expiry policy.
+  final bool clearExpiresAfter;
+
+  /// Clear the metadata with null.
+  final bool clearMetadata;
+
   /// The expiration policy.
   final ExpirationPolicy? expiresAfter;
 
@@ -275,19 +337,29 @@ class ModifyVectorStoreRequest {
   final Map<String, String>? metadata;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    if (name != null) 'name': name,
-    if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-    if (metadata != null) 'metadata': metadata,
-  };
+  Map<String, dynamic> toJson() {
+    if ((clearName && name != null) ||
+        (clearMetadata && metadata != null) ||
+        (clearExpiresAfter && expiresAfter != null)) {
+      throw ArgumentError('Cannot set and clear the same property');
+    }
+    return {
+      if (clearName) 'name': null,
+      if (clearMetadata) 'metadata': null,
+      if (clearExpiresAfter) 'expires_after': null,
+      if (name != null) 'name': name,
+      if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
+      if (metadata != null) 'metadata': vectorAttributes(metadata),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ModifyVectorStoreRequest && runtimeType == other.runtimeType;
-
+      other is ModifyVectorStoreRequest &&
+          mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => name.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'ModifyVectorStoreRequest(name: $name)';
@@ -305,6 +377,9 @@ class DeleteVectorStoreResponse {
 
   /// Creates a [DeleteVectorStoreResponse] from JSON.
   factory DeleteVectorStoreResponse.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'vector_store.deleted') {
+      throw const FormatException('Unexpected vector store object');
+    }
     return DeleteVectorStoreResponse(
       id: json['id'] as String,
       object: json['object'] as String,
@@ -394,10 +469,10 @@ class VectorStoreFileCounts {
       identical(this, other) ||
       other is VectorStoreFileCounts &&
           runtimeType == other.runtimeType &&
-          total == other.total;
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => total.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'VectorStoreFileCounts(completed: $completed/$total)';
@@ -441,6 +516,12 @@ class ExpirationPolicy {
 
   /// Creates an [ExpirationPolicy] from JSON.
   factory ExpirationPolicy.fromJson(Map<String, dynamic> json) {
+    if (json['anchor'] != 'last_active_at' ||
+        json['days'] is! int ||
+        (json['days'] as int) < 1 ||
+        (json['days'] as int) > 365) {
+      throw const FormatException('Invalid vector store expiry');
+    }
     return ExpirationPolicy(
       anchor: json['anchor'] as String,
       days: json['days'] as int,
@@ -454,7 +535,12 @@ class ExpirationPolicy {
   final int days;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'anchor': anchor, 'days': days};
+  Map<String, dynamic> toJson() {
+    if (anchor != 'last_active_at' || days < 1 || days > 365) {
+      throw const FormatException('Invalid vector store expiry');
+    }
+    return {'anchor': anchor, 'days': days};
+  }
 
   @override
   bool operator ==(Object other) =>

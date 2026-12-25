@@ -6,6 +6,27 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Vector Stores
+
+Vector Stores and chunking models are exported from the main library.
+Keep the Assistants import for historical Assistants types. Prefix imports
+if another package defines a conflicting name such as `ExpirationPolicy`.
+The original path and SDK compatibility header still work.
+
+```dart
+// Before
+final stores = client.beta.vectorStores;
+// After
+final stores = client.vectorStores;
+```
+
+Implementers and mocks of `OpenAIClient`, `VectorStoresResource` and
+`VectorStoreFilesResource` need the new members. File retrieval accepts
+an optional `Future<void>? abortTrigger`. A historical `other` chunking
+strategy sets `hasOtherChunking` on the file. Request equality now compares
+serialized fields, including file IDs and attributes. Invalid expiry and
+chunking values fail before dispatch.
+
 ## Unreleased files and HTTP behavior
 
 File size can be unknown. Replace `file.bytes > 0` with

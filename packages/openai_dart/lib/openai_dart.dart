@@ -59,6 +59,9 @@ export 'src/interceptors/interceptor.dart';
 export 'src/interceptors/logging_interceptor.dart';
 // Models - Saved Agents
 export 'src/models/agents/agents.dart';
+// Models - Vector store chunking
+export 'src/models/assistants/tool_resources.dart'
+    show AutoChunkingStrategy, ChunkingStrategy, StaticChunkingStrategy;
 // Models - Audio
 export 'src/models/audio/audio.dart';
 // Models - Batches
@@ -106,6 +109,7 @@ export 'src/models/streaming/streaming.dart';
 // Models - Tools
 export 'src/models/tools/tools.dart';
 export 'src/models/vaults/vault_models.dart';
+export 'src/models/vector_stores/vector_stores.dart';
 // Models - Videos
 export 'src/models/videos/videos.dart';
 export 'src/models/webhooks/webhook_endpoint.dart';

@@ -1,6 +1,8 @@
 import 'package:meta/meta.dart';
 
 import '../assistants/tool_resources.dart';
+import '../common/equality_helpers.dart';
+import 'vector_contract.dart';
 
 /// A file in a vector store.
 ///
@@ -16,11 +18,17 @@ class VectorStoreFile {
     required this.vectorStoreId,
     required this.status,
     this.lastError,
+    this.hasOtherChunking = false,
     this.chunkingStrategy,
+    this.attributes,
+    this.sendNullAttributes = false,
   });
 
   /// Creates a [VectorStoreFile] from JSON.
   factory VectorStoreFile.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'vector_store.file') {
+      throw const FormatException('Unexpected vector store object');
+    }
     return VectorStoreFile(
       id: json['id'] as String,
       object: json['object'] as String,
@@ -33,7 +41,13 @@ class VectorStoreFile {
               json['last_error'] as Map<String, dynamic>,
             )
           : null,
-      chunkingStrategy: json['chunking_strategy'] != null
+      sendNullAttributes:
+          json.containsKey('attributes') && json['attributes'] == null,
+      attributes: vectorAttributes(json['attributes']),
+      hasOtherChunking: (json['chunking_strategy'] as Map?)?['type'] == 'other',
+      chunkingStrategy:
+          json['chunking_strategy'] != null &&
+              (json['chunking_strategy'] as Map)['type'] != 'other'
           ? ChunkingStrategy.fromJson(
               json['chunking_strategy'] as Map<String, dynamic>,
             )
@@ -62,8 +76,17 @@ class VectorStoreFile {
   /// The last error if processing failed.
   final VectorStoreFileError? lastError;
 
+  /// True for historical files whose original chunking is unknown.
+  final bool hasOtherChunking;
+
   /// The chunking strategy used.
   final ChunkingStrategy? chunkingStrategy;
+
+  /// File attributes for filtering and search.
+  final Map<String, Object>? attributes;
+
+  /// Whether null attributes are explicit on the wire.
+  final bool sendNullAttributes;
 
   /// Whether the file is ready.
   bool get isReady => status == VectorStoreFileStatus.completed;
@@ -79,8 +102,11 @@ class VectorStoreFile {
     'created_at': createdAt,
     'vector_store_id': vectorStoreId,
     'status': status.toJson(),
-    if (lastError != null) 'last_error': lastError!.toJson(),
-    if (chunkingStrategy != null)
+    'last_error': lastError?.toJson(),
+    if (sendNullAttributes || attributes != null) 'attributes': attributes,
+    if (hasOtherChunking)
+      'chunking_strategy': {'type': 'other'}
+    else if (chunkingStrategy != null)
       'chunking_strategy': chunkingStrategy!.toJson(),
   };
 
@@ -150,12 +176,9 @@ class VectorStoreFileList {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is VectorStoreFileList &&
-          runtimeType == other.runtimeType &&
-          data.length == other.data.length;
-
+      other is VectorStoreFileList && mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => data.length.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'VectorStoreFileList(${data.length} files)';
@@ -168,12 +191,21 @@ class CreateVectorStoreFileRequest {
   const CreateVectorStoreFileRequest({
     required this.fileId,
     this.chunkingStrategy,
+    this.attributes,
+    this.sendNullAttributes = false,
   });
 
   /// Creates a [CreateVectorStoreFileRequest] from JSON.
   factory CreateVectorStoreFileRequest.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('chunking_strategy') &&
+        json['chunking_strategy'] == null) {
+      throw const FormatException('Missing chunking strategy');
+    }
     return CreateVectorStoreFileRequest(
       fileId: json['file_id'] as String,
+      sendNullAttributes:
+          json.containsKey('attributes') && json['attributes'] == null,
+      attributes: vectorAttributes(json['attributes']),
       chunkingStrategy: json['chunking_strategy'] != null
           ? ChunkingStrategy.fromJson(
               json['chunking_strategy'] as Map<String, dynamic>,
@@ -188,22 +220,30 @@ class CreateVectorStoreFileRequest {
   /// The chunking strategy.
   final ChunkingStrategy? chunkingStrategy;
 
+  /// File attributes for filtering and search.
+  final Map<String, Object>? attributes;
+
+  /// Whether null attributes are explicit on the wire.
+  final bool sendNullAttributes;
+
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    'file_id': fileId,
+    'file_id': fileId.isNotEmpty
+        ? fileId
+        : throw const FormatException('Empty file ID'),
+    if (sendNullAttributes || attributes != null)
+      'attributes': vectorAttributes(attributes),
     if (chunkingStrategy != null)
-      'chunking_strategy': chunkingStrategy!.toJson(),
+      'chunking_strategy': vectorChunking(chunkingStrategy!),
   };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateVectorStoreFileRequest &&
-          runtimeType == other.runtimeType &&
-          fileId == other.fileId;
-
+          mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => fileId.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'CreateVectorStoreFileRequest(fileId: $fileId)';
@@ -221,6 +261,9 @@ class DeleteVectorStoreFileResponse {
 
   /// Creates a [DeleteVectorStoreFileResponse] from JSON.
   factory DeleteVectorStoreFileResponse.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'vector_store.file.deleted') {
+      throw const FormatException('Unexpected vector store object');
+    }
     return DeleteVectorStoreFileResponse(
       id: json['id'] as String,
       object: json['object'] as String,
