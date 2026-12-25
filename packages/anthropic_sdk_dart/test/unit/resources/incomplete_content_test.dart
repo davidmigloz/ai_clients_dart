@@ -72,12 +72,13 @@ void main() {
         'resumption': {'type': 'available', 'token': 'sensitive'},
       },
     };
-    if (kind == 'text')
+    if (kind == 'text') {
       events.insert(3, {
         'type': 'content_block_delta',
         'index': 0,
         'delta': {'type': 'citations_delta', 'citation': citation},
       });
+    }
     test('separates incomplete $kind from replayable output', () async {
       final http = MockHttpClient()
         ..queueJsonResponse({
@@ -102,8 +103,9 @@ void main() {
         expect(message.content, isEmpty);
         final block = message.incompleteContent!.single;
         if (kind == 'tool_use') expect(block.toolsetName, 'browser');
-        if (kind == 'tool_use' || kind == 'server_tool_use')
+        if (kind == 'tool_use' || kind == 'server_tool_use') {
           expect(block.caller, ToolCaller.direct());
+        }
         if (kind == 'text') expect(block.citations!.single.toJson(), citation);
         expect(
           message.incompleteContent!.single.partialJson,
@@ -132,8 +134,8 @@ void main() {
         final start = MessageStartEvent(
           message: Message.fromJson({
             ...MockResponses.message(),
-            'content': <dynamic>[],
-            'incomplete_content': <dynamic>[],
+            'content': const <dynamic>[],
+            'incomplete_content': const <dynamic>[],
           }),
         );
         acc.add(start);
