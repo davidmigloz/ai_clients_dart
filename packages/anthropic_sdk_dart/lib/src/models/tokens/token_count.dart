@@ -8,6 +8,7 @@ import '../messages/compaction_config.dart';
 import '../messages/context_management.dart';
 import '../messages/input_message.dart';
 import '../messages/message_create_request.dart';
+import '../messages/message_options.dart';
 import '../messages/thinking_config.dart';
 import '../metadata/cache_control.dart';
 import '../metadata/speed.dart';
@@ -70,9 +71,17 @@ class TokenCountRequest {
   /// using the current connector contract.
   final List<McpConnectorServer>? mcpServers;
 
+  /// Enable beta continuation or supply a token for the previous turn.
+  final Resumption? resumption;
+
+  /// Linked billing beta. Select a user profile for customer billing.
+  final BillingPolicy? billingPolicy;
+
   /// Creates a [TokenCountRequest].
   const TokenCountRequest({
     required this.model,
+    this.resumption,
+    this.billingPolicy,
     required this.messages,
     this.system,
     this.thinking,
@@ -90,12 +99,14 @@ class TokenCountRequest {
   ///
   /// Copies the fields relevant to token counting: model, messages,
   /// system, thinking, toolChoice, tools, outputConfig, speed, and
-  /// cacheControl, compaction, contextManagement, and mcpServers.
+  /// cacheControl, compaction, contextManagement, mcpServers, billingPolicy and resumption.
   factory TokenCountRequest.fromMessageCreateRequest(
     MessageCreateRequest request,
   ) {
     return TokenCountRequest(
       model: request.model,
+      resumption: request.resumption,
+      billingPolicy: request.billingPolicy,
       messages: request.messages,
       system: request.system,
       thinking: request.thinking,
@@ -113,6 +124,14 @@ class TokenCountRequest {
   /// Creates a [TokenCountRequest] from JSON.
   factory TokenCountRequest.fromJson(Map<String, dynamic> json) {
     return TokenCountRequest(
+      resumption: json['resumption'] == null
+          ? null
+          : Resumption.fromJson(json['resumption'] as Map<String, dynamic>),
+      billingPolicy: json['billing_policy'] == null
+          ? null
+          : BillingPolicy.fromJson(
+              json['billing_policy'] as Map<String, dynamic>,
+            ),
       model: json['model'] as String,
       messages: (json['messages'] as List)
           .map((e) => InputMessage.fromJson(e as Map<String, dynamic>))
@@ -160,6 +179,8 @@ class TokenCountRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'model': model,
+    'resumption': ?resumption?.toJson(),
+    'billing_policy': ?billingPolicy?.toJson(),
     'messages': messages.map((e) => e.toJson()).toList(),
     if (system != null) 'system': system!.toJson(),
     if (thinking != null) 'thinking': thinking!.toJson(),
@@ -176,6 +197,8 @@ class TokenCountRequest {
   /// Creates a copy with replaced values.
   TokenCountRequest copyWith({
     String? model,
+    Object? resumption = unsetCopyWithValue,
+    Object? billingPolicy = unsetCopyWithValue,
     List<InputMessage>? messages,
     Object? system = unsetCopyWithValue,
     Object? thinking = unsetCopyWithValue,
@@ -190,6 +213,12 @@ class TokenCountRequest {
   }) {
     return TokenCountRequest(
       model: model ?? this.model,
+      resumption: identical(resumption, unsetCopyWithValue)
+          ? this.resumption
+          : resumption as Resumption?,
+      billingPolicy: identical(billingPolicy, unsetCopyWithValue)
+          ? this.billingPolicy
+          : billingPolicy as BillingPolicy?,
       messages: messages ?? this.messages,
       system: system == unsetCopyWithValue
           ? this.system
@@ -228,6 +257,8 @@ class TokenCountRequest {
       other is TokenCountRequest &&
           runtimeType == other.runtimeType &&
           model == other.model &&
+          resumption == other.resumption &&
+          billingPolicy == other.billingPolicy &&
           listsEqual(messages, other.messages) &&
           system == other.system &&
           thinking == other.thinking &&
@@ -243,6 +274,8 @@ class TokenCountRequest {
   @override
   int get hashCode => Object.hash(
     model,
+    resumption,
+    billingPolicy,
     listHash(messages),
     system,
     thinking,
@@ -259,6 +292,8 @@ class TokenCountRequest {
   @override
   String toString() =>
       'TokenCountRequest(model: $model, messages: $messages, system: $system, '
+      'resumption: $resumption, '
+      'billingPolicy: $billingPolicy, '
       'thinking: $thinking, toolChoice: $toolChoice, tools: $tools, '
       'outputConfig: $outputConfig, speed: $speed, '
       'cacheControl: $cacheControl, compaction: $compaction, '

@@ -67,6 +67,7 @@ Future<void> main() async {
 - Adaptive and extended thinking controls, with `outputTokensDetails` reasoning-token breakdown, typed `thinking`/`redacted_thinking` input blocks, `Message.toInputMessage()` for multi-turn replay, `display: updates` progress updates, and preserved-thinking block-binding controls with `inputTransformations` reporting (beta)
 - Prompt-cache diagnostics on the Claude API report where the cache prefix diverged between turns
 - Server-held Messages threads, context editing, threshold compaction, and signed on-demand compaction (beta)
+- Resumable Messages, server timeouts, thinking titles and linked billing (beta)
 - Server-side fallback: automatically re-run refused requests on another model via the `fallbacks` chain (or Anthropic's `FallbacksParam.defaultMode()` recommendations), or retry manually with the refusal `fallback_credit_token` — including best-effort redemption mode and per-response `fallback_credit` usage outcomes (beta)
 
 ### Tools and multimodal
@@ -344,6 +345,20 @@ Never parse partial JSON or run an unfinished tool. Only complete blocks
 belong in the next request. Delta helpers skip replayed output while
 `finalMessage()` includes the full text. Raw event consumers can check
 `ContentBlockDeltaEvent.replayed` and `ContentBlockStopEvent.incomplete`.
+
+Enable the beta with `resumption: const Resumption.enabled()`. A continuation
+costs another request. Send only completed blocks in one assistant message,
+keep the latest container ID and use the latest same-model token within 24 hours.
+`serverTimeoutMinutes` controls server processing (15–60 minutes). Configure
+the HTTP timeout separately. [Resumption example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/resumption_example.dart)
+shows a single continuation. On supported models, stream with
+`ThinkingDisplayMode.titles` to receive short status lines instead of summaries.
+
+With linked billing access, set `billingPolicy: const BillingPolicy(billTo: BillTo.userProfile)`
+and pass `userProfileId` to Messages. This charges the linked customer.
+Customer billing is unsupported in batches and fails per item. Batches never
+return resumption tokens and reject items that send one. These options
+add their beta headers automatically.
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart)
 
@@ -1724,6 +1739,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`api_version_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/api_version_example.dart) | Current API version and legacy opt-out |
 | [`mid_conversation_system_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/mid_conversation_system_example.dart) | Mid-conversation, turn-scoped, and effort-only system messages |
 | [`streaming_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart) | Streaming responses |
+| [`resumption_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/resumption_example.dart) | Continue a paused turn with a token and stream thinking titles (beta) |
 | [`structured_output_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart) | Typed JSON output with buffered or streamed responses |
 | [`tool_calling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart) | Tool calling with schemas |
 | [`message_tool_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_tool_runner_example.dart) | Bounded typed custom tool loop with optional streaming and threads |

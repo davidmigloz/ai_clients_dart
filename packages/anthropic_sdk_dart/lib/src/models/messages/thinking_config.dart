@@ -18,12 +18,16 @@ enum ThinkingDisplayMode {
   /// tool calls come back as text: any `thinking` block with non-empty text
   /// is a progress update you can show the user. Available on Claude
   /// Fable 5.1, Mythos 5.1, and Fable 5.
-  updates;
+  updates,
+
+  /// Stream status titles in place of thinking summaries (beta).
+  titles;
 
   /// Creates a [ThinkingDisplayMode] from a JSON string.
   static ThinkingDisplayMode fromJson(String json) => switch (json) {
     'summarized' => ThinkingDisplayMode.summarized,
     'omitted' => ThinkingDisplayMode.omitted,
+    'titles' => ThinkingDisplayMode.titles,
     'updates' => ThinkingDisplayMode.updates,
     _ => throw FormatException('Unknown ThinkingDisplayMode: $json'),
   };

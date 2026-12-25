@@ -18,6 +18,7 @@ import 'diagnostics_param.dart';
 import 'fallback_config.dart';
 import 'fallback_credit_token_param.dart';
 import 'input_message.dart';
+import 'message_options.dart';
 import 'message_thread_param.dart';
 import 'thinking_config.dart';
 
@@ -274,9 +275,21 @@ class MessageCreateRequest {
   /// the field accepts the bare string only.
   final FallbackCreditTokenParam? fallbackCreditToken;
 
+  /// Enable beta continuation or supply a token for the previous turn.
+  final Resumption? resumption;
+
+  /// Linked billing beta. Select a user profile for customer billing.
+  final BillingPolicy? billingPolicy;
+
+  /// Server processing limit in minutes (15–60). Independent of HTTP timeouts.
+  final int? serverTimeoutMinutes;
+
   /// Creates a [MessageCreateRequest].
   const MessageCreateRequest({
     required this.model,
+    this.resumption,
+    this.billingPolicy,
+    this.serverTimeoutMinutes,
     required this.messages,
     required this.maxTokens,
     this.system,
@@ -307,6 +320,15 @@ class MessageCreateRequest {
   /// Creates a [MessageCreateRequest] from JSON.
   factory MessageCreateRequest.fromJson(Map<String, dynamic> json) {
     return MessageCreateRequest(
+      resumption: json['resumption'] == null
+          ? null
+          : Resumption.fromJson(json['resumption'] as Map<String, dynamic>),
+      billingPolicy: json['billing_policy'] == null
+          ? null
+          : BillingPolicy.fromJson(
+              json['billing_policy'] as Map<String, dynamic>,
+            ),
+      serverTimeoutMinutes: json['server_timeout_minutes'] as int?,
       model: json['model'] as String,
       messages: (json['messages'] as List)
           .map((e) => InputMessage.fromJson(e as Map<String, dynamic>))
@@ -384,6 +406,9 @@ class MessageCreateRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'model': model,
+    'resumption': ?resumption?.toJson(),
+    'billing_policy': ?billingPolicy?.toJson(),
+    'server_timeout_minutes': ?serverTimeoutMinutes,
     'messages': messages.map((e) => e.toJson()).toList(),
     'max_tokens': maxTokens,
     if (system != null) 'system': system!.toJson(),
@@ -415,6 +440,9 @@ class MessageCreateRequest {
   /// Creates a copy with replaced values.
   MessageCreateRequest copyWith({
     String? model,
+    Object? resumption = unsetCopyWithValue,
+    Object? billingPolicy = unsetCopyWithValue,
+    Object? serverTimeoutMinutes = unsetCopyWithValue,
     List<InputMessage>? messages,
     int? maxTokens,
     Object? system = unsetCopyWithValue,
@@ -443,6 +471,15 @@ class MessageCreateRequest {
   }) {
     return MessageCreateRequest(
       model: model ?? this.model,
+      resumption: identical(resumption, unsetCopyWithValue)
+          ? this.resumption
+          : resumption as Resumption?,
+      billingPolicy: identical(billingPolicy, unsetCopyWithValue)
+          ? this.billingPolicy
+          : billingPolicy as BillingPolicy?,
+      serverTimeoutMinutes: identical(serverTimeoutMinutes, unsetCopyWithValue)
+          ? this.serverTimeoutMinutes
+          : serverTimeoutMinutes as int?,
       messages: messages ?? this.messages,
       maxTokens: maxTokens ?? this.maxTokens,
       system: system == unsetCopyWithValue
@@ -515,6 +552,9 @@ class MessageCreateRequest {
       other is MessageCreateRequest &&
           runtimeType == other.runtimeType &&
           model == other.model &&
+          resumption == other.resumption &&
+          billingPolicy == other.billingPolicy &&
+          serverTimeoutMinutes == other.serverTimeoutMinutes &&
           listsEqual(messages, other.messages) &&
           maxTokens == other.maxTokens &&
           system == other.system &&
@@ -544,6 +584,9 @@ class MessageCreateRequest {
   @override
   int get hashCode => Object.hashAll([
     model,
+    resumption,
+    billingPolicy,
+    serverTimeoutMinutes,
     listHash(messages),
     maxTokens,
     system,
@@ -574,6 +617,9 @@ class MessageCreateRequest {
   @override
   String toString() =>
       'MessageCreateRequest(model: $model, messages: $messages, '
+      'resumption: $resumption, '
+      'billingPolicy: $billingPolicy, '
+      'serverTimeoutMinutes: $serverTimeoutMinutes, '
       'maxTokens: $maxTokens, system: $system, metadata: $metadata, '
       'serviceTier: $serviceTier, stopSequences: $stopSequences, '
       'stream: $stream, temperature: $temperature, thinking: $thinking, '

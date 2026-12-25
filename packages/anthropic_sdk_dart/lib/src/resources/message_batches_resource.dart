@@ -49,6 +49,7 @@ class MessageBatchesResource extends ResourceBase with StreamingResource {
       additionalHeaders: _requestHeaders(betas, workspaceId, userProfileId),
     );
     final body = request.toJson();
+    applyMessageOptions(headers, body);
     validateBatchRequestVersion(headers['anthropic-version'], body);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
