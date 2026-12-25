@@ -8,6 +8,26 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 9.0.0 (unreleased)
 
+Update mocks for `MistralClient.apiKeys`, `MistralAdminClient.spending` and
+the added resource methods. Handle new audit, usage and connector enum
+values in exhaustive switches. Key list responses can omit actions. Keep
+the key returned at creation in secure storage. Admin prices now arrive as
+decimal strings. Numeric prices remain readable for historical data.
+
+Use workspace-shared credentials or personal sign-ins for connectors.
+Personal connections and private connectors become workspace-specific.
+Legacy organization-wide connections retire except for GitHub App and
+Slack App installations. [Enforcement](https://docs.mistral.ai/resources/release-notes/2026-12-14-connectors-workspace-scoping-and-marketplace)
+starts January 6, 2027 on Serverless, January 15 on Managed Private Cloud
+and with MAIS 2027.2 on VPC and self-hosted installations. Reconnect when
+`scopesOutdated` is true.
+
+Use `serviceAccounts.suspend` and `resume` to control access. Updating
+`roleIds` replaces the entire set of roles. Omit it to preserve the roles.
+Listing accounts now supplies the required offset and limit (0 and 100 by
+default). Use a lowercase slug for new accounts and reserve the `agent-`
+prefix for agent accounts.
+
 Voice Agent updates now go through the authenticated backend. The old
 LiveKit update RPC only works with compatible legacy rooms. Session close
 uses POST to the session's `/close` route in place of deprecated DELETE.

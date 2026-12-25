@@ -8,10 +8,13 @@ class AdminUsersResource {
 
   final AdminTransport _transport;
 
-  /// Get Users.
+  /// Lists organization members. Supply the previous page's
+  /// [AdminOrganizationUsersPage.nextCursor] as [cursor] to continue.
+  /// The server ignores the deprecated [page] when a cursor is present.
   Future<AdminOrganizationUsersPage> list({
     int? page,
     int? pageSize,
+    String? cursor,
     String? email,
     bool? includeInactive,
   }) => _transport.json(
@@ -21,10 +24,20 @@ class AdminUsersResource {
     query: {
       'page': ?page?.toString(),
       'page_size': ?pageSize?.toString(),
+      'cursor': ?cursor,
       'email': ?email,
       'include_inactive': ?includeInactive?.toString(),
     },
   );
+
+  /// Creates a single user, returning the organization profile.
+  Future<AdminUser> createSingle({required CreateAdminUserRequest request}) =>
+      _transport.json(
+        'POST',
+        '/v1/admin/users/single',
+        AdminUser.fromJson,
+        body: request.toJson(),
+      );
 
   /// Create Users.
   Future<CreateAdminUserResponse> create({

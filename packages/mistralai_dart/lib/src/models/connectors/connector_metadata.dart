@@ -202,6 +202,18 @@ enum ConnectorErrorCode {
   /// Represents custom_connectors_disabled.
   customConnectorsDisabled('custom_connectors_disabled'),
 
+  /// Wire value `oauth_client_registration_failed`.
+  oauthClientRegistrationFailed('oauth_client_registration_failed'),
+
+  /// Wire value `connector_in_another_workspace`.
+  connectorInAnotherWorkspace('connector_in_another_workspace'),
+
+  /// Wire value `connection_in_another_workspace`.
+  connectionInAnotherWorkspace('connection_in_another_workspace'),
+
+  /// Wire value `shared_connector_urls_locked`.
+  sharedConnectorUrlsLocked('shared_connector_urls_locked'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 

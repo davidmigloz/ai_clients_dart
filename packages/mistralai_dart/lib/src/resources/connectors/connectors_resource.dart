@@ -19,6 +19,7 @@ import '../../models/connectors/tool_execution_configuration.dart';
 import '../../models/connectors/update_connector_request.dart';
 import '../base_resource.dart';
 import '../platform_resource.dart';
+import 'connector_gateway.dart';
 
 /// Resource for managing MCP and HTTP connectors (Public Preview).
 ///
@@ -48,6 +49,16 @@ import '../platform_resource.dart';
 ///
 /// ```
 class ConnectorsResource extends ResourceBase with PlatformResource {
+  /// Opens a scoped transport for an HTTP or MCP connector.
+  ConnectorGateway gateway({
+    required String connectorIdOrName,
+    String? credentialsName,
+  }) => ConnectorGateway(
+    this,
+    connectorIdOrName,
+    credentialsName: credentialsName,
+  );
+
   /// Creates a [ConnectorsResource].
   ConnectorsResource({
     required super.config,

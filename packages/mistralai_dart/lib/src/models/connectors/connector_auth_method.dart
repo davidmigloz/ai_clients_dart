@@ -169,8 +169,12 @@ final class NoneConnectorAuthMethod extends ConnectorAuthMethod {
 @immutable
 final class OAuthAuthorizationCodeConnectorAuthMethod
     extends ConnectorAuthMethod {
+  /// Client secret transport for token requests. Supports basic and post.
+  final ConnectorOAuthTokenAuthMethod? tokenEndpointAuthMethod;
+
   /// Creates a [OAuthAuthorizationCodeConnectorAuthMethod].
   const OAuthAuthorizationCodeConnectorAuthMethod({
+    this.tokenEndpointAuthMethod,
     required this.authData,
     this.headers,
     this.oauth2ServerMetadata,
@@ -212,6 +216,11 @@ final class OAuthAuthorizationCodeConnectorAuthMethod
       );
     }
     return OAuthAuthorizationCodeConnectorAuthMethod(
+      tokenEndpointAuthMethod: json['token_endpoint_auth_method'] == null
+          ? null
+          : ConnectorOAuthTokenAuthMethod.fromJson(
+              json['token_endpoint_auth_method'] as String,
+            ),
       authData: AuthData.fromJson(json['auth_data'] as Map<String, dynamic>),
       headers: json['headers'] == null
           ? null
@@ -232,6 +241,15 @@ final class OAuthAuthorizationCodeConnectorAuthMethod
 
   @override
   Map<String, dynamic> toJson() => {
+    'token_endpoint_auth_method': ?switch (tokenEndpointAuthMethod) {
+      null => null,
+      ConnectorOAuthTokenAuthMethod.clientSecretBasic ||
+      ConnectorOAuthTokenAuthMethod.clientSecretPost =>
+        tokenEndpointAuthMethod!.toJson(),
+      _ => throw ArgumentError(
+        'Authorization code requires client_secret_basic or client_secret_post.',
+      ),
+    },
     'grant_type': grantType,
     'method_type': methodType,
     'auth_data': authData.toJson(),
@@ -243,10 +261,14 @@ final class OAuthAuthorizationCodeConnectorAuthMethod
 
   /// Creates a copy with the given fields replaced.
   OAuthAuthorizationCodeConnectorAuthMethod copyWith({
+    Object? tokenEndpointAuthMethod = unsetCopyWithValue,
     AuthData? authData,
     Object? headers = unsetCopyWithValue,
     Object? oauth2ServerMetadata = unsetCopyWithValue,
   }) => OAuthAuthorizationCodeConnectorAuthMethod(
+    tokenEndpointAuthMethod: tokenEndpointAuthMethod == unsetCopyWithValue
+        ? this.tokenEndpointAuthMethod
+        : tokenEndpointAuthMethod as ConnectorOAuthTokenAuthMethod?,
     authData: authData ?? this.authData,
     headers: headers == unsetCopyWithValue
         ? this.headers
@@ -260,6 +282,7 @@ final class OAuthAuthorizationCodeConnectorAuthMethod
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is OAuthAuthorizationCodeConnectorAuthMethod &&
+          tokenEndpointAuthMethod == other.tokenEndpointAuthMethod &&
           runtimeType == other.runtimeType &&
           authData == other.authData &&
           valuesDeepEqual(headers, other.headers) &&
@@ -267,6 +290,7 @@ final class OAuthAuthorizationCodeConnectorAuthMethod
 
   @override
   int get hashCode => Object.hashAll([
+    tokenEndpointAuthMethod,
     authData,
     valueDeepHashCode(headers),
     oauth2ServerMetadata,

@@ -153,7 +153,7 @@ class AdminCreatedApiKey {
     required this.name,
   });
 
-  /// Per-action availability for this API key (e.g. whether it can be rotated or deleted).
+  /// Legacy action availability. Current responses omit it, leaving both actions unset.
   final AdminApiKeyActions actions;
 
   /// Time when the API key was created.
@@ -176,9 +176,6 @@ class AdminCreatedApiKey {
 
   /// Parses a [AdminCreatedApiKey] from JSON.
   factory AdminCreatedApiKey.fromJson(Map<String, dynamic> json) {
-    if (json['actions'] == null) {
-      throw const FormatException('AdminCreatedApiKey: missing actions');
-    }
     if (!json.containsKey('created_at')) {
       throw const FormatException('AdminCreatedApiKey: missing created_at');
     }
@@ -200,9 +197,11 @@ class AdminCreatedApiKey {
       throw const FormatException('AdminCreatedApiKey: missing name');
     }
     return AdminCreatedApiKey(
-      actions: AdminApiKeyActions.fromJson(
-        json['actions'] as Map<String, dynamic>,
-      ),
+      actions: json['actions'] == null
+          ? const AdminApiKeyActions()
+          : AdminApiKeyActions.fromJson(
+              json['actions'] as Map<String, dynamic>,
+            ),
       createdAt: json['created_at'] == null
           ? null
           : json['created_at'] as String,
@@ -218,7 +217,8 @@ class AdminCreatedApiKey {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
-    'actions': actions.toJson(),
+    if (actions.delete != null || actions.rotate != null)
+      'actions': actions.toJson(),
     'created_at': createdAt,
     'expiration_date': expirationDate,
     'hidden_key': hiddenKey,
@@ -348,7 +348,7 @@ class AdminApiKeySummary {
     required this.workspaceName,
   });
 
-  /// Per-action availability for this API key (e.g. whether it can be rotated or deleted).
+  /// Legacy action availability. Current responses omit it, leaving both actions unset.
   final AdminApiKeyActions actions;
 
   /// Whether you can delete this API key.
@@ -395,12 +395,6 @@ class AdminApiKeySummary {
 
   /// Parses a [AdminApiKeySummary] from JSON.
   factory AdminApiKeySummary.fromJson(Map<String, dynamic> json) {
-    if (json['actions'] == null) {
-      throw const FormatException('AdminApiKeySummary: missing actions');
-    }
-    if (!json.containsKey('can_delete')) {
-      throw const FormatException('AdminApiKeySummary: missing can_delete');
-    }
     if (!json.containsKey('created_at')) {
       throw const FormatException('AdminApiKeySummary: missing created_at');
     }
@@ -414,9 +408,6 @@ class AdminApiKeySummary {
     }
     if (json['hidden_key'] == null) {
       throw const FormatException('AdminApiKeySummary: missing hidden_key');
-    }
-    if (!json.containsKey('key')) {
-      throw const FormatException('AdminApiKeySummary: missing key');
     }
     if (json['key_id'] == null) {
       throw const FormatException('AdminApiKeySummary: missing key_id');
@@ -437,9 +428,11 @@ class AdminApiKeySummary {
       throw const FormatException('AdminApiKeySummary: missing workspace_name');
     }
     return AdminApiKeySummary(
-      actions: AdminApiKeyActions.fromJson(
-        json['actions'] as Map<String, dynamic>,
-      ),
+      actions: json['actions'] == null
+          ? const AdminApiKeyActions()
+          : AdminApiKeyActions.fromJson(
+              json['actions'] as Map<String, dynamic>,
+            ),
       canDelete: json['can_delete'] == null ? null : json['can_delete'] as bool,
       createdAt: json['created_at'] == null
           ? null
@@ -473,7 +466,8 @@ class AdminApiKeySummary {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
-    'actions': actions.toJson(),
+    if (actions.delete != null || actions.rotate != null)
+      'actions': actions.toJson(),
     'can_delete': canDelete,
     'created_at': createdAt,
     'created_by': createdBy,

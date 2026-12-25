@@ -1146,6 +1146,48 @@ enum AdminAuditEventType {
     'workflow.managed_deployment.status.changed',
   ),
 
+  /// Wire value `organization.member.role.self_grant`.
+  organizationMemberRoleSelfGrant('organization.member.role.self_grant'),
+
+  /// Wire value `workspace.member.role.self_grant`.
+  workspaceMemberRoleSelfGrant('workspace.member.role.self_grant'),
+
+  /// Wire value `enterprise_account.user.added`.
+  enterpriseAccountUserAdded('enterprise_account.user.added'),
+
+  /// Wire value `enterprise_account.user.removed`.
+  enterpriseAccountUserRemoved('enterprise_account.user.removed'),
+
+  /// Wire value `api_key.expiration.update`.
+  apiKeyExpirationUpdate('api_key.expiration.update'),
+
+  /// Wire value `service_account.suspend`.
+  serviceAccountSuspend('service_account.suspend'),
+
+  /// Wire value `service_account.resume`.
+  serviceAccountResume('service_account.resume'),
+
+  /// Wire value `workload_identity.credential.revoke`.
+  workloadIdentityCredentialRevoke('workload_identity.credential.revoke'),
+
+  /// Wire value `webhook_endpoint.create`.
+  webhookEndpointCreate('webhook_endpoint.create'),
+
+  /// Wire value `webhook_endpoint.delete`.
+  webhookEndpointDelete('webhook_endpoint.delete'),
+
+  /// Wire value `observability.destination.created`.
+  observabilityDestinationCreated('observability.destination.created'),
+
+  /// Wire value `observability.destination.updated`.
+  observabilityDestinationUpdated('observability.destination.updated'),
+
+  /// Wire value `observability.destination.deleted`.
+  observabilityDestinationDeleted('observability.destination.deleted'),
+
+  /// Wire value `app.domain.rename`.
+  appDomainRename('app.domain.rename'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 
@@ -1331,6 +1373,36 @@ enum AdminAuditTargetType {
 
   /// Represents SCHEDULE.
   schedule('SCHEDULE'),
+
+  /// Wire value `ENTERPRISE_ACCOUNT`.
+  enterpriseAccount('ENTERPRISE_ACCOUNT'),
+
+  /// Wire value `OBSERVABILITY_DESTINATION`.
+  observabilityDestination('OBSERVABILITY_DESTINATION'),
+
+  /// Wire value `WEBHOOK_ENDPOINT`.
+  webhookEndpoint('WEBHOOK_ENDPOINT'),
+
+  /// Wire value `organization`.
+  organizationLimit('organization'),
+
+  /// Wire value `workspace`.
+  workspaceLimit('workspace'),
+
+  /// Wire value `user_group`.
+  userGroupLimit('user_group'),
+
+  /// Wire value `user`.
+  userLimit('user'),
+
+  /// Wire value `api_key`.
+  apiKeyLimit('api_key'),
+
+  /// Wire value `every_user`.
+  everyUser('every_user'),
+
+  /// Wire value `every_api_key`.
+  everyApiKey('every_api_key'),
 
   /// Fallback for an unrecognized server value.
   unknown('unknown');

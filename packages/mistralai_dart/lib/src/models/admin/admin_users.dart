@@ -6,8 +6,12 @@ import '../common/equality_helpers.dart';
 /// Administrative organization users page.
 @immutable
 class AdminOrganizationUsersPage {
+  /// Opaque token for reading the next page of members.
+  final String? nextCursor;
+
   /// Creates a [AdminOrganizationUsersPage].
   const AdminOrganizationUsersPage({
+    this.nextCursor,
     required this.invites,
     required this.members,
     required this.page,
@@ -54,6 +58,7 @@ class AdminOrganizationUsersPage {
       throw const FormatException('AdminOrganizationUsersPage: missing total');
     }
     return AdminOrganizationUsersPage(
+      nextCursor: json['next_cursor'] as String?,
       invites: (json['invites'] as List)
           .map(
             (item) =>
@@ -74,6 +79,7 @@ class AdminOrganizationUsersPage {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'next_cursor': ?nextCursor,
     'invites': invites.map((item) => item.toJson()).toList(),
     'members': members.map((item) => item.toJson()).toList(),
     'page': page,
@@ -83,12 +89,16 @@ class AdminOrganizationUsersPage {
 
   /// Creates a copy with the given fields replaced.
   AdminOrganizationUsersPage copyWith({
+    Object? nextCursor = unsetCopyWithValue,
     List<AdminOrganizationInvite>? invites,
     List<AdminOrganizationMember>? members,
     Object? page = unsetCopyWithValue,
     Object? pageSize = unsetCopyWithValue,
     Object? total = unsetCopyWithValue,
   }) => AdminOrganizationUsersPage(
+    nextCursor: nextCursor == unsetCopyWithValue
+        ? this.nextCursor
+        : nextCursor as String?,
     invites: invites ?? this.invites,
     members: members ?? this.members,
     page: page == unsetCopyWithValue ? this.page : page as int?,
@@ -100,6 +110,7 @@ class AdminOrganizationUsersPage {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminOrganizationUsersPage &&
+          nextCursor == other.nextCursor &&
           runtimeType == other.runtimeType &&
           valuesDeepEqual(invites, other.invites) &&
           valuesDeepEqual(members, other.members) &&
@@ -109,6 +120,7 @@ class AdminOrganizationUsersPage {
 
   @override
   int get hashCode => Object.hashAll([
+    nextCursor,
     valueDeepHashCode(invites),
     valueDeepHashCode(members),
     page,
@@ -755,8 +767,20 @@ class AdminDeleteResult {
 /// Administrative user.
 @immutable
 class AdminUser {
+  /// Organization role names accepted by the update API.
+  final List<String>? roleNames;
+
+  /// Organization role display names, when supplied.
+  final List<String>? roles;
+
+  /// Legacy display name of the first role. Prefer [rawRoles].
+  final String? role;
+
   /// Creates a [AdminUser].
   const AdminUser({
+    this.roleNames,
+    this.roles,
+    this.role,
     required this.createdAt,
     required this.email,
     required this.firstName,
@@ -853,6 +877,9 @@ class AdminUser {
       throw const FormatException('AdminUser: missing uuid');
     }
     return AdminUser(
+      roleNames: (json['role_names'] as List?)?.cast<String>(),
+      roles: (json['roles'] as List?)?.cast<String>(),
+      role: json['role'] as String?,
       createdAt: json['created_at'] as String,
       email: json['email'] == null ? null : json['email'] as String,
       firstName: json['first_name'] == null
@@ -906,6 +933,9 @@ class AdminUser {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'role_names': ?roleNames,
+    'roles': ?roles,
+    'role': ?role,
     'created_at': createdAt,
     'email': email,
     'first_name': firstName,
@@ -928,6 +958,9 @@ class AdminUser {
 
   /// Creates a copy with the given fields replaced.
   AdminUser copyWith({
+    Object? roleNames = unsetCopyWithValue,
+    Object? roles = unsetCopyWithValue,
+    Object? role = unsetCopyWithValue,
     String? createdAt,
     Object? email = unsetCopyWithValue,
     Object? firstName = unsetCopyWithValue,
@@ -945,6 +978,13 @@ class AdminUser {
     Object? workspaces = unsetCopyWithValue,
     Object? workspacesTotal = unsetCopyWithValue,
   }) => AdminUser(
+    roleNames: roleNames == unsetCopyWithValue
+        ? this.roleNames
+        : (roleNames as List?)?.cast<String>(),
+    roles: roles == unsetCopyWithValue
+        ? this.roles
+        : (roles as List?)?.cast<String>(),
+    role: role == unsetCopyWithValue ? this.role : role as String?,
     createdAt: createdAt ?? this.createdAt,
     email: email == unsetCopyWithValue ? this.email : email as String?,
     firstName: firstName == unsetCopyWithValue
@@ -985,6 +1025,9 @@ class AdminUser {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminUser &&
+          valuesDeepEqual(roleNames, other.roleNames) &&
+          valuesDeepEqual(roles, other.roles) &&
+          role == other.role &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           email == other.email &&
@@ -1005,6 +1048,9 @@ class AdminUser {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(roleNames),
+    valueDeepHashCode(roles),
+    role,
     createdAt,
     email,
     firstName,
@@ -1151,8 +1197,20 @@ class UpdateAdminUserRequest {
 /// Administrative organization member.
 @immutable
 class AdminOrganizationMember {
+  /// Organization role names accepted by the update API.
+  final List<String>? roleNames;
+
+  /// Organization role display names, when supplied.
+  final List<String>? roles;
+
+  /// Legacy display name of the first role. Prefer [rawRoles].
+  final String? role;
+
   /// Creates a [AdminOrganizationMember].
   const AdminOrganizationMember({
+    this.roleNames,
+    this.roles,
+    this.role,
     required this.createdAt,
     required this.email,
     this.isSsoOutsider,
@@ -1237,6 +1295,9 @@ class AdminOrganizationMember {
       throw const FormatException('AdminOrganizationMember: missing uuid');
     }
     return AdminOrganizationMember(
+      roleNames: (json['role_names'] as List?)?.cast<String>(),
+      roles: (json['roles'] as List?)?.cast<String>(),
+      role: json['role'] as String?,
       createdAt: json['created_at'] as String,
       email: json['email'] == null ? null : json['email'] as String,
       isSsoOutsider: json['is_sso_outsider'] == null
@@ -1286,6 +1347,9 @@ class AdminOrganizationMember {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'role_names': ?roleNames,
+    'roles': ?roles,
+    'role': ?role,
     'created_at': createdAt,
     'email': email,
     'is_sso_outsider': ?isSsoOutsider,
@@ -1306,6 +1370,9 @@ class AdminOrganizationMember {
 
   /// Creates a copy with the given fields replaced.
   AdminOrganizationMember copyWith({
+    Object? roleNames = unsetCopyWithValue,
+    Object? roles = unsetCopyWithValue,
+    Object? role = unsetCopyWithValue,
     String? createdAt,
     Object? email = unsetCopyWithValue,
     Object? isSsoOutsider = unsetCopyWithValue,
@@ -1321,6 +1388,13 @@ class AdminOrganizationMember {
     Object? workspaces = unsetCopyWithValue,
     Object? workspacesTotal = unsetCopyWithValue,
   }) => AdminOrganizationMember(
+    roleNames: roleNames == unsetCopyWithValue
+        ? this.roleNames
+        : (roleNames as List?)?.cast<String>(),
+    roles: roles == unsetCopyWithValue
+        ? this.roles
+        : (roles as List?)?.cast<String>(),
+    role: role == unsetCopyWithValue ? this.role : role as String?,
     createdAt: createdAt ?? this.createdAt,
     email: email == unsetCopyWithValue ? this.email : email as String?,
     isSsoOutsider: isSsoOutsider == unsetCopyWithValue
@@ -1355,6 +1429,9 @@ class AdminOrganizationMember {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminOrganizationMember &&
+          valuesDeepEqual(roleNames, other.roleNames) &&
+          valuesDeepEqual(roles, other.roles) &&
+          role == other.role &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           email == other.email &&
@@ -1373,6 +1450,9 @@ class AdminOrganizationMember {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(roleNames),
+    valueDeepHashCode(roles),
+    role,
     createdAt,
     email,
     isSsoOutsider,
@@ -1585,8 +1665,12 @@ class AdminUserWorkspacesPage {
 /// Administrative organization invite.
 @immutable
 class AdminOrganizationInvite {
+  /// Legacy display name of the first role. Prefer [rawRoles].
+  final String? role;
+
   /// Creates a [AdminOrganizationInvite].
   const AdminOrganizationInvite({
+    this.role,
     required this.createdAt,
     required this.email,
     required this.expired,
@@ -1640,6 +1724,7 @@ class AdminOrganizationInvite {
       throw const FormatException('AdminOrganizationInvite: missing uuid');
     }
     return AdminOrganizationInvite(
+      role: json['role'] as String?,
       createdAt: json['created_at'] as String,
       email: json['email'] as String,
       expired: json['expired'] as bool,
@@ -1658,6 +1743,7 @@ class AdminOrganizationInvite {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'role': ?role,
     'created_at': createdAt,
     'email': email,
     'expired': expired,
@@ -1669,6 +1755,7 @@ class AdminOrganizationInvite {
 
   /// Creates a copy with the given fields replaced.
   AdminOrganizationInvite copyWith({
+    Object? role = unsetCopyWithValue,
     String? createdAt,
     String? email,
     bool? expired,
@@ -1677,6 +1764,7 @@ class AdminOrganizationInvite {
     String? uuid,
     Object? workspaceUuids = unsetCopyWithValue,
   }) => AdminOrganizationInvite(
+    role: role == unsetCopyWithValue ? this.role : role as String?,
     createdAt: createdAt ?? this.createdAt,
     email: email ?? this.email,
     expired: expired ?? this.expired,
@@ -1692,6 +1780,7 @@ class AdminOrganizationInvite {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminOrganizationInvite &&
+          role == other.role &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           email == other.email &&
@@ -1703,6 +1792,7 @@ class AdminOrganizationInvite {
 
   @override
   int get hashCode => Object.hashAll([
+    role,
     createdAt,
     email,
     expired,
@@ -1905,8 +1995,12 @@ class AdminMemberSubscription {
 /// Administrative member workspace.
 @immutable
 class AdminMemberWorkspace {
+  /// Legacy display name of the first role. Prefer [rawRoles].
+  final String? role;
+
   /// Creates a [AdminMemberWorkspace].
   const AdminMemberWorkspace({
+    this.role,
     required this.isDefault,
     required this.name,
     required this.rawRole,
@@ -1947,6 +2041,7 @@ class AdminMemberWorkspace {
       throw const FormatException('AdminMemberWorkspace: missing uuid');
     }
     return AdminMemberWorkspace(
+      role: json['role'] as String?,
       isDefault: json['is_default'] as bool,
       name: json['name'] as String,
       rawRole: json['raw_role'] as String,
@@ -1959,6 +2054,7 @@ class AdminMemberWorkspace {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'role': ?role,
     'is_default': isDefault,
     'name': name,
     'raw_role': rawRole,
@@ -1968,12 +2064,14 @@ class AdminMemberWorkspace {
 
   /// Creates a copy with the given fields replaced.
   AdminMemberWorkspace copyWith({
+    Object? role = unsetCopyWithValue,
     bool? isDefault,
     String? name,
     String? rawRole,
     List<String>? rawRoles,
     String? uuid,
   }) => AdminMemberWorkspace(
+    role: role == unsetCopyWithValue ? this.role : role as String?,
     isDefault: isDefault ?? this.isDefault,
     name: name ?? this.name,
     rawRole: rawRole ?? this.rawRole,
@@ -1985,6 +2083,7 @@ class AdminMemberWorkspace {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminMemberWorkspace &&
+          role == other.role &&
           runtimeType == other.runtimeType &&
           isDefault == other.isDefault &&
           name == other.name &&
@@ -1994,6 +2093,7 @@ class AdminMemberWorkspace {
 
   @override
   int get hashCode => Object.hashAll([
+    role,
     isDefault,
     name,
     rawRole,
@@ -2045,6 +2145,9 @@ enum AdminChatPlan {
 
   /// Represents TEAM.
   team('TEAM'),
+
+  /// Wire value `MAX`.
+  max('MAX'),
 
   /// Fallback for an unrecognized server value.
   unknown('unknown');
