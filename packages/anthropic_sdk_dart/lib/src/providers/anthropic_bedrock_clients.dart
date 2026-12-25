@@ -121,13 +121,11 @@ final class AnthropicBedrockClient extends ProviderAnthropicClient {
 /// Explicit proxy URLs must already include any required base path.
 /// Use [AnthropicBedrockClient] separately for Runtime Messages.
 final class AnthropicBedrockAgentsClient {
-  /// Use an AWS bearer key, IAM credentials or a gateway.
+  /// Sign with AWS IAM credentials in a supported region.
   factory AnthropicBedrockAgentsClient({
     String? region,
-    String? apiKey,
     ClaudeAwsCredentialProvider? credentials,
     String? baseUrl,
-    bool skipAuth = false,
     AnthropicConfig config = const AnthropicConfig(),
     http.Client? httpClient,
   }) {
@@ -135,9 +133,9 @@ final class AnthropicBedrockAgentsClient {
       config: config,
       region: region,
       baseUrl: baseUrl,
-      apiKey: apiKey,
+      apiKey: null,
       credentials: credentials,
-      skipAuth: skipAuth,
+      skipAuth: false,
       runtime: true,
       controlPlane: true,
     );
@@ -197,12 +195,19 @@ final class _ControlTransport extends ProviderTransport {
       'Use either a Bedrock key, IAM credentials, or a gateway',
     );
   }
-  final awsRegion = resolveAwsRegion(region) ?? (runtime ? 'us-east-1' : null);
-  final key =
-      apiKey ??
-      (credentials == null && !skipAuth
-          ? providerEnvironmentValue('AWS_BEARER_TOKEN_BEDROCK')
-          : null);
+  final awsRegion =
+      resolveAwsRegion(region) ??
+      (runtime && !controlPlane ? 'us-east-1' : null);
+  if (controlPlane && awsRegion == null) {
+    throw ArgumentError('Bedrock Managed Agents requires an AWS region');
+  }
+  // The hosted Managed Agents API only accepts IAM-signed requests.
+  final key = controlPlane
+      ? null
+      : apiKey ??
+            (credentials == null && !skipAuth
+                ? providerEnvironmentValue('AWS_BEARER_TOKEN_BEDROCK')
+                : null);
   final resolvedBase =
       baseUrl ??
       configuredProviderBase(config.baseUrl) ??

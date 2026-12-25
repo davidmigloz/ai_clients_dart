@@ -65,7 +65,10 @@ void main() {
     transport = MockHttpClient();
     client = AnthropicBedrockAgentsClient(
       region: 'us-west-2',
-      apiKey: 'fixture',
+      credentials: () => const ClaudeAwsCredentials(
+        accessKeyId: 'fixture',
+        secretAccessKey: 'test-value',
+      ),
       httpClient: transport,
       config: const AnthropicConfig(
         workspaceId: 'work',
@@ -78,6 +81,49 @@ void main() {
     addTearDown(client.close);
     stores = client.memoryStores;
   });
+  test(
+    'future actors survive field collisions and session authors cannot redact',
+    () {
+      final future = {
+        'type': 'future',
+        'issuer': {'name': 'new'},
+        'arn': 42,
+      };
+      final caller = BedrockActor.fromJson(future);
+      expect(caller.issuer, isNull);
+      expect(caller.arn, isNull);
+      expect(caller.toJson(), future);
+      expect(
+        () => BedrockActor.fromJson(const {'type': ' '}),
+        throwsFormatException,
+      );
+      final asCreator = {..._store, 'created_by': _version['created_by']};
+      final asRedactor = {..._version, 'redacted_by': _version['created_by']};
+      expect(
+        () => BedrockMemoryStore.fromJson(asCreator),
+        throwsFormatException,
+      );
+      expect(
+        () => BedrockMemoryVersion.fromJson(asRedactor),
+        throwsFormatException,
+      );
+      expect(
+        BedrockActor.fromJson(const {
+          'type': 'person_actor',
+          'issuer': 'i',
+          'subject': 's',
+        }).subject,
+        's',
+      );
+      expect(
+        BedrockActor.fromJson(const {
+          'type': 'root_user_actor',
+          'arn': 'root',
+        }).arn,
+        'root',
+      );
+    },
+  );
   void check(
     String method,
     String path, {
@@ -94,7 +140,10 @@ void main() {
     expect(r.headers['anthropic-version'], '2026-10-21');
     expect(r.headers['anthropic-workspace-id'], isNull);
     expect(r.headers['anthropic-user-profile-id'], isNull);
-    expect(r.headers['authorization'], 'Bearer fixture');
+    expect(
+      r.headers['authorization'],
+      contains('/us-west-2/bedrock/aws4_request'),
+    );
     expect(r.followRedirects, isFalse);
     expect(r.body.isEmpty ? null : jsonDecode(r.body), body);
   }

@@ -1120,8 +1120,9 @@ InvokeModel body. Check account linking, model and regional restrictions.
 <summary><b>List stores and inspect memory history</b></summary>
 
 Use `AnthropicBedrockAgentsClient` with access to the Managed Agents beta in
-your AWS region. It uses the Bedrock control plane, accepts AWS credentials
-or a Bedrock key and sends `managed-agents-2026-04-01`. The regional default
+your AWS region. It signs requests with AWS IAM credentials and sends
+`managed-agents-2026-04-01`. The [hosted control plane](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock)
+requires IAM. This client ignores `AWS_BEARER_TOKEN_BEDROCK`. The regional default
 ends in `/anthropic`. An explicit base URL, including
 `ANTHROPIC_BEDROCK_BASE_URL`, must include the complete proxy prefix.
 Keep separate client URLs for Runtime and the control plane.

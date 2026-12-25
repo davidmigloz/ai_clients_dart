@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 
 /// Read-only Amazon Bedrock Managed Agents example.
-/// Set AWS_REGION and configure AWS credentials or AWS_BEARER_TOKEN_BEDROCK.
+/// Set AWS_REGION and configure AWS IAM credentials.
 /// Optionally pass a store ID to inspect a page of its version metadata.
 Future<void> main(List<String> arguments) async {
   final region = Platform.environment['AWS_REGION'];

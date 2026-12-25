@@ -3,28 +3,45 @@ import '../managed_agents/memory_stores/memory_version.dart';
 
 /// An AWS caller or a Managed Agents memory operation. Future actors round-trip.
 final class BedrockActor extends BedrockRecord {
-  /// Decodes IAM, federated and session identities without exposing them in logs.
+  /// Reads a caller. A session can write a memory but cannot redact it.
   BedrockActor.fromJson(Map<String, dynamic> json)
+    : this._(json, allowSession: false);
+
+  /// Reads a version author, which may also be a session tool.
+  BedrockActor.memoryAuthor(Map<String, dynamic> json)
+    : this._(json, allowSession: true);
+
+  BedrockActor._(super.json, {required bool allowSession})
     : type = bedrockField<String>(json, 'type'),
-      issuer = json['issuer'] as String?,
-      subject = json['subject'] as String?,
-      arn = json['arn'] as String?,
-      roleId = json['role_id'] as String?,
-      iamUserId = json['iam_user_id'] as String?,
-      sessionId = json['session_id'] as String?,
-      sessionThreadId = json['session_thread_id'] as String?,
-      toolUseId = json['tool_use_id'] as String?,
-      super(json) {
-    final requiredFields = switch (type) {
-      'person_actor' => ['issuer', 'subject'],
-      'role_actor' => ['arn', 'role_id'],
-      'iam_user_actor' => ['arn', 'iam_user_id'],
-      'root_user_actor' => ['arn'],
-      'session_actor' => ['session_id', 'session_thread_id', 'tool_use_id'],
-      _ => const <String>[],
-    };
-    for (final key in requiredFields) {
-      bedrockField<String>(json, key);
+      issuer = json['type'] == 'person_actor'
+          ? bedrockField<String>(json, 'issuer')
+          : null,
+      subject = json['type'] == 'person_actor'
+          ? bedrockField<String>(json, 'subject')
+          : null,
+      arn = switch (json['type']) {
+        'role_actor' ||
+        'iam_user_actor' ||
+        'root_user_actor' => bedrockField<String>(json, 'arn'),
+        _ => null,
+      },
+      roleId = json['type'] == 'role_actor'
+          ? bedrockField<String>(json, 'role_id')
+          : null,
+      iamUserId = json['type'] == 'iam_user_actor'
+          ? bedrockField<String>(json, 'iam_user_id')
+          : null,
+      sessionId = json['type'] == 'session_actor'
+          ? bedrockField<String>(json, 'session_id')
+          : null,
+      sessionThreadId = json['type'] == 'session_actor'
+          ? bedrockField<String>(json, 'session_thread_id')
+          : null,
+      toolUseId = json['type'] == 'session_actor'
+          ? bedrockField<String>(json, 'tool_use_id')
+          : null {
+    if (type.trim().isEmpty || (!allowSession && type == 'session_actor')) {
+      throw const FormatException('Invalid Bedrock caller type');
     }
   }
 
@@ -201,7 +218,7 @@ final class BedrockMemoryVersion extends BedrockRecord {
       content = bedrockField<String?>(json, 'content'),
       contentSizeBytes = bedrockField<int?>(json, 'content_size_bytes'),
       contentSha256 = bedrockField<String?>(json, 'content_sha256'),
-      createdBy = BedrockActor.fromJson(
+      createdBy = BedrockActor.memoryAuthor(
         bedrockField<Map<String, dynamic>>(json, 'created_by'),
       ),
       createdAt = DateTime.parse(bedrockField<String>(json, 'created_at')),
