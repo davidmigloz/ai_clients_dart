@@ -66,7 +66,7 @@ Future<void> main() async {
 - SSE streaming with cancelation, token counting, and typed structured output
 - Adaptive and extended thinking controls, with `outputTokensDetails` reasoning-token breakdown, typed `thinking`/`redacted_thinking` input blocks, `Message.toInputMessage()` for multi-turn replay, `display: updates` progress updates, and preserved-thinking block-binding controls with `inputTransformations` reporting (beta)
 - Prompt-cache diagnostics on the Claude API report where the cache prefix diverged between turns
-- Resumable server-held Messages threads, context editing, threshold compaction, and signed on-demand compaction (beta)
+- Bounded automatic continuation and resumable server-held Messages threads, context editing, threshold compaction, and signed on-demand compaction (beta)
 - Resumable Messages, server timeouts, thinking titles and linked billing (beta)
 - Server-side fallback: automatically re-run refused requests on another model via the `fallbacks` chain (or Anthropic's `FallbacksParam.defaultMode()` recommendations), or retry manually with the refusal `fallback_credit_token` — including best-effort redemption mode and per-response `fallback_credit` usage outcomes (beta)
 
@@ -351,7 +351,20 @@ costs another request. Send only completed blocks in one assistant message,
 keep the latest container ID and use the latest same-model token within 24 hours.
 `serverTimeoutMinutes` controls server processing (15–60 minutes). Configure
 the HTTP timeout separately. [Resumption example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/resumption_example.dart)
-shows a single continuation. On supported models, stream with
+shows a single continuation.
+
+For automatic continuation use `client.messages.createResuming(request,
+policy: AutoResume(maxResumes: 2))`. The limit caps additional billable
+requests per turn. Set `resumeIf` to stop earlier. The returned message joins
+complete blocks, totals usage for the last model and preserves iterations
+across models. With `stream: true`, an optional `onEvent` receives raw events
+including starts, stops and replayed deltas for each response. Filter replayed
+progress before displaying text. Failures propagate to the caller.
+Use `parseResuming` for structured output or `sendResuming` on a thread
+created with resumption enabled. Manual thread parameters, explicit opt-outs,
+batches and token counting bypass automatic continuation.
+
+On supported models, stream with
 `ThinkingDisplayMode.titles` to receive short status lines instead of summaries.
 
 With linked billing access, set `billingPolicy: const BillingPolicy(billTo: BillTo.userProfile)`
@@ -523,6 +536,11 @@ final result = await client.messages.runTools(
 );
 print(result.message.text);
 ```
+
+Pass `autoResume: AutoResume(maxResumes: 2)` to `runTools` to allow two
+additional requests per iteration. The runner waits for a completed
+`tool_use` turn and skips calls superseded by a resumption fallback.
+Without this option, token limits and server timeouts return control to you.
 
 Use `onEvent` for streamed events and `onTurn` for completed responses. `useThread: true` opts into the Messages threads beta. A tool request on the last permitted iteration remains available in the raw reply. Register a `RunnableMessageToolset` for browser or computer actions. Calls to
 unregistered toolsets leave the whole turn available for your application. The runner supports server-side threshold compaction through `contextManagement`.
@@ -1748,6 +1766,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`mid_conversation_system_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/mid_conversation_system_example.dart) | Mid-conversation, turn-scoped, and effort-only system messages |
 | [`streaming_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart) | Streaming responses |
 | [`resumption_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/resumption_example.dart) | Continue a paused turn with a token and stream thinking titles (beta) |
+| [`auto_resume_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/auto_resume_example.dart) | Bound automatic continuations and inspect joined usage (beta) |
 | [`structured_output_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart) | Typed JSON output with buffered or streamed responses |
 | [`tool_calling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart) | Tool calling with schemas |
 | [`message_tool_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_tool_runner_example.dart) | Bounded typed custom tool loop with optional streaming and threads |

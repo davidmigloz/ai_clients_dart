@@ -10,6 +10,7 @@ import '../models/messages/message_create_request.dart';
 import '../models/metadata/stop_reason.dart';
 import '../models/streaming/message_stream_event.dart';
 import '../resources/messages_resource.dart';
+import 'message_resumption.dart';
 import 'stream_extensions.dart';
 
 /// A Claude-compatible JSON Schema and decoder for structured output.
@@ -144,6 +145,32 @@ final class StructuredMessageStream<T> extends StreamView<MessageStreamEvent> {
 
 /// Structured output helpers for [MessagesResource].
 extension StructuredMessagesResource on MessagesResource {
+  /// Resumes with a bounded policy and parses the joined completed output.
+  /// Stream callbacks receive each raw response's events.
+  Future<ParsedMessage<T>> parseResuming<T>(
+    MessageCreateRequest request, {
+    required AutoResume policy,
+    required StructuredOutput<T> output,
+    bool stream = false,
+    void Function(MessageStreamEvent event)? onEvent,
+    Future<void>? abortTrigger,
+    List<String> betas = const [],
+    String? userProfileId,
+    String? workspaceId,
+  }) async {
+    final message = await createResuming(
+      output._configure(request),
+      policy: policy,
+      stream: stream,
+      onEvent: onEvent,
+      abortTrigger: abortTrigger,
+      betas: betas,
+      userProfileId: userProfileId,
+      workspaceId: workspaceId,
+    );
+    return output.parseMessage(message);
+  }
+
   /// Creates a message and decodes its completed structured text.
   ///
   /// Supply the schema in [output]. Other output config settings are preserved.

@@ -12,6 +12,7 @@ import '../models/messages/message_thread_param.dart';
 import '../models/metadata/stop_reason.dart';
 import '../models/streaming/message_stream_accumulator.dart';
 import '../models/streaming/message_stream_event.dart';
+import '../utils/message_snapshot.dart';
 import 'base_resource.dart';
 import 'messages_resource.dart';
 
@@ -47,7 +48,9 @@ extension MessageThreadResource on MessagesResource {
     final configuredBetas = requestBuilder.buildHeaders()['anthropic-beta'];
     return MessageThread._(
       resource: this,
-      request: request,
+      request: request.resumption?.enabled == true
+          ? snapshotRequest(request)
+          : request,
       betas: {
         if (betas.isEmpty)
           ...?configuredBetas
@@ -62,6 +65,18 @@ extension MessageThreadResource on MessagesResource {
       replayOnThreadError: replayOnThreadError,
     );
   }
+}
+
+/// Activate the runner's policy after the first eligible turn. A thread
+/// starting with a trailing server tool may only become eligible later.
+void enableRunnerResumption(MessageThread thread) {
+  thread._ensureIdle();
+  if (thread._request.resumption != null) return;
+  thread
+    .._request = snapshotRequest(
+      thread._request.copyWith(resumption: const Resumption.enabled()),
+    )
+    .._history = thread._history.map(snapshotInput).toList();
 }
 
 /// Local state for a server-held Messages conversation (beta).
@@ -85,7 +100,7 @@ final class MessageThread {
        _container = request.container;
 
   final MessagesResource _resource;
-  final MessageCreateRequest _request;
+  MessageCreateRequest _request;
   final List<String> _betas;
   final String? _userProfileId;
   final String? _workspaceId;
@@ -111,15 +126,28 @@ final class MessageThread {
   String? get previousMessageId => _previousMessageId;
 
   /// Most recent completed reply kept in the conversation.
-  Message? get lastMessage => _lastMessage;
+  Message? get lastMessage {
+    final last = _lastMessage;
+    return last != null && _resumable ? snapshotMessage(last) : last;
+  }
+
+  bool get _resumable => _request.resumption?.enabled == true;
+
+  Iterable<InputMessage> _detach(Iterable<InputMessage> source) =>
+      _resumable ? source.map(snapshotInput) : source;
 
   /// Conversation history and messages staged for the next turn.
   List<InputMessage> get messages =>
-      List.unmodifiable([..._history, ..._staged]);
+      List.unmodifiable(_detach([..._history, ..._staged]));
 
   /// Request settings and the full local conversation.
-  MessageCreateRequest get params =>
-      _turnSettings.copyWith(messages: messages, container: _container);
+  MessageCreateRequest get params {
+    final request = _turnSettings.copyWith(
+      messages: messages,
+      container: _container,
+    );
+    return _resumable ? snapshotRequest(request) : request;
+  }
 
   MessageCreateRequest get _turnSettings {
     if (!_hasCompletedTurn && _originalInputs) return _request;
@@ -136,7 +164,7 @@ final class MessageThread {
   /// Adds messages to the next turn without making a request.
   void append(Iterable<InputMessage> messages) {
     _ensureIdle();
-    final additions = messages.toList();
+    final additions = _detach(messages).toList();
     if (additions.isNotEmpty) _originalInputs = false;
     _staged.addAll(additions);
   }
@@ -244,7 +272,11 @@ final class MessageThread {
             abortTrigger: abortTrigger,
           );
           await for (final event in stream) {
-            accumulator.add(event);
+            accumulator.add(
+              _resumable && event is! ErrorEvent
+                  ? MessageStreamEvent.fromJson(snapshotJson(event.toJson()))
+                  : event,
+            );
             if (event case ContentBlockStopEvent(
               :final index,
             ) when event.incomplete != true) {
@@ -318,7 +350,7 @@ final class MessageThread {
           )
         : _ThreadTurn(
             _history,
-            [..._staged, ...messages],
+            [..._staged, ..._detach(messages)],
             _previousMessageId,
             messages.isEmpty
                 ? nextToken ?? _turnSettings.resumption?.token
@@ -396,7 +428,8 @@ final class MessageThread {
     final fellBack = reply.usage.iterations?.any(
       (iteration) => iteration.type == 'fallback_message',
     );
-    final input = _replayInput(turn, reply);
+    final stored = _resumable ? snapshotMessage(reply) : reply;
+    final input = _replayInput(turn, stored);
     _store(turn, input);
     _pausedStart = turn.start;
     _pendingToken = _request.resumption?.enabled == true
@@ -409,7 +442,7 @@ final class MessageThread {
     _originalInputs = false;
     _staged.clear();
     _interruptedTurn = null;
-    _lastMessage = reply;
+    _lastMessage = stored;
     if (reply.container case final returned?) {
       _container = switch (_container) {
         ContainerParamId() when _request.resumption?.enabled == true =>
