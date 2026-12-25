@@ -117,7 +117,7 @@ void main() {
               final path = request.url.path;
               final stream = data['stream'] as bool;
               calls.add('$path $stream');
-              String event(String value, bool done) => jsonEncode({
+              String event(String value, {required bool done}) => jsonEncode({
                 'model': 'm',
                 'created_at': '2026-12-25T00:00:00Z',
                 'done': done,
@@ -152,8 +152,8 @@ void main() {
               });
               return http.Response(
                 stream
-                    ? '${event('{"ok":', false)}\n${event('true}', true)}'
-                    : event('{"ok":true}', true),
+                    ? '${event('{"ok":', done: false)}\n${event('true}', done: true)}'
+                    : event('{"ok":true}', done: true),
                 200,
               );
             }),
