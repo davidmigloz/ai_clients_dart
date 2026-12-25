@@ -50,6 +50,21 @@ enum SessionErrorKind {
   /// The repository could not be cloned.
   repositoryClone('repository_clone_error'),
 
+  /// Media download failed.
+  mediaDownloadFailed('media_download_failed_error'),
+
+  /// Media processing failed.
+  mediaProcessingFailed('media_processing_failed_error'),
+
+  /// The image exceeds the dimension limit.
+  imageDimensionsTooLarge('image_dimensions_too_large_error'),
+
+  /// The referenced file does not exist.
+  fileNotFound('file_not_found_error'),
+
+  /// The service rejected the media.
+  mediaRejected('media_rejected_error'),
+
   /// A future or unspecified error type.
   unrecognized(null);
 
@@ -83,6 +98,15 @@ final class SessionErrorDetails {
   RetryStatus? get retryStatus => switch (_raw['retry_status']) {
     final Map<String, dynamic> json when json['type'] is String =>
       RetryStatus.fromJson(json),
+    _ => null,
+  };
+
+  /// Event that supplied the affected media.
+  String? get eventId => _stringField('event_id');
+
+  /// Position of the affected content block, starting at zero.
+  int? get contentIndex => switch (_raw['content_index']) {
+    final int index => index,
     _ => null,
   };
 

@@ -1212,6 +1212,42 @@ Use `AutoPolicy()` for server-evaluated tool permissions and read the event's `e
 
 </details>
 
+### How do I handle Managed Agents tool permissions?
+
+<details>
+<summary><b>Check the server decision before executing a custom tool</b></summary>
+
+For the Managed Agents beta, configure `CustomToolParams.permissionPolicy`.
+Use `AlwaysAskPolicy()` to require confirmation. Wait for a
+`SessionStatusIdleEvent` with `SessionRequiresAction.eventIds` containing
+the custom call ID. Check `AgentCustomToolUseEvent.evaluatedPermission`.
+
+- On allow, validate and run the tool, then send a custom tool result.
+- On ask, get approval and send a confirmation with that ID. Only run
+  the tool after an accepted allow confirmation. Use the same ID for its result.
+- On deny, the service supplies an error. For denied, unknown or missing
+  decisions, do not run the tool.
+
+```dart
+final session = await client.sessions.create(
+  CreateSessionParams(
+    agent: AgentParamsId(id: agentId),
+    environmentId: environmentId,
+    asyncTools: SessionAsyncToolsParams.enabled,
+  ),
+);
+```
+
+The service coordinates asynchronous calls. Choose this setting at creation
+or for future deployment runs. It requires a supported model on Claude API,
+Claude Platform on AWS or Anthropic-managed Google Cloud. The client adds
+`managed-agents-2026-04-01`. Use `SessionErrorEvent.errorDetails` to locate
+failed media by source event ID and content index.
+
+[Offline example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_tool_decisions_example.dart) · [Async tools guide](https://platform.claude.com/docs/en/managed-agents/async-tools)
+
+</details>
+
 ### How do I manage agent environments?
 
 <details>
@@ -1866,6 +1902,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`bedrock_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart) | Stream Claude through Bedrock Mantle or Runtime |
 | [`google_cloud_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/google_cloud_example.dart) | Send a message through Anthropic-managed Google Cloud or Vertex |
 | [`foundry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/foundry_example.dart) | Stream a Foundry deployment with Azure authentication |
+| [`managed_tool_decisions_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_tool_decisions_example.dart) | Offline Managed Agents custom permissions and async session settings (beta) |
 | [`managed_agents_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_agents_example.dart) | Managed agents: agents, sessions, vaults, multiagent rosters, outcomes, webhooks, credential validation (beta) |
 | [`managed_agents_workflow_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_agents_workflow_example.dart) | Configure dynamic workflows and follow workflow run events (Managed Agents beta) |
 | [`environments_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/environments_example.dart) | Managed Agents cloud and self-hosted environment lifecycle (beta) |

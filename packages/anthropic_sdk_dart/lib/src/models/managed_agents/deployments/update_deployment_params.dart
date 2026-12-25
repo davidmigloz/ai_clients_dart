@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../common/budget.dart';
+import '../common/session_async_tools.dart';
 import '../resources/session_resource_params.dart';
 import '../sessions/create_session_params.dart' show AgentParams;
 import 'deployment_initial_event_params.dart';
@@ -30,6 +31,9 @@ class UpdateDeploymentParams {
   /// ID of the `environment` where sessions run. Omit to preserve. Cannot be
   /// cleared.
   final String? environmentId;
+
+  /// Asynchronous tool configuration. Older responses can omit this field.
+  final SessionAsyncToolsParams? asyncTools;
 
   /// Human-readable name. Must be non-empty. Omit to preserve. Cannot be
   /// cleared.
@@ -85,6 +89,7 @@ class UpdateDeploymentParams {
   const UpdateDeploymentParams({
     this.agent,
     this.environmentId,
+    this.asyncTools,
     this.name,
     this.initialEvents,
     this._description = _notSet,
@@ -101,6 +106,15 @@ class UpdateDeploymentParams {
       agent: json['agent'] != null
           ? AgentParams.fromJson(json['agent'] as Object)
           : null,
+      asyncTools: !json.containsKey('async_tools')
+          ? null
+          : switch (json['async_tools']) {
+              final Map<String, dynamic> value =>
+                SessionAsyncToolsParams.fromJson(value),
+              _ => throw const FormatException(
+                'Expected an async_tools object',
+              ),
+            },
       environmentId: json['environment_id'] as String?,
       name: json['name'] as String?,
       initialEvents: (json['initial_events'] as List?)
@@ -151,6 +165,7 @@ class UpdateDeploymentParams {
   /// are included as `null` to clear the value on the server.
   Map<String, dynamic> toJson() => {
     if (agent != null) 'agent': agent!.toJson(),
+    'async_tools': ?asyncTools?.toJson(),
     if (environmentId != null) 'environment_id': environmentId,
     if (name != null) 'name': name,
     if (initialEvents != null)
@@ -169,6 +184,7 @@ class UpdateDeploymentParams {
   UpdateDeploymentParams copyWith({
     Object? agent = unsetCopyWithValue,
     Object? environmentId = unsetCopyWithValue,
+    Object? asyncTools = unsetCopyWithValue,
     Object? name = unsetCopyWithValue,
     Object? initialEvents = unsetCopyWithValue,
     Object? description = unsetCopyWithValue,
@@ -180,6 +196,9 @@ class UpdateDeploymentParams {
   }) {
     return UpdateDeploymentParams(
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentParams?,
+      asyncTools: identical(asyncTools, unsetCopyWithValue)
+          ? this.asyncTools
+          : asyncTools as SessionAsyncToolsParams?,
       environmentId: environmentId == unsetCopyWithValue
           ? this.environmentId
           : environmentId as String?,
@@ -204,6 +223,7 @@ class UpdateDeploymentParams {
       other is UpdateDeploymentParams &&
           runtimeType == other.runtimeType &&
           agent == other.agent &&
+          asyncTools == other.asyncTools &&
           environmentId == other.environmentId &&
           name == other.name &&
           listsEqual(initialEvents, other.initialEvents) &&
@@ -217,6 +237,7 @@ class UpdateDeploymentParams {
   @override
   int get hashCode => Object.hash(
     agent,
+    asyncTools,
     environmentId,
     name,
     listHash(initialEvents),

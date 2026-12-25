@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../common/budget.dart';
+import '../common/session_async_tools.dart';
 import '../resources/session_resource_params.dart';
 import '../sessions/create_session_params.dart' show AgentParams;
 import 'deployment_initial_event_params.dart';
@@ -19,6 +20,9 @@ class CreateDeploymentParams {
   /// ID of the `environment` defining the container configuration for sessions
   /// created from this deployment.
   final String environmentId;
+
+  /// Asynchronous tool configuration. Older responses can omit this field.
+  final SessionAsyncToolsParams? asyncTools;
 
   /// Human-readable name for the deployment.
   final String name;
@@ -57,6 +61,7 @@ class CreateDeploymentParams {
   const CreateDeploymentParams({
     required this.agent,
     required this.environmentId,
+    this.asyncTools,
     required this.name,
     required this.initialEvents,
     this.description,
@@ -71,6 +76,15 @@ class CreateDeploymentParams {
   factory CreateDeploymentParams.fromJson(Map<String, dynamic> json) {
     return CreateDeploymentParams(
       agent: AgentParams.fromJson(json['agent'] as Object),
+      asyncTools: !json.containsKey('async_tools')
+          ? null
+          : switch (json['async_tools']) {
+              final Map<String, dynamic> value =>
+                SessionAsyncToolsParams.fromJson(value),
+              _ => throw const FormatException(
+                'Expected an async_tools object',
+              ),
+            },
       environmentId: json['environment_id'] as String,
       name: json['name'] as String,
       initialEvents: (json['initial_events'] as List)
@@ -102,6 +116,7 @@ class CreateDeploymentParams {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'agent': agent.toJson(),
+    'async_tools': ?asyncTools?.toJson(),
     'environment_id': environmentId,
     'name': name,
     'initial_events': initialEvents.map((e) => e.toJson()).toList(),
@@ -118,6 +133,7 @@ class CreateDeploymentParams {
   CreateDeploymentParams copyWith({
     AgentParams? agent,
     String? environmentId,
+    Object? asyncTools = unsetCopyWithValue,
     String? name,
     List<DeploymentInitialEventParams>? initialEvents,
     Object? description = unsetCopyWithValue,
@@ -129,6 +145,9 @@ class CreateDeploymentParams {
   }) {
     return CreateDeploymentParams(
       agent: agent ?? this.agent,
+      asyncTools: identical(asyncTools, unsetCopyWithValue)
+          ? this.asyncTools
+          : asyncTools as SessionAsyncToolsParams?,
       environmentId: environmentId ?? this.environmentId,
       name: name ?? this.name,
       initialEvents: initialEvents ?? this.initialEvents,
@@ -157,6 +176,7 @@ class CreateDeploymentParams {
       other is CreateDeploymentParams &&
           runtimeType == other.runtimeType &&
           agent == other.agent &&
+          asyncTools == other.asyncTools &&
           environmentId == other.environmentId &&
           name == other.name &&
           listsEqual(initialEvents, other.initialEvents) &&
@@ -170,6 +190,7 @@ class CreateDeploymentParams {
   @override
   int get hashCode => Object.hash(
     agent,
+    asyncTools,
     environmentId,
     name,
     listHash(initialEvents),

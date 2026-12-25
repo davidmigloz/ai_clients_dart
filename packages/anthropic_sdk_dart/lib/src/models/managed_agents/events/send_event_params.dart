@@ -238,7 +238,7 @@ class UserToolConfirmationEventParams extends EventParams {
   /// The event type, always 'user.tool_confirmation'.
   String get type => 'user.tool_confirmation';
 
-  /// The id of the tool_use or mcp_tool_use event this corresponds to.
+  /// ID of the built-in, custom or MCP tool use event being confirmed.
   final String toolUseId;
 
   /// The confirmation result: 'allow' or 'deny'.

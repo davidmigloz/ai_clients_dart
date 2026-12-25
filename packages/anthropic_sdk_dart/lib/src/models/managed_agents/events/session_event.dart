@@ -897,13 +897,31 @@ class AgentCustomToolUseEvent extends SessionEvent {
   /// Unique identifier for this event.
   final String id;
 
-  /// Name of the custom tool being called.
+  /// Name of the custom tool being used.
   final String name;
 
   /// Input parameters for the tool call.
   final Map<String, dynamic> input;
 
-  /// Timestamp when this tool use was processed.
+  /// The server decision. Missing or unknown values do not grant permission.
+  /// Confirm an ask decision before sending the result for this event ID.
+  /// On denial, the server supplies the error result.
+  AgentEvaluatedPermission? get evaluatedPermission {
+    final value = rawEvaluatedPermission;
+    return value == null ? null : AgentEvaluatedPermission.fromJson(value);
+  }
+
+  final AgentEvaluatedPermission? _evaluatedPermission;
+  final String? _rawEvaluatedPermission;
+
+  /// The original permission string, including future values.
+  String? get rawEvaluatedPermission =>
+      _rawEvaluatedPermission ?? _evaluatedPermission?.value;
+
+  /// The resolved policy and automatic decision for this tool call.
+  final AgentToolEvaluation? evaluation;
+
+  /// Timestamp when this event was processed.
   final BetaTimestamp processedAt;
 
   /// ID of the session thread this event belongs to, if any.
@@ -914,16 +932,35 @@ class AgentCustomToolUseEvent extends SessionEvent {
     required this.id,
     required this.name,
     required this.input,
+    this._evaluatedPermission,
+    this.evaluation,
+    required this.processedAt,
+    this.sessionThreadId,
+  }) : _rawEvaluatedPermission = null;
+
+  const AgentCustomToolUseEvent._({
+    required this.id,
+    required this.name,
+    required this.input,
+    this._evaluatedPermission,
+    this._rawEvaluatedPermission,
+    this.evaluation,
     required this.processedAt,
     this.sessionThreadId,
   });
 
   /// Creates an [AgentCustomToolUseEvent] from JSON.
   factory AgentCustomToolUseEvent.fromJson(Map<String, dynamic> json) {
-    return AgentCustomToolUseEvent(
+    return AgentCustomToolUseEvent._(
       id: json['id'] as String,
       name: json['name'] as String,
       input: json['input'] as Map<String, dynamic>,
+      rawEvaluatedPermission: json['evaluated_permission'] as String?,
+      evaluation: json['evaluation'] != null
+          ? AgentToolEvaluation.fromJson(
+              json['evaluation'] as Map<String, dynamic>,
+            )
+          : null,
       processedAt: DateTime.parse(json['processed_at'] as String),
       sessionThreadId: json['session_thread_id'] as String?,
     );
@@ -935,6 +972,8 @@ class AgentCustomToolUseEvent extends SessionEvent {
     'id': id,
     'name': name,
     'input': input,
+    'evaluated_permission': ?rawEvaluatedPermission,
+    'evaluation': ?evaluation?.toJson(),
     'processed_at': processedAt.toUtc().toIso8601String(),
     if (sessionThreadId != null) 'session_thread_id': sessionThreadId,
   };
@@ -944,13 +983,24 @@ class AgentCustomToolUseEvent extends SessionEvent {
     String? id,
     String? name,
     Map<String, dynamic>? input,
+    Object? evaluatedPermission = unsetCopyWithValue,
+    Object? evaluation = unsetCopyWithValue,
     BetaTimestamp? processedAt,
     Object? sessionThreadId = unsetCopyWithValue,
   }) {
-    return AgentCustomToolUseEvent(
+    return AgentCustomToolUseEvent._(
       id: id ?? this.id,
       name: name ?? this.name,
       input: input ?? this.input,
+      evaluatedPermission: evaluatedPermission == unsetCopyWithValue
+          ? this.evaluatedPermission
+          : evaluatedPermission as AgentEvaluatedPermission?,
+      rawEvaluatedPermission: evaluatedPermission == unsetCopyWithValue
+          ? rawEvaluatedPermission
+          : null,
+      evaluation: evaluation == unsetCopyWithValue
+          ? this.evaluation
+          : evaluation as AgentToolEvaluation?,
       processedAt: processedAt ?? this.processedAt,
       sessionThreadId: sessionThreadId == unsetCopyWithValue
           ? this.sessionThreadId
@@ -966,6 +1016,9 @@ class AgentCustomToolUseEvent extends SessionEvent {
           id == other.id &&
           name == other.name &&
           mapsDeepEqual(input, other.input) &&
+          evaluatedPermission == other.evaluatedPermission &&
+          rawEvaluatedPermission == other.rawEvaluatedPermission &&
+          evaluation == other.evaluation &&
           processedAt == other.processedAt &&
           sessionThreadId == other.sessionThreadId;
 
@@ -974,14 +1027,19 @@ class AgentCustomToolUseEvent extends SessionEvent {
     id,
     name,
     mapDeepHashCode(input),
+    evaluatedPermission,
+    rawEvaluatedPermission,
+    evaluation,
     processedAt,
     sessionThreadId,
   );
 
   @override
   String toString() =>
-      'AgentCustomToolUseEvent(id: $id, name: $name, input: $input, '
-      'processedAt: $processedAt, sessionThreadId: $sessionThreadId)';
+      'AgentCustomToolUseEvent(id: $id, name: $name, input: ${input.length} fields, '
+      'evaluatedPermission: $evaluatedPermission, '
+      'processedAt: $processedAt, '
+      'sessionThreadId: $sessionThreadId)';
 }
 
 /// Context compaction (summarization) occurred during the session.
@@ -1319,7 +1377,7 @@ class UserToolConfirmationEvent extends SessionEvent {
   /// Unique identifier for this event.
   final String id;
 
-  /// The id of the tool_use or mcp_tool_use event this corresponds to.
+  /// ID of the built-in, custom or MCP tool use event being confirmed.
   final String toolUseId;
 
   /// The confirmation result: 'allow' or 'deny'.
