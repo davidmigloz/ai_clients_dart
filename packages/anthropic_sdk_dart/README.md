@@ -105,7 +105,7 @@ Future<void> main() async {
 - Memory stores for persistent agent memories with versioning and redaction (beta)
 - Dreams: asynchronous memory-consolidation jobs over memory stores and session transcripts, with `create_new`/`update_existing` output behavior (Claude API research preview with access approval)
 - Generally available user profiles with end-customer attribution, enforcement filters, program status, and action URLs. The legacy beta profile methods remain available.
-- Claude Platform on AWS, Amazon Bedrock Mantle and Runtime, Anthropic-managed Google Cloud, Vertex AI, and Microsoft Foundry transports
+- Claude Platform on AWS, Amazon Bedrock Mantle, Runtime and Managed Agents memory, Anthropic-managed Google Cloud, Vertex AI, and Microsoft Foundry transports
 
 ## Why choose this client?
 
@@ -1114,6 +1114,41 @@ InvokeModel body. Check account linking, model and regional restrictions.
 
 </details>
 
+### How do I access Managed Agents memory on Amazon Bedrock?
+
+<details>
+<summary><b>List stores and inspect memory history</b></summary>
+
+Use `AnthropicBedrockAgentsClient` with access to the Managed Agents beta in
+your AWS region. It signs requests with AWS IAM credentials and sends
+`managed-agents-2026-04-01`. The [hosted control plane](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock)
+requires IAM. This client ignores `AWS_BEARER_TOKEN_BEDROCK`. The regional default
+ends in `/anthropic`. An explicit base URL, including
+`ANTHROPIC_BEDROCK_BASE_URL`, must include the complete proxy prefix.
+Keep separate client URLs for Runtime and the control plane.
+
+```dart
+final client = AnthropicBedrockAgentsClient(region: 'us-west-2');
+try {
+  final versions = client.memoryStores.memoryVersions(storeId);
+  final page = await versions.list(view: MemoryView.basic);
+  for (final version in page.data) {
+    print(version.operation);
+  }
+} finally {
+  client.close();
+}
+```
+
+Select `memoryStores.memories(storeId)` for entry operations. Use a
+content hash precondition to avoid overwriting a concurrent change.
+Redaction is permanent. A redacted version still reports its creator and
+redaction time. Avoid sensitive data in path prefix filters.
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_memory_example.dart)
+
+</details>
+
 ### How do I use Claude on Google Cloud?
 
 <details>
@@ -1920,6 +1955,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`mcp_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/mcp_example.dart) | Connect an MCP server and pin its tool listing (beta) |
 | [`claude_aws_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/claude_aws_example.dart) | Native Claude Platform on AWS authentication and Messages |
 | [`bedrock_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart) | Stream Claude through Bedrock Mantle or Runtime |
+| [`bedrock_memory_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_memory_example.dart) | List Amazon Bedrock memory stores and inspect version metadata (beta) |
 | [`google_cloud_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/google_cloud_example.dart) | Send a message through Anthropic-managed Google Cloud or Vertex |
 | [`foundry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/foundry_example.dart) | Stream a Foundry deployment with Azure authentication |
 | [`managed_tool_decisions_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_tool_decisions_example.dart) | Offline Managed Agents custom permissions and async session settings (beta) |

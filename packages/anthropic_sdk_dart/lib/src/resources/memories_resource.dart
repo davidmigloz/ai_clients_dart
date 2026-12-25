@@ -48,7 +48,7 @@ class MemoriesResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    _validatePath(request.path);
+    validateMemoryPath(request.path);
     final queryParams = <String, dynamic>{'view': ?view?.toJson()};
 
     final url = requestBuilder.buildUrl(
@@ -177,7 +177,7 @@ class MemoriesResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    if (request.path case final path?) _validatePath(path);
+    if (request.path case final path?) validateMemoryPath(path);
     final queryParams = <String, dynamic>{'view': ?view?.toJson()};
 
     final url = requestBuilder.buildUrl(
@@ -236,7 +236,8 @@ class MemoriesResource extends ResourceBase {
   }
 }
 
-void _validatePath(String path) {
+/// Validates a memory path for the first-party and Bedrock APIs.
+void validateMemoryPath(String path) {
   final segments = path.split('/').skip(1);
   if (!path.startsWith('/') ||
       segments.isEmpty ||
