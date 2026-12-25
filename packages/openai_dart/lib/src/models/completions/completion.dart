@@ -9,14 +9,14 @@ import 'stop_sequence.dart';
 
 /// A request to generate completions (legacy API).
 ///
-/// **Note:** This API is deprecated. Use chat completions for new applications.
+/// Historical example for compatible providers. On OpenAI use Responses.
 ///
 /// ## Example
 ///
 /// ```dart
 /// final request = CompletionRequest(
-///   model: 'gpt-3.5-turbo-instruct',
-///   prompt: 'Say this is a test',
+///   model: 'legacy-instruct-model',
+///   prompt: CompletionPrompt.text('Say this is a test'),
 /// );
 /// ```
 @immutable
@@ -79,7 +79,7 @@ class CompletionRequest {
 
   /// The model to use.
   ///
-  /// Currently `gpt-3.5-turbo-instruct` is the main supported model.
+  /// Use a model offered by your compatible provider.
   final String model;
 
   /// The prompt(s) to complete.

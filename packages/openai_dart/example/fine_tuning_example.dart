@@ -1,7 +1,7 @@
 // ignore_for_file: avoid_print, unused_local_variable
-/// Legacy fine-tuning example for compatible backends or pre-cutoff export.
+/// Legacy fine-tuning example for compatible backends.
 ///
-/// The OpenAI self-serve Fine-tuning API shuts down on December 15, 2026.
+/// The OpenAI self-serve Fine-tuning API shut down on December 15, 2026.
 library;
 
 import 'dart:convert';

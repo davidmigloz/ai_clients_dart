@@ -6,6 +6,38 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased changes since 14.0.0
+
+Calls such as `client.models.list()` and existing const constructors still
+work. Custom implementations and overrides need the additional named
+arguments and members. The old signature could only return the first page.
+
+```dart
+// Before
+abstract class Catalog implements ModelsResource {
+  @override
+  Future<ModelList> list({Future<void>? abortTrigger});
+}
+
+// After
+abstract class PagedCatalog implements ModelsResource {
+  @override
+  Future<ModelList> list({
+    int? limit,
+    PageOrder? order,
+    String? after,
+    Future<void>? abortTrigger,
+  });
+}
+```
+
+Implementers of `ModelList` must expose nullable `firstId`, `lastId` and
+`hasMore`. Legacy lists omit all three. Stored Chat adds `list`, `retrieve`,
+`listMessages`, `update` and `delete` to `ChatCompletionsResource`. If you
+implement `ChatCompletion`, expose `Map<String, dynamic> additionalProperties` and `Map<String, String>? metadata` and add
+`Object? metadata` to `copyWith`. Explicit null clears the copied metadata.
+Metadata and additional response fields now participate in value equality. Regenerate affected mocks.
+
 ## Migrating from v13.x to v14.0.0
 
 Set `openai_dart: ^14.0.0` in your pubspec. Run `dart pub get` or `flutter pub get`.

@@ -15,13 +15,27 @@ Future<void> main() async {
     // List all available models
     print('=== List All Models ===\n');
 
-    final models = await client.models.list();
-    print('Total models available: ${models.data.length}\n');
+    final models = <Model>[];
+    String? cursor;
+    do {
+      final page = await client.models.list(
+        limit: 100,
+        order: PageOrder.desc,
+        after: cursor,
+      );
+      models.addAll(page.data);
+      if (page.hasMore != true) break;
+      if (page.lastId == null || page.lastId == cursor) {
+        throw StateError('Missing or repeated model cursor');
+      }
+      cursor = page.lastId;
+    } while (true);
+    print('Total models available: ${models.length}\n');
 
     // Filter and display GPT models
     print('=== GPT Models ===\n');
 
-    final gptModels = models.data.where((m) => m.id.startsWith('gpt')).toList();
+    final gptModels = models.where((m) => m.id.startsWith('gpt')).toList();
 
     for (final model in gptModels.take(10)) {
       print('Model: ${model.id}');
@@ -37,7 +51,7 @@ Future<void> main() async {
     // Filter and display embedding models
     print('=== Embedding Models ===\n');
 
-    final embeddingModels = models.data
+    final embeddingModels = models
         .where((m) => m.id.contains('embedding'))
         .toList();
 
@@ -50,7 +64,7 @@ Future<void> main() async {
     // Filter and display audio models
     print('=== Audio Models ===\n');
 
-    final audioModels = models.data
+    final audioModels = models
         .where((m) => m.id.contains('whisper') || m.id.contains('tts'))
         .toList();
 
@@ -77,7 +91,7 @@ Future<void> main() async {
     print('=== Models by Owner ===\n');
 
     final modelsByOwner = <String, List<Model>>{};
-    for (final model in models.data) {
+    for (final model in models) {
       final owner = model.ownedBy ?? 'unknown';
       modelsByOwner.putIfAbsent(owner, () => []).add(model);
     }
@@ -90,7 +104,7 @@ Future<void> main() async {
     // List fine-tuned models (if any)
     print('=== Fine-tuned Models ===\n');
 
-    final fineTunedModels = models.data
+    final fineTunedModels = models
         .where((m) => m.id.startsWith('ft:'))
         .toList();
 

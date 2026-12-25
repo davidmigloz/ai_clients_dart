@@ -542,21 +542,7 @@ class OpenAIClient {
 
   CompletionsResource? _completions;
 
-  /// Legacy completions resource.
-  ///
-  /// **Note:** This API is deprecated. Use [chat] for new applications.
-  ///
-  /// ## Example
-  ///
-  /// ```dart
-  /// final completion = await client.completions.create(
-  ///   CompletionRequest(
-  ///     model: 'gpt-3.5-turbo-instruct',
-  ///     prompt: 'Say this is a test',
-  ///   ),
-  /// );
-  /// print(completion.text);
-  /// ```
+  /// Legacy completions for compatible providers. Use [responses] on OpenAI.
   CompletionsResource get completions => _completions ??= CompletionsResource(
     config: config,
     httpClient: _resourceHttpClient('completions'),
@@ -807,22 +793,9 @@ class OpenAIClient {
 
   FineTuningResource? _fineTuning;
 
-  /// Fine-tuning resource for training custom models.
+  /// Legacy fine-tuning operations for compatible backends.
   ///
-  /// Use this to create, manage, and monitor fine-tuning jobs.
-  ///
-  /// ## Example
-  ///
-  /// ```dart
-  /// final job = await client.fineTuning.jobs.create(
-  ///   CreateFineTuningJobRequest(
-  ///     model: 'gpt-4o-mini-2024-07-18',
-  ///     trainingFile: 'file-abc123',
-  ///   ),
-  /// );
-  /// ```
-  ///
-  /// The OpenAI self-serve Fine-tuning API shuts down on December 15, 2026,
+  /// The OpenAI self-serve Fine-tuning API shut down on December 15, 2026,
   /// including job, event and checkpoint reads. The binding is available for
   /// compatible backends. Existing model inference continues on eligible base models.
   FineTuningResource get fineTuning => _fineTuning ??= FineTuningResource(
@@ -849,32 +822,10 @@ class OpenAIClient {
 
   BetaResource? _beta;
 
-  /// Beta features (Assistants, Threads, Vector Stores).
+  /// Vector stores and historical Assistants and Threads bindings.
   ///
-  /// Use this to access OpenAI's beta API features.
-  ///
-  /// ## Example
-  ///
-  /// ```dart
-  /// // Create an assistant
-  /// final assistant = await client.beta.assistants.create(
-  ///   CreateAssistantRequest(
-  ///     model: 'gpt-4o',
-  ///     name: 'My Assistant',
-  ///   ),
-  /// );
-  ///
-  /// // Create a thread and run
-  /// final thread = await client.beta.threads.create();
-  /// await client.beta.threads.messages.create(
-  ///   thread.id,
-  ///   CreateMessageRequest(role: 'user', content: 'Hello!'),
-  /// );
-  /// final run = await client.beta.threads.runs.create(
-  ///   thread.id,
-  ///   CreateRunRequest(assistantId: assistant.id),
-  /// );
-  /// ```
+  /// The hosted Assistants API shut down on August 26, 2026.
+  /// Use [responses] and [conversations] for new work.
   BetaResource get beta => _beta ??= BetaResource(
     config: config,
     httpClient: _resourceHttpClient('beta'),

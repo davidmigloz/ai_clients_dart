@@ -136,15 +136,43 @@ class Model {
   String toString() => 'Model(id: $id, ownedBy: $ownedBy)';
 }
 
-/// A list of models.
+/// Sort direction for model and stored Chat pages.
+enum PageOrder {
+  /// Oldest first.
+  asc,
+
+  /// Newest first.
+  desc,
+}
+
+/// A page of models. Older providers may omit all pagination fields.
 @immutable
 class ModelList {
   /// Creates a [ModelList].
-  const ModelList({required this.object, required this.data});
+  const ModelList({
+    required this.object,
+    required this.data,
+    this.firstId,
+    this.lastId,
+    this.hasMore,
+  });
 
   /// Creates a [ModelList] from JSON.
   factory ModelList.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('has_more') ||
+        json.containsKey('first_id') ||
+        json.containsKey('last_id')) {
+      if (json['object'] != 'list' ||
+          json['has_more'] is! bool ||
+          !json.containsKey('first_id') ||
+          !json.containsKey('last_id')) {
+        throw const FormatException('Incomplete model page cursors');
+      }
+    }
     return ModelList(
+      firstId: json['first_id'] as String?,
+      lastId: json['last_id'] as String?,
+      hasMore: json['has_more'] as bool?,
       object: json['object'] as String,
       data: (json['data'] as List<dynamic>)
           .map((e) => Model.fromJson(e as Map<String, dynamic>))
@@ -157,6 +185,15 @@ class ModelList {
 
   /// The list of models.
   final List<Model> data;
+
+  /// First identifier on this page, or null for an empty or legacy list.
+  final String? firstId;
+
+  /// Cursor for the next page when [hasMore] is true.
+  final String? lastId;
+
+  /// Whether another page is available. Null on legacy unpaginated lists.
+  final bool? hasMore;
 
   /// Whether the list is empty.
   bool get isEmpty => data.isEmpty;
@@ -178,10 +215,21 @@ class ModelList {
   List<Model> get embeddingModels => data.where((m) => m.isEmbedding).toList();
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'object': object,
-    'data': data.map((m) => m.toJson()).toList(),
-  };
+  Map<String, dynamic> toJson() {
+    if ((hasMore == null && (firstId != null || lastId != null)) ||
+        (hasMore != null && object != 'list')) {
+      throw StateError('Invalid model page');
+    }
+    return {
+      'object': object,
+      if (hasMore != null) ...{
+        'first_id': firstId,
+        'last_id': lastId,
+        'has_more': hasMore,
+      },
+      'data': data.map((m) => m.toJson()).toList(),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -189,10 +237,14 @@ class ModelList {
       other is ModelList &&
           runtimeType == other.runtimeType &&
           object == other.object &&
+          firstId == other.firstId &&
+          lastId == other.lastId &&
+          hasMore == other.hasMore &&
           listsEqual(data, other.data);
 
   @override
-  int get hashCode => Object.hash(object, Object.hashAll(data));
+  int get hashCode =>
+      Object.hash(object, firstId, lastId, hasMore, Object.hashAll(data));
 
   @override
   String toString() => 'ModelList(${data.length} models)';

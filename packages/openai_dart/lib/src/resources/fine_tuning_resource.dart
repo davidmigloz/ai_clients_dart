@@ -5,31 +5,9 @@ import 'package:http/http.dart' as http;
 import '../models/fine_tuning/fine_tuning.dart';
 import 'base_resource.dart';
 
-/// Resource for Fine-tuning API operations.
-///
-/// Fine-tuning allows you to train custom models on your own data.
-///
-/// Access this resource through [OpenAIClient.fineTuning].
-///
-/// ## Example
-///
-/// ```dart
-/// // Create a fine-tuning job
-/// final job = await client.fineTuning.jobs.create(
-///   CreateFineTuningJobRequest(
-///     model: 'gpt-4o-mini-2024-07-18',
-///     trainingFile: 'file-abc123',
-///   ),
-/// );
-///
-/// // Monitor the job
-/// while (job.isRunning) {
-///   await Future.delayed(Duration(seconds: 30));
-///   job = await client.fineTuning.jobs.retrieve(job.id);
-/// }
-///
-/// print('Fine-tuned model: ${job.fineTunedModel}');
-/// ```
+/// Legacy operations for backends that still support training.
+/// OpenAI shut down self-serve fine-tuning on December 15, 2026.
+/// Use the models resource to find existing models for inference.
 class FineTuningResource extends ResourceBase {
   /// Creates a [FineTuningResource].
   FineTuningResource({
@@ -78,7 +56,7 @@ class FineTuningJobsResource extends ResourceBase {
 
   /// Creates a fine-tuning job.
   ///
-  /// OpenAI stops accepting new self-serve jobs on December 15, 2026.
+  /// OpenAI stopped accepting new self-serve jobs on December 15, 2026.
   /// This compatibility method still forwards the request to its configured backend.
   ///
   /// ## Parameters
