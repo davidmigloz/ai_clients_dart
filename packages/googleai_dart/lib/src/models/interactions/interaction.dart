@@ -444,6 +444,9 @@ class CreateModelInteractionParams extends CreateInteractionParams {
   /// Whether to store the request and response for later retrieval.
   final bool? store;
 
+  /// Per-turn cache write policy. This is never returned in an interaction.
+  final InteractionCacheControl? cacheControl;
+
   /// Whether to run the model interaction in the background.
   final bool? background;
 
@@ -480,6 +483,7 @@ class CreateModelInteractionParams extends CreateInteractionParams {
     this.previousInteractionId,
     this.continuationToken,
     this.store,
+    this.cacheControl,
     this.background,
     this.serviceTier,
     this.environment,
@@ -516,6 +520,9 @@ class CreateModelInteractionParams extends CreateInteractionParams {
         : null,
     previousInteractionId: json['previous_interaction_id'] as String?,
     continuationToken: json['continuation_token'] as String?,
+    cacheControl: json['cache_control'] == null
+        ? null
+        : InteractionCacheControl.fromJson(json['cache_control'] as Object),
     store: json['store'] as bool?,
     background: json['background'] as bool?,
     serviceTier: json['service_tier'] != null
@@ -553,6 +560,7 @@ class CreateModelInteractionParams extends CreateInteractionParams {
     if (previousInteractionId != null)
       'previous_interaction_id': previousInteractionId,
     if (continuationToken != null) 'continuation_token': continuationToken,
+    'cache_control': ?cacheControl?.toJson(),
     if (store != null) 'store': store,
     if (background != null) 'background': background,
     if (serviceTier != null && serviceTier != ServiceTier.unspecified)
@@ -723,4 +731,19 @@ class CreateAgentInteractionParams extends CreateInteractionParams {
     if (safetySettings != null)
       'safety_settings': safetySettings!.map((e) => e.toJson()).toList(),
   };
+}
+
+/// Request-only Interactions cache policy.
+enum InteractionCacheControl {
+  /// Disable cache writes for this turn. Cached reads still apply.
+  off;
+
+  /// Accept either the shorthand or the object form.
+  factory InteractionCacheControl.fromJson(Object json) {
+    if (json == 'off' || json is Map && json['mode'] == 'off') return off;
+    throw const FormatException('Unsupported interaction cache mode');
+  }
+
+  /// Returns the canonical object form.
+  Map<String, dynamic> toJson() => const {'mode': 'off'};
 }

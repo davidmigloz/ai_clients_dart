@@ -238,6 +238,15 @@ and `ImageReferenceType.baseImage` on the source image for masked editing.
 <details>
 <summary><b>Show example</b></summary>
 
+Pass `cacheControl: InteractionCacheControl.off` to create or stream a model
+interaction to opt out of implicit caching for that request. This is separate
+from storing conversation history. On Developer v1beta, use a
+`SystemInputStep` before the next user step to update instructions or tools.
+For streamed tool calls, enable `streamFunctionCallArguments` in
+`InteractionGenerationConfig` and assemble argument fragments by step index
+before decoding them. Image citations arrive through `ImageAnnotationDelta`
+or on the completed `ImageContent.annotations`.
+
 Pass the earlier interaction ID as `previousInteractionId` to continue a
 conversation the server has stored. Use `store: false` for a stateless request.
 `createStream(...)` yields typed server-sent events and accepts an

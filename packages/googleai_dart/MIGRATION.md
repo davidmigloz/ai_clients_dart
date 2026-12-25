@@ -31,6 +31,25 @@ incomplete model route before sending it. Implementations of ModelsResource
 must implement computeTokens. Overrides of extended copyWith methods need
 the new optional named parameters.
 
+### Interaction steps and image formats
+
+Add `SystemInputStep` and `ImageAnnotationDelta` to exhaustive switches
+on `InteractionStep` and `StepDeltaData`. Older versions decoded these as
+unknown variants. Keep the unknown branches for future variants.
+
+```dart
+// Before
+bool isSystem(InteractionStep step) => step.type == 'system_input';
+
+// After
+bool isSystem(InteractionStep step) => step is SystemInputStep;
+```
+
+Handle `InteractionImageResponseFormatSize.size8k` and
+`InteractionImageResponseFormatMimeType.imagePng`. For transparent images
+omit the MIME type or request PNG. Implementations of InteractionsResource
+must accept the optional cacheControl parameter on create and createStream.
+
 ## Migrating from v13.x to v14.0.0
 
 Handle new cases in exhaustive switches and check nullable file timestamps.

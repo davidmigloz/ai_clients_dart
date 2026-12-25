@@ -103,6 +103,9 @@ enum InteractionImageResponseFormatSize {
 
   /// 4K image size.
   size4k,
+
+  /// 8K output on supported image models.
+  size8k,
 }
 
 /// Converts a JSON string to an [InteractionImageResponseFormatSize], or `null`
@@ -113,6 +116,7 @@ interactionImageResponseFormatSizeFromString(String? value) {
     '512' => InteractionImageResponseFormatSize.size512,
     '1K' => InteractionImageResponseFormatSize.size1k,
     '2K' => InteractionImageResponseFormatSize.size2k,
+    '8K' => InteractionImageResponseFormatSize.size8k,
     '4K' => InteractionImageResponseFormatSize.size4k,
     _ => null,
   };
@@ -126,6 +130,7 @@ String interactionImageResponseFormatSizeToString(
     InteractionImageResponseFormatSize.size512 => '512',
     InteractionImageResponseFormatSize.size1k => '1K',
     InteractionImageResponseFormatSize.size2k => '2K',
+    InteractionImageResponseFormatSize.size8k => '8K',
     InteractionImageResponseFormatSize.size4k => '4K',
   };
 }
@@ -134,6 +139,9 @@ String interactionImageResponseFormatSizeToString(
 enum InteractionImageResponseFormatMimeType {
   /// JPEG image format (`image/jpeg`).
   imageJpeg,
+
+  /// PNG image format.
+  imagePng,
 }
 
 /// Converts a JSON string to an [InteractionImageResponseFormatMimeType], or
@@ -141,6 +149,7 @@ enum InteractionImageResponseFormatMimeType {
 InteractionImageResponseFormatMimeType?
 interactionImageResponseFormatMimeTypeFromString(String? value) {
   return switch (value) {
+    'image/png' => InteractionImageResponseFormatMimeType.imagePng,
     'image/jpeg' => InteractionImageResponseFormatMimeType.imageJpeg,
     _ => null,
   };
@@ -151,6 +160,7 @@ String interactionImageResponseFormatMimeTypeToString(
   InteractionImageResponseFormatMimeType value,
 ) {
   return switch (value) {
+    InteractionImageResponseFormatMimeType.imagePng => 'image/png',
     InteractionImageResponseFormatMimeType.imageJpeg => 'image/jpeg',
   };
 }
@@ -187,6 +197,9 @@ String interactionImageResponseFormatDeliveryToString(
 
 /// Configuration for image output format.
 class InteractionImageResponseFormat extends InteractionResponseFormat {
+  /// Background treatment. Transparency requires PNG or an omitted MIME type.
+  final InteractionImageBackground? background;
+
   @override
   String get type => 'image';
 
@@ -204,6 +217,7 @@ class InteractionImageResponseFormat extends InteractionResponseFormat {
 
   /// Creates an [InteractionImageResponseFormat] instance.
   const InteractionImageResponseFormat({
+    this.background,
     this.aspectRatio,
     this.imageSize,
     this.mimeType,
@@ -216,6 +230,9 @@ class InteractionImageResponseFormat extends InteractionResponseFormat {
       throw FormatException('Expected type "image" but got "${json['type']}"');
     }
     return InteractionImageResponseFormat(
+      background: json['background'] == null
+          ? null
+          : InteractionImageBackground(json['background'] as String),
       aspectRatio: interactionImageResponseFormatAspectRatioFromString(
         json['aspect_ratio'] as String?,
       ),
@@ -233,6 +250,7 @@ class InteractionImageResponseFormat extends InteractionResponseFormat {
 
   @override
   Map<String, dynamic> toJson() => {
+    'background': ?background?.value,
     'type': type,
     if (aspectRatio != null)
       'aspect_ratio': interactionImageResponseFormatAspectRatioToString(
@@ -248,12 +266,16 @@ class InteractionImageResponseFormat extends InteractionResponseFormat {
 
   /// Creates a copy with replaced values.
   InteractionImageResponseFormat copyWith({
+    Object? background = unsetCopyWithValue,
     Object? aspectRatio = unsetCopyWithValue,
     Object? imageSize = unsetCopyWithValue,
     Object? mimeType = unsetCopyWithValue,
     Object? delivery = unsetCopyWithValue,
   }) {
     return InteractionImageResponseFormat(
+      background: background == unsetCopyWithValue
+          ? this.background
+          : background as InteractionImageBackground?,
       aspectRatio: aspectRatio == unsetCopyWithValue
           ? this.aspectRatio
           : aspectRatio as InteractionImageResponseFormatAspectRatio?,
@@ -268,4 +290,16 @@ class InteractionImageResponseFormat extends InteractionResponseFormat {
           : delivery as InteractionImageResponseFormatDelivery?,
     );
   }
+}
+
+/// Background for Interactions image responses.
+extension type const InteractionImageBackground(String value) {
+  /// Model-selected background.
+  static const auto = InteractionImageBackground('auto');
+
+  /// Transparent PNG.
+  static const transparent = InteractionImageBackground('transparent');
+
+  /// Solid background.
+  static const opaque = InteractionImageBackground('opaque');
 }

@@ -2,6 +2,9 @@ part of 'content.dart';
 
 /// An image content block.
 class ImageContent extends InteractionContent {
+  /// Mask roles and image grounding citations.
+  final List<ImageAnnotation>? annotations;
+
   @override
   String get type => 'image';
 
@@ -18,10 +21,19 @@ class ImageContent extends InteractionContent {
   final InteractionMediaResolution? resolution;
 
   /// Creates an [ImageContent] instance.
-  const ImageContent({this.data, this.uri, this.mimeType, this.resolution});
+  const ImageContent({
+    this.annotations,
+    this.data,
+    this.uri,
+    this.mimeType,
+    this.resolution,
+  });
 
   /// Creates an [ImageContent] from JSON.
   factory ImageContent.fromJson(Map<String, dynamic> json) => ImageContent(
+    annotations: (json['annotations'] as List?)
+        ?.map((e) => ImageAnnotation.fromJson(e as Map<String, dynamic>))
+        .toList(),
     data: json['data'] as String?,
     uri: json['uri'] as String?,
     mimeType: json['mime_type'] as String?,
@@ -32,6 +44,7 @@ class ImageContent extends InteractionContent {
 
   @override
   Map<String, dynamic> toJson() => {
+    'annotations': ?annotations?.map((e) => e.toJson()).toList(),
     'type': type,
     if (data != null) 'data': data,
     if (uri != null) 'uri': uri,
@@ -42,12 +55,16 @@ class ImageContent extends InteractionContent {
 
   /// Creates a copy with replaced values.
   ImageContent copyWith({
+    Object? annotations = unsetCopyWithValue,
     Object? data = unsetCopyWithValue,
     Object? uri = unsetCopyWithValue,
     Object? mimeType = unsetCopyWithValue,
     Object? resolution = unsetCopyWithValue,
   }) {
     return ImageContent(
+      annotations: annotations == unsetCopyWithValue
+          ? this.annotations
+          : annotations as List<ImageAnnotation>?,
       data: data == unsetCopyWithValue ? this.data : data as String?,
       uri: uri == unsetCopyWithValue ? this.uri : uri as String?,
       mimeType: mimeType == unsetCopyWithValue

@@ -230,6 +230,9 @@ final class InteractionVideoProcessing {
   /// Uses fixed-rate frame extraction for the entire video.
   const InteractionVideoProcessing.staticMode() : this._wire('static');
 
+  /// Automatically choose processing based on video duration.
+  const InteractionVideoProcessing.auto() : this._wire('auto');
+
   /// Lets the model navigate the video dynamically.
   const InteractionVideoProcessing.agentic() : this._wire('agentic');
 

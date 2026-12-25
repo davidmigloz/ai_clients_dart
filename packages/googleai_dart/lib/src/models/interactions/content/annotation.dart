@@ -35,6 +35,9 @@ sealed class Annotation {
 
 /// A URL citation annotation.
 class UrlCitation extends Annotation {
+  /// Source image URL when grounding an image.
+  final String? imageUrl;
+
   /// Start of segment of the response that is attributed to this source.
   final int? startIndex;
 
@@ -48,10 +51,17 @@ class UrlCitation extends Annotation {
   final String? url;
 
   /// Creates a [UrlCitation] instance.
-  const UrlCitation({this.startIndex, this.endIndex, this.title, this.url});
+  const UrlCitation({
+    this.imageUrl,
+    this.startIndex,
+    this.endIndex,
+    this.title,
+    this.url,
+  });
 
   /// Creates a [UrlCitation] from JSON.
   factory UrlCitation.fromJson(Map<String, dynamic> json) => UrlCitation(
+    imageUrl: json['image_url'] as String?,
     startIndex: json['start_index'] as int?,
     endIndex: json['end_index'] as int?,
     title: json['title'] as String?,
@@ -60,6 +70,7 @@ class UrlCitation extends Annotation {
 
   @override
   Map<String, dynamic> toJson() => {
+    'image_url': ?imageUrl,
     'type': 'url_citation',
     if (startIndex != null) 'start_index': startIndex,
     if (endIndex != null) 'end_index': endIndex,
@@ -69,12 +80,16 @@ class UrlCitation extends Annotation {
 
   /// Creates a copy with replaced values.
   UrlCitation copyWith({
+    Object? imageUrl = unsetCopyWithValue,
     Object? startIndex = unsetCopyWithValue,
     Object? endIndex = unsetCopyWithValue,
     Object? title = unsetCopyWithValue,
     Object? url = unsetCopyWithValue,
   }) {
     return UrlCitation(
+      imageUrl: imageUrl == unsetCopyWithValue
+          ? this.imageUrl
+          : imageUrl as String?,
       startIndex: startIndex == unsetCopyWithValue
           ? this.startIndex
           : startIndex as int?,
@@ -276,6 +291,9 @@ class PlaceCitation extends Annotation {
 ///
 /// Carries the word text, optional timing, and optional speaker attribution.
 class WordInfo extends Annotation {
+  /// BCP-47 language code detected in verbatim transcription.
+  final String? languageCode;
+
   /// End of the attributed segment, exclusive.
   final int? endIndex;
 
@@ -304,6 +322,7 @@ class WordInfo extends Annotation {
 
   /// Creates a [WordInfo] instance.
   const WordInfo({
+    this.languageCode,
     this.endIndex,
     this.endOffset,
     this.speaker,
@@ -314,6 +333,7 @@ class WordInfo extends Annotation {
 
   /// Creates a [WordInfo] from JSON.
   factory WordInfo.fromJson(Map<String, dynamic> json) => WordInfo(
+    languageCode: json['language_code'] as String?,
     endIndex: json['end_index'] as int?,
     endOffset: json['end_offset'] as String?,
     speaker: json['speaker'] as String?,
@@ -324,6 +344,7 @@ class WordInfo extends Annotation {
 
   @override
   Map<String, dynamic> toJson() => {
+    'language_code': ?languageCode,
     'type': 'word_info',
     if (endIndex != null) 'end_index': endIndex,
     if (endOffset != null) 'end_offset': endOffset,
@@ -335,6 +356,7 @@ class WordInfo extends Annotation {
 
   /// Creates a copy with replaced values.
   WordInfo copyWith({
+    Object? languageCode = unsetCopyWithValue,
     Object? endIndex = unsetCopyWithValue,
     Object? endOffset = unsetCopyWithValue,
     Object? speaker = unsetCopyWithValue,
@@ -343,6 +365,9 @@ class WordInfo extends Annotation {
     Object? text = unsetCopyWithValue,
   }) {
     return WordInfo(
+      languageCode: languageCode == unsetCopyWithValue
+          ? this.languageCode
+          : languageCode as String?,
       endIndex: endIndex == unsetCopyWithValue
           ? this.endIndex
           : endIndex as int?,

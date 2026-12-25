@@ -102,6 +102,7 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     String? systemInstruction,
     List<InteractionTool>? tools,
     InteractionGenerationConfig? generationConfig,
+    InteractionCacheControl? cacheControl,
     List<InteractionResponseModality>? responseModalities,
     String? responseMimeType,
     InteractionResponseFormatConfig? responseFormat,
@@ -123,6 +124,7 @@ class InteractionsResource extends ResourceBase with StreamingResource {
       systemInstruction: systemInstruction,
       tools: tools,
       generationConfig: generationConfig,
+      cacheControl: cacheControl,
       responseModalities: responseModalities,
       responseMimeType: responseMimeType,
       responseFormat: responseFormat,
@@ -264,6 +266,7 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     String? systemInstruction,
     List<InteractionTool>? tools,
     InteractionGenerationConfig? generationConfig,
+    InteractionCacheControl? cacheControl,
     List<InteractionResponseModality>? responseModalities,
     String? responseMimeType,
     InteractionResponseFormatConfig? responseFormat,
@@ -285,6 +288,7 @@ class InteractionsResource extends ResourceBase with StreamingResource {
       systemInstruction: systemInstruction,
       tools: tools,
       generationConfig: generationConfig,
+      cacheControl: cacheControl,
       responseModalities: responseModalities,
       responseMimeType: responseMimeType,
       responseFormat: responseFormat,
@@ -387,6 +391,7 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     String? systemInstruction,
     List<InteractionTool>? tools,
     InteractionGenerationConfig? generationConfig,
+    InteractionCacheControl? cacheControl,
     AgentConfig? agentConfig,
     List<InteractionResponseModality>? responseModalities,
     String? responseMimeType,
@@ -402,6 +407,7 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     Map<String, String>? labels,
   }) => {
     'model': ?model,
+    'cache_control': ?cacheControl?.toJson(),
     'agent': ?agent,
     if (input != null) 'input': input.toJson(),
     'system_instruction': ?systemInstruction,
@@ -434,6 +440,22 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     Map<String, dynamic> body, {
     bool stream = false,
   }) {
+    final input = body['input'];
+    if (input is List &&
+        input.any((e) => e is Map && e['type'] == 'system_input') &&
+        (config.apiMode != ApiMode.googleAI ||
+            _apiVersion != ApiVersion.v1beta)) {
+      throw UnsupportedError('system_input requires the Developer API v1beta.');
+    }
+    final format = body['response_format'];
+    for (final item in format is List ? format : [format]) {
+      if (item is Map &&
+          item['type'] == 'image' &&
+          item['background'] == 'transparent' &&
+          item['mime_type'] == 'image/jpeg') {
+        throw ArgumentError('Transparent output requires PNG or no MIME type.');
+      }
+    }
     if (body['service_tier'] == serviceTierToString(ServiceTier.deferred) &&
         (config.apiMode != ApiMode.vertexAI ||
             config.location != 'global' ||

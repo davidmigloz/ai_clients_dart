@@ -22,6 +22,7 @@ part 'mcp_server_tool_result_step.dart';
 part 'model_output_step.dart';
 part 'processing_call_step.dart';
 part 'processing_result_step.dart';
+part 'system_input_step.dart';
 part 'thought_step.dart';
 part 'tool_search_call_step.dart';
 part 'tool_search_result_step.dart';
@@ -32,7 +33,7 @@ part 'user_input_step.dart';
 
 /// A step in an interaction.
 ///
-/// Input and output variants include [UserInputStep], [ModelOutputStep], and
+/// Input and output variants include [SystemInputStep], [UserInputStep], [ModelOutputStep], and
 /// [ThoughtStep]. Tool call and result variants include [FunctionCallStep],
 /// [FunctionResultStep], [CodeExecutionCallStep], [CodeExecutionResultStep],
 /// [UrlContextCallStep], [UrlContextResultStep], [GoogleSearchCallStep],
@@ -59,6 +60,7 @@ sealed class InteractionStep {
   }) {
     final type = json['type'] as String?;
     return switch (type) {
+      'system_input' => SystemInputStep.fromJson(json),
       'user_input' => UserInputStep.fromJson(json),
       'model_output' => ModelOutputStep.fromJson(json),
       'thought' => ThoughtStep.fromJson(json),
