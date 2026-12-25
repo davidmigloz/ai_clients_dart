@@ -153,9 +153,10 @@ class GenieResource extends ResourceBase {
       );
     }
 
+    final abort = Completer<void>();
     var timedOut = false;
     Future<T> open() async {
-      final credential = authToken ?? await _resolveCredential();
+      final credential = authToken ?? await _resolveCredential(live);
       if (credential == null || credential.trim().isEmpty) {
         throw const GenieConnectionException(
           message: 'Live transport requires an API key or a scoped token.',
@@ -168,6 +169,7 @@ class GenieResource extends ResourceBase {
         );
       }
       if (timedOut) throw _connectionTimedOut;
+      _ensureSupported();
       final scoped = live && _isScopedToken(credential);
       if (create && scoped) {
         throw const GenieConnectionException(
@@ -177,6 +179,7 @@ class GenieResource extends ResourceBase {
       final uri = buildWebSocketUri(config, credential, scoped: scoped);
       final socket = await ws.connectWebSocket(
         uri,
+        abort: abort.future,
         headers: _isWeb
             ? null
             : {
@@ -188,11 +191,14 @@ class GenieResource extends ResourceBase {
                 'api-revision': _apiRevision,
               },
       );
-      if (timedOut) {
-        await socket.close();
-        throw _connectionTimedOut;
+      try {
+        if (timedOut) throw _connectionTimedOut;
+        _ensureSupported();
+        return attach(GenieSocketTransport(socket), credential);
+      } catch (_) {
+        socket.close().ignore();
+        rethrow;
       }
-      return attach(GenieSocketTransport(socket), credential);
     }
 
     try {
@@ -200,6 +206,7 @@ class GenieResource extends ResourceBase {
         timeout,
         onTimeout: () {
           timedOut = true;
+          abort.complete();
           throw _connectionTimedOut;
         },
       );
@@ -248,6 +255,7 @@ class GenieResource extends ResourceBase {
     bool live = false,
     GenieWebRtcPeer? peer,
     bool hasLocalAudio = false,
+    bool hasLocalVideo = false,
   }) async {
     _ensureSupported();
     _validateId(interactionId);
@@ -264,10 +272,11 @@ class GenieResource extends ResourceBase {
     final abort = Completer<void>();
     void ensureActive() {
       if (abort.isCompleted) throw _webRtcTimedOut;
+      _ensureSupported();
     }
 
     Future<T> negotiate() async {
-      final credential = authToken ?? await _resolveCredential();
+      final credential = authToken ?? await _resolveCredential(live);
       ensureActive();
       if (credential == null || credential.trim().isEmpty) {
         throw const GenieConnectionException(
@@ -284,7 +293,9 @@ class GenieResource extends ResourceBase {
       if (!hasLocalAudio) {
         rtcPeer.addReceiveOnlyTransceiver(GenieWebRtcMediaKind.audio);
       }
-      if (!live) rtcPeer.addReceiveOnlyTransceiver(GenieWebRtcMediaKind.video);
+      if (!hasLocalVideo) {
+        rtcPeer.addReceiveOnlyTransceiver(GenieWebRtcMediaKind.video);
+      }
       final channel = rtcPeer.createDataChannel('events');
       final opened = channel.opened..ignore();
       final offer = await rtcPeer.createOffer();
@@ -303,6 +314,7 @@ class GenieResource extends ResourceBase {
       );
       ensureActive();
       await rtcPeer.setAnswer(answer);
+      ensureActive();
       await opened;
       ensureActive();
       return attach(GenieRtcTransport(rtcPeer, channel), credential);
@@ -416,11 +428,13 @@ class GenieResource extends ResourceBase {
     message: 'Timed out opening the Genie WebSocket.',
   );
 
-  Future<String?> _resolveCredential() async {
+  Future<String?> _resolveCredential(bool live) async {
     final credentials = await config.authProvider?.getCredentials();
     return switch (credentials) {
       ApiKeyCredentials(:final apiKey) => apiKey,
-      EphemeralTokenCredentials(:final token) => token,
+      EphemeralTokenCredentials(:final token)
+          when !live || _isScopedToken(token) =>
+        token,
       _ => null,
     };
   }

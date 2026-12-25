@@ -127,7 +127,191 @@ GenieResource _genie(http.Client transport, {GoogleAIConfig? config}) {
   return client.interactions.genie;
 }
 
+class _DelayedPeer extends _Peer {
+  final started = Completer<void>();
+  final permit = Completer<void>();
+  @override
+  Future<String> createOffer() async {
+    started.complete();
+    await permit.future;
+    return super.createOffer();
+  }
+}
+
+class _DelayedKey implements AuthProvider {
+  final key = Completer<AuthCredentials>();
+  @override
+  Future<AuthCredentials> getCredentials() => key.future;
+}
+
 void main() {
+  test('scoped auth is distinct from general Live tokens', () async {
+    final live = LiveInteractionsResource(
+      _genie(
+        MockClient((_) async => fail('unexpected HTTP')),
+        config: const GoogleAIConfig(
+          authProvider: EphemeralTokenProvider('authTokens/bidi'),
+        ),
+      ),
+    );
+    final peer = _Peer();
+    await expectLater(
+      live.connectWebRtc(
+        'i',
+        options: const LiveInteractionOptions(),
+        peer: peer,
+      ),
+      throwsA(isA<GenieConnectionException>()),
+    );
+    expect(peer.calls, ['close']);
+    await expectLater(
+      live.start(const LiveInteractionOptions()),
+      throwsA(isA<GenieConnectionException>()),
+    );
+  });
+  test('local audio and video need no receive-only fallback', () async {
+    final peer = _Peer();
+    final live = LiveInteractionsResource(
+      _genie(MockClient((_) async => _answer('ok'))),
+    );
+    final session = await live.connectWebRtc(
+      'i',
+      peer: peer,
+      hasLocalAudio: true,
+      hasLocalVideo: true,
+      authToken: _token,
+      options: const LiveInteractionOptions(),
+    );
+    expect(peer.calls, ['channel:events', 'offer', 'answer:ok']);
+    final cancel = session.cancel();
+    peer.emit({'event_type': 'interaction.canceled'});
+    await cancel;
+    final event = await session.receive().single;
+    expect(event.eventType, 'interaction.canceled');
+    expect(event.type, LiveInteractionEventType.interactionCancelled);
+  });
+  for (final lateHeaders in [true, false]) {
+    test(
+      'Live REST abort cancels the body, late headers $lateHeaders',
+      () async {
+        final stalled = _StalledAnswer(lateHeaders: lateHeaders);
+        final live = LiveInteractionsResource(
+          _genie(
+            stalled,
+            config: const GoogleAIConfig(
+              authProvider: ApiKeyProvider('backend'),
+            ),
+          ),
+        );
+        final abort = Completer<void>();
+        final creation = live.create(
+          const LiveInteractionOptions(),
+          abortTrigger: abort.future,
+        );
+        await stalled.requestStarted.future;
+        if (!lateHeaders) await stalled.bodyListening.future;
+        abort.complete();
+        await expectLater(creation, throwsA(isA<AbortedException>()));
+        stalled.headersReady.complete();
+        await stalled.bodyCanceled.future.timeout(_deadline);
+      },
+      testOn: 'vm',
+    );
+  }
+
+  test(
+    'parent closing during credentials or SDP stops pending upgrades',
+    () async {
+      for (final delayed in [true, false]) {
+        final provider = _DelayedKey();
+        final peer = _DelayedPeer();
+        var requests = 0;
+        final transport = MockClient((_) async {
+          requests++;
+          return _answer('ok');
+        });
+        final client = GoogleAIClient(
+          config: GoogleAIConfig(authProvider: provider),
+          httpClient: transport,
+        );
+        addTearDown(transport.close);
+        final opening = client.interactions.live.connectWebRtc(
+          'i',
+          peer: peer,
+          options: const LiveInteractionOptions(),
+        );
+        if (!delayed) {
+          provider.key.complete(const ApiKeyCredentials('fixture'));
+          await peer.started.future;
+        }
+        client.close();
+        if (delayed) provider.key.complete(const ApiKeyCredentials('fixture'));
+        peer.permit.complete();
+        await expectLater(opening, throwsA(isA<GenieConnectionException>()));
+        await peer.closed.future;
+        expect(requests, 0);
+        expect(peer.started.isCompleted, !delayed);
+      }
+    },
+  );
+  test('RTC closes cleanly only after reconnection warning', () async {
+    for (final reconnect in [true, false]) {
+      final peer = _Peer();
+      final session =
+          await LiveInteractionsResource(
+            _genie(MockClient((_) async => _answer('ok'))),
+          ).connectWebRtc(
+            'i',
+            options: const LiveInteractionOptions(),
+            authToken: _token,
+            peer: peer,
+          );
+      if (reconnect) {
+        peer.emit({'event_type': 'interaction.requires_reconnection'});
+      }
+      unawaited(peer.channel.close());
+      if (reconnect) {
+        expect(
+          (await session.receive().single).type,
+          LiveInteractionEventType.interactionRequiresReconnection,
+        );
+      } else {
+        await expectLater(
+          session.receive().toList(),
+          throwsA(isA<GenieConnectionException>()),
+        );
+      }
+      await peer.closed.future;
+    }
+  });
+  test('pending event limit counts UTF-8 bytes', () async {
+    final peer = _Peer();
+    final session =
+        await LiveInteractionsResource(
+          _genie(MockClient((_) async => _answer('ok'))),
+        ).connectWebRtc(
+          'i',
+          options: const LiveInteractionOptions(),
+          authToken: _token,
+          peer: peer,
+        );
+    final frame = jsonEncode({'event_type': 'future', 'text': '水' * 65536});
+    for (var i = 0; i < 90; i++) {
+      peer.channel.add(frame);
+    }
+    await peer.closed.future.timeout(const Duration(seconds: 20));
+    await expectLater(
+      session.receive().toList(),
+      throwsA(
+        isA<GenieConnectionException>().having(
+          (e) => e.message,
+          'limit',
+          contains('backlog'),
+        ),
+      ),
+    );
+  }, testOn: 'vm');
+
   test(
     'Live Interactions exchanges a scoped offer and listens before startup',
     () async {
@@ -159,7 +343,12 @@ void main() {
         hasLocalAudio: true,
       );
       addTearDown(session.detach);
-      expect(peer.calls, ['channel:events', 'offer', 'answer:ok']);
+      expect(peer.calls, [
+        'recvonly:video',
+        'channel:events',
+        'offer',
+        'answer:ok',
+      ]);
       expect(peer.sent, isEmpty);
       expect(
         () => session.update(systemInstruction: 'change'),
@@ -168,6 +357,10 @@ void main() {
       expect(() => session.appendAudio([0, 1]), throwsUnsupportedError);
       expect(
         () => session.appendVideo(List.filled(2000, 0)),
+        throwsArgumentError,
+      );
+      expect(
+        () => session.input(const [ImageContent(uri: 'files/i')]),
         throwsArgumentError,
       );
       session.input(const [TextContent(text: 'hi')]);
@@ -200,6 +393,21 @@ void main() {
       expect(
         () => LiveInteractionAudioConfig(standbySeconds: seconds).toJson(),
         throwsRangeError,
+      );
+    }
+    for (final config in const [
+      LiveInteractionAudioConfig(interruptOnSpeech: false),
+      LiveInteractionAudioConfig(prefixPaddingMs: 50),
+      LiveInteractionAudioConfig(silenceDurationMs: 500),
+      LiveInteractionAudioConfig(startSensitivity: LiveSpeechSensitivity.high),
+      LiveInteractionAudioConfig(endSensitivity: LiveSpeechSensitivity.low),
+    ]) {
+      expect(
+        LiveInteractionOptions(
+          model: LiveInteractionModel.duplex,
+          audioConfig: config,
+        ).toJson,
+        throwsArgumentError,
       );
     }
     for (final options in const [

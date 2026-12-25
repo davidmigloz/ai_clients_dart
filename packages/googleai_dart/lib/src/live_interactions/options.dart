@@ -125,6 +125,11 @@ class LiveInteractionOptions {
   Map<String, dynamic> toJson() {
     if (model == LiveInteractionModel.duplex &&
         (audioConfig?.manual == true ||
+            audioConfig?.startSensitivity != null ||
+            audioConfig?.endSensitivity != null ||
+            audioConfig?.prefixPaddingMs != null ||
+            audioConfig?.silenceDurationMs != null ||
+            audioConfig?.interruptOnSpeech != null ||
             generationConfig?.thinkingLevel ==
                 InteractionThinkingLevel.minimal)) {
       throw ArgumentError(

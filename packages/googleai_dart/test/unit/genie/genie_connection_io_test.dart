@@ -88,6 +88,56 @@ LiveInteractionsResource _live(_LoopbackGenie fixture) =>
 
 void main() {
   test(
+    'invalid live creation fails before delivering the acknowledgement',
+    () async {
+      for (final id in [null, ' ', 123]) {
+        final server = await _LoopbackGenie.start();
+        final session = await _live(
+          server,
+        ).start(const LiveInteractionOptions());
+        addTearDown(session.detach);
+        await server.nextFrame();
+        await server.send({
+          'event_type': 'interaction.created',
+          'interaction_id': ?id,
+        });
+        await expectLater(
+          session.receive(),
+          emitsInOrder([
+            emitsError(isA<GenieConnectionException>()),
+            emitsDone,
+          ]),
+        );
+        expect(session.id, isNull);
+      }
+    },
+  );
+  test(
+    'an upgrade completed after client close sends no attach frame',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final client = GoogleAIClient(
+        config: GoogleAIConfig(
+          baseUrl: 'http://127.0.0.1:${server.port}',
+          authProvider: const ApiKeyProvider('backend'),
+        ),
+      );
+      final incoming = Completer<HttpRequest>();
+      server.listen(incoming.complete);
+      final opening = client.interactions.live.connect(
+        'i',
+        options: const LiveInteractionOptions(),
+      );
+      final request = await incoming.future;
+      client.close();
+      final socket = await WebSocketTransformer.upgrade(request);
+      await expectLater(opening, throwsA(isA<GenieConnectionException>()));
+      expect(await socket.toList().timeout(_socketTimeout), isEmpty);
+    },
+  );
+
+  test(
     'create, mint and revoke a scoped token without logging sensitive paths',
     () async {
       final token = 'auth_tokens/${'a' * 64}';

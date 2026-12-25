@@ -112,11 +112,17 @@ class LiveInteractionEvent {
     if (name is! String || name.isEmpty) {
       throw const FormatException('Missing live event type.');
     }
+    final id = json['interaction_id'];
+    if (name == 'interaction.created' && (id is! String || id.trim().isEmpty)) {
+      throw const FormatException('Missing interaction ID.');
+    }
     return LiveInteractionEvent._(
-      LiveInteractionEventType.values.firstWhere(
-        (e) => e.wireName == name,
-        orElse: () => LiveInteractionEventType.unknown,
-      ),
+      name == 'interaction.canceled'
+          ? LiveInteractionEventType.interactionCancelled
+          : LiveInteractionEventType.values.firstWhere(
+              (e) => e.wireName == name,
+              orElse: () => LiveInteractionEventType.unknown,
+            ),
       json,
     );
   }
@@ -216,7 +222,13 @@ class LiveInteractionSession {
     session._subscription = transport.events.listen(
       session._read,
       onError: (Object _) => session._fail('Live transport failed.'),
-      onDone: () => session._fail('Live transport closed unexpectedly.'),
+      onDone: () {
+        if (session._rtc && session._reconnect) {
+          session._end();
+        } else {
+          session._fail('Live transport closed unexpectedly.');
+        }
+      },
     );
     if (!session._rtc) {
       session._send(
@@ -230,10 +242,18 @@ class LiveInteractionSession {
   /// Sends a discrete Live 1 turn.
   void input(List<InteractionContent> content, {LiveInputMode? mode}) {
     if (_duplex) throw UnsupportedError('Duplex requires streaming audio.');
-    _send('input', {
-      'content': content.map((c) => c.toJson()).toList(),
-      'mode': ?mode?.name,
-    });
+    final items = content.map((c) => c.toJson()).toList();
+    if (items.isEmpty ||
+        items.any(
+          (item) =>
+              item.containsKey('uri') ||
+              (item['type'] == 'text'
+                  ? item['text'] == null
+                  : item['data'] == null),
+        )) {
+      throw ArgumentError('Live input requires text or inline media.');
+    }
+    _send('input', {'content': items, 'mode': ?mode?.name});
   }
 
   /// Streams 16 kHz mono PCM16. Duplex requires continuous audio during pauses.
@@ -403,7 +423,7 @@ class LiveInteractionSession {
           if (json[key] != null) json[key] = _redact(json[key]);
         }
         final event = LiveInteractionEvent.fromJson(json);
-        final length = jsonEncode(json).length;
+        final length = utf8.encode(jsonEncode(json)).length;
         if (_queue.length >= 512 || _bytes + length > 16 * 1024 * 1024) {
           _fail('Live event backlog exceeded its limit.');
           return;

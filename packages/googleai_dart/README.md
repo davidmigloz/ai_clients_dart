@@ -1131,7 +1131,8 @@ model and VAD settings in `options`, call
 or `connectWebRtc`. Browser WebRTC uses the adapter in `genie_web.dart`.
 Pass a `BrowserGenieWebRtcPeer` with an audio element. Attach a caller-owned
 microphone track using `addMicrophone` and set `hasLocalAudio: true`.
-Stop the local track when done. Native apps supply a `GenieWebRtcPeer`.
+For video, use `addVideoTrack` with `hasLocalVideo: true`. Stop local tracks
+when done. Native apps supply a `GenieWebRtcPeer`.
 Audio uses RTP on WebRTC. WebSocket audio is 16 kHz PCM16 mono in and 24 kHz
 out. Use `revokeAuthToken(id, token.authToken)` on the backend to revoke access.
 

@@ -140,9 +140,7 @@ class LiveInteractionsResource {
             });
       if (payload != null) request.body = jsonEncode(payload);
       deadline.check();
-      final response = await deadline.race(
-        _transport.httpClient.send(request).then(http.Response.fromStream),
-      );
+      final response = await deadline.race(_readResponse(request, deadline));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw GenieConnectionException(
           message: 'Live request failed with HTTP ${response.statusCode}.',
@@ -161,6 +159,33 @@ class LiveInteractionsResource {
       );
     } finally {
       deadline.close();
+    }
+  }
+
+  Future<http.Response> _readResponse(
+    http.BaseRequest request,
+    ContinuationAbort deadline,
+  ) async {
+    final response = await _transport.httpClient.send(request);
+    try {
+      deadline.check();
+    } catch (_) {
+      response.stream.listen(null).cancel().ignore();
+      rethrow;
+    }
+    final stream = StreamIterator(response.stream);
+    deadline.future.then((_) => stream.cancel()).ignore();
+    try {
+      deadline.check();
+      final bytes = <int>[];
+      while (await stream.moveNext()) {
+        deadline.check();
+        bytes.addAll(stream.current);
+      }
+      deadline.check();
+      return http.Response.bytes(bytes, response.statusCode);
+    } finally {
+      await stream.cancel();
     }
   }
 
@@ -218,19 +243,20 @@ class LiveInteractionsResource {
   }
 
   /// Negotiates RTP audio and an ordered events channel. Attach local tracks
-  /// to [peer] before calling. Set [hasLocalAudio] for a sending audio track.
+  /// to [peer] before calling. Set [hasLocalAudio] and [hasLocalVideo] for sending tracks.
   Future<LiveInteractionSession> connectWebRtc(
     String id, {
     required LiveInteractionOptions options,
     String? authToken,
     GenieWebRtcPeer? peer,
     bool hasLocalAudio = false,
+    bool hasLocalVideo = false,
     Duration timeout = const Duration(seconds: 30),
   }) async {
     _check(id);
     options.toJson();
     if (options.audioConfig?.manual == true ||
-        (hasLocalAudio && peer == null)) {
+        ((hasLocalAudio || hasLocalVideo) && peer == null)) {
       throw ArgumentError(
         'WebRTC requires automatic VAD and a peer for local audio.',
       );
@@ -249,6 +275,7 @@ class LiveInteractionsResource {
       timeout: timeout,
       peer: peer,
       hasLocalAudio: hasLocalAudio,
+      hasLocalVideo: hasLocalVideo,
     );
     return session;
   }
