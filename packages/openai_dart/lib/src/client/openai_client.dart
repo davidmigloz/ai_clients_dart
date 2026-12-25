@@ -807,22 +807,9 @@ class OpenAIClient {
 
   FineTuningResource? _fineTuning;
 
-  /// Fine-tuning resource for training custom models.
+  /// Legacy fine-tuning operations for compatible backends.
   ///
-  /// Use this to create, manage, and monitor fine-tuning jobs.
-  ///
-  /// ## Example
-  ///
-  /// ```dart
-  /// final job = await client.fineTuning.jobs.create(
-  ///   CreateFineTuningJobRequest(
-  ///     model: 'gpt-4o-mini-2024-07-18',
-  ///     trainingFile: 'file-abc123',
-  ///   ),
-  /// );
-  /// ```
-  ///
-  /// The OpenAI self-serve Fine-tuning API shuts down on December 15, 2026,
+  /// The OpenAI self-serve Fine-tuning API shut down on December 15, 2026,
   /// including job, event and checkpoint reads. The binding is available for
   /// compatible backends. Existing model inference continues on eligible base models.
   FineTuningResource get fineTuning => _fineTuning ??= FineTuningResource(

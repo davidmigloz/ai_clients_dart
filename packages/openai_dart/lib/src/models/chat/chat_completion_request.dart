@@ -319,7 +319,8 @@ class ChatCompletionCreateRequest {
   /// metadata values will be strings.
   final Map<String, dynamic>? metadata;
 
-  /// Whether to store this completion for model improvements.
+  /// Whether to store this completion for later retrieval.
+  /// Omission follows project logging settings. Set false to opt out.
   final bool? store;
 
   /// Options for streaming responses.

@@ -41,6 +41,7 @@ class ChatCompletion {
     this.serviceTier,
     this.moderation,
     this.provider,
+    this.metadata,
   });
 
   /// Creates a [ChatCompletion] from JSON.
@@ -69,6 +70,11 @@ class ChatCompletion {
             )
           : null,
       provider: json['provider'] as String?,
+      metadata: json['metadata'] == null
+          ? null
+          : Map<String, String>.unmodifiable(
+              json['metadata'] as Map<dynamic, dynamic>,
+            ),
     );
   }
 
@@ -120,6 +126,9 @@ class ChatCompletion {
   /// [ChatCompletionCreateRequest.moderation].
   final ChatCompletionModeration? moderation;
 
+  /// Stored key-value pairs returned with the completion, when available.
+  final Map<String, String>? metadata;
+
   /// **OpenRouter only.** The provider that served the request.
   ///
   /// Not part of the official OpenAI API.
@@ -157,6 +166,7 @@ class ChatCompletion {
     if (systemFingerprint != null) 'system_fingerprint': systemFingerprint,
     if (serviceTier != null) 'service_tier': serviceTier,
     if (moderation != null) 'moderation': moderation!.toJson(),
+    if (metadata != null) 'metadata': metadata,
     if (provider != null) 'provider': provider,
   };
 
@@ -171,6 +181,7 @@ class ChatCompletion {
     Object? systemFingerprint = unsetCopyWithValue,
     Object? serviceTier = unsetCopyWithValue,
     Object? moderation = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
     Object? provider = unsetCopyWithValue,
   }) => ChatCompletion(
     id: id == unsetCopyWithValue ? this.id : id as String?,
@@ -188,6 +199,9 @@ class ChatCompletion {
     moderation: moderation == unsetCopyWithValue
         ? this.moderation
         : moderation as ChatCompletionModeration?,
+    metadata: metadata == unsetCopyWithValue
+        ? this.metadata
+        : metadata as Map<String, String>?,
     provider: provider == unsetCopyWithValue
         ? this.provider
         : provider as String?,
@@ -207,6 +221,7 @@ class ChatCompletion {
           systemFingerprint == other.systemFingerprint &&
           serviceTier == other.serviceTier &&
           moderation == other.moderation &&
+          mapsEqual(metadata, other.metadata) &&
           provider == other.provider;
 
   @override
@@ -220,6 +235,7 @@ class ChatCompletion {
     systemFingerprint,
     serviceTier,
     moderation,
+    mapHash(metadata),
     provider,
   );
 
