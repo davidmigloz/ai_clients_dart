@@ -436,16 +436,85 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     'labels': ?labels,
   };
 
+  // Validate writes only. A replay may contain a completed function loop
+  // before the update or a new one in a later turn.
+  void _validateSystemInput(Map<String, dynamic> body, List<dynamic> input) {
+    String? type(int index) => index < 0 || index >= input.length
+        ? null
+        : (input[index] as Map?)?['type'] as String?;
+    for (var i = 0; i < input.length; i++) {
+      if (type(i) != 'system_input') continue;
+      final beta = config.apiMode == ApiMode.googleAI
+          ? ApiVersion.v1beta
+          : ApiVersion.v1beta1;
+      if (_apiVersion != beta ||
+          body['model'] == null ||
+          body['agent'] != null) {
+        throw UnsupportedError(
+          'system_input requires a model on Developer v1beta or Cloud v1beta1.',
+        );
+      }
+      if (type(i + 1) != 'user_input' ||
+          (i > 0 && type(i - 1) != 'model_output')) {
+        throw ArgumentError(
+          'Place system_input immediately before a user turn and after any prior model output.',
+        );
+      }
+      final step = input[i] as Map;
+      final content = step['content'] as List? ?? const [];
+      final tools = [
+        ...?step['added_tools'] as List?,
+        ...?step['removed_tools'] as List?,
+      ];
+      if (content.isEmpty && tools.isEmpty ||
+          content.any(
+            (part) =>
+                part is! Map ||
+                part['type'] != 'text' ||
+                part['text'] is! String ||
+                (part['text'] as String).trim().isEmpty,
+          ) ||
+          tools.any(
+            (tool) =>
+                tool is! Map ||
+                tool['type'] != 'function' ||
+                tool['name'] is! String ||
+                (tool['name'] as String).trim().isEmpty,
+          )) {
+        throw ArgumentError(
+          'Supply only nonempty text or named function changes in system_input.',
+        );
+      }
+      for (var j = i + 2; j < input.length && type(j) != 'model_output'; j++) {
+        if (type(j) == 'function_result' &&
+            type(j - 1) != 'function_call' &&
+            type(j - 1) != 'function_result') {
+          throw ArgumentError(
+            'Finish the tool loop before updating system input.',
+          );
+        }
+      }
+    }
+  }
+
   http.Request _buildCreateRequest(
     Map<String, dynamic> body, {
     bool stream = false,
   }) {
-    final input = body['input'];
-    if (input is List &&
-        input.any((e) => e is Map && e['type'] == 'system_input') &&
-        (config.apiMode != ApiMode.googleAI ||
-            _apiVersion != ApiVersion.v1beta)) {
-      throw UnsupportedError('system_input requires the Developer API v1beta.');
+    if (body['input'] case final List<dynamic> input) {
+      _validateSystemInput(body, input);
+    }
+    if (body['generation_config'] case {
+      'stream_function_call_arguments': true,
+    }) {
+      if (!stream ||
+          config.apiMode != ApiMode.googleAI ||
+          _apiVersion != ApiVersion.v1beta ||
+          body['model'] == null) {
+        throw UnsupportedError(
+          'Argument streaming requires a Developer v1beta model stream.',
+        );
+      }
     }
     final format = body['response_format'];
     for (final item in format is List ? format : [format]) {

@@ -239,10 +239,12 @@ and `ImageReferenceType.baseImage` on the source image for masked editing.
 <summary><b>Show example</b></summary>
 
 Pass `cacheControl: InteractionCacheControl.off` to create or stream a model
-interaction to opt out of implicit caching for that request. This is separate
-from storing conversation history. On Developer v1beta, use a
+interaction to disable new cache writes for that request. Existing entries
+can still be read. [Google plans to apply this policy from January 12,
+2027](https://aistudio.google.com/docs/caching#opt-out-cache-writes).
+On Developer v1beta or Cloud v1beta1, use a
 `SystemInputStep` before the next user step to update instructions or tools.
-For streamed tool calls, enable `streamFunctionCallArguments` in
+For Developer v1beta model streams, enable `streamFunctionCallArguments` in
 `InteractionGenerationConfig` and assemble argument fragments by step index
 before decoding them. Image citations arrive through `ImageAnnotationDelta`
 or on the completed `ImageContent.annotations`.

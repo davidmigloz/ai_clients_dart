@@ -147,6 +147,88 @@ void main() {
       );
     },
   );
+  test('Cloud beta1 accepts system steps and completed tool history', () async {
+    final transport = MockClient((r) async {
+      expect(r.url.path, '/v1beta1/projects/p/locations/global/interactions');
+      expect(((jsonDecode(r.body) as Map)['input'] as List)[2], system);
+      return http.Response('{"id":"a","status":"completed"}', 200);
+    });
+    final client = GoogleAIClient(
+      config: GoogleAIConfig.vertexAI(
+        projectId: 'p',
+        location: 'global',
+        interactionsApiVersion: ApiVersion.v1beta1,
+        authProvider: const NoAuthProvider(),
+      ),
+      httpClient: transport,
+    );
+    addTearDown(transport.close);
+    addTearDown(client.close);
+    await client.interactions.create(
+      model: 'm',
+      store: false,
+      input: InteractionInput.steps([
+        const FunctionResultStep(callId: 'a', result: ToolResult.text('ok')),
+        const ModelOutputStep(content: [TextContent(text: 'OK')]),
+        ...(input as StepListInput).steps,
+      ]),
+    );
+  });
+  test(
+    'invalid system writes stop before transport for both request modes',
+    () async {
+      final client = _client((r) async => fail('Unexpected transport'));
+      const user = UserInputStep(content: [TextContent(text: 'hi')]);
+      const update = SystemInputStep(content: [TextContent(text: 'hello')]);
+      const result = FunctionResultStep(
+        callId: 'a',
+        result: ToolResult.text('ok'),
+      );
+      for (final steps in const <List<InteractionStep>>[
+        [update],
+        [user, update, user],
+        [update, update, user],
+        [SystemInputStep(), user],
+        [
+          SystemInputStep(content: [ImageContent(data: 'AA==')]),
+          user,
+        ],
+        [
+          SystemInputStep(
+            addedTools: [McpServerTool(url: 'https://example.test')],
+          ),
+          user,
+        ],
+        [result, update, user],
+        [update, user, result],
+      ]) {
+        final invalid = InteractionInput.steps(steps);
+        await expectLater(
+          client.interactions.create(model: 'm', input: invalid),
+          throwsArgumentError,
+        );
+        await expectLater(
+          client.interactions
+              .createStream(model: 'm', input: invalid)
+              .drain<void>(),
+          throwsArgumentError,
+        );
+      }
+      await expectLater(
+        client.interactions.createWithAgent(agent: 'a', input: input),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        client.interactions.create(
+          model: 'm',
+          generationConfig: const InteractionGenerationConfig(
+            streamFunctionCallArguments: true,
+          ),
+        ),
+        throwsUnsupportedError,
+      );
+    },
+  );
   test('image roles, annotation deltas, media options and future variants', () {
     const image = {
       'type': 'image',

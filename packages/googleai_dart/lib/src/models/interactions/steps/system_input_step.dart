@@ -2,8 +2,8 @@ part of 'steps.dart';
 
 /// A system-input step.
 ///
-/// Represents input provided by the developer, typically containing media-only
-/// [InteractionContent] items (text, image, audio, document, video).
+/// Send text and/or named function changes immediately before a user step.
+/// Retain the original top-level tool list across turns.
 class SystemInputStep extends InteractionStep {
   /// Tools removed at this point in the conversation.
   final List<InteractionTool>? removedTools;
