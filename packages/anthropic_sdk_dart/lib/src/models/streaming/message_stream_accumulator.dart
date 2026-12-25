@@ -225,6 +225,7 @@ class MessageStreamAccumulator {
   /// The stop reason from the `message_delta` event.
   StopReason? get stopReason => _stopReason;
 
+  /// Structured stop details, including beta continuation status.
   StopDetails? get stopDetails => _stopDetails;
 
   /// The stop sequence from the `message_delta` event.
