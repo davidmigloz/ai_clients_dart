@@ -31,7 +31,9 @@ Add `WebhookExternalResourceEventData` to exhaustive event switches.
 `externalKeyRecovered`, `externalStorageFailed` and `externalStorageRecovered`.
 Use an explicit subscription list if you previously passed all enum values.
 For custom event implementations, provide the new resource ID getter.
-The outer delivery ID is unchanged.
+The outer delivery ID is unchanged. Supply the envelope type `event` and
+the correct data type in fixtures. Missing or mismatched discriminators
+now fail parsing. Unknown nonempty data types still round-trip.
 
 ```dart
 // Before

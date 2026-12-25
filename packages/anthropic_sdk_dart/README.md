@@ -1519,6 +1519,11 @@ Claude Tag active-user counts when the organization reports them.
 
 Use `client.organization.webhooks` with an Admin API key, an `org:admin`
 OAuth token, or a personal or service-account key without workspace scope.
+An OAuth token scoped to a non-default workspace cannot manage endpoints
+or read them. An Admin API key supports all operations. For other accepted
+credentials, list and get require the developer or admin organization role.
+Writes and signing secret rotation require the admin role.
+
 Organization webhooks are a Claude API beta. They are enabled for
 organizations with customer-managed encryption key access and unavailable
 with HIPAA readiness. Other organizations can request access from Anthropic.

@@ -65,8 +65,10 @@ class WebhookEvent {
 
   /// Creates a [WebhookEvent] from JSON.
   factory WebhookEvent.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'event') {
+      throw const FormatException('Expected webhook envelope type event');
+    }
     return WebhookEvent(
-      type: json['type'] as String? ?? 'event',
       id: json['id'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       data: WebhookEventData.fromJson(json['data'] as Map<String, dynamic>),
@@ -209,7 +211,10 @@ sealed class WebhookEventData {
   /// Dispatches on the `type` discriminator; unrecognized values fall back to
   /// [UnknownWebhookEventData].
   factory WebhookEventData.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
+    final type = json['type'];
+    if (type is! String || type.trim().isEmpty) {
+      throw const FormatException('Expected a webhook data type');
+    }
     return switch (type) {
       'session.archived' => WebhookSessionArchivedEventData.fromJson(json),
       'session.budget_reached' => WebhookSessionBudgetReachedEventData.fromJson(
@@ -350,6 +355,9 @@ class WebhookSessionArchivedEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionArchivedEventData] from JSON.
   factory WebhookSessionArchivedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.archived') {
+      throw const FormatException('Expected session.archived webhook data');
+    }
     return WebhookSessionArchivedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -437,6 +445,11 @@ class WebhookSessionBudgetReachedEventData extends WebhookEventData {
   factory WebhookSessionBudgetReachedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.budget_reached') {
+      throw const FormatException(
+        'Expected session.budget_reached webhook data',
+      );
+    }
     return WebhookSessionBudgetReachedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -521,6 +534,9 @@ class WebhookSessionCreatedEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionCreatedEventData] from JSON.
   factory WebhookSessionCreatedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.created') {
+      throw const FormatException('Expected session.created webhook data');
+    }
     return WebhookSessionCreatedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -605,12 +621,8 @@ class WebhookSessionUpdatedEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionUpdatedEventData] from JSON.
   factory WebhookSessionUpdatedEventData.fromJson(Map<String, dynamic> json) {
-    final type = json['type'];
-    if (type != 'session.updated') {
-      throw FormatException(
-        'WebhookSessionUpdatedEventData: expected type "session.updated", '
-        'got "$type"',
-      );
+    if (json['type'] != 'session.updated') {
+      throw const FormatException('Expected session.updated webhook data');
     }
     return WebhookSessionUpdatedEventData._(
       _EventKeys.read(json, 'session_id'),
@@ -696,6 +708,9 @@ class WebhookSessionDeletedEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionDeletedEventData] from JSON.
   factory WebhookSessionDeletedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.deleted') {
+      throw const FormatException('Expected session.deleted webhook data');
+    }
     return WebhookSessionDeletedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -780,6 +795,9 @@ class WebhookSessionIdledEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionIdledEventData] from JSON.
   factory WebhookSessionIdledEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.idled') {
+      throw const FormatException('Expected session.idled webhook data');
+    }
     return WebhookSessionIdledEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -866,6 +884,11 @@ class WebhookSessionOutcomeEvaluationEndedEventData extends WebhookEventData {
   factory WebhookSessionOutcomeEvaluationEndedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.outcome_evaluation_ended') {
+      throw const FormatException(
+        'Expected session.outcome_evaluation_ended webhook data',
+      );
+    }
     return WebhookSessionOutcomeEvaluationEndedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -950,6 +973,9 @@ class WebhookSessionPendingEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionPendingEventData] from JSON.
   factory WebhookSessionPendingEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.pending') {
+      throw const FormatException('Expected session.pending webhook data');
+    }
     return WebhookSessionPendingEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1036,6 +1062,11 @@ class WebhookSessionRequiresActionEventData extends WebhookEventData {
   factory WebhookSessionRequiresActionEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.requires_action') {
+      throw const FormatException(
+        'Expected session.requires_action webhook data',
+      );
+    }
     return WebhookSessionRequiresActionEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1120,6 +1151,9 @@ class WebhookSessionRunningEventData extends WebhookEventData {
 
   /// Creates a [WebhookSessionRunningEventData] from JSON.
   factory WebhookSessionRunningEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'session.running') {
+      throw const FormatException('Expected session.running webhook data');
+    }
     return WebhookSessionRunningEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1206,6 +1240,9 @@ class WebhookSessionStatusIdledEventData extends WebhookEventData {
   factory WebhookSessionStatusIdledEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.status_idled') {
+      throw const FormatException('Expected session.status_idled webhook data');
+    }
     return WebhookSessionStatusIdledEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1292,6 +1329,11 @@ class WebhookSessionStatusRescheduledEventData extends WebhookEventData {
   factory WebhookSessionStatusRescheduledEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.status_rescheduled') {
+      throw const FormatException(
+        'Expected session.status_rescheduled webhook data',
+      );
+    }
     return WebhookSessionStatusRescheduledEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1378,6 +1420,11 @@ class WebhookSessionStatusRunStartedEventData extends WebhookEventData {
   factory WebhookSessionStatusRunStartedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.status_run_started') {
+      throw const FormatException(
+        'Expected session.status_run_started webhook data',
+      );
+    }
     return WebhookSessionStatusRunStartedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1464,6 +1511,11 @@ class WebhookSessionStatusTerminatedEventData extends WebhookEventData {
   factory WebhookSessionStatusTerminatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.status_terminated') {
+      throw const FormatException(
+        'Expected session.status_terminated webhook data',
+      );
+    }
     return WebhookSessionStatusTerminatedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1555,6 +1607,11 @@ class WebhookSessionThreadCreatedEventData extends WebhookEventData {
   factory WebhookSessionThreadCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.thread_created') {
+      throw const FormatException(
+        'Expected session.thread_created webhook data',
+      );
+    }
     return WebhookSessionThreadCreatedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1652,6 +1709,9 @@ class WebhookSessionThreadIdledEventData extends WebhookEventData {
   factory WebhookSessionThreadIdledEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.thread_idled') {
+      throw const FormatException('Expected session.thread_idled webhook data');
+    }
     return WebhookSessionThreadIdledEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1749,6 +1809,11 @@ class WebhookSessionThreadTerminatedEventData extends WebhookEventData {
   factory WebhookSessionThreadTerminatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'session.thread_terminated') {
+      throw const FormatException(
+        'Expected session.thread_terminated webhook data',
+      );
+    }
     return WebhookSessionThreadTerminatedEventData._(
       _EventKeys.read(json, 'session_id'),
       id: _resourceId(json, 'session_id'),
@@ -1839,6 +1904,9 @@ class WebhookVaultCreatedEventData extends WebhookEventData {
 
   /// Creates a [WebhookVaultCreatedEventData] from JSON.
   factory WebhookVaultCreatedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'vault.created') {
+      throw const FormatException('Expected vault.created webhook data');
+    }
     return WebhookVaultCreatedEventData._(
       _EventKeys.read(json, 'vault_id'),
       id: _resourceId(json, 'vault_id'),
@@ -1923,6 +1991,9 @@ class WebhookVaultArchivedEventData extends WebhookEventData {
 
   /// Creates a [WebhookVaultArchivedEventData] from JSON.
   factory WebhookVaultArchivedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'vault.archived') {
+      throw const FormatException('Expected vault.archived webhook data');
+    }
     return WebhookVaultArchivedEventData._(
       _EventKeys.read(json, 'vault_id'),
       id: _resourceId(json, 'vault_id'),
@@ -2007,6 +2078,9 @@ class WebhookVaultDeletedEventData extends WebhookEventData {
 
   /// Creates a [WebhookVaultDeletedEventData] from JSON.
   factory WebhookVaultDeletedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'vault.deleted') {
+      throw const FormatException('Expected vault.deleted webhook data');
+    }
     return WebhookVaultDeletedEventData._(
       _EventKeys.read(json, 'vault_id'),
       id: _resourceId(json, 'vault_id'),
@@ -2098,6 +2172,11 @@ class WebhookVaultCredentialCreatedEventData extends WebhookEventData {
   factory WebhookVaultCredentialCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'vault_credential.created') {
+      throw const FormatException(
+        'Expected vault_credential.created webhook data',
+      );
+    }
     return WebhookVaultCredentialCreatedEventData._(
       _EventKeys.read(json, 'vault_credential_id'),
       id: _resourceId(json, 'vault_credential_id'),
@@ -2194,6 +2273,11 @@ class WebhookVaultCredentialArchivedEventData extends WebhookEventData {
   factory WebhookVaultCredentialArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'vault_credential.archived') {
+      throw const FormatException(
+        'Expected vault_credential.archived webhook data',
+      );
+    }
     return WebhookVaultCredentialArchivedEventData._(
       _EventKeys.read(json, 'vault_credential_id'),
       id: _resourceId(json, 'vault_credential_id'),
@@ -2290,6 +2374,11 @@ class WebhookVaultCredentialDeletedEventData extends WebhookEventData {
   factory WebhookVaultCredentialDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'vault_credential.deleted') {
+      throw const FormatException(
+        'Expected vault_credential.deleted webhook data',
+      );
+    }
     return WebhookVaultCredentialDeletedEventData._(
       _EventKeys.read(json, 'vault_credential_id'),
       id: _resourceId(json, 'vault_credential_id'),
@@ -2386,6 +2475,11 @@ class WebhookVaultCredentialRefreshFailedEventData extends WebhookEventData {
   factory WebhookVaultCredentialRefreshFailedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'vault_credential.refresh_failed') {
+      throw const FormatException(
+        'Expected vault_credential.refresh_failed webhook data',
+      );
+    }
     return WebhookVaultCredentialRefreshFailedEventData._(
       _EventKeys.read(json, 'vault_credential_id'),
       id: _resourceId(json, 'vault_credential_id'),
@@ -2475,6 +2569,9 @@ class WebhookAgentCreatedEventData extends WebhookEventData {
 
   /// Creates a [WebhookAgentCreatedEventData] from JSON.
   factory WebhookAgentCreatedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'agent.created') {
+      throw const FormatException('Expected agent.created webhook data');
+    }
     return WebhookAgentCreatedEventData._(
       _EventKeys.read(json, 'agent_id'),
       id: _resourceId(json, 'agent_id'),
@@ -2559,6 +2656,9 @@ class WebhookAgentUpdatedEventData extends WebhookEventData {
 
   /// Creates a [WebhookAgentUpdatedEventData] from JSON.
   factory WebhookAgentUpdatedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'agent.updated') {
+      throw const FormatException('Expected agent.updated webhook data');
+    }
     return WebhookAgentUpdatedEventData._(
       _EventKeys.read(json, 'agent_id'),
       id: _resourceId(json, 'agent_id'),
@@ -2643,6 +2743,9 @@ class WebhookAgentDeletedEventData extends WebhookEventData {
 
   /// Creates a [WebhookAgentDeletedEventData] from JSON.
   factory WebhookAgentDeletedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'agent.deleted') {
+      throw const FormatException('Expected agent.deleted webhook data');
+    }
     return WebhookAgentDeletedEventData._(
       _EventKeys.read(json, 'agent_id'),
       id: _resourceId(json, 'agent_id'),
@@ -2727,6 +2830,9 @@ class WebhookAgentArchivedEventData extends WebhookEventData {
 
   /// Creates a [WebhookAgentArchivedEventData] from JSON.
   factory WebhookAgentArchivedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'agent.archived') {
+      throw const FormatException('Expected agent.archived webhook data');
+    }
     return WebhookAgentArchivedEventData._(
       _EventKeys.read(json, 'agent_id'),
       id: _resourceId(json, 'agent_id'),
@@ -2813,6 +2919,9 @@ class WebhookDeploymentCreatedEventData extends WebhookEventData {
   factory WebhookDeploymentCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment.created') {
+      throw const FormatException('Expected deployment.created webhook data');
+    }
     return WebhookDeploymentCreatedEventData._(
       _EventKeys.read(json, 'deployment_id'),
       id: _resourceId(json, 'deployment_id'),
@@ -2899,6 +3008,9 @@ class WebhookDeploymentUpdatedEventData extends WebhookEventData {
   factory WebhookDeploymentUpdatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment.updated') {
+      throw const FormatException('Expected deployment.updated webhook data');
+    }
     return WebhookDeploymentUpdatedEventData._(
       _EventKeys.read(json, 'deployment_id'),
       id: _resourceId(json, 'deployment_id'),
@@ -2985,6 +3097,9 @@ class WebhookDeploymentDeletedEventData extends WebhookEventData {
   factory WebhookDeploymentDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment.deleted') {
+      throw const FormatException('Expected deployment.deleted webhook data');
+    }
     return WebhookDeploymentDeletedEventData._(
       _EventKeys.read(json, 'deployment_id'),
       id: _resourceId(json, 'deployment_id'),
@@ -3071,6 +3186,9 @@ class WebhookDeploymentArchivedEventData extends WebhookEventData {
   factory WebhookDeploymentArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment.archived') {
+      throw const FormatException('Expected deployment.archived webhook data');
+    }
     return WebhookDeploymentArchivedEventData._(
       _EventKeys.read(json, 'deployment_id'),
       id: _resourceId(json, 'deployment_id'),
@@ -3155,6 +3273,9 @@ class WebhookDeploymentPausedEventData extends WebhookEventData {
 
   /// Creates a [WebhookDeploymentPausedEventData] from JSON.
   factory WebhookDeploymentPausedEventData.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'deployment.paused') {
+      throw const FormatException('Expected deployment.paused webhook data');
+    }
     return WebhookDeploymentPausedEventData._(
       _EventKeys.read(json, 'deployment_id'),
       id: _resourceId(json, 'deployment_id'),
@@ -3241,6 +3362,9 @@ class WebhookDeploymentUnpausedEventData extends WebhookEventData {
   factory WebhookDeploymentUnpausedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment.unpaused') {
+      throw const FormatException('Expected deployment.unpaused webhook data');
+    }
     return WebhookDeploymentUnpausedEventData._(
       _EventKeys.read(json, 'deployment_id'),
       id: _resourceId(json, 'deployment_id'),
@@ -3327,6 +3451,11 @@ class WebhookDeploymentRunStartedEventData extends WebhookEventData {
   factory WebhookDeploymentRunStartedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment_run.started') {
+      throw const FormatException(
+        'Expected deployment_run.started webhook data',
+      );
+    }
     return WebhookDeploymentRunStartedEventData._(
       _EventKeys.read(json, 'deployment_run_id'),
       id: _resourceId(json, 'deployment_run_id'),
@@ -3413,6 +3542,11 @@ class WebhookDeploymentRunSucceededEventData extends WebhookEventData {
   factory WebhookDeploymentRunSucceededEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment_run.succeeded') {
+      throw const FormatException(
+        'Expected deployment_run.succeeded webhook data',
+      );
+    }
     return WebhookDeploymentRunSucceededEventData._(
       _EventKeys.read(json, 'deployment_run_id'),
       id: _resourceId(json, 'deployment_run_id'),
@@ -3499,6 +3633,11 @@ class WebhookDeploymentRunFailedEventData extends WebhookEventData {
   factory WebhookDeploymentRunFailedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'deployment_run.failed') {
+      throw const FormatException(
+        'Expected deployment_run.failed webhook data',
+      );
+    }
     return WebhookDeploymentRunFailedEventData._(
       _EventKeys.read(json, 'deployment_run_id'),
       id: _resourceId(json, 'deployment_run_id'),
@@ -3585,6 +3724,9 @@ class WebhookEnvironmentArchivedEventData extends WebhookEventData {
   factory WebhookEnvironmentArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'environment.archived') {
+      throw const FormatException('Expected environment.archived webhook data');
+    }
     return WebhookEnvironmentArchivedEventData._(
       _EventKeys.read(json, 'environment_id'),
       id: _resourceId(json, 'environment_id'),
@@ -3671,6 +3813,9 @@ class WebhookEnvironmentCreatedEventData extends WebhookEventData {
   factory WebhookEnvironmentCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'environment.created') {
+      throw const FormatException('Expected environment.created webhook data');
+    }
     return WebhookEnvironmentCreatedEventData._(
       _EventKeys.read(json, 'environment_id'),
       id: _resourceId(json, 'environment_id'),
@@ -3757,6 +3902,9 @@ class WebhookEnvironmentDeletedEventData extends WebhookEventData {
   factory WebhookEnvironmentDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'environment.deleted') {
+      throw const FormatException('Expected environment.deleted webhook data');
+    }
     return WebhookEnvironmentDeletedEventData._(
       _EventKeys.read(json, 'environment_id'),
       id: _resourceId(json, 'environment_id'),
@@ -3843,6 +3991,9 @@ class WebhookEnvironmentUpdatedEventData extends WebhookEventData {
   factory WebhookEnvironmentUpdatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'environment.updated') {
+      throw const FormatException('Expected environment.updated webhook data');
+    }
     return WebhookEnvironmentUpdatedEventData._(
       _EventKeys.read(json, 'environment_id'),
       id: _resourceId(json, 'environment_id'),
@@ -3929,6 +4080,11 @@ class WebhookMemoryStoreArchivedEventData extends WebhookEventData {
   factory WebhookMemoryStoreArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'memory_store.archived') {
+      throw const FormatException(
+        'Expected memory_store.archived webhook data',
+      );
+    }
     return WebhookMemoryStoreArchivedEventData._(
       _EventKeys.read(json, 'memory_store_id'),
       id: _resourceId(json, 'memory_store_id'),
@@ -4015,6 +4171,9 @@ class WebhookMemoryStoreCreatedEventData extends WebhookEventData {
   factory WebhookMemoryStoreCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'memory_store.created') {
+      throw const FormatException('Expected memory_store.created webhook data');
+    }
     return WebhookMemoryStoreCreatedEventData._(
       _EventKeys.read(json, 'memory_store_id'),
       id: _resourceId(json, 'memory_store_id'),
@@ -4101,6 +4260,9 @@ class WebhookMemoryStoreDeletedEventData extends WebhookEventData {
   factory WebhookMemoryStoreDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['type'] != 'memory_store.deleted') {
+      throw const FormatException('Expected memory_store.deleted webhook data');
+    }
     return WebhookMemoryStoreDeletedEventData._(
       _EventKeys.read(json, 'memory_store_id'),
       id: _resourceId(json, 'memory_store_id'),
