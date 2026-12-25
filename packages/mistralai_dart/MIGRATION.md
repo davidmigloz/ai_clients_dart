@@ -6,6 +6,52 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Migrating from 9.0.0 (unreleased)
+
+Voice Agent updates now go through the authenticated backend. The old
+LiveKit update RPC only works with compatible legacy rooms. Session close
+uses POST to the session's `/close` route in place of deprecated DELETE.
+
+Before
+
+```dart
+await connection.update(
+  request: const VoiceAgentRoomUpdate(instructions: 'Speak French.'),
+);
+```
+
+After
+
+```dart
+await backend.audio.sessions.update(
+  sessionId: sessionId,
+  request: const UpdateAudioSessionRequest(instructions: 'Speak French.'),
+);
+```
+
+Check signed webhook deliveries for the eventual result. Exhaustive switches
+on `VoiceAgentWebhookEvent` must also handle `VoiceSessionUpdatedWebhook`
+and `VoiceSessionUpdateFailedWebhook`. Switches on `TransferDestination`
+must handle `AmazonConnectDestination`. For example, extend an existing
+switch expression as follows.
+
+```dart
+// Before
+String label(TransferDestination target) => switch (target) {
+  PhoneDestination() => 'phone',
+  SipDestination() => 'sip',
+  UnknownTransferDestination() => 'other',
+};
+
+// After
+String updatedLabel(TransferDestination target) => switch (target) {
+  PhoneDestination() => 'phone',
+  SipDestination() => 'sip',
+  AmazonConnectDestination() => 'amazon_connect',
+  UnknownTransferDestination() => 'other',
+};
+```
+
 ## Migrating from v8.x to v9.0.0
 
 `DeltaContent.content` changes from `String?` to `MessageContent?` in

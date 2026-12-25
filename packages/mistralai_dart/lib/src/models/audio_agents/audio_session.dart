@@ -33,8 +33,12 @@ enum AudioSessionStatus {
 /// The AudioSessionCreateRequest wire payload.
 @immutable
 class CreateAudioSessionRequest {
+  /// Registered worker to handle the session.
+  final String? workerName;
+
   /// Creates a [CreateAudioSessionRequest].
   const CreateAudioSessionRequest({
+    this.workerName,
     this.agentId,
     this.agentVersion,
     this.instructions,
@@ -76,6 +80,7 @@ class CreateAudioSessionRequest {
   /// Parses a [CreateAudioSessionRequest] from JSON.
   factory CreateAudioSessionRequest.fromJson(Map<String, dynamic> json) {
     return CreateAudioSessionRequest(
+      workerName: json['worker_name'] as String?,
       agentId: json['agent_id'] == null ? null : json['agent_id'] as String,
       agentVersion: json['agent_version'] == null
           ? null
@@ -111,6 +116,7 @@ class CreateAudioSessionRequest {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'worker_name': ?workerName,
     'agent_id': ?agentId,
     'agent_version': ?agentVersion,
     'instructions': ?instructions,
@@ -124,6 +130,7 @@ class CreateAudioSessionRequest {
 
   /// Creates a copy with the given fields replaced.
   CreateAudioSessionRequest copyWith({
+    Object? workerName = unsetCopyWithValue,
     Object? agentId = unsetCopyWithValue,
     Object? agentVersion = unsetCopyWithValue,
     Object? instructions = unsetCopyWithValue,
@@ -134,6 +141,9 @@ class CreateAudioSessionRequest {
     Object? turn = unsetCopyWithValue,
     Object? welcomeMessage = unsetCopyWithValue,
   }) => CreateAudioSessionRequest(
+    workerName: workerName == unsetCopyWithValue
+        ? this.workerName
+        : workerName as String?,
     agentId: agentId == unsetCopyWithValue ? this.agentId : agentId as String?,
     agentVersion: agentVersion == unsetCopyWithValue
         ? this.agentVersion
@@ -157,6 +167,7 @@ class CreateAudioSessionRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateAudioSessionRequest &&
+          workerName == other.workerName &&
           runtimeType == other.runtimeType &&
           agentId == other.agentId &&
           agentVersion == other.agentVersion &&
@@ -170,6 +181,7 @@ class CreateAudioSessionRequest {
 
   @override
   int get hashCode => Object.hashAll([
+    workerName,
     agentId,
     agentVersion,
     instructions,
@@ -335,13 +347,18 @@ class AudioSessionCredentials {
 /// The AudioSessionUpdateRequest wire payload.
 @immutable
 class UpdateAudioSessionRequest {
+  /// Changes to the transcription session.
+  final AudioSessionSttUpdate? stt;
+
   /// Creates a [UpdateAudioSessionRequest].
   const UpdateAudioSessionRequest({
+    this.stt,
     this.instructions,
     this.tools,
     this.turn,
     this.sendNullInstructions = false,
     this.sendNullTools = false,
+    this.sendNullStt = false,
     this.sendNullTurn = false,
   });
 
@@ -353,6 +370,9 @@ class UpdateAudioSessionRequest {
 
   /// Whether to send an explicit null when [turn] is absent.
   final bool sendNullTurn;
+
+  /// Send an explicit null instead of omitting an absent [stt].
+  final bool sendNullStt;
 
   /// The instructions field.
   final String? instructions;
@@ -366,9 +386,13 @@ class UpdateAudioSessionRequest {
   /// Parses a [UpdateAudioSessionRequest] from JSON.
   factory UpdateAudioSessionRequest.fromJson(Map<String, dynamic> json) {
     return UpdateAudioSessionRequest(
+      stt: json['stt'] == null
+          ? null
+          : AudioSessionSttUpdate.fromJson(json['stt'] as Map<String, dynamic>),
       sendNullInstructions:
           json.containsKey('instructions') && json['instructions'] == null,
       sendNullTools: json.containsKey('tools') && json['tools'] == null,
+      sendNullStt: json.containsKey('stt') && json['stt'] == null,
       sendNullTurn: json.containsKey('turn') && json['turn'] == null,
       instructions: json['instructions'] == null
           ? null
@@ -391,6 +415,7 @@ class UpdateAudioSessionRequest {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    if (stt != null || sendNullStt) 'stt': stt?.toJson(),
     if (instructions != null || sendNullInstructions)
       'instructions': instructions,
     if (tools != null || sendNullTools)
@@ -400,15 +425,19 @@ class UpdateAudioSessionRequest {
 
   /// Creates a copy with the given fields replaced.
   UpdateAudioSessionRequest copyWith({
+    Object? stt = unsetCopyWithValue,
     Object? instructions = unsetCopyWithValue,
     Object? tools = unsetCopyWithValue,
     Object? turn = unsetCopyWithValue,
     bool? sendNullInstructions,
     bool? sendNullTools,
+    bool? sendNullStt,
     bool? sendNullTurn,
   }) => UpdateAudioSessionRequest(
+    stt: stt == unsetCopyWithValue ? this.stt : stt as AudioSessionSttUpdate?,
     sendNullInstructions: sendNullInstructions ?? this.sendNullInstructions,
     sendNullTools: sendNullTools ?? this.sendNullTools,
+    sendNullStt: sendNullStt ?? this.sendNullStt,
     sendNullTurn: sendNullTurn ?? this.sendNullTurn,
     instructions: instructions == unsetCopyWithValue
         ? this.instructions
@@ -425,21 +454,25 @@ class UpdateAudioSessionRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is UpdateAudioSessionRequest &&
+          stt == other.stt &&
           runtimeType == other.runtimeType &&
           instructions == other.instructions &&
           valuesDeepEqual(tools, other.tools) &&
           turn == other.turn &&
           sendNullInstructions == other.sendNullInstructions &&
           sendNullTools == other.sendNullTools &&
+          sendNullStt == other.sendNullStt &&
           sendNullTurn == other.sendNullTurn;
 
   @override
   int get hashCode => Object.hash(
+    stt,
     instructions,
     valueDeepHashCode(tools),
     turn,
     sendNullInstructions,
     sendNullTools,
+    sendNullStt,
     sendNullTurn,
   );
 
@@ -1071,4 +1104,59 @@ class AudioSessionTurnUpdate {
   String toString() =>
       'AudioSessionTurnUpdate('
       'allowInterruptions: $allowInterruptions)';
+}
+
+/// Partial speech-to-text configuration for an active session.
+@immutable
+class AudioSessionSttUpdate {
+  /// Omit both parameters to leave turn detection unchanged.
+  const AudioSessionSttUpdate({
+    this.turnDetection,
+    this.sendNullTurnDetection = false,
+  });
+
+  /// New end-of-turn settings.
+  final AudioTurnDetectionConfig? turnDetection;
+
+  /// Send JSON null for an absent [turnDetection].
+  final bool sendNullTurnDetection;
+
+  /// Preserves the distinction between absent and explicitly null.
+  factory AudioSessionSttUpdate.fromJson(Map<String, dynamic> json) =>
+      AudioSessionSttUpdate(
+        turnDetection: json['turn_detection'] == null
+            ? null
+            : AudioTurnDetectionConfig.fromJson(
+                json['turn_detection'] as Map<String, dynamic>,
+              ),
+        sendNullTurnDetection:
+            json.containsKey('turn_detection') &&
+            json['turn_detection'] == null,
+      );
+
+  /// Serializes only the settings to change.
+  Map<String, dynamic> toJson() => {
+    if (turnDetection != null || sendNullTurnDetection)
+      'turn_detection': turnDetection?.toJson(),
+  };
+
+  /// Replaces the supplied settings.
+  AudioSessionSttUpdate copyWith({
+    Object? turnDetection = unsetCopyWithValue,
+    bool? sendNullTurnDetection,
+  }) => AudioSessionSttUpdate(
+    turnDetection: turnDetection == unsetCopyWithValue
+        ? this.turnDetection
+        : turnDetection as AudioTurnDetectionConfig?,
+    sendNullTurnDetection: sendNullTurnDetection ?? this.sendNullTurnDetection,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AudioSessionSttUpdate &&
+      turnDetection == other.turnDetection &&
+      sendNullTurnDetection == other.sendNullTurnDetection;
+
+  @override
+  int get hashCode => Object.hash(turnDetection, sendNullTurnDetection);
 }

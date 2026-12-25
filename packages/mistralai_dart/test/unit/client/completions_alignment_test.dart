@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 const _model = 'zai-glm-5-3';
 const _messages = [UserMessage(content: MessageContent.text('Hello'))];
 const _chatRequest = ChatCompletionRequest(
+  watermarking: true,
   model: _model,
   messages: _messages,
   minTokens: 2,
@@ -17,7 +18,7 @@ const _chatRequest = ChatCompletionRequest(
   topLogprobs: 2,
   promptLogprobs: true,
   topPromptLogprobs: 3,
-  serviceTier: RequestedServiceTier.auto,
+  serviceTier: RequestedServiceTier.fast,
   reasoningEffort: ReasoningEffort.max,
 );
 const _agentRequest = AgentCompletionRequest(
@@ -30,7 +31,7 @@ const _agentRequest = AgentCompletionRequest(
   topLogprobs: 2,
   promptLogprobs: true,
   topPromptLogprobs: 3,
-  serviceTier: RequestedServiceTier.auto,
+  serviceTier: RequestedServiceTier.fast,
   reasoningEffort: ReasoningEffort.max,
 );
 
@@ -42,7 +43,7 @@ const Map<String, Object?> _expectedControls = {
   'top_logprobs': 2,
   'prompt_logprobs': true,
   'top_prompt_logprobs': 3,
-  'service_tier': 'auto',
+  'service_tier': 'fast',
   'reasoning_effort': 'max',
 };
 
@@ -145,6 +146,7 @@ void main() {
             {'role': 'user', 'content': 'Hello'},
           ],
           'stream': stream,
+          if (!isAgent) 'watermarking': true,
           ..._expectedControls,
         });
       }

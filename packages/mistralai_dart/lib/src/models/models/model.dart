@@ -7,6 +7,15 @@ import 'model_audio_capabilities.dart';
 /// Information about a model.
 @immutable
 class Model {
+  /// Release date in YYYY-MM-DD format.
+  final String? releasedAt;
+
+  /// Supported reasoning effort values.
+  final List<String>? reasoningEfforts;
+
+  /// Maximum number of images in a request.
+  final int? maxImages;
+
   /// The model identifier.
   final String id;
 
@@ -69,6 +78,9 @@ class Model {
 
   /// Creates a [Model].
   const Model({
+    this.releasedAt,
+    this.reasoningEfforts,
+    this.maxImages,
     required this.id,
     required this.object,
     this.created,
@@ -93,6 +105,9 @@ class Model {
 
   /// Creates a [Model] from JSON.
   factory Model.fromJson(Map<String, dynamic> json) => Model(
+    releasedAt: json['released_at'] as String?,
+    reasoningEfforts: (json['reasoning_efforts'] as List?)?.cast<String>(),
+    maxImages: json['max_images'] as int?,
     id: json['id'] as String? ?? '',
     object: json['object'] as String? ?? 'model',
     created: json['created'] as int?,
@@ -132,6 +147,9 @@ class Model {
 
   /// Creates a copy with the given fields replaced.
   Model copyWith({
+    Object? releasedAt = unsetCopyWithValue,
+    Object? reasoningEfforts = unsetCopyWithValue,
+    Object? maxImages = unsetCopyWithValue,
     String? id,
     String? object,
     Object? created = unsetCopyWithValue,
@@ -153,6 +171,15 @@ class Model {
     Object? audioSpeechCapabilities = unsetCopyWithValue,
     Object? audioTranscriptionCapabilities = unsetCopyWithValue,
   }) => Model(
+    releasedAt: releasedAt == unsetCopyWithValue
+        ? this.releasedAt
+        : releasedAt as String?,
+    reasoningEfforts: reasoningEfforts == unsetCopyWithValue
+        ? this.reasoningEfforts
+        : (reasoningEfforts as List?)?.cast<String>(),
+    maxImages: maxImages == unsetCopyWithValue
+        ? this.maxImages
+        : maxImages as int?,
     id: id ?? this.id,
     object: object ?? this.object,
     created: created == unsetCopyWithValue ? this.created : created as int?,
@@ -199,6 +226,9 @@ class Model {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'released_at': ?releasedAt,
+    'reasoning_efforts': ?reasoningEfforts,
+    'max_images': ?maxImages,
     'id': id,
     'object': object,
     if (created != null) 'created': created,
@@ -230,6 +260,9 @@ class Model {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is Model &&
+          releasedAt == other.releasedAt &&
+          valuesDeepEqual(reasoningEfforts, other.reasoningEfforts) &&
+          maxImages == other.maxImages &&
           runtimeType == other.runtimeType &&
           id == other.id &&
           object == other.object &&
@@ -255,6 +288,9 @@ class Model {
 
   @override
   int get hashCode => Object.hashAll([
+    releasedAt,
+    valueDeepHashCode(reasoningEfforts),
+    maxImages,
     id,
     object,
     created,
@@ -297,6 +333,9 @@ class Model {
 /// Capabilities of a model.
 @immutable
 class ModelCapabilities {
+  /// Whether the model can generate embeddings.
+  final bool? embedding;
+
   /// Whether the model supports chat completion.
   final bool? completionChat;
 
@@ -341,6 +380,7 @@ class ModelCapabilities {
 
   /// Creates [ModelCapabilities].
   const ModelCapabilities({
+    this.embedding,
     this.completionChat,
     this.completionFim,
     this.functionCalling,
@@ -360,6 +400,7 @@ class ModelCapabilities {
   /// Creates [ModelCapabilities] from JSON.
   factory ModelCapabilities.fromJson(Map<String, dynamic> json) =>
       ModelCapabilities(
+        embedding: json['embedding'] as bool?,
         completionChat: json['completion_chat'] as bool?,
         completionFim: json['completion_fim'] as bool?,
         functionCalling: json['function_calling'] as bool?,
@@ -379,6 +420,7 @@ class ModelCapabilities {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'embedding': ?embedding,
     if (completionChat != null) 'completion_chat': completionChat,
     if (completionFim != null) 'completion_fim': completionFim,
     if (functionCalling != null) 'function_calling': functionCalling,
@@ -398,6 +440,7 @@ class ModelCapabilities {
 
   /// Creates a copy with replaced values.
   ModelCapabilities copyWith({
+    Object? embedding = unsetCopyWithValue,
     Object? completionChat = unsetCopyWithValue,
     Object? completionFim = unsetCopyWithValue,
     Object? functionCalling = unsetCopyWithValue,
@@ -413,6 +456,9 @@ class ModelCapabilities {
     Object? ocr = unsetCopyWithValue,
     Object? unifiedResources = unsetCopyWithValue,
   }) => ModelCapabilities(
+    embedding: embedding == unsetCopyWithValue
+        ? this.embedding
+        : embedding as bool?,
     completionChat: completionChat == unsetCopyWithValue
         ? this.completionChat
         : completionChat as bool?,
@@ -455,6 +501,7 @@ class ModelCapabilities {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ModelCapabilities &&
+          embedding == other.embedding &&
           runtimeType == other.runtimeType &&
           completionChat == other.completionChat &&
           completionFim == other.completionFim &&
@@ -473,6 +520,7 @@ class ModelCapabilities {
 
   @override
   int get hashCode => Object.hash(
+    embedding,
     completionChat,
     completionFim,
     functionCalling,

@@ -40,6 +40,9 @@ final class RealtimeSpeechOptions {
     this.refAudio,
     this.responseFormat,
     this.streamingMode,
+    this.language,
+    this.voiceLocale,
+    this.watermarking,
     this.expressiveness,
     this.phonemeHints,
   });
@@ -56,8 +59,17 @@ final class RealtimeSpeechOptions {
   /// Whether to optimize for responsive or long-form speech.
   final RealtimeSpeechMode? streamingMode;
 
-  /// Degree of expressiveness, with a minimum of 1.0.
+  /// Degree of expressiveness, from 1.0 to 4.0.
   final double? expressiveness;
+
+  /// Language to synthesize.
+  final String? language;
+
+  /// Localization of a professionally cloned voice.
+  final String? voiceLocale;
+
+  /// Whether to mark synthesized audio in this session.
+  final bool? watermarking;
 
   /// Pronunciation overrides.
   final Map<String, List<IpaPhoneme>>? phonemeHints;
@@ -68,6 +80,9 @@ final class RealtimeSpeechOptions {
     'ref_audio': ?refAudio,
     'response_format': ?responseFormat?.value,
     'streaming_mode': ?streamingMode?.value,
+    'language': ?language,
+    'voice_locale': ?voiceLocale,
+    'watermarking': ?watermarking,
     'expressiveness': ?expressiveness,
     'phoneme_hints': ?_encodeHints(phonemeHints),
   };
@@ -84,6 +99,9 @@ final class RealtimeSpeechSession {
     this.isRefAudio,
     this.responseFormat,
     this.streamingMode,
+    this.language,
+    this.voiceLocale,
+    this.watermarking,
     this.expressiveness,
     this.phonemeHints,
   });
@@ -109,6 +127,15 @@ final class RealtimeSpeechSession {
   /// Current expressiveness setting.
   final double? expressiveness;
 
+  /// Language to synthesize.
+  final String? language;
+
+  /// Localization of a professionally cloned voice.
+  final String? voiceLocale;
+
+  /// Whether to mark synthesized audio in this session.
+  final bool? watermarking;
+
   /// Current pronunciation overrides.
   final Map<String, List<IpaPhoneme>>? phonemeHints;
 
@@ -125,6 +152,9 @@ final class RealtimeSpeechSession {
         streamingMode: RealtimeSpeechMode.fromJson(
           json['streaming_mode'] as String?,
         ),
+        language: json['language'] as String?,
+        voiceLocale: json['voice_locale'] as String?,
+        watermarking: json['watermarking'] as bool?,
         expressiveness: (json['expressiveness'] as num?)?.toDouble(),
         phonemeHints: (json['phoneme_hints'] as Map<String, dynamic>?)?.map(
           (term, values) => MapEntry(
@@ -142,6 +172,9 @@ final class RealtimeSpeechSession {
     'is_ref_audio': ?isRefAudio,
     'response_format': ?responseFormat?.value,
     'streaming_mode': ?streamingMode?.value,
+    'language': ?language,
+    'voice_locale': ?voiceLocale,
+    'watermarking': ?watermarking,
     'expressiveness': ?expressiveness,
     'phoneme_hints': ?_encodeHints(phonemeHints),
   };

@@ -10,7 +10,8 @@ import 'transcription_word.dart';
 ///
 /// Inspect [type] for `transcription.language`,
 /// `transcription.text.delta`, `transcription.segment`, or
-/// `transcription.done`. Realtime turn detection also emits `turn.start`,
+/// `transcription.done`. A nonterminal `transcription.flush_done` acknowledges an on-demand flush.
+/// Realtime turn detection also emits `turn.start`,
 /// `turn.eager_end`, `turn.resume` and `turn.end`.
 @immutable
 class TranscriptionStreamEvent {

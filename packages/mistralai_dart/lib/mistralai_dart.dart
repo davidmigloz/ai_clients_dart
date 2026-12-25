@@ -107,7 +107,6 @@ export 'src/models/audio/voice_list_page.dart';
 export 'src/models/audio/voice_list_response.dart';
 export 'src/models/audio/voice_response.dart';
 export 'src/models/audio/voice_update_request.dart';
-
 // --- Models: Audio Agents ---
 export 'src/models/audio_agents/audio_agent.dart';
 export 'src/models/audio_agents/audio_agent_config.dart';
@@ -460,6 +459,7 @@ export 'src/models/users/user_identity_organization.dart';
 export 'src/models/users/user_identity_workspace.dart';
 export 'src/models/users/user_memberships.dart';
 export 'src/models/users/whoami_response.dart';
+export 'src/models/watermarking/detection_response.dart';
 // --- Models: Webhooks (Beta) ---
 export 'src/models/webhooks/webhook.dart';
 // --- Models: Workflows (Beta) ---
@@ -642,6 +642,7 @@ export 'src/resources/realtime/realtime_resource.dart';
 export 'src/resources/service_accounts/service_accounts_resource.dart';
 export 'src/resources/triggers/triggers_resource.dart';
 export 'src/resources/users/users_resource.dart';
+export 'src/resources/watermarking_resource.dart';
 export 'src/resources/webhooks/webhooks_resource.dart';
 // --- Utils ---
 export 'src/utils/job_poller.dart';

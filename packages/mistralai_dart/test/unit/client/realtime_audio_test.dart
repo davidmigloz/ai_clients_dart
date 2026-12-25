@@ -207,12 +207,14 @@ void main() {
       connection
         ..sendAudio([1, 2, 3])
         ..flushAudio()
+        ..flushNow()
         ..endAudio()
         ..endAudio();
       expect(() => connection.sendAudio([4]), throwsStateError);
       expect(socket.sent.skip(2), [
         {'type': 'input_audio.append', 'audio': 'AQID'},
         {'type': 'input_audio.flush'},
+        {'type': 'input_audio.flush_now'},
         {'type': 'input_audio.end'},
       ]);
 
@@ -232,6 +234,7 @@ void main() {
         ..emit('future.event', {
           'opaque': [1, 2],
         })
+        ..emit('transcription.flush_done', {})
         ..emit('transcription.done', {
           'model': _sttModel,
           'text': 'Hi',
@@ -253,12 +256,14 @@ void main() {
         'turn.end',
         'transcription.segment',
         'future.event',
+        'transcription.flush_done',
         'transcription.done',
       ]);
       expect(frames[3].data?.audioLanguage, 'en');
       expect(frames[8].data?.timeSeconds, 2.5);
       expect(frames[8].data?.endReason, 'threshold');
       expect(frames[9].data?.segment?.speakerId, 'Ava');
+      expect(frames[11].data?.isDone, isFalse);
       expect(frames[10].data, isNull);
       expect(frames[10].rawJson['opaque'], [1, 2]);
       expect(frames.last.data?.isDone, isTrue);
@@ -304,6 +309,7 @@ void main() {
         additionalHeaders: {'x-source': 'override'},
         options: const RealtimeSpeechOptions(
           voiceId: 'preset_fixture',
+          watermarking: true,
           responseFormat: SpeechOutputFormat.pcm,
           streamingMode: RealtimeSpeechMode.responsive,
           expressiveness: 2,
@@ -336,6 +342,7 @@ void main() {
         'type': 'session.update',
         'session': {
           'voice': 'preset_fixture',
+          'watermarking': true,
           'response_format': 'pcm',
           'streaming_mode': 'responsive',
           'expressiveness': 2,
@@ -346,10 +353,16 @@ void main() {
       });
       expect(connection.session.voiceId, 'preset_fixture');
       expect(connection.session.expressiveness, 2);
+      expect(connection.session.watermarking, isTrue);
       expect(connection.session.phonemeHints?['Voxtral'], [
         IpaPhoneme.o,
         IpaPhoneme.k,
       ]);
+      await connection.updateSession(
+        const RealtimeSpeechOptions(watermarking: false),
+      );
+      expect(connection.session.watermarking, isFalse);
+      expect(connection.session.toJson()['watermarking'], isFalse);
       final audio = connection.events
           .where((event) => event.data != null)
           .take(4)
@@ -361,6 +374,10 @@ void main() {
         ..end();
       final frames = await audio;
       expect(socket.sent.skip(1), [
+        {
+          'type': 'session.update',
+          'session': {'watermarking': false},
+        },
         {'type': 'input_text.append', 'text': 'First'},
         {'type': 'input_text.flush', 'text': ' generation.'},
         {'type': 'input_text.append', 'text': 'Second generation.'},

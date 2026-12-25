@@ -261,10 +261,13 @@ void main() {
                 'instructions': null,
                 'tools': <Object>[],
                 'turn': {'allow_interruptions': false},
+                'stt': {
+                  'turn_detection': {'min_silence_ms': 300},
+                },
               });
               return _response(_active);
             case 3:
-              _expectRequest(request, 'DELETE', path);
+              _expectRequest(request, 'POST', '$path/close');
               return http.Response('', 204);
             default:
               throw StateError('Unexpected request.');
@@ -330,6 +333,9 @@ void main() {
         'instructions': null,
         'tools': <Object>[],
         'turn': {'allow_interruptions': false},
+        'stt': {
+          'turn_detection': {'min_silence_ms': 300},
+        },
       }).copyWith(tools: const <VoiceAgentTool>[]);
       expect(const UpdateAudioSessionRequest().toJson(), isEmpty);
       expect(

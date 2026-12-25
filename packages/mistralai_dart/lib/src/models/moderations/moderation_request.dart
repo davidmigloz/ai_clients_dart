@@ -3,7 +3,9 @@ import 'package:meta/meta.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 
-/// Request to moderate text.
+import '../content/content_part.dart';
+
+/// Request to moderate text, or text and image chunks on compatible models.
 @immutable
 class ModerationRequest {
   /// The model to use for moderation.
@@ -18,6 +20,12 @@ class ModerationRequest {
   /// Named moderation queries. Omit to use the model's default categories.
   final Map<String, String>? queries;
 
+  /// A single multimodal input, or null for text arrays and batches.
+  final List<ContentPart>? chunks;
+
+  /// Multiple multimodal inputs, or null for text and single inputs.
+  final List<List<ContentPart>>? chunkBatch;
+
   final bool _scalarInput;
 
   /// Creates a request with an array of input texts.
@@ -26,14 +34,58 @@ class ModerationRequest {
     required this.input,
     this.metadata,
     this.queries,
-  }) : _scalarInput = false;
+  }) : chunks = null,
+       chunkBatch = null,
+       _scalarInput = false;
+
+  /// Moderates one sequence of text and image parts.
+  const ModerationRequest.chunks({
+    required List<ContentPart> input,
+    this.model = 'mistral-moderation-2603',
+    this.metadata,
+    this.queries,
+  }) : chunks = input,
+       chunkBatch = null,
+       input = const [],
+       _scalarInput = false;
+
+  /// Moderates a batch of text and image sequences.
+  const ModerationRequest.chunkBatch({
+    required List<List<ContentPart>> input,
+    this.model = 'mistral-moderation-2603',
+    this.metadata,
+    this.queries,
+  }) : chunkBatch = input,
+       chunks = null,
+       input = const [],
+       _scalarInput = false;
+
+  static List<ContentPart> _parseParts(List<Object?> items) => items.map((
+    item,
+  ) {
+    if (item is! Map<String, dynamic> ||
+        (item['type'] != 'text' && item['type'] != 'image_url')) {
+      throw const FormatException('Expected a text or image moderation chunk.');
+    }
+    return ContentPart.fromJson(item);
+  }).toList();
+
+  static List<Map<String, dynamic>> _encodeParts(List<ContentPart> parts) =>
+      parts.map((part) {
+        if (part is! TextContentPart && part is! ImageUrlContentPart) {
+          throw ArgumentError('Only text and image parts can be moderated.');
+        }
+        return part.toJson();
+      }).toList();
 
   ModerationRequest._text({
     required this.model,
     required String text,
     this.metadata,
     this.queries,
-  }) : input = [text],
+  }) : chunks = null,
+       chunkBatch = null,
+       input = [text],
        _scalarInput = true;
 
   /// Creates a request for one input, serialized as a one-element array.
@@ -81,6 +133,25 @@ class ModerationRequest {
         metadata: metadata,
         queries: queries,
       ),
+      final List<Object?> parts when parts.isNotEmpty && parts.first is Map =>
+        ModerationRequest.chunks(
+          model: model,
+          input: _parseParts(parts),
+          metadata: metadata,
+          queries: queries,
+        ),
+      final List<Object?> batch when batch.isNotEmpty && batch.first is List =>
+        ModerationRequest.chunkBatch(
+          model: model,
+          input: batch.map((items) {
+            if (items is! List<Object?>) {
+              throw const FormatException('Expected a moderation chunk list.');
+            }
+            return _parseParts(items);
+          }).toList(),
+          metadata: metadata,
+          queries: queries,
+        ),
       final List<Object?> texts => ModerationRequest(
         model: model,
         input: List<String>.from(texts),
@@ -101,7 +172,10 @@ class ModerationRequest {
 
     return {
       'model': model,
-      'input': _scalarInput ? input.single : input,
+      'input': chunks != null
+          ? _encodeParts(chunks!)
+          : chunkBatch?.map(_encodeParts).toList() ??
+                (_scalarInput ? input.single : input),
       if (metadata != null) 'metadata': metadata,
       if (queries != null) 'queries': queries,
     };
@@ -127,6 +201,22 @@ class ModerationRequest {
         : queries == null
         ? null
         : Map<String, String>.from(queries as Map<Object?, Object?>);
+    if (input == null && chunks != null) {
+      return ModerationRequest.chunks(
+        input: chunks!,
+        model: nextModel,
+        queries: nextQueries,
+        metadata: nextMetadata,
+      );
+    }
+    if (input == null && chunkBatch != null) {
+      return ModerationRequest.chunkBatch(
+        input: chunkBatch!,
+        model: nextModel,
+        queries: nextQueries,
+        metadata: nextMetadata,
+      );
+    }
     return input == null && _scalarInput
         ? ModerationRequest._text(
             model: nextModel,
@@ -146,6 +236,8 @@ class ModerationRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ModerationRequest &&
+          valuesDeepEqual(chunks, other.chunks) &&
+          valuesDeepEqual(chunkBatch, other.chunkBatch) &&
           model == other.model &&
           _scalarInput == other._scalarInput &&
           listsEqual(input, other.input) &&
@@ -157,6 +249,8 @@ class ModerationRequest {
     model,
     _scalarInput,
     listHash(input),
+    valueDeepHashCode(chunks),
+    valueDeepHashCode(chunkBatch),
     mapHash(queries),
     mapDeepHashCode(metadata),
   );

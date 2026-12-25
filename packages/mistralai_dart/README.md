@@ -193,7 +193,10 @@ the model returns them. Sampling controls such as `minTokens`, `topK`, and
 Set `serviceTier: RequestedServiceTier.auto` to request Priority Tier when
 available. Check `response.usage?.serviceTier` or the final stream chunk's usage
 for the actual tier. Priority Tier depends on account entitlement, model, and
-region. Omitting the field uses standard capacity.
+region. The supported request values also include `RequestedServiceTier.fast`,
+`priority` and `standardOnly`. Consult the model's `maxImages` and
+`reasoningEfforts` before sending images or selecting an effort level.
+Mistral 5 Nano and Flash accept text and images in hosted Public Preview.
 [Mistral Priority Tier](https://docs.mistral.ai/inference/priority-tier)
 
 Chat and Agent completions accept function, image generation, document library,
@@ -204,6 +207,32 @@ Run the example with `--logprobs` to print token scores or `--priority` to
 request Priority Tier. Set `MISTRAL_CHAT_MODEL` to a supported model if needed.
 
 → [Full example](example/chat_example.dart)
+
+</details>
+
+### How do I mark and detect generated output?
+
+<details>
+<summary><b>Show example</b></summary>
+
+On Mistral Serverless, set `watermarking: true` separately on each
+`ChatCompletionRequest`, `CreateResponseRequest` or `SpeechRequest`. Use `RealtimeSpeechOptions(watermarking: true)` on native speech sockets.
+Check text or submit the original file bytes to the detection endpoint.
+
+```dart
+final verdict = await client.watermarking.detectText(text: generatedText);
+print(verdict.watermarked ?? verdict.watermarkedReason);
+
+final media = await client.watermarking.detectFile(
+  bytes: audioBytes,
+  filename: 'speech.wav',
+);
+print(media.metadataValid ?? media.metadataReason);
+```
+
+A null verdict means the check did not run. The watermark and Content
+Credentials checks are independent. See the [output marking guide](https://docs.mistral.ai/inference/watermarking)
+and [offline example](example/watermarking_example.dart).
 
 </details>
 
@@ -645,6 +674,11 @@ read `outputs`.
 <details>
 <summary><b>Show example</b></summary>
 
+Use `ModerationRequest.chunks` for one sequence of text and image URL parts
+or `ModerationRequest.chunkBatch` for several sequences on compatible models.
+The legacy `input` getter contains only text-array inputs. Read `chunks` or
+`chunkBatch` when you supplied multimodal input.
+
 Use `client.moderations` for safety flags and scores on text or conversations. Read `categoryScores.scores` for the category names returned by the selected model. Use `ChatModerationRequest.batch` to submit multiple conversations in one request. [Moderation guide](https://docs.mistral.ai/studio/safety-moderation)
 
 ```dart
@@ -743,7 +777,7 @@ Pass a local PDF path to the example to request block confidence.
 <summary><b>Show example</b></summary>
 
 Use `client.audio.transcriptions` for speech-to-text, `client.audio.speech` for
-text-to-speech, and `client.audio.voices` to manage voices. Voxtral 3 models are
+text-to-speech, and `client.audio.voices` to manage voices. Voxtral 3.1 models are
 in Public Preview. Their HTTP streams return results as they are generated
 from a complete recording or text input.
 
@@ -751,7 +785,7 @@ from a complete recording or text input.
 // Transcribe bytes without uploading them to the Files store.
 final bytes = await File('recording.wav').readAsBytes();
 final request = TranscriptionRequest(
-  model: 'voxtral-mini-transcribe-3-0',
+  model: 'voxtral-mini-transcribe-3-1',
   fileBytes: bytes,
   fileName: 'recording.wav',
   diarize: true,
@@ -773,6 +807,13 @@ await for (final event in client.audio.transcriptions.createStream(request: requ
 }
 ```
 
+Set `language` for one known language, or `languages` for two to five
+candidates in file and realtime transcription. Use `returnLanguage: true`
+to request detection for a file when the language is unknown. Realtime
+`flushNow()` yields `transcription.flush_done` without ending the session.
+Speech supports `language`, `voiceLocale` for professional clones, IPA
+`phonemeHints` and `expressiveness` from 1 to 4.
+
 Voxtral 3 supports segment timestamps. Keep the legacy word granularity for
 models that support it. Speaker reference clips go in
 `TranscriptionRequest.speakerReferences` with `diarize: true`.
@@ -787,7 +828,7 @@ if (page.data.isNotEmpty) {
 
   final response = await client.audio.speech.create(
     request: SpeechRequest(
-      model: 'voxtral-mini-tts-3-0',
+      model: 'voxtral-mini-tts-3-1',
       voiceId: voiceId,
       input: 'Hello, world!',
       responseFormat: SpeechOutputFormat.wav,
@@ -824,7 +865,7 @@ subscription to stop both the input and the socket.
 ```dart
 // pcmFrames is a Stream<List<int>> of raw 16 kHz signed 16-bit mono PCM.
 await for (final event in client.audio.realtime.transcribeStream(
-  model: 'voxtral-mini-transcribe-realtime-3-0',
+  model: 'voxtral-mini-transcribe-realtime-3-1',
   audio: pcmFrames,
   options: const RealtimeTranscriptionOptions(
     audioFormat: RealtimeAudioFormat(
@@ -855,7 +896,7 @@ Mint the token for the exact model your browser connects to. Realtime speech
 uses the native bearer path.
 
 ```dart
-const model = 'voxtral-mini-transcribe-realtime-3-0';
+const model = 'voxtral-mini-transcribe-realtime-3-1';
 // Backend, using your workspace API key.
 final session = await backend.realtime.sessions.create(
   request: const CreateRealtimeClientSessionRequest(model: model),
@@ -927,11 +968,14 @@ error with the same code. Function handlers should enforce application
 permissions. Save their declarations on the agent or include them when
 creating the session.
 
-For a runtime update, call `backend.audio.sessions.update()` over REST or
-`connection.update()` to send `mistral.session_update` to the room's agent.
-The room RPC returns the committed configuration as a
-`VoiceAgentSessionUpdatedEvent`. Instructions and tools apply at the next
-turn boundary. The app owns the connection and calls `close()` to release
+For runtime updates call `backend.audio.sessions.update()` over REST.
+Use `AudioSessionSttUpdate` to change turn detection. Set `workerName`
+when creating sessions for a registered worker. Amazon Connect calls
+support `AmazonConnectDestination`. Instructions and tools apply at the next
+turn boundary. Interruption and turn detection changes apply immediately.
+Configure turn detection when opening the session to enable later changes.
+Null settings leave existing values unchanged. Use an empty tool list to
+remove all tools. The app owns the connection and calls `close()` to release
 the LiveKit room and stop the server session through the backend callback.
 
 SIP calling requires Enterprise access. The Mistral account team sets up
@@ -941,7 +985,8 @@ Mistral's telephony guide currently lists transfer to a person as unavailable.
 [Mistral browser guide](https://docs.mistral.ai/studio/audio/voice-agents/browser) ·
 [Telephony guide](https://docs.mistral.ai/studio/audio/voice-agents/telephony)
 
-Voice Agent webhooks deliver `call_started`, `call_ended`, and `call_failed`
+Voice Agent webhooks deliver `call_started`, `call_ended`, `call_failed`,
+`session_updated` and `session_update_failed`
 to your backend. Use the endpoint signing secret and verify the original
 request bytes against the `x-mistral-signature` header.
 
@@ -956,7 +1001,7 @@ if (event case VoiceAgentCallEndedEvent(:final sessionId, :final transcript)) {
 }
 ```
 
-Use the session ID and event type to deduplicate retried deliveries.
+A session can receive several updates of the same type. Check `retrying` on failed updates.
 Configure webhook endpoints and subscriptions in the Mistral console.
 [Signed Voice Agent deliveries](https://docs.mistral.ai/studio/audio/voice-agents/webhooks)
 
@@ -1656,6 +1701,7 @@ See the [example/](example/) directory for complete examples:
 | Example | Description |
 |---------|-------------|
 | [`chat_example.dart`](example/chat_example.dart) | Chat completions, token scores, and Priority Tier |
+| [`watermarking_example.dart`](example/watermarking_example.dart) | Offline output detection |
 | [`streaming_example.dart`](example/streaming_example.dart) | Streaming responses |
 | [`responses_example.dart`](example/responses_example.dart) | Stateless Responses and token counting |
 | [`tool_calling_example.dart`](example/tool_calling_example.dart) | Tool calling |

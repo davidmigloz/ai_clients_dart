@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/transcription_languages.dart';
+
 /// Input audio encoding used by realtime transcription.
 enum RealtimeAudioEncoding {
   /// Signed 16-bit little-endian PCM.
@@ -121,6 +123,7 @@ final class RealtimeTranscriptionOptions {
     this.diarize,
     this.contextBias,
     this.language,
+    this.languages,
     this.speakerReferences,
     this.turnDetection,
   });
@@ -143,6 +146,9 @@ final class RealtimeTranscriptionOptions {
   /// ISO 639-1 language code for the input audio.
   final String? language;
 
+  /// Two to five candidate languages, mutually exclusive with [language].
+  final List<String>? languages;
+
   /// Speaker names mapped to their base64 reference clips.
   final Map<String, String>? speakerReferences;
 
@@ -150,15 +156,19 @@ final class RealtimeTranscriptionOptions {
   final RealtimeTurnDetection? turnDetection;
 
   /// Encodes the values to update. Omitted values keep their current settings.
-  Map<String, dynamic> toJson() => {
-    'audio_format': ?audioFormat?.toJson(),
-    'target_streaming_delay_ms': ?targetStreamingDelayMs,
-    'diarize': ?diarize,
-    'context_bias': ?contextBias,
-    'language': ?language,
-    'speaker_references': ?speakerReferences,
-    'turn_detection': ?turnDetection?.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    validateTranscriptionLanguages(language, languages);
+    return {
+      'audio_format': ?audioFormat?.toJson(),
+      'target_streaming_delay_ms': ?targetStreamingDelayMs,
+      'diarize': ?diarize,
+      'context_bias': ?contextBias,
+      'language': ?language,
+      'languages': ?languages,
+      'speaker_references': ?speakerReferences,
+      'turn_detection': ?turnDetection?.toJson(),
+    };
+  }
 }
 
 /// The transcription session state returned by the server.
@@ -173,6 +183,7 @@ final class RealtimeTranscriptionSession {
     this.diarize,
     this.contextBias,
     this.language,
+    this.languages,
     this.speakerReferences,
     this.turnDetection,
   });
@@ -198,6 +209,9 @@ final class RealtimeTranscriptionSession {
   /// Requested session language.
   final String? language;
 
+  /// Two to five candidate languages, mutually exclusive with [language].
+  final List<String>? languages;
+
   /// Named reference speakers. The server returns names without audio.
   final List<String>? speakerReferences;
 
@@ -215,6 +229,7 @@ final class RealtimeTranscriptionSession {
         targetStreamingDelayMs: json['target_streaming_delay_ms'] as int?,
         diarize: json['diarize'] as bool?,
         contextBias: (json['context_bias'] as List?)?.cast<String>(),
+        languages: (json['languages'] as List?)?.cast<String>(),
         language: json['language'] as String?,
         speakerReferences: (json['speaker_references'] as List?)
             ?.cast<String>(),
@@ -235,6 +250,7 @@ final class RealtimeTranscriptionSession {
     'diarize': ?diarize,
     'context_bias': ?contextBias,
     'language': ?language,
+    'languages': ?languages,
     'speaker_references': ?speakerReferences,
     'turn_detection': ?turnDetection?.toJson(),
   };
