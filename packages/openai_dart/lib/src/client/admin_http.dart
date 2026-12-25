@@ -108,6 +108,8 @@ final class AdminHttp {
       request,
       interceptorChain: _chain,
       context: 'Admin',
+      // All Admin routes are private, including new endpoints and proxy prefixes.
+      redactDiagnostics: true,
       abortTrigger: abortTrigger,
     );
     if (response.statusCode != 200 &&

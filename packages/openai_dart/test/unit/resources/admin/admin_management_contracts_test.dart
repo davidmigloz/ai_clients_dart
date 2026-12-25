@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 import 'package:openai_dart/openai_dart_admin.dart';
 import 'package:test/test.dart';
 
@@ -21,6 +22,130 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 );
 
 void main() {
+  test(
+    'Sparse SDK billing rows and omitted terminal cursor retain exact presence',
+    () async {
+      const page = {
+        'object': 'page',
+        'has_more': false,
+        'data': [
+          {
+            'object': 'bucket',
+            'start_time': 1,
+            'end_time': 2,
+            'results': [
+              {'object': 'organization.costs.result', 'model_family': 'family'},
+              {'object': 'organization.costs.result', 'model_family': null},
+              {'object': 'organization.costs.result'},
+            ],
+          },
+        ],
+      };
+      final org = _org((req) => _json(page));
+      final result = await org.usage.costs(startTime: 0);
+      expect(result.data.single.results.first.amountOrNull, isNull);
+      expect(result.toJson(), page);
+      expect(
+        () => org.auditLogs.list(eventTypes: ['future']),
+        throwsFormatException,
+      );
+    },
+  );
+  test(
+    'Decisions uses SDK bracketed lists and retains false, zero and blank values',
+    () async {
+      final org = _org((req) {
+        expect(req.url.queryParametersAll, {
+          'start_time': ['0'],
+          'end_time': ['0'],
+          'limit': ['0'],
+          'batch': ['false'],
+          'project_ids[]': ['a', 'b'],
+          'models[]': [''],
+        });
+        return _json({
+          'object': 'page',
+          'has_more': false,
+          'next_page': null,
+          'data': <Object>[],
+        });
+      });
+      await org.usage.decisions(
+        startTime: 0,
+        endTime: 0,
+        limit: 0,
+        batch: false,
+        models: [''],
+        projectIds: ['a', 'b'],
+      );
+    },
+  );
+
+  test(
+    'Admin privacy applies to every route including project roles under a proxy prefix',
+    () async {
+      final records = <String>[];
+      final old = hierarchicalLoggingEnabled;
+      hierarchicalLoggingEnabled = true;
+      final logger = Logger('OpenAIAdminClient');
+      final previous = logger.level;
+      final sub = logger.onRecord.listen((e) => records.add(e.message));
+      addTearDown(() async {
+        await sub.cancel();
+        logger.level = previous;
+        hierarchicalLoggingEnabled = old;
+      });
+      final admin = OpenAIAdminClient(
+        config: OpenAIAdminConfig(
+          authProvider: const ApiKeyProvider('hidden-auth'),
+          baseUrl: 'https://proxy.invalid/hidden-prefix/v1',
+          logLevel: Level.FINEST,
+          retryPolicy: const RetryPolicy(maxRetries: 0),
+        ),
+        httpClient: MockClient((request) async {
+          if (request.url.path.endsWith('/admin_api_keys')) {
+            return _json({
+              'object': 'organization.admin_api_key',
+              'id': 'hidden-id',
+              'owner': <String, dynamic>{},
+              'created_at': 1,
+              'redacted_value': 'hidden-hint',
+              'expires_at': null,
+              'value': 'hidden-key',
+            });
+          }
+          return _json({
+            'error': {'message': 'hidden-error'},
+          }, 400);
+        }),
+      );
+      addTearDown(admin.close);
+      final org = admin.organization;
+      final key = await org.adminApiKeys.create(
+        AdminApiKeyCreateRequest(name: 'hidden-name'),
+        additionalHeaders: {'x-request-id': 'hidden-request'},
+      );
+      expect(key.value, 'hidden-key');
+      for (final call in [
+        () => org.projects.roles.list('hidden-project'),
+        () => org.auditLogs.list(actorEmails: ['hidden-email']),
+      ]) {
+        await expectLater(
+          call(),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.toString(),
+              'diagnostics',
+              isNot(contains('hidden')),
+            ),
+          ),
+        );
+      }
+      expect(records, isNotEmpty);
+      expect(records.join(), isNot(contains('hidden')));
+    },
+  );
+
   test(
     'Read saved and effective expiry limits including inherited policy and explicit null',
     () async {
@@ -183,6 +308,7 @@ void main() {
         expect(query['api_source'], ['agents_api']);
         switch (count++) {
           case 0:
+            expect(query['group_by[]'], ['model_family']);
             expect(query['model_families[]'], ['a', 'b']);
           case 1:
             expect(query['model_families'], ['a']);

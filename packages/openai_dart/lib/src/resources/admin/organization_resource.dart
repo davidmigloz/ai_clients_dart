@@ -790,8 +790,7 @@ final class AdminUsageResource {
 
   /// Returns one bucket page with an inclusive [startTime] and exclusive [endTime].
   ///
-  /// Array filters use repeated bare keys, matching OpenAPI form/explode and
-  /// Python; Node's bracket-key query dialect is not emitted. Null/empty arrays
+  /// Array filters use repeated bracketed keys as in the official SDKs. Null/empty arrays
   /// are omitted. Pass nextPage as page explicitly; no hidden requests occur.
   /// Default/max bucket counts are 7/31 (day), 24/168 (hour), 60/1440 (minute).
   Future<DecisionsUsagePage> decisions({
@@ -821,7 +820,7 @@ final class AdminUsageResource {
       '1h' => 168,
       _ => 31,
     };
-    _limit(limit, 1, max);
+    _limit(limit, 0, max);
     final groups = groupBy == null
         ? null
         : List<DecisionsUsageGroupBy>.of(groupBy);
@@ -834,7 +833,7 @@ final class AdminUsageResource {
         : [for (final value in values) adminQueryString(value, 'usage filter')];
     final repeated = <String, List<String>>{};
     void add(String key, List<String>? values) {
-      if (values != null) repeated[key] = values;
+      if (values != null) repeated['$key[]'] = values;
     }
 
     add('project_ids', strings(projectIds));
@@ -842,7 +841,7 @@ final class AdminUsageResource {
     add('api_key_ids', strings(apiKeyIds));
     add('models', strings(models));
     if (groups != null && groups.isNotEmpty) {
-      repeated['group_by'] = [for (final g in groups) g.value];
+      repeated['group_by[]'] = [for (final g in groups) g.value];
     }
     return _http.json(
       'GET',
@@ -918,11 +917,11 @@ final class AdminUsageResource {
           'model_families': adminQueryString(modelFamily, 'modelFamily'),
       },
       repeated: _reportFilters({
-        'project_ids': projectIds,
-        'api_key_ids': apiKeyIds,
-        'line_items': lineItems,
+        'project_ids[]': projectIds,
+        'api_key_ids[]': apiKeyIds,
+        'line_items[]': lineItems,
         'model_families[]': modelFamilies,
-        'group_by': groupBy,
+        'group_by[]': groupBy,
       }),
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
@@ -981,11 +980,11 @@ final class AdminUsageResource {
         if (batch != null) 'batch': '$batch',
       },
       repeated: _reportFilters({
-        'project_ids': projectIds,
-        'user_ids': userIds,
-        'api_key_ids': apiKeyIds,
-        'models': models,
-        'group_by': groupBy,
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
       }),
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,

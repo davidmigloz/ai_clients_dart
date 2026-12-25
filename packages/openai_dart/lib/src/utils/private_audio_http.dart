@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../client/interceptor_chain.dart';
 import '../errors/exceptions.dart';
 import '../platform/http_utils.dart';
+import 'diagnostic_label.dart';
 import 'http_error_response.dart';
 
 /// Sends a private audio request through the shared HTTP policy.
@@ -18,15 +19,19 @@ Future<http.Response> sendPrivateAudioRequest(
   required String context,
   Future<void>? abortTrigger,
   bool allowRetries = true,
+  bool redactDiagnostics = false,
 }) async {
   try {
     final response = await interceptorChain.execute(
       request,
       abortTrigger: abortTrigger,
       allowRetries: allowRetries,
+      redactDiagnostics: redactDiagnostics,
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw parseHttpErrorResponse(response, request: request);
+      final error = parseHttpErrorResponse(response, request: request);
+      if (redactDiagnostics) markPrivateDiagnostics(error);
+      throw error;
     }
     return response;
   } on AbortedException catch (error) {
@@ -39,6 +44,7 @@ Future<http.Response> sendPrivateAudioRequest(
       redactDiagnostics: true,
     );
   } on http.ClientException catch (error) {
+    if (redactDiagnostics && error is ConnectionException) rethrow;
     throw ConnectionException(
       message: error.message,
       url: error.uri?.toString() ?? request.url.toString(),

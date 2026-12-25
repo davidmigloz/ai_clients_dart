@@ -7,6 +7,7 @@ final class OrganizationReportPage<T extends AdminJsonValue>
     Iterable<OrganizationReportBucket<T>> data,
     this.hasMore,
     this.nextPage,
+    this._hasCursor,
   ) : data = List.unmodifiable(data);
 
   /// Report buckets in this result page.
@@ -17,6 +18,7 @@ final class OrganizationReportPage<T extends AdminJsonValue>
 
   /// Cursor to pass with the same filters and grouping.
   final String? nextPage;
+  final bool _hasCursor;
 
   /// Reads a usage or cost page with its report-specific result decoder.
   factory OrganizationReportPage.fromJson(
@@ -32,13 +34,14 @@ final class OrganizationReportPage<T extends AdminJsonValue>
         ),
       ),
       adminBool(json['has_more'], 'Report page has_more'),
-      adminRequired(
+      adminOptional(
         json,
         'next_page',
         'Report page next_page',
         adminString,
         nullable: true,
       ),
+      json.containsKey('next_page'),
     );
   }
 
@@ -47,7 +50,7 @@ final class OrganizationReportPage<T extends AdminJsonValue>
     'object': 'page',
     'data': data.map((bucket) => bucket.toJson()).toList(),
     'has_more': hasMore,
-    'next_page': nextPage,
+    if (_hasCursor) 'next_page': nextPage,
   };
 }
 
@@ -102,11 +105,11 @@ final class OrganizationCostResult extends AdminJsonValue {
       'organization.costs.result',
       'OrganizationCostResult',
     );
-    amount;
+    amountOrNull;
     listAmount;
     modelFamily;
     for (final field in ['line_item', 'project_id']) {
-      adminRequired(rawJson, field, field, adminString, nullable: true);
+      adminOptional(rawJson, field, field, adminString, nullable: true);
     }
     userId;
     apiKeyId;
@@ -121,7 +124,11 @@ final class OrganizationCostResult extends AdminJsonValue {
   /// Original cost record, including future dimensions.
   final Map<String, dynamic> rawJson;
 
-  /// Billed amount and ISO currency code.
+  /// Sparse SDK dimension rows can omit the billed amount.
+  ({double value, String currency})? get amountOrNull =>
+      rawJson.containsKey('amount') ? amount : null;
+
+  /// Billed amount and ISO currency code. Use [amountOrNull] for sparse rows.
   ({double value, String currency}) get amount {
     final json = adminObject(rawJson['amount'], 'Cost amount');
     return (

@@ -1946,6 +1946,7 @@ and `webSearchCalls` for their corresponding activity. Costs and completions
 support `apiSource` values `agents_api` and `unlabeled`. Unlabeled activity
 can include unknown or historical sources. Filter costs by `modelFamily`
 or a nonempty `modelFamilies` list. Group by `model_family` for labels.
+Use `amountOrNull` for dimension-only rows with no billed amount.
 The optional `listAmount` includes signed adjustments before discounts
 and is unavailable for buckets before December 17, 2026 UTC.
 
