@@ -26,6 +26,14 @@ void main() {
         expect(encode(record), json);
       }
       for (final fields in [
+        {key: 'fixture'},
+        {key: 'fixture', 'type': null},
+        {key: 'fixture', 'type': 'live'},
+        {'id': 'fixture', 'type': 'live'},
+      ]) {
+        expect(() => decode(fields), throwsFormatException);
+      }
+      for (final fields in [
         <String, dynamic>{},
         {key: ''},
         {key: null, 'id': 'old'},
@@ -182,6 +190,18 @@ void main() {
     (value) => value.id,
     (value) => value.toJson(),
   );
+  test('a live vault is not a deletion confirmation', () async {
+    final transport = MockHttpClient()
+      ..queueJsonResponse({'type': 'vault', 'vault_id': 'v'});
+    final client = AnthropicClient(
+      config: const AnthropicConfig(authProvider: ApiKeyProvider('mock')),
+      httpClient: transport,
+    );
+    addTearDown(client.close);
+    await expectLater(client.vaults.delete('v'), throwsFormatException);
+    expect(DeletedVault.fromJson(const {'id': 'v'}).vaultId, 'v');
+  });
+
   test('copy preserves received keys while replacing both IDs', () {
     final record = DeletedSkill.fromJson(const {
       'type': 'skill_deleted',
