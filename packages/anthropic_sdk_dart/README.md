@@ -351,6 +351,7 @@ costs another request. Send only completed blocks in one assistant message,
 keep the latest container ID and use the latest same-model token within 24 hours.
 `serverTimeoutMinutes` controls server processing (15–60 minutes). Configure
 the HTTP timeout separately. [Resumption example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/resumption_example.dart)
+shows a single continuation.
 
 For automatic continuation use `client.messages.createResuming(request,
 policy: AutoResume(maxResumes: 2))`. The limit caps additional billable
@@ -363,7 +364,7 @@ Use `parseResuming` for structured output or `sendResuming` on a thread
 created with resumption enabled. Manual thread parameters, explicit opt-outs,
 batches and token counting bypass automatic continuation.
 
-shows a single continuation. On supported models, stream with
+On supported models, stream with
 `ThinkingDisplayMode.titles` to receive short status lines instead of summaries.
 
 With linked billing access, set `billingPolicy: const BillingPolicy(billTo: BillTo.userProfile)`

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../models/beta/config/container.dart';
 import '../models/messages/input_message.dart';
 import '../models/messages/message.dart';
@@ -48,7 +50,7 @@ extension ResumableMessages on MessagesResource {
     String? userProfileId,
     String? workspaceId,
   }) {
-    var params = enableResumption(request);
+    var params = snapshotRequest(enableResumption(request));
     final headers = List<String>.of(betas);
     return resumeTurn(
       policy,
@@ -117,6 +119,19 @@ extension ResumableThread on MessageThread {
   }
 }
 
+// Some blocks expose caller-owned maps. Never let a callback change what
+// is about to be replayed, validated or executed.
+Map<String, dynamic> _snapshot(Map<String, dynamic> json) =>
+    jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
+
+/// Detach the observed response from executable or replayable blocks.
+Message snapshotMessage(Message reply) =>
+    Message.fromJson(_snapshot(reply.toJson()));
+
+/// Capture request fields before the first asynchronous gap.
+MessageCreateRequest snapshotRequest(MessageCreateRequest request) =>
+    MessageCreateRequest.fromJson(_snapshot(request.toJson()));
+
 /// Observe each raw response separately so replayed fragments still reach
 /// the accumulator for their own response.
 Future<Message> observeResponse(
@@ -126,7 +141,11 @@ Future<Message> observeResponse(
     (onEvent == null
             ? events
             : events.map((event) {
-                onEvent(event);
+                onEvent(
+                  event is ErrorEvent
+                      ? event
+                      : MessageStreamEvent.fromJson(_snapshot(event.toJson())),
+                );
                 return event;
               }))
         .finalMessage();
@@ -210,7 +229,7 @@ Future<Message> resumeTurn(
         token.isEmpty ||
         reply.stopReason?.value != reply.stopDetails?.type ||
         taken >= policy.maxResumes ||
-        !(policy.resumeIf?.call(joined, taken) ?? true) ||
+        !(policy.resumeIf?.call(snapshotMessage(joined), taken) ?? true) ||
         !prepare(reply, token)) {
       return joined;
     }

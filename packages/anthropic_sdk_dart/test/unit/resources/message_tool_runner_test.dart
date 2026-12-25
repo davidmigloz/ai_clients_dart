@@ -145,6 +145,58 @@ void main() {
     expect(runs, 0);
   });
 
+  for (final threaded in [false, true]) {
+    test(
+      'observers cannot rewrite pending tool input, thread=$threaded',
+      () async {
+        httpClient
+          ..queueJsonResponse({
+            ..._reply('pause', 'max_tokens', [_toolUse('keep')]),
+            'stop_details': {
+              'type': 'max_tokens',
+              'resumption': {'type': 'available', 'token': 'tok'},
+            },
+          })
+          ..queueJsonResponse(_reply('ready', 'tool_use', []))
+          ..queueJsonResponse(MockResponses.message());
+        final runs = <int>[];
+        final stops = ['original'];
+        await client.messages.runTools(
+          request.copyWith(stopSequences: stops),
+          useThread: threaded,
+          autoResume: AutoResume(
+            maxResumes: 1,
+            resumeIf: (reply, _) {
+              reply.toolUseBlocks.single.input['input'] = 99;
+              stops.clear();
+              return true;
+            },
+          ),
+          onTurn: (message) {
+            if (message.hasToolUse) {
+              message.toolUseBlocks.single.input['input'] = 88;
+            }
+          },
+          tools: [
+            _calculator((value, call) {
+              runs.add(value);
+              return MessageToolResult.text('ok');
+            }),
+          ],
+        );
+        expect(runs, [3]);
+        final second = _body(httpClient.requests[1]);
+        expect(second['stop_sequences'], ['original']);
+        if (!threaded) {
+          expect((second['messages'] as List).last, {
+            'role': 'assistant',
+            'content': [_toolUse('keep')],
+          });
+        }
+      },
+    );
+  }
+
   test('typed strict callbacks produce ordered results and replay', () async {
     final calls = [_toolUse('one'), _toolUse('two', input: 7)];
     httpClient

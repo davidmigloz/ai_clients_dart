@@ -155,6 +155,30 @@ void main() {
     },
   );
 
+  test(
+    'caller cannot replace history while a continuation is pending',
+    () async {
+      final history = [InputMessage.user('A')];
+      transport
+        ..queueJsonResponse(paused('one'))
+        ..queueJsonResponse(MockResponses.message());
+      await client.messages.createResuming(
+        request.copyWith(messages: history),
+        policy: AutoResume(
+          maxResumes: 1,
+          resumeIf: (_, _) {
+            history[0] = InputMessage.user('B');
+            return true;
+          },
+        ),
+      );
+      expect(
+        (body(1)['messages'] as List).first,
+        InputMessage.user('A').toJson(),
+      );
+    },
+  );
+
   test('parse only completed output, omit empty partial messages', () async {
     transport
       ..queueJsonResponse({

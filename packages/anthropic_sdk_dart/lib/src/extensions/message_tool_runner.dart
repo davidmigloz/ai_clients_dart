@@ -335,13 +335,16 @@ extension MessageToolRunner on MessagesResource {
       }
       registeredToolsets[toolset.family] = toolset;
     }
-    final configured =
-        (autoResume == null ? request : enableResumption(request)).copyWith(
+    final original = (autoResume == null ? request : enableResumption(request))
+        .copyWith(
           tools: _toolsetDefinitions(
             _toolDefinitions(request.tools, registered),
             registeredToolsets,
           ),
         );
+    final configured = original.resumption?.enabled == true
+        ? snapshotRequest(original)
+        : original;
     final activeBetas = List<String>.of(betas);
     final thread = useThread
         ? createThread(
@@ -423,7 +426,7 @@ extension MessageToolRunner on MessagesResource {
         throw const FormatException('Expected an assistant tool run response.');
       }
       if (onTurn != null) {
-        onTurn(message);
+        onTurn(snapshotMessage(message));
         if (abortTrigger != null) await Future<void>.value();
         abort.check();
       }
@@ -499,7 +502,7 @@ extension MessageToolRunner on MessagesResource {
           compactionMessage == null &&
           compactBeforeNextTurn != null) {
         ensureNotClosed?.call();
-        pendingCompaction = compactBeforeNextTurn(message);
+        pendingCompaction = compactBeforeNextTurn(snapshotMessage(message));
         if (abortTrigger != null) await Future<void>.value();
         abort.check();
         ensureNotClosed?.call();
