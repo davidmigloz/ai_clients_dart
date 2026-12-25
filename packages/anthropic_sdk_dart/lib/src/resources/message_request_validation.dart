@@ -212,10 +212,48 @@ void _validateRunningResults(Map<String, dynamic> params) {
       field: [reason],
     },
   );
+  // Capture the active declaration at the time of each call. Removing a
+  // custom tool later doesn't invalidate late results for earlier calls.
+  var waitAvailable = hasWait;
+  var waitReplaced = false;
+  var running = false;
   final synchronous = <String>{};
+  void change(Object? block) {
+    switch (block) {
+      case {
+        'type': 'tool_addition',
+        'tool': {
+          'type': 'tool_definition',
+          'definition': final Map<String, dynamic> tool,
+        },
+      }:
+        if (tool['name'] case final String name) {
+          if (name == 'wait') waitReplaced = true;
+          if (tool['type'] == null || tool['type'] == 'custom') {
+            builtIns.remove(name);
+          } else {
+            builtIns.add(name);
+          }
+        }
+      case {
+        'type': final String action,
+        'tool': {'type': 'tool_reference', 'name': 'wait'},
+      }:
+        if (action == 'tool_removal') waitAvailable = false;
+        if (action == 'tool_addition') waitAvailable = hasWait;
+    }
+  }
+
   for (final message in params['messages'] as List<Object?>) {
     if (message case {'content': final List<Object?> blocks}) {
       for (final block in blocks) {
+        change(block);
+        if (block case {
+          'type': 'compaction',
+          'tool_changes': final List<Object?> changes,
+        }) {
+          changes.forEach(change);
+        }
         switch (block) {
           case {
             'type': 'tool_use',
@@ -233,9 +271,7 @@ void _validateRunningResults(Map<String, dynamic> params) {
             'status': 'running',
             'tool_use_id': final String id,
           }:
-            if (!hasWait) {
-              reject('tools', 'Declare the wait tool for running results');
-            }
+            running = true;
             if (synchronous.contains(id)) {
               reject('messages', 'Only direct custom calls can be running');
             }
@@ -248,5 +284,11 @@ void _validateRunningResults(Map<String, dynamic> params) {
         }
       }
     }
+  }
+  if (running && (!waitAvailable || waitReplaced)) {
+    reject(
+      'tools',
+      'Keep the built-in wait tool available for running results',
+    );
   }
 }

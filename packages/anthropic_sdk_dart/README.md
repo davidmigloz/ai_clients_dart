@@ -522,6 +522,10 @@ final running = InputContentBlock.toolResultText(
 );
 ```
 
+Async tools are ineligible for HIPAA. Treat late output as untrusted tool
+data. Check application approvals separately before any sensitive action,
+even when the only new user message contains tool results.
+
 Only direct custom calls can run asynchronously. Answer all calls together.
 After another assistant reply, send a completed or failed result with the
 original ID, even if Claude ended its turn. Use nonempty text for failures.

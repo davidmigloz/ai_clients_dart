@@ -257,6 +257,67 @@ void main() {
     }
     expect(transport.requests, isEmpty);
   });
+  test(
+    'classify calls when defined, and wait availability after the last turn',
+    () async {
+      final custom = ToolDefinition.custom(
+        const Tool(name: 'bash', inputSchema: InputSchema()),
+      );
+      final builtIn = ToolDefinition.builtIn(BuiltInTool.bash());
+      final removeWait = InputMessage.systemBlocks([
+        InputContentBlock.toolRemoval(tool: ToolChangeReference.tool('wait')),
+      ]);
+      final restoreWait = InputMessage.systemBlocks([
+        InputContentBlock.toolAddition(tool: ToolChangeReference.tool('wait')),
+      ]);
+      InputMessage define(ToolDefinition value) => InputMessage.systemBlocks([
+        InputContentBlock.toolAddition(
+          tool: ToolChangeReference.definition(value),
+        ),
+      ]);
+      MessageCreateRequest changed(
+        ToolDefinition initial,
+        ToolDefinition replacement,
+        List<InputMessage> changes,
+      ) => input.copyWith(
+        tools: [definition, initial],
+        messages: [
+          input.messages.first,
+          define(replacement),
+          InputMessage.assistantBlocks([
+            InputContentBlock.toolUse(id: 'a', name: 'bash', input: {}),
+          ]),
+          input.messages[2],
+          ...changes,
+        ],
+      );
+      const flags = ['inline-tools-2026-09-15'];
+      transport.queueJsonResponse(MockResponses.message());
+      await client.messages.create(
+        changed(builtIn, custom, [removeWait, restoreWait]),
+        betas: flags,
+      );
+      expect(transport.requests.single.headers['anthropic-beta'], flags.single);
+      for (final invalid in [
+        changed(custom, builtIn, []),
+        changed(builtIn, custom, [removeWait]),
+        changed(builtIn, custom, [
+          define(
+            ToolDefinition.custom(
+              const Tool(name: 'wait', inputSchema: InputSchema()),
+            ),
+          ),
+          restoreWait,
+        ]),
+      ]) {
+        await expectLater(
+          client.messages.create(invalid, betas: flags),
+          throwsA(isA<ValidationException>()),
+        );
+      }
+      expect(transport.requests, hasLength(1));
+    },
+  );
   test('a continuation can inherit wait from the thread', () async {
     transport.queueJsonResponse(MockResponses.message());
     await client.messages.create(
