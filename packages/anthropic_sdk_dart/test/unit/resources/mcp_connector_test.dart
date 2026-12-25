@@ -253,6 +253,35 @@ void main() {
       }
     },
   );
+  test(
+    'rejected image input leaves existing thread and forks usable',
+    () async {
+      transport
+        ..queueJsonResponse(MockResponses.message())
+        ..queueStreamingResponse(MockResponses.streamingEvents());
+      final thread = client.messages.createThread(_request(), betas: _betas);
+      await expectLater(
+        thread.send(
+          messages: [
+            InputMessage.assistantBlocks([InputContentBlock.fromJson(mixed)]),
+            InputMessage.user('Next'),
+          ],
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(transport.requests, isEmpty);
+      final fork = thread.fork();
+      await thread.send();
+      await fork.stream().drain<void>();
+      for (final request in transport.requests) {
+        expect(
+          request.headers['anthropic-beta'],
+          'mcp-client-2026-09-15,message-threads-2026-08-12',
+        );
+      }
+    },
+  );
+
   test('input preserves transformations, cache control and ordered bytes', () {
     final data = {
       ...mixed,

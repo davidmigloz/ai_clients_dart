@@ -103,7 +103,7 @@ final class MessageThread {
 
   final MessagesResource _resource;
   MessageCreateRequest _request;
-  List<String> _betas;
+  final List<String> _betas;
   final String? _userProfileId;
   final String? _workspaceId;
   final bool _replayOnThreadError;
@@ -203,11 +203,15 @@ final class MessageThread {
     try {
       Message reply;
       try {
-        reply = await _create(_turnRequest(turn), abortTrigger);
+        reply = await _create(turn, _turnRequest(turn), abortTrigger);
       } on ApiException catch (error) {
         if (!_canReplay(turn, error)) rethrow;
         _previousMessageId = null;
-        reply = await _create(_turnRequest(turn, replay: true), abortTrigger);
+        reply = await _create(
+          turn,
+          _turnRequest(turn, replay: true),
+          abortTrigger,
+        );
       }
       _recordReply(turn, reply);
       return reply;
@@ -268,7 +272,7 @@ final class MessageThread {
         try {
           final stream = _resource.createStream(
             _turnRequest(turn, replay: replayed),
-            betas: _betas,
+            betas: _turnBetas(turn),
             userProfileId: _userProfileId,
             workspaceId: _workspaceId,
             abortTrigger: abortTrigger,
@@ -323,14 +327,35 @@ final class MessageThread {
     }
   }
 
-  Future<Message> _create(MessageCreateRequest request, Future<void>? abort) =>
-      _resource.create(
-        request,
-        betas: _betas,
-        userProfileId: _userProfileId,
-        workspaceId: _workspaceId,
-        abortTrigger: abort,
-      );
+  List<String> _turnBetas(_ThreadTurn turn) {
+    // A continuation sends only new messages. Keep the image beta even
+    // when the original MCP result now lives only in server-held history.
+    if (!_betas.contains(mcpImageBeta) &&
+        turn.history
+            .followedBy(turn.inputs)
+            .expand((m) => m.blocks)
+            .whereType<MCPToolResultInputBlock>()
+            .any(
+              (block) =>
+                  block.items?.any((item) => item is MCPResultInputImage) ??
+                  false,
+            )) {
+      return [..._betas, mcpImageBeta];
+    }
+    return _betas;
+  }
+
+  Future<Message> _create(
+    _ThreadTurn turn,
+    MessageCreateRequest request,
+    Future<void>? abort,
+  ) => _resource.create(
+    request,
+    betas: _turnBetas(turn),
+    userProfileId: _userProfileId,
+    workspaceId: _workspaceId,
+    abortTrigger: abort,
+  );
 
   void _ensureIdle() {
     if (_activeTurn != null) {
@@ -362,20 +387,6 @@ final class MessageThread {
                 : _history.length,
             disable: _disableOnEmpty && messages.isEmpty && _staged.isEmpty,
           );
-    // A continuation sends only new messages. Keep the image beta even
-    // when the original MCP result now lives only in server-held history.
-    if (!_betas.contains(mcpImageBeta) &&
-        turn.history
-            .followedBy(turn.inputs)
-            .expand((m) => m.blocks)
-            .whereType<MCPToolResultInputBlock>()
-            .any(
-              (block) =>
-                  block.items?.any((item) => item is MCPResultInputImage) ??
-                  false,
-            )) {
-      _betas = [..._betas, mcpImageBeta];
-    }
     _activeTurn = turn;
     return turn;
   }
