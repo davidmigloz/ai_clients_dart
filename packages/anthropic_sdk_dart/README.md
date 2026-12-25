@@ -75,7 +75,7 @@ Future<void> main() async {
 - Async custom tools with running results, wait calls and late output
 - Custom tool calling with strict schemas, tool choice controls and inline changes (beta)
 - Mid-conversation tool changes: add or remove tools between turns with `tool_addition`/`tool_removal` blocks while preserving the prompt cache (beta)
-- Computer-use and browser-use toolsets (`computer_toolset_20260801` / `browser_toolset_20260801` with per-member configs and `browser_state` results), web search, code execution, advisor, and the beta Messages MCP connector with tool listing and pinning
+- Computer-use and browser-use toolsets (`computer_toolset_20260801` / `browser_toolset_20260801` with per-member configs and `browser_state` results), web search, code execution, advisor, and the beta Messages MCP connector with images, tool listing and pinning
 - Vision and document inputs with citations, an oversized-image policy via `transformations`, plus your own cited `search_result` blocks (RAG)
 
 ### Operational APIs
@@ -487,7 +487,7 @@ Add a system turn containing `InputContentBlock.toolAddition` with
 `ToolChangeReference.definition`. Send `inline-tools-2026-09-15` for this beta
 on the Claude API, Claude Platform on AWS, or Claude Models on Google Cloud
 (Anthropic managed). For an MCP toolset declaration, also send
-`mcp-client-2026-09-15` on the Claude API. Keep the MCP server URL and token
+`mcp-client-2026-09-15` or `mcp-client-2026-11-21` on the Claude API. Keep the MCP server URL and token
 in `mcpServers`. Reference a browser or computer tool declared in `tools` by
 name. To withdraw a tool, send a tool-removal block with its reference.
 
@@ -1036,7 +1036,21 @@ final response = await client.messages.create(
 );
 ```
 
-Use `mcp-client-2026-09-15` on the Claude API to record and pin tool lists.
+To receive images and pin tool lists, replace the MCP beta in this example
+with `mcp-client-2026-11-21`. Connect only trusted servers. Claude sees
+their images before you can inspect them. Inspect `MCPToolResultMixedContent.items`
+for ordered `MCPResultText` and `MCPResultImage` values. On replay,
+`toInputMessage()` preserves the images and the client adds that beta for
+image results. A conflicting MCP beta fails locally. For request-only
+transformations use `MCPToolResultInputBlock.withItems` and
+`MCPResultInputImage` with a base64 source.
+
+The connector is in beta on Claude API, Claude Platform on AWS,
+Anthropic-managed Google Cloud and Microsoft Foundry. Images can be
+replaced by text, including on Azure-hosted Foundry, after tool errors,
+on Claude 4.7 and earlier, or with retention restrictions.
+
+Use `mcp-client-2026-09-15` for tool lists without images.
 Replay any `McpToolListingBlock` in the assistant turn and keep the beta header
 on the follow-up. The earlier `mcp-client-2025-11-20` beta provides the
 connector on supported platforms without listing or pinning. Check the provider

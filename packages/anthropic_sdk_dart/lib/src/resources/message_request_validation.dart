@@ -102,6 +102,9 @@ Never _reject(String field, String advice) {
   );
 }
 
+/// Connector version for tool results with base64 images.
+const mcpImageBeta = 'mcp-client-2026-11-21';
+
 /// Add selectors only for explicitly requested beta fields, preserving
 /// effective caller headers. Batch items share the same header.
 void applyMessageOptions(
@@ -111,6 +114,22 @@ void applyMessageOptions(
 }) {
   final required = <String>{};
   void inspect(Map<String, dynamic> params, {bool batch = false}) {
+    if (params['messages'] case final List<Object?> messages) {
+      for (final message in messages) {
+        if (message case {'content': final List<Object?> blocks}) {
+          for (final block in blocks) {
+            if (block case {
+              'type': 'mcp_tool_result',
+              'content': final List<Object?> items,
+            }) {
+              if (items.any((item) => item is Map && item['type'] == 'image')) {
+                required.add(mcpImageBeta);
+              }
+            }
+          }
+        }
+      }
+    }
     // Batch errors are per item. Continuations inherit thread tools.
     if (!batch && params['messages'] is List<Object?>) {
       _validateRunningResults(params);
@@ -162,14 +181,24 @@ void applyMessageOptions(
   } else {
     inspect(body);
   }
-  if (required.isNotEmpty) {
-    headers['anthropic-beta'] = {
-      for (final flag
-          in headers['anthropic-beta']?.split(',') ?? const <String>[])
-        if (flag.trim().isNotEmpty) flag.trim(),
-      ...required,
-    }.join(',');
+  final flags = {
+    for (final value
+        in headers['anthropic-beta']?.split(',') ?? const <String>[])
+      if (value.trim().isNotEmpty) value.trim(),
+    ...required,
+  };
+  if (flags.contains(mcpImageBeta) &&
+      flags.any(
+        (flag) => flag.startsWith('mcp-client-') && flag != mcpImageBeta,
+      )) {
+    throw const ValidationException(
+      message: 'Use only mcp-client-2026-11-21 for MCP images',
+      fieldErrors: {
+        'anthropic-beta': ['Conflicting MCP connector versions'],
+      },
+    );
   }
+  if (required.isNotEmpty) headers['anthropic-beta'] = flags.join(',');
 }
 
 /// Opaque tokens that services may echo in response diagnostics.

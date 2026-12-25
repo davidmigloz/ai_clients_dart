@@ -191,6 +191,282 @@ void main() {
     );
   });
 
+  const beta = 'mcp-client-2026-11-21';
+  const image = {
+    'type': 'image',
+    'source': {'type': 'base64', 'media_type': 'image/png', 'data': 'cGl4ZWw='},
+  };
+  final mixed = {
+    ..._mcpResult,
+    'content': [
+      {'type': 'text', 'text': 'first'},
+      image,
+      {'type': 'text', 'text': 'last'},
+    ],
+  };
+  test(
+    'thread retains inferred image beta during resume and streamed continuation',
+    () async {
+      transport
+        ..queueJsonResponse({
+          ...MockResponses.message(
+            id: 'msg_pause',
+            stopReason: 'max_tokens',
+            text: 'start',
+          ),
+          'stop_details': {
+            'type': 'max_tokens',
+            'resumption': {'type': 'available', 'token': 'tok'},
+          },
+        })
+        ..queueJsonResponse(MockResponses.message())
+        ..queueStreamingResponse(MockResponses.streamingEvents());
+      final request = _request();
+      final thread = client.messages.createThread(
+        request.copyWith(
+          resumption: const Resumption.enabled(),
+          messages: [
+            ...request.messages,
+            InputMessage.assistantBlocks([
+              InputContentBlock.fromJson(_mcpUse),
+              InputContentBlock.fromJson(mixed),
+            ]),
+            InputMessage.user('Next'),
+          ],
+        ),
+        betas: const ['custom'],
+      );
+      await thread.send();
+      await thread.send();
+      await thread.stream(messages: [InputMessage.user('More')]).drain<void>();
+      expect(transport.requests, hasLength(3));
+      expect(_body(transport.requests[1])['messages'], isEmpty);
+      expect(_body(transport.requests[1])['resumption'], {
+        'type': 'enabled',
+        'token': 'tok',
+      });
+      for (final sent in transport.requests) {
+        expect(
+          sent.headers['anthropic-beta'],
+          'custom,message-threads-2026-08-12,$beta,resumption-2026-10-08',
+        );
+      }
+    },
+  );
+  test(
+    'rejected image input leaves existing thread and forks usable',
+    () async {
+      transport
+        ..queueJsonResponse(MockResponses.message())
+        ..queueStreamingResponse(MockResponses.streamingEvents());
+      final thread = client.messages.createThread(_request(), betas: _betas);
+      await expectLater(
+        thread.send(
+          messages: [
+            InputMessage.assistantBlocks([InputContentBlock.fromJson(mixed)]),
+            InputMessage.user('Next'),
+          ],
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(transport.requests, isEmpty);
+      final fork = thread.fork();
+      await thread.send();
+      await fork.stream().drain<void>();
+      for (final request in transport.requests) {
+        expect(
+          request.headers['anthropic-beta'],
+          'mcp-client-2026-09-15,message-threads-2026-08-12',
+        );
+      }
+    },
+  );
+
+  test('input preserves transformations, cache control and ordered bytes', () {
+    final data = {
+      ...mixed,
+      'content': [
+        {
+          'type': 'text',
+          'text': 'first',
+          'cache_control': {'type': 'ephemeral'},
+        },
+        {
+          ...image,
+          'transformations': {'oversized_image': 'error'},
+        },
+      ],
+    };
+    final result = InputContentBlock.fromJson(data) as MCPToolResultInputBlock;
+    expect(result.textContent, isNull);
+    expect(result.copyWith().toJson(), data);
+    expect(result.copyWith(), result);
+    expect(result.copyWith(content: null).items, isNull);
+    expect(result.toString(), isNot(contains('cGl4ZWw=')));
+    expect(
+      MCPToolResultInputBlock.withItems(
+        toolUseId: result.toolUseId,
+        items: result.items!,
+        isError: false,
+      ),
+      result,
+    );
+    expect(
+      (result.items!.last as MCPResultInputImage).transformations,
+      isNotNull,
+    );
+    expect(result.content!.toJson(), [
+      {'type': 'text', 'text': 'first'},
+      image,
+    ]);
+  });
+  test('malformed nested MCP images fail the streaming result', () async {
+    transport.queueStreamingResponse([
+      {
+        'type': 'message_start',
+        'message': {
+          ...MockResponses.message(),
+          'content': <Object>[],
+          'stop_reason': null,
+        },
+      },
+      {
+        'type': 'content_block_start',
+        'index': 0,
+        'content_block': {
+          ...mixed,
+          'content': [
+            {
+              'type': 'image',
+              'source': {'type': 'file', 'file_id': 'unsupported'},
+            },
+          ],
+        },
+      },
+      {'type': 'content_block_stop', 'index': 0},
+      {'type': 'message_stop'},
+    ]);
+    await expectLater(
+      client.messages
+          .createStream(_request(), betas: const [beta])
+          .finalMessage(),
+      throwsFormatException,
+    );
+  });
+
+  test('reject invalid image sources and unexpected item tags', () {
+    for (final item in [
+      {
+        'type': 'image',
+        'source': {'type': 'url', 'url': 'private'},
+      },
+      {
+        'type': 'image',
+        'source': {'type': 'file', 'file_id': 'file'},
+      },
+      {
+        'type': 'image',
+        'source': {'type': 'base64', 'data': 'private'},
+      },
+      {'type': 'unknown', 'text': 'not text'},
+      null,
+    ]) {
+      final data = {
+        ...mixed,
+        'content': [item],
+      };
+      expect(() => ContentBlock.fromJson(data), throwsFormatException);
+      expect(() => InputContentBlock.fromJson(data), throwsFormatException);
+    }
+  });
+  for (final streamed in [false, true]) {
+    test(
+      'mixed MCP on create, stream and replay with count, SSE=$streamed',
+      () async {
+        final response = MockResponses.message()
+          ..['content'] = [_listing, _mcpUse, mixed];
+        if (streamed) {
+          transport.queueStreamingResponse([
+            {
+              'type': 'message_start',
+              'message': {
+                ...response,
+                'content': <Object>[],
+                'stop_reason': null,
+              },
+            },
+            for (final (index, block) in [
+              _listing,
+              _mcpUse,
+              mixed,
+            ].indexed) ...[
+              {
+                'type': 'content_block_start',
+                'index': index,
+                'content_block': block,
+              },
+              {'type': 'content_block_stop', 'index': index},
+            ],
+            {
+              'type': 'message_delta',
+              'delta': {'stop_reason': 'end_turn', 'stop_sequence': null},
+              'usage': {'output_tokens': 3},
+            },
+            {'type': 'message_stop'},
+          ]);
+        } else {
+          transport.queueJsonResponse(response);
+        }
+        transport
+          ..queueJsonResponse(MockResponses.message())
+          ..queueJsonResponse({'input_tokens': 7});
+        final request = _request();
+        final reply = streamed
+            ? await client.messages
+                  .createStream(request, betas: const [beta])
+                  .finalMessage()
+            : await client.messages.create(request, betas: const [beta]);
+        expect(transport.requests.single.headers['anthropic-beta'], beta);
+        final result = reply.content.last as MCPToolResultBlock;
+        expect(result.toJson(), mixed);
+        final items = (result.content as MCPToolResultMixedContent).items;
+        expect((items.first as MCPResultText).block.text, 'first');
+        expect((items[1] as MCPResultImage).source.data, 'cGl4ZWw=');
+        expect((items.last as MCPResultText).block.text, 'last');
+        expect(result.toString(), isNot(contains('cGl4ZWw=')));
+        final next = request.copyWith(
+          messages: [
+            ...request.messages,
+            reply.toInputMessage(),
+            InputMessage.user('Next'),
+          ],
+        );
+        await client.messages.create(next, betas: const ['custom', beta]);
+        await client.messages.countTokens(
+          TokenCountRequest.fromMessageCreateRequest(next),
+          betas: const ['custom'],
+        );
+        for (final sent in transport.requests.skip(1)) {
+          expect(sent.headers['anthropic-beta'], 'custom,$beta');
+          expect((_body(sent)['messages'] as List)[1], {
+            'role': 'assistant',
+            'content': [_listing, _mcpUse, mixed],
+          });
+        }
+        for (final betas in [
+          _betas,
+          const [beta, 'mcp-client-2025-11-20'],
+        ]) {
+          await expectLater(
+            client.messages.create(next, betas: betas),
+            throwsA(isA<ValidationException>()),
+          );
+        }
+        expect(transport.requests, hasLength(3));
+      },
+    );
+  }
+
   for (final streamed in [false, true]) {
     test(
       'replays the tool list and request-safe citations (SSE=$streamed)',
