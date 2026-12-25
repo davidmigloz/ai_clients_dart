@@ -8,6 +8,25 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Handle the wait tool in exhaustive switches
+
+Add a `WaitTool` branch to switches over `BuiltInTool`. Regenerate
+implementations or mocks of `ModelCapabilities` and `ToolResultInputBlock`
+for the new nullable fields and copy parameters. Existing synchronous
+results remain valid. Set either `isError` or `status`, never both.
+
+```dart
+// Before
+final result = ToolResultInputBlock.text(
+  toolUseId: id, text: 'Build failed', isError: true,
+);
+
+// After
+final result = ToolResultInputBlock.text(
+  toolUseId: id, text: 'Build failed', status: ToolResultStatus.failed,
+);
+```
+
 ### Prefer resource identifiers in deletion responses
 
 Claude now returns resource-specific IDs. Existing `id` getters and

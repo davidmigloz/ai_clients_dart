@@ -111,6 +111,10 @@ void applyMessageOptions(
 }) {
   final required = <String>{};
   void inspect(Map<String, dynamic> params, {bool batch = false}) {
+    // Batch errors are per item. Continuations inherit thread tools.
+    if (!batch && params['messages'] is List<Object?>) {
+      _validateRunningResults(params);
+    }
     if (params['server_timeout_minutes'] case final int minutes
         when minutes < 15 || minutes > 60) {
       throw const ValidationException(
@@ -181,3 +185,110 @@ Set<String> messageDiagnosticTokens(Map<String, dynamic> body) => {
       } when token.isNotEmpty)
         token,
 };
+
+void _validateRunningResults(Map<String, dynamic> params) {
+  if (params['thread'] case {'type': 'continue'}) return;
+  final tools = params['tools'];
+  final builtIns = <String>{
+    if (tools is List<Object?>)
+      for (final tool in tools)
+        if (tool case {
+          'name': final String name,
+          'type': final String type,
+        } when type != 'custom')
+          name,
+  };
+  final hasWait =
+      tools is List<Object?> &&
+      tools.any(
+        (tool) =>
+            tool is Map &&
+            tool['type'] == 'wait_20261101' &&
+            tool['name'] == 'wait',
+      );
+  void reject(String field, String reason) => throw ValidationException(
+    message: reason,
+    fieldErrors: {
+      field: [reason],
+    },
+  );
+  // Capture the active declaration at the time of each call. Removing a
+  // custom tool later doesn't invalidate late results for earlier calls.
+  var waitAvailable = hasWait;
+  var waitReplaced = false;
+  var running = false;
+  final synchronous = <String>{};
+  void change(Object? block) {
+    switch (block) {
+      case {
+        'type': 'tool_addition',
+        'tool': {
+          'type': 'tool_definition',
+          'definition': final Map<String, dynamic> tool,
+        },
+      }:
+        if (tool['name'] case final String name) {
+          if (name == 'wait') waitReplaced = true;
+          if (tool['type'] == null || tool['type'] == 'custom') {
+            builtIns.remove(name);
+          } else {
+            builtIns.add(name);
+          }
+        }
+      case {
+        'type': final String action,
+        'tool': {'type': 'tool_reference', 'name': 'wait'},
+      }:
+        if (action == 'tool_removal') waitAvailable = false;
+        if (action == 'tool_addition') waitAvailable = hasWait;
+    }
+  }
+
+  for (final message in params['messages'] as List<Object?>) {
+    if (message case {'content': final List<Object?> blocks}) {
+      for (final block in blocks) {
+        change(block);
+        if (block case {
+          'type': 'compaction',
+          'tool_changes': final List<Object?> changes,
+        }) {
+          changes.forEach(change);
+        }
+        switch (block) {
+          case {
+            'type': 'tool_use',
+            'id': final String id,
+            'name': final String name,
+          }:
+            final caller = block['caller'];
+            if (block['toolset_name'] != null ||
+                (caller is Map && caller['type'] != 'direct') ||
+                builtIns.contains(name)) {
+              synchronous.add(id);
+            }
+          case {
+            'type': 'tool_result',
+            'status': 'running',
+            'tool_use_id': final String id,
+          }:
+            running = true;
+            if (synchronous.contains(id)) {
+              reject('messages', 'Only direct custom calls can be running');
+            }
+            if (params['compaction'] != null) {
+              reject(
+                'compaction',
+                'Remove on-demand compaction for running results',
+              );
+            }
+        }
+      }
+    }
+  }
+  if (running && (!waitAvailable || waitReplaced)) {
+    reject(
+      'tools',
+      'Keep the built-in wait tool available for running results',
+    );
+  }
+}

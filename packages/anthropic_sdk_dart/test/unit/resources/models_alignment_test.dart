@@ -64,7 +64,10 @@ void main() {
               'retires_at': null,
               'max_input_tokens': 1000000,
               'max_tokens': 128000,
-              'capabilities': _capabilities,
+              'capabilities': {
+                ..._capabilities,
+                'async_tools': {'supported': true},
+              },
               'allowed_fallback_models': ['claude-opus-5-5'],
             },
           ],
@@ -97,6 +100,14 @@ void main() {
       expect(model.lifecycle, ModelLifecycle.active);
       expect(model.maxInputTokens, 1000000);
       expect(model.allowedFallbackModels, ['claude-opus-5-5']);
+      final capabilities = model.capabilities!;
+      expect(capabilities.asyncTools!.supported, isTrue);
+      expect(capabilities.toJson()['async_tools'], {'supported': true});
+      expect(
+        capabilities.copyWith(asyncTools: null),
+        ModelCapabilities.fromJson(_capabilities),
+      );
+      expect(capabilities, isNot(ModelCapabilities.fromJson(_capabilities)));
       expect(model.capabilities!.compaction!.summarize.supported, isTrue);
       expect(
         model.capabilities!.thinking.types.betweenTools!.supported,
