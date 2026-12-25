@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
+import '../responses_wire_data.dart';
 import '../tools/response_tool.dart';
 
 /// Selects an active tool for removal or restoration without redeclaring it.
@@ -82,7 +83,10 @@ final class ConfigurationToolRef {
             label.length <= 128 &&
             RegExp(r'^[A-Za-z][A-Za-z0-9_-]*$').hasMatch(label) &&
             !json.containsKey('namespace'),
-      _ => _hosted.contains(type) && json.length == 1,
+      _ when _hosted.contains(type) => json.length == 1,
+      _ => throw const UnsupportedResponsesDiscriminator(
+        'ConfigurationToolRef',
+      ),
     };
     if (!valid ||
         name == '' ||
@@ -183,6 +187,33 @@ final class ConfigurationToolEntry {
           requireJsonObject(_json['reference'], 'reference'),
         );
 
+  bool _selects(ConfigurationToolRef target) {
+    final selector = reference;
+    if (selector != null) return selector == target;
+    final tool = requireJsonObject(_json['definition'], 'definition');
+    if (tool['type'] != target.type) return false;
+    return switch (target.type) {
+      'function' ||
+      'custom' ||
+      'namespace' => tool['name'] == target.name && target.namespace == null,
+      'mcp' =>
+        tool['server_label'] == target.serverLabel && target.name == null,
+      _ => true,
+    };
+  }
+
+  Map<String, dynamic> _toRequestJson() {
+    final value = _json['definition'];
+    if (value is Map<String, dynamic> &&
+        (value['type'] == 'web_search_preview' ||
+            value['type'] == 'web_search_preview_2025_03_11')) {
+      return {
+        'definition': {...value}..remove('search_content_types'),
+      };
+    }
+    return _json;
+  }
+
   /// Original entry. May contain private tool credentials.
   Map<String, dynamic> toJson() => _json;
 
@@ -216,11 +247,8 @@ final class ConfigurationToolUpdate {
     }
     if (add != null &&
         remove != null &&
-        add.any(
-          (entry) =>
-              entry.reference != null && remove.contains(entry.reference),
-        )) {
-      throw const FormatException('Cannot add and remove the same reference');
+        add.any((entry) => remove.any(entry._selects))) {
+      throw const FormatException('Cannot add and remove the same tool');
     }
   }
 
@@ -262,6 +290,13 @@ final class ConfigurationToolUpdate {
 
   /// References to disable.
   final List<ConfigurationToolRef>? remove;
+
+  /// Excludes preview search fields supplied only by the service.
+  Map<String, dynamic> toRequestJson() => {
+    'replace': ?replace?.map((e) => e._toRequestJson()).toList(),
+    'add': ?add?.map((e) => e._toRequestJson()).toList(),
+    'remove': ?remove?.map((e) => e.toJson()).toList(),
+  };
 
   /// Encodes only the requested operations, retaining empty lists.
   Map<String, dynamic> toJson() => {

@@ -147,6 +147,7 @@ final class ClockTool extends ResponseTool {
 ///
 /// ## Supported Tools
 ///
+/// - [ApplyPatchTool] - Propose file changes
 /// - [FunctionTool] - Custom function definitions
 /// - [CustomTool] - Custom tool (type: 'custom')
 /// - [WebSearchTool] - Built-in web search

@@ -82,6 +82,110 @@ final _items = <Item>[
 ];
 
 void main() {
+  test('preview search fields stay in history and drop on typed replay', () {
+    const preview = {
+      'type': 'web_search_preview',
+      'search_content_types': ['image'],
+      'user_location': null,
+    };
+    const stored = {
+      'type': 'configuration_update',
+      'id': 'u',
+      'tools': {
+        'add': [
+          {'definition': preview},
+        ],
+      },
+    };
+    final update = ConfigurationUpdateItemResponse.fromJson(stored);
+    expect(update.toJson(), stored);
+    expect(update.toConfigurationUpdateItem().toJson(), {
+      'type': 'configuration_update',
+      'id': 'u',
+      'tools': {
+        'add': [
+          {
+            'definition': {'type': 'web_search_preview', 'user_location': null},
+          },
+        ],
+      },
+    });
+  });
+  test('stored attribution survives decoding but not typed writes', () {
+    for (final source in [
+      _result,
+      {..._custom, 'id': 'custom', 'created_by': 'agent'},
+    ]) {
+      final json = {
+        ...source,
+        'caller': {'type': 'direct'},
+      };
+      final stored = Item.fromResourceJson(json);
+      expect(stored.toJson(), json);
+      expect(ConversationItem.fromJson(json).toJson(), json);
+      expect(ResponseInput.items([stored]).toJson(), [
+        {...json}..remove('created_by'),
+      ]);
+    }
+  });
+  test('patch choice, outbound limits and future result variants', () {
+    expect(
+      ResponseToolChoice.fromJson({'type': 'apply_patch'}),
+      ResponseToolChoice.applyPatch(),
+    );
+    expect(ResponseToolChoice.applyPatch().toJson(), {'type': 'apply_patch'});
+    expect(
+      () =>
+          ApplyPatchItem.call(callId: 'c', operation: 'delete_file', path: ''),
+      throwsFormatException,
+    );
+    final patch = {
+      'type': 'apply_patch_call',
+      'id': 'a',
+      'call_id': '1',
+      'status': 'completed',
+      'operation': {'type': 'delete_file', 'path': 'x'},
+    };
+    final long = {...patch, 'call_id': 'x' * 65};
+    expect(OutputItem.fromJson(long).toJson(), long);
+    expect(
+      () => Item.fromResourceJson({...patch}..remove('id')),
+      throwsFormatException,
+    );
+    expect(
+      () => ResponseInput.items([Item.fromResourceJson(long)]).toJson(),
+      throwsFormatException,
+    );
+    for (final json in [
+      {
+        ...patch,
+        'operation': {'type': 'future'},
+      },
+      {
+        ..._stored,
+        'tools': {
+          'remove': [
+            {'type': 'future_tool'},
+          ],
+        },
+      },
+    ]) {
+      expect(OutputItem.fromJson(json), isA<UnknownOutputItem>());
+      expect(OutputItem.fromJson(json).toJson(), json);
+    }
+    for (final pair in [
+      (ApplyPatchTool(), ConfigurationToolRef.hosted('apply_patch')),
+      (const FunctionTool(name: 'read'), ConfigurationToolRef.function('read')),
+    ]) {
+      expect(
+        () => ConfigurationToolUpdate.incremental(
+          add: [ConfigurationToolEntry.definition(pair.$1)],
+          remove: [pair.$2],
+        ),
+        throwsFormatException,
+      );
+    }
+  });
   test(
     'patch calls dispatch across output, stored history and continuation',
     () {
@@ -265,7 +369,9 @@ void main() {
               expect(body['stream'], stream ? true : null);
               return stream
                   ? http.Response(
-                      'data: ${jsonEncode({'type': 'response.completed', 'sequence_number': 1, 'response': response})}\n\n',
+                      'data: ${jsonEncode({'type': 'response.output_item.added', 'sequence_number': 1, 'output_index': 0, 'item': _stored})}\n\n'
+                      'data: ${jsonEncode({'type': 'response.output_item.done', 'sequence_number': 2, 'output_index': 1, 'item': _result})}\n\n'
+                      'data: ${jsonEncode({'type': 'response.completed', 'sequence_number': 3, 'response': response})}\n\n',
                       200,
                       headers: {'content-type': 'text/event-stream'},
                     )
@@ -277,11 +383,21 @@ void main() {
             model: 'fixture',
             input: ResponseInput.items(_items),
           );
-          final result = stream
-              ? (await client.responses.createStream(request, beta: beta).single
-                        as ResponseCompletedEvent)
-                    .response
-              : await client.responses.create(request, beta: beta);
+          final events = stream
+              ? await client.responses
+                    .createStream(request, beta: beta)
+                    .toList()
+              : null;
+          if (events != null) {
+            expect(
+              (events.first as OutputItemAddedEvent).item.toJson(),
+              _stored,
+            );
+            expect((events[1] as OutputItemDoneEvent).item.toJson(), _result);
+          }
+          final result = events == null
+              ? await client.responses.create(request, beta: beta)
+              : (events.last as ResponseCompletedEvent).response;
           expect(
             (result.output.first as ConfigurationUpdateOutputItem).update.tools,
             _update,
@@ -302,6 +418,7 @@ void main() {
           final item = page.data[1] as FunctionCallOutputItem;
           expect(item.copyWith(callId: 'call').copyWith(callId: null), item);
           expect(item.copyWith(name: null).name, isNull);
+          expect(item.toJson(), _result);
           expect(
             (item.output as FunctionCallOutputContent).content.last,
             isA<ReturnedInputAudioContent>(),

@@ -68,7 +68,7 @@ class ConversationCreateRequest {
 
   /// Converts this request to JSON.
   Map<String, dynamic> toJson() => {
-    if (items != null) 'items': items!.map((e) => e.toJson()).toList(),
+    if (items != null) 'items': items!.map((e) => e.toInputJson()).toList(),
     if (metadata != null) 'metadata': metadata,
     'safety_identifier': ?safetyIdentifier,
   };

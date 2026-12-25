@@ -14,6 +14,8 @@ using `item.name` where appropriate. This affects `FunctionCallOutputItem`
 and `ConversationFunctionCallOutputItem`. A null call ID now clears it in
 `copyWith`. Custom tool input results also expose `status`.
 
+Add `createdBy` to function and custom tool result implementations and `caller` to stored Conversation results. Typed writes omit server attribution. Handle `ResponseToolChoiceApplyPatch` in tool choice switches.
+
 Update exhaustive switches on `ResponseTool` for `ApplyPatchTool`, on `Item`
 for `ApplyPatchItem`, and on `ConversationItem` for `ConversationApplyPatchItem`.
 On `OutputItem`, handle `ConfigurationUpdateOutputItem`, `FunctionResultOutputItem`

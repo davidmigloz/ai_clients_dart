@@ -101,7 +101,7 @@ class ResponseInputItems extends ResponseInput {
   final List<Item> items;
 
   @override
-  Object toJson() => items.map((e) => e.toJson()).toList();
+  Object toJson() => items.map((e) => e.toInputJson()).toList();
 
   @override
   bool operator ==(Object other) =>

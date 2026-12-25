@@ -58,6 +58,7 @@ import 'web_search_result.dart';
 /// - [ShellCallOutputInputItem] - Writable shell results
 /// - [ShellCallResourceItem] - A stored shell call returned by the resource
 /// - [ShellCallOutputResourceItem] - Stored shell output returned by the resource
+/// - [ApplyPatchItem] - File operation or result
 /// - [FunctionCallOutputItem] - Output from a function call
 /// - [ItemReference] - A reference to another item
 /// - [CustomToolCallOutputInputItem] - Output from a custom tool call
@@ -134,6 +135,8 @@ sealed class Item {
   /// raw output replay for arbitrary returned search arguments.
   factory Item.fromResourceJson(Map<String, dynamic> json) =>
       switch (json['type']) {
+        'apply_patch_call' || 'apply_patch_call_output' =>
+          ApplyPatchItem.fromJson(json, returned: true),
         'message' => MessageItem._decode(json, returned: true),
         'video_metadata_call' ||
         'video_metadata_call_output' ||
@@ -1194,7 +1197,7 @@ class ConfigurationUpdateItem extends Item {
     'type': type,
     if (id != null) 'id': id,
     if (reasoning != null) 'reasoning': reasoning!.toJson(),
-    'tools': ?tools?.toJson(),
+    'tools': ?tools?.toRequestJson(),
     if (text != null) 'text': text!.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
   };
@@ -1919,6 +1922,9 @@ class FunctionCallOutputItem extends Item {
   /// (`OpenAI-Beta: responses_multi_agent=v1`).
   final AgentTag? agent;
 
+  /// Actor that created this stored result.
+  final String? createdBy;
+
   /// The call ID this output corresponds to.
   final String? callId;
 
@@ -1947,6 +1953,7 @@ class FunctionCallOutputItem extends Item {
     this.callId,
     this.name,
     required this.output,
+    this.createdBy,
     this.namespace,
     this.status,
     this.caller,
@@ -1978,6 +1985,7 @@ class FunctionCallOutputItem extends Item {
   /// Creates a [FunctionCallOutputItem] from JSON.
   factory FunctionCallOutputItem.fromJson(Map<String, dynamic> json) {
     return FunctionCallOutputItem(
+      createdBy: json['created_by'] as String?,
       id: json['id'] as String?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
@@ -1997,6 +2005,7 @@ class FunctionCallOutputItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    'created_by': ?createdBy,
     'type': 'function_call_output',
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -2012,6 +2021,7 @@ class FunctionCallOutputItem extends Item {
   ///
   /// Nullable fields can be explicitly set to `null` to clear them.
   FunctionCallOutputItem copyWith({
+    Object? createdBy = unsetCopyWithValue,
     Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
     Object? callId = unsetCopyWithValue,
@@ -2022,6 +2032,9 @@ class FunctionCallOutputItem extends Item {
     Object? caller = unsetCopyWithValue,
   }) {
     return FunctionCallOutputItem(
+      createdBy: createdBy == unsetCopyWithValue
+          ? this.createdBy
+          : createdBy as String?,
       id: id == unsetCopyWithValue ? this.id : id as String?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
       callId: callId == unsetCopyWithValue ? this.callId : callId as String?,
@@ -2044,6 +2057,7 @@ class FunctionCallOutputItem extends Item {
       identical(this, other) ||
       other is FunctionCallOutputItem &&
           runtimeType == other.runtimeType &&
+          createdBy == other.createdBy &&
           id == other.id &&
           agent == other.agent &&
           name == other.name &&
@@ -2054,8 +2068,17 @@ class FunctionCallOutputItem extends Item {
           caller == other.caller;
 
   @override
-  int get hashCode =>
-      Object.hash(id, agent, callId, name, output, namespace, status, caller);
+  int get hashCode => Object.hash(
+    createdBy,
+    id,
+    agent,
+    callId,
+    name,
+    output,
+    namespace,
+    status,
+    caller,
+  );
 
   @override
   String toString() =>
@@ -2168,6 +2191,9 @@ class CustomToolCallOutputInputItem extends Item {
   /// (`OpenAI-Beta: responses_multi_agent=v1`).
   final AgentTag? agent;
 
+  /// Actor that created this stored result.
+  final String? createdBy;
+
   /// The call ID this output corresponds to.
   final String callId;
 
@@ -2187,6 +2213,7 @@ class CustomToolCallOutputInputItem extends Item {
     this.agent,
     required this.callId,
     required this.output,
+    this.createdBy,
     this.status,
     this.caller,
   });
@@ -2213,6 +2240,7 @@ class CustomToolCallOutputInputItem extends Item {
   /// Creates a [CustomToolCallOutputInputItem] from JSON.
   factory CustomToolCallOutputInputItem.fromJson(Map<String, dynamic> json) {
     return CustomToolCallOutputInputItem(
+      createdBy: json['created_by'] as String?,
       id: json['id'] as String?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
@@ -2230,6 +2258,7 @@ class CustomToolCallOutputInputItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    'created_by': ?createdBy,
     'type': 'custom_tool_call_output',
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -2244,6 +2273,7 @@ class CustomToolCallOutputInputItem extends Item {
       identical(this, other) ||
       other is CustomToolCallOutputInputItem &&
           runtimeType == other.runtimeType &&
+          createdBy == other.createdBy &&
           id == other.id &&
           agent == other.agent &&
           callId == other.callId &&
@@ -2252,7 +2282,8 @@ class CustomToolCallOutputInputItem extends Item {
           caller == other.caller;
 
   @override
-  int get hashCode => Object.hash(id, agent, callId, output, status, caller);
+  int get hashCode =>
+      Object.hash(createdBy, id, agent, callId, output, status, caller);
 
   @override
   String toString() =>
@@ -4005,7 +4036,7 @@ final class ApplyPatchItem extends Item {
     final call = requireJsonString(json['call_id'], '$context.call_id');
     if (returned) requireJsonString(json['id'], '$context.id');
     optionalJsonString(json, 'id', context, nullable: true);
-    if (call.isEmpty || call.length > 64) {
+    if (!returned && (call.isEmpty || call.runes.length > 64)) {
       throw const FormatException('Invalid patch call ID');
     }
     if (type == 'apply_patch_call') {
@@ -4013,10 +4044,12 @@ final class ApplyPatchItem extends Item {
         throw const FormatException('Invalid patch status');
       }
       final op = requireJsonObject(json['operation'], '$context.operation');
-      requireJsonString(op['path'], 'operation.path');
-      switch (op['type']) {
+      switch (requireJsonString(op['type'], 'operation.type')) {
         case 'create_file' || 'update_file':
-          requireJsonString(op['diff'], 'operation.diff');
+          final diff = requireJsonString(op['diff'], 'operation.diff');
+          if (!returned && diff.runes.length > 10485760) {
+            throw const FormatException('Patch diff too long');
+          }
         case 'delete_file':
           if (op.containsKey('diff')) {
             throw const FormatException('Unexpected delete diff');
@@ -4026,12 +4059,24 @@ final class ApplyPatchItem extends Item {
             'ApplyPatchItem.operation',
           );
       }
+      final path = requireJsonString(op['path'], 'operation.path');
+      if (!returned && path.isEmpty) {
+        throw const FormatException('Empty patch path');
+      }
     } else {
       requireJsonType(json, 'apply_patch_call_output', context);
       if (status != 'failed' && status != 'completed') {
         throw const FormatException('Invalid patch result');
       }
-      optionalJsonString(json, 'output', context, nullable: true);
+      final output = optionalJsonString(
+        json,
+        'output',
+        context,
+        nullable: true,
+      );
+      if (!returned && output != null && output.runes.length > 10485760) {
+        throw const FormatException('Patch output too long');
+      }
     }
     if (json['agent'] != null) {
       AgentTag.fromJson(requireJsonObject(json['agent'], 'agent'));
@@ -4086,4 +4131,20 @@ final class ApplyPatchItem extends Item {
       other is ApplyPatchItem && mapsDeepEqual(_json, other._json);
   @override
   int get hashCode => mapDeepHashCode(_json);
+}
+
+/// Writable projection for typed input. Raw replay remains explicit.
+extension WritableResponseItem on Item {
+  /// Drops server-only attribution and checks the writable patch limits.
+  Map<String, dynamic> toInputJson() {
+    final json = toJson();
+    if (this is ApplyPatchItem) {
+      return ApplyPatchItem.fromJson({...json}..remove('created_by')).toJson();
+    }
+    if (this is FunctionCallOutputItem ||
+        this is CustomToolCallOutputInputItem) {
+      return {...json}..remove('created_by');
+    }
+    return json;
+  }
 }

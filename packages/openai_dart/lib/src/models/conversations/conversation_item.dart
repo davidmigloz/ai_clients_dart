@@ -104,7 +104,7 @@ sealed class ConversationItem {
   Map<String, dynamic> toJson();
 }
 
-/// A stored reasoning or text configuration update in a conversation.
+/// A stored reasoning, text or tool configuration update in a conversation.
 ///
 /// Persistence is managed by the server for subsequent responses in a
 /// single-agent conversation.
@@ -483,6 +483,12 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
   /// Unique identifier.
   final String id;
 
+  /// Invocation context echoed by the service.
+  final ToolCallCaller? caller;
+
+  /// Actor that created this stored result.
+  final String? createdBy;
+
   /// The call ID this output corresponds to.
   final String? callId;
 
@@ -508,6 +514,8 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
     this.name,
     this.namespace,
     required this.output,
+    this.caller,
+    this.createdBy,
     this.status,
   });
 
@@ -516,6 +524,12 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
     Map<String, dynamic> json,
   ) {
     return ConversationFunctionCallOutputItem(
+      caller: json['caller'] == null
+          ? null
+          : ToolCallCaller.fromJson(
+              requireJsonObject(json['caller'], 'caller'),
+            ),
+      createdBy: json['created_by'] as String?,
       id: json['id'] as String,
       callId: json['call_id'] as String?,
       name: json['name'] as String?,
@@ -532,6 +546,8 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
 
   @override
   Map<String, dynamic> toJson() => {
+    'caller': ?caller?.toJson(),
+    'created_by': ?createdBy,
     'type': 'function_call_output',
     'id': id,
     'call_id': ?callId,
@@ -546,6 +562,8 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
       identical(this, other) ||
       other is ConversationFunctionCallOutputItem &&
           runtimeType == other.runtimeType &&
+          caller == other.caller &&
+          createdBy == other.createdBy &&
           id == other.id &&
           name == other.name &&
           namespace == other.namespace &&
@@ -555,6 +573,8 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
 
   @override
   int get hashCode => Object.hash(
+    caller,
+    createdBy,
     id,
     callId,
     name,
@@ -2029,6 +2049,12 @@ class ConversationCustomToolCallOutputItem extends ConversationItem {
   /// Unique identifier.
   final String? id;
 
+  /// Invocation context echoed by the service.
+  final ToolCallCaller? caller;
+
+  /// Actor that created this stored result.
+  final String? createdBy;
+
   /// The call ID this output corresponds to.
   final String callId;
 
@@ -2043,6 +2069,8 @@ class ConversationCustomToolCallOutputItem extends ConversationItem {
     this.id,
     required this.callId,
     required this.output,
+    this.caller,
+    this.createdBy,
     this.status,
   });
 
@@ -2051,6 +2079,12 @@ class ConversationCustomToolCallOutputItem extends ConversationItem {
     Map<String, dynamic> json,
   ) {
     return ConversationCustomToolCallOutputItem(
+      caller: json['caller'] == null
+          ? null
+          : ToolCallCaller.fromJson(
+              requireJsonObject(json['caller'], 'caller'),
+            ),
+      createdBy: json['created_by'] as String?,
       id: json['id'] as String?,
       callId: json['call_id'] as String,
       output: FunctionCallOutput.fromJson(json['output']),
@@ -2062,6 +2096,8 @@ class ConversationCustomToolCallOutputItem extends ConversationItem {
 
   @override
   Map<String, dynamic> toJson() => {
+    'caller': ?caller?.toJson(),
+    'created_by': ?createdBy,
     'type': 'custom_tool_call_output',
     if (id != null) 'id': id,
     'call_id': callId,
@@ -2074,13 +2110,16 @@ class ConversationCustomToolCallOutputItem extends ConversationItem {
       identical(this, other) ||
       other is ConversationCustomToolCallOutputItem &&
           runtimeType == other.runtimeType &&
+          caller == other.caller &&
+          createdBy == other.createdBy &&
           id == other.id &&
           callId == other.callId &&
           output == other.output &&
           status == other.status;
 
   @override
-  int get hashCode => Object.hash(id, callId, output, status);
+  int get hashCode =>
+      Object.hash(caller, createdBy, id, callId, output, status);
 
   @override
   String toString() =>

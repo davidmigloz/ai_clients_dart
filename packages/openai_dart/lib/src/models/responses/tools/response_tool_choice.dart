@@ -87,7 +87,7 @@ class SpecificFunctionChoice extends SpecificToolChoice {
 /// [ResponseToolChoiceRequired], [ResponseToolChoiceFunction],
 /// [ResponseToolChoiceCustom],
 /// [ResponseToolChoiceAllowedTools], [ResponseToolChoiceWebSearch],
-/// [ResponseToolChoiceShell], and [ResponseToolChoiceProgrammatic]. Web search
+/// [ResponseToolChoiceApplyPatch], [ResponseToolChoiceShell], and [ResponseToolChoiceProgrammatic]. Web search
 /// selects GA or an explicit preview.
 sealed class ResponseToolChoice {
   /// Creates a [ResponseToolChoice].
@@ -110,6 +110,7 @@ sealed class ResponseToolChoice {
         'function' => ResponseToolChoiceFunction.fromJson(json),
         'custom' => ResponseToolChoiceCustom.fromJson(json),
         'allowed_tools' => ResponseToolChoiceAllowedTools.fromJson(json),
+        'apply_patch' => ResponseToolChoiceApplyPatch.fromJson(json),
         'shell' => ResponseToolChoiceShell.fromJson(json),
         'web_search' ||
         'web_search_preview' ||
@@ -148,11 +149,59 @@ sealed class ResponseToolChoice {
   static ResponseToolChoiceWebSearch webSearch({String type = 'web_search'}) =>
       ResponseToolChoiceWebSearch(type: type);
 
+  /// Requires the patch tool.
+  static ResponseToolChoiceApplyPatch applyPatch() =>
+      const ResponseToolChoiceApplyPatch();
+
   /// Forces a shell tool call when a tool call is required.
   static ResponseToolChoiceShell shell() => const ResponseToolChoiceShell();
 
   /// Converts to JSON.
   Object toJson();
+}
+
+/// Selects the apply_patch tool, following the canonical specific-apply_patch choice.
+@immutable
+class ResponseToolChoiceApplyPatch extends ResponseToolChoice {
+  /// Creates a apply_patch choice.
+  const ResponseToolChoiceApplyPatch();
+
+  /// Creates a apply_patch choice from JSON.
+  factory ResponseToolChoiceApplyPatch.fromJson(Map<String, dynamic> json) {
+    final type = requireJsonString(
+      json['type'],
+      'ResponseToolChoiceApplyPatch.type',
+    );
+    if (type != 'apply_patch') {
+      throw const FormatException(
+        'ResponseToolChoiceApplyPatch.type: expected apply_patch',
+      );
+    }
+    return const ResponseToolChoiceApplyPatch();
+  }
+
+  /// The fixed tool discriminator.
+  String get type => 'apply_patch';
+
+  /// Creates an identical apply_patch choice.
+  ResponseToolChoiceApplyPatch copyWith() =>
+      const ResponseToolChoiceApplyPatch();
+
+  @override
+  Map<String, dynamic> toJson() => {'type': type};
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResponseToolChoiceApplyPatch &&
+          runtimeType == other.runtimeType &&
+          type == other.type;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, type);
+
+  @override
+  String toString() => 'ResponseToolChoiceApplyPatch(type: $type)';
 }
 
 /// Selects the shell tool, following the canonical specific-shell choice.

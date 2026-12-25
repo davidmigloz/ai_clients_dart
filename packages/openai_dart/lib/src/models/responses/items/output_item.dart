@@ -39,6 +39,9 @@ import 'web_search_result.dart';
 ///
 /// ## Supported Types
 ///
+/// - [ApplyPatchOutputItem] - Patch call or result
+/// - [ConfigurationUpdateOutputItem] - Stored configuration
+/// - [FunctionResultOutputItem] - Function result
 /// - [MessageOutputItem] - Text messages from the assistant
 /// - [FunctionCallOutputItemResponse] - Custom function calls
 /// - [ReasoningItem] - Reasoning content from reasoning models
