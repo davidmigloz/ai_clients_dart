@@ -71,6 +71,9 @@ export 'src/extensions/structured_messages.dart';
 export 'src/models/batches/batch_request.dart';
 export 'src/models/batches/message_batch.dart';
 
+// Models - Amazon Bedrock
+export 'src/models/bedrock/bedrock_memory.dart';
+
 // Models - Beta Config
 export 'src/models/beta/config/container.dart';
 export 'src/models/beta/config/output_config.dart';
@@ -310,7 +313,10 @@ export 'src/models/user_profiles/user_profile_trust_grant.dart';
 // Cloud provider transports
 export 'src/providers/anthropic_aws_client.dart' show AnthropicAwsClient;
 export 'src/providers/anthropic_bedrock_clients.dart'
-    show AnthropicBedrockClient, AnthropicBedrockMantleClient;
+    show
+        AnthropicBedrockAgentsClient,
+        AnthropicBedrockClient,
+        AnthropicBedrockMantleClient;
 export 'src/providers/anthropic_foundry_client.dart'
     show AnthropicFoundryClient;
 export 'src/providers/anthropic_google_clients.dart'
@@ -321,6 +327,7 @@ export 'src/providers/cloud_access_token.dart' show CloudAccessTokenProvider;
 
 // Resources
 export 'src/resources/agents_resource.dart';
+export 'src/resources/bedrock/bedrock_memory_stores.dart';
 export 'src/resources/compliance_resource.dart';
 export 'src/resources/deployment_runs_resource.dart';
 export 'src/resources/deployments_resource.dart';
@@ -328,7 +335,7 @@ export 'src/resources/dreams_resource.dart';
 export 'src/resources/environment_work_resource.dart';
 export 'src/resources/environments_resource.dart' show EnvironmentsResource;
 export 'src/resources/files_resource.dart';
-export 'src/resources/memories_resource.dart';
+export 'src/resources/memories_resource.dart' show MemoriesResource;
 export 'src/resources/memory_stores_resource.dart';
 export 'src/resources/memory_versions_resource.dart';
 export 'src/resources/message_batches_resource.dart';

@@ -5,12 +5,13 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../auth/request_auth.dart';
-
 import '../client/config.dart';
 import '../errors/response_error.dart';
 import '../models/messages/message_create_request.dart';
 import '../models/tokens/token_count.dart';
 import '../resources/base_resource.dart';
+import '../resources/bedrock/bedrock_memory_stores.dart';
+import '../resources/bedrock/bedrock_transport.dart';
 import '../resources/message_request_validation.dart';
 import 'aws_signing.dart';
 import 'bedrock_event_stream.dart';
@@ -115,6 +116,68 @@ final class AnthropicBedrockClient extends ProviderAnthropicClient {
   }
 }
 
+/// Managed Agents on the Amazon Bedrock control plane (beta).
+///
+/// Explicit proxy URLs must already include any required base path.
+/// Use [AnthropicBedrockClient] separately for Runtime Messages.
+final class AnthropicBedrockAgentsClient {
+  /// Use an AWS bearer key, IAM credentials or a gateway.
+  factory AnthropicBedrockAgentsClient({
+    String? region,
+    String? apiKey,
+    ClaudeAwsCredentialProvider? credentials,
+    String? baseUrl,
+    bool skipAuth = false,
+    AnthropicConfig config = const AnthropicConfig(),
+    http.Client? httpClient,
+  }) {
+    final settings = _bedrockSettings(
+      config: config,
+      region: region,
+      baseUrl: baseUrl,
+      apiKey: apiKey,
+      credentials: credentials,
+      skipAuth: skipAuth,
+      runtime: true,
+      controlPlane: true,
+    );
+    final client = _ControlClient(
+      config.copyWith(baseUrl: settings.base.toString(), workspaceId: null),
+      _ControlTransport(httpClient, settings.base, settings.auth),
+    );
+    return AnthropicBedrockAgentsClient._(client);
+  }
+
+  AnthropicBedrockAgentsClient._(this._client);
+  final _ControlClient _client;
+  late final _transport = BedrockTransport(_client);
+
+  /// Stores, memories and change history.
+  late final memoryStores = BedrockMemoryStoresResource(_transport);
+
+  /// Stops accepting requests. A caller-supplied HTTP client stays open.
+  void close() => _client.close();
+}
+
+final class _ControlClient extends ProviderAnthropicClient {
+  _ControlClient(super.config, super._transport);
+}
+
+final class _ControlTransport extends ProviderTransport {
+  _ControlTransport(super.client, this.base, this.auth);
+  final Uri base;
+  final AwsRequestAuth auth;
+
+  @override
+  Future<void> prepare(ProviderRequest request) async {
+    providerPath(request.uri, base);
+    request.headers
+      ..remove('anthropic-workspace-id')
+      ..remove('anthropic-user-profile-id');
+    await auth.apply(request);
+  }
+}
+
 ({Uri base, AwsRequestAuth auth}) _bedrockSettings({
   required AnthropicConfig config,
   required String? region,
@@ -123,6 +186,7 @@ final class AnthropicBedrockClient extends ProviderAnthropicClient {
   required ClaudeAwsCredentialProvider? credentials,
   required bool skipAuth,
   required bool runtime,
+  bool controlPlane = false,
 }) {
   if (config.authProvider != null) {
     throw ArgumentError('Configure Bedrock credentials on the Bedrock client');
@@ -148,7 +212,10 @@ final class AnthropicBedrockClient extends ProviderAnthropicClient {
             : 'ANTHROPIC_BEDROCK_MANTLE_BASE_URL',
       ) ??
       switch ((runtime, awsRegion)) {
-        (true, final value?) => 'https://bedrock-runtime.$value.amazonaws.com',
+        (true, final value?) =>
+          controlPlane
+              ? 'https://bedrock.$value.amazonaws.com/anthropic'
+              : 'https://bedrock-runtime.$value.amazonaws.com',
         (false, final value?) =>
           'https://bedrock-mantle.$value.api.aws/anthropic',
         _ => null,

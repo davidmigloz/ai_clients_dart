@@ -16,6 +16,9 @@
     "streaming_resource"
   ],
   "resource_to_example": {
+    "bedrockMemoryStores": "bedrock_memory",
+    "bedrockMemories": "bedrock_memory",
+    "bedrockMemoryVersions": "bedrock_memory",
     "environments": "environments",
     "tunnels": "mcp_tunnels",
     "environmentWork": "environment_work",
