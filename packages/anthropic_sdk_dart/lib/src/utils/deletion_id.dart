@@ -29,7 +29,8 @@ enum DeletionIdKeys {
 String deletionId(Map<String, dynamic> json, String key) {
   // Legacy receipts sometimes omitted the discriminator. A named ID on
   // its own could also belong to a live resource, never accept that as proof.
-  if (json.containsKey(key) || json.containsKey('type')) {
+  if (key.endsWith('_id') &&
+      (json.containsKey(key) || json.containsKey('type'))) {
     final expected = '${key.substring(0, key.length - 3)}_deleted';
     if (json['type'] != expected) throw FormatException('Expected $expected');
   }

@@ -202,6 +202,18 @@ void main() {
     expect(DeletedVault.fromJson(const {'id': 'v'}).vaultId, 'v');
   });
 
+  test('future Claude Tag receipts retain their generic ID', () {
+    const json = {'type': 'future_deleted', 'id': 'generic'};
+    final receipt = DeletedClaudeTagRecord.fromJson(
+      json,
+      type: 'future_deleted',
+    );
+    expect(receipt.id, 'generic');
+    expect(receipt.slackChannelId, isNull);
+    expect(receipt.bundleTargetId, isNull);
+    expect(receipt.toJson(), json);
+  });
+
   test('copy preserves received keys while replacing both IDs', () {
     final record = DeletedSkill.fromJson(const {
       'type': 'skill_deleted',
