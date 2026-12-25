@@ -47,14 +47,18 @@ Future<T> _send<T>(
     redactDiagnostics: true,
     abortTrigger: abortTrigger,
   );
-  onPollHint?.call(response.headers['openai-poll-after-ms']);
+  String? header(String name) => response.headers.entries
+      .where((e) => e.key.toLowerCase() == name)
+      .firstOrNull
+      ?.value;
+  onPollHint?.call(header('openai-poll-after-ms'));
   try {
     final json =
         jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     if (T == VectorStoreFileBatch) {
       return VectorStoreFileBatch.fromJson(
             json,
-            requestId: response.headers['x-request-id'],
+            requestId: header('x-request-id'),
           )
           as T;
     }

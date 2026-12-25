@@ -84,7 +84,7 @@ void main() {
         (_) => http.Response(
           jsonEncode(payload),
           200,
-          headers: {'x-request-id': 'request'},
+          headers: {'X-Request-Id': 'request'},
         ),
       ).vectorStores.fileBatches;
       for (final batch in [
@@ -199,6 +199,27 @@ void main() {
     },
   );
   for (final batch in [false, true]) {
+    test(
+      'Mixed-case server hint of zero avoids fallback batch=$batch',
+      () async {
+        var count = 0;
+        final stores = _client(
+          (r) => http.Response(
+            jsonEncode({
+              ...batch ? _batch : _file,
+              'status': ++count == 1 ? 'in_progress' : 'completed',
+            }),
+            200,
+            headers: {'OpenAI-Poll-After-Ms': '0'},
+          ),
+        ).vectorStores;
+        final result = batch
+            ? stores.fileBatches.poll('s', 'b')
+            : stores.files.poll('s', 'f');
+        await result.timeout(const Duration(seconds: 3));
+        expect(count, 2);
+      },
+    );
     for (final custom in [false, true]) {
       test(
         'Polling respects server delays and zero overrides batch=$batch custom=$custom',
