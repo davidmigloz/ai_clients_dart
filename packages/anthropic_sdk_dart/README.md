@@ -1222,7 +1222,9 @@ Use `AlwaysAskPolicy()` to require confirmation. Check
 `AgentCustomToolUseEvent.evaluatedPermission` as each live call arrives.
 Async sessions may never become idle. Use the event ID even on a thread
 and deduplicate IDs across reconnects. Never execute a call just because
-it appears in replayed history.
+it appears in replayed history. Monitor the originating thread. If the
+server closes a call with its own result, stop work and send nothing
+further for that ID.
 
 - On allow, validate and run the tool, then send a custom tool result.
 - On ask, get approval and send a confirmation with that ID. Only run

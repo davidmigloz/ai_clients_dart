@@ -951,6 +951,9 @@ class AgentCustomToolUseEvent extends SessionEvent {
 
   /// Creates an [AgentCustomToolUseEvent] from JSON.
   factory AgentCustomToolUseEvent.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'agent.custom_tool_use') {
+      throw const FormatException('Expected agent.custom_tool_use');
+    }
     return AgentCustomToolUseEvent._(
       id: json['id'] as String,
       name: json['name'] as String,

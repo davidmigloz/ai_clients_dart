@@ -519,8 +519,10 @@ class CustomTool extends AgentTool {
 
   /// Creates a [CustomTool] from JSON.
   factory CustomTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'custom') {
+      throw const FormatException('Expected custom');
+    }
     return CustomTool(
-      type: json['type'] as String? ?? 'custom',
       name: json['name'] as String,
       description: json['description'] as String,
       permissionPolicy: json['permission_policy'] == null
@@ -623,8 +625,10 @@ class CustomToolParams extends AgentToolParams {
 
   /// Creates a [CustomToolParams] from JSON.
   factory CustomToolParams.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'custom') {
+      throw const FormatException('Expected custom');
+    }
     return CustomToolParams(
-      type: json['type'] as String? ?? 'custom',
       name: json['name'] as String,
       description: json['description'] as String,
       hasPermissionPolicy: json.containsKey('permission_policy'),

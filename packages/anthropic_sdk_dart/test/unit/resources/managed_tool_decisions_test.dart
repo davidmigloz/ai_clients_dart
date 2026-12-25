@@ -191,6 +191,62 @@ void main() {
     'input': {'text': 'secret'},
     'processed_at': '2026-12-01T10:00:00.000Z',
   };
+  test('custom factories reject other tools and missing discriminators', () {
+    for (final tag in [null, 'agent.tool_use']) {
+      final event = <String, dynamic>{...base, 'evaluated_permission': 'allow'}
+        ..remove('type');
+      if (tag != null) event['type'] = tag;
+      expect(
+        () => AgentCustomToolUseEvent.fromJson(event),
+        throwsFormatException,
+      );
+      final tool = {
+        'type': ?tag,
+        'name': 'job',
+        'description': 'Run',
+        'input_schema': {'type': 'object'},
+      };
+      expect(() => CustomTool.fromJson(tool), throwsFormatException);
+      expect(() => CustomToolParams.fromJson(tool), throwsFormatException);
+    }
+  });
+
+  test('reject invalid confirmations before sending', () async {
+    const allow = UserToolConfirmationEventParams(
+      toolUseId: 'evt',
+      result: UserToolConfirmationResult.allow,
+    );
+    expect(allow.toJson(), {
+      'type': 'user.tool_confirmation',
+      'result': 'allow',
+      'tool_use_id': 'evt',
+    });
+    final deny = allow.copyWith(
+      result: UserToolConfirmationResult.deny,
+      denyMessage: 'No',
+    );
+    expect(UserToolConfirmationEventParams.fromJson(deny.toJson()), deny);
+    expect(
+      () => UserToolConfirmationEventParams.fromJson({
+        ...deny.toJson(),
+        'type': 'other',
+      }),
+      throwsFormatException,
+    );
+    for (final invalid in [
+      allow.copyWith(denyMessage: 'No'),
+      allow.copyWith(result: UserToolConfirmationResult.unknown),
+    ]) {
+      await expectLater(
+        client.sessions
+            .events('session')
+            .send(SendSessionEventsParams(events: [invalid])),
+        throwsArgumentError,
+      );
+    }
+    expect(transport.requests, isEmpty);
+  });
+
   test('never infer allow for missing, denied or unknown decisions', () async {
     const auto = {
       'type': 'auto',

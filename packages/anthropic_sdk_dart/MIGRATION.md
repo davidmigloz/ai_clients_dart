@@ -29,7 +29,10 @@ if (call.evaluatedPermission == AgentEvaluatedPermission.allow) {
 
 For `ask`, obtain approval and send a confirmation before execution. See
 the [permission example](example/managed_tool_decisions_example.dart).
-Do not execute denied, unknown or unclassified calls.
+Do not execute denied, unknown or unclassified calls. Stop on a server
+result for the same ID. Supply the correct `type` when decoding custom
+tools, custom calls and confirmation parameters. Only send `allow` or
+`deny` and omit `denyMessage` unless denying.
 
 ### Read mixed MCP results
 
