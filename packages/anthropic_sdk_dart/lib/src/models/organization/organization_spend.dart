@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/equality_helpers.dart';
 
@@ -267,9 +268,12 @@ final class DeletedOrganizationSpendLimit extends _SpendRecord {
   DeletedOrganizationSpendLimit.fromJson(Map<String, dynamic> json)
     : super(json) {
     checkOrganizationType(json, 'spend_limit_deleted');
-    id = _field<String>('id');
+    id = deletionId(json, 'spend_limit_id');
   }
 
   /// The deleted limit ID.
   late final String id;
+
+  /// Resource identifier from `spend_limit_id`, with legacy `id` fallback.
+  String get spendLimitId => id;
 }

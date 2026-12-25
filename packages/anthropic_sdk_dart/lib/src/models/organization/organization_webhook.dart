@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/equality_helpers.dart';
 
@@ -206,22 +207,27 @@ final class OrganizationWebhookSigningSecret {
 final class DeletedOrganizationWebhookEndpoint {
   /// Parses the deletion confirmation.
   DeletedOrganizationWebhookEndpoint.fromJson(Map<String, dynamic> json)
-    : id = requiredOrganizationField<String>(
-        json,
-        'id',
-        'DeletedOrganizationWebhookEndpoint',
-      ) {
+    : _keys = DeletionIdKeys.fromJson(json, 'webhook_endpoint_id'),
+      id = deletionId(json, 'webhook_endpoint_id') {
     checkOrganizationType(json, type);
   }
 
   /// The deleted endpoint's ID.
   final String id;
 
+  /// Resource identifier from `webhook_endpoint_id`, with legacy `id` fallback.
+  String get webhookEndpointId => id;
+
+  final DeletionIdKeys _keys;
+
   /// The wire response discriminator.
   String get type => 'webhook_endpoint_deleted';
 
   /// Serializes the deletion confirmation.
-  Map<String, dynamic> toJson() => {'id': id, 'type': type};
+  Map<String, dynamic> toJson() => {
+    ..._keys.encode('webhook_endpoint_id', id),
+    'type': type,
+  };
 
   @override
   bool operator ==(Object other) =>

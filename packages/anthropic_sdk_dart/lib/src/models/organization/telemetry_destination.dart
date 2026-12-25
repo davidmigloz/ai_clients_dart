@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
@@ -367,11 +368,7 @@ final class TelemetryDestinationTestResult extends _TelemetryRecord {
 final class DeletedTelemetryDestination extends _TelemetryRecord {
   /// Parses the confirmation.
   DeletedTelemetryDestination.fromJson(Map<String, dynamic> json)
-    : id = requiredOrganizationField<String>(
-        json,
-        'id',
-        'DeletedTelemetryDestination',
-      ),
+    : id = deletionId(json, 'telemetry_destination_id'),
       super(json) {
     checkOrganizationType(json, type);
   }
@@ -381,6 +378,9 @@ final class DeletedTelemetryDestination extends _TelemetryRecord {
 
   /// Deleted destination ID.
   final String id;
+
+  /// Resource identifier from `telemetry_destination_id`, with legacy `id` fallback.
+  String get telemetryDestinationId => id;
 }
 
 /// A workspace entry in a telemetry destination's workspace list.

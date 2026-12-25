@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../messages/message.dart';
@@ -320,6 +321,11 @@ class DeletedMessageBatch {
   /// Unique batch identifier.
   final String id;
 
+  /// Resource identifier from `message_batch_id`, with legacy `id` fallback.
+  String get messageBatchId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Object type. Always "message_batch_deleted".
   final String type;
 
@@ -327,18 +333,28 @@ class DeletedMessageBatch {
   const DeletedMessageBatch({
     required this.id,
     this.type = 'message_batch_deleted',
+  }) : _keys = DeletionIdKeys.legacy;
+
+  const DeletedMessageBatch._(
+    this._keys, {
+    required this.id,
+    required this.type,
   });
 
   /// Creates a [DeletedMessageBatch] from JSON.
   factory DeletedMessageBatch.fromJson(Map<String, dynamic> json) {
-    return DeletedMessageBatch(
-      id: json['id'] as String,
+    return DeletedMessageBatch._(
+      DeletionIdKeys.fromJson(json, 'message_batch_id'),
+      id: deletionId(json, 'message_batch_id'),
       type: json['type'] as String? ?? 'message_batch_deleted',
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'id': id, 'type': type};
+  Map<String, dynamic> toJson() => {
+    ..._keys.encode('message_batch_id', id),
+    'type': type,
+  };
 
   @override
   bool operator ==(Object other) =>
