@@ -3,7 +3,8 @@ part of 'webhook_event.dart';
 /// A webhook event concerning a user profile's enforcement or program status.
 @immutable
 final class WebhookUserProfileEventData extends WebhookEventData {
-  const WebhookUserProfileEventData._({
+  const WebhookUserProfileEventData._(
+    this._keys, {
     required this.event,
     required this.id,
     required this.organizationId,
@@ -14,13 +15,14 @@ final class WebhookUserProfileEventData extends WebhookEventData {
   factory WebhookUserProfileEventData.fromJson(Map<String, dynamic> json) {
     final type = requiredOrganizationField<String>(json, 'type', _model);
     final event = OrganizationWebhookEventType.values.firstWhere(
-      (event) => event.value == type,
+      (event) => event.value == type && type.startsWith('user_profile.'),
       orElse: () =>
           throw const FormatException('Unknown user-profile webhook event'),
     );
     return WebhookUserProfileEventData._(
+      _EventKeys.read(json, 'user_profile_id'),
       event: event,
-      id: requiredOrganizationField<String>(json, 'id', _model),
+      id: _resourceId(json, 'user_profile_id'),
       organizationId: requiredOrganizationField<String>(
         json,
         'organization_id',
@@ -47,6 +49,10 @@ final class WebhookUserProfileEventData extends WebhookEventData {
 
   /// The affected user-profile ID.
   final String id;
+  final _EventKeys _keys;
+
+  /// Named user-profile ID, with legacy fallback.
+  String get userProfileId => id;
 
   /// The profile's organization ID.
   final String organizationId;
@@ -57,7 +63,7 @@ final class WebhookUserProfileEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('user_profile_id', id),
     'organization_id': organizationId,
     'enforcement_action_id': ?enforcementActionId,
   };

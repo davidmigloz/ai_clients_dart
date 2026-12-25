@@ -188,7 +188,8 @@ void main() async {
       'id': 'evt_123',
       'created_at': '2026-04-01T00:00:00Z',
       'data': <String, dynamic>{
-        'type': 'session.created',
+        'type': 'session.status_run_started',
+        'session_id': 'sesn_123',
         'id': 'sesn_123',
         'organization_id': 'org_123',
         'workspace_id': 'wrkspc_123',
@@ -196,10 +197,12 @@ void main() async {
     };
     final webhookEvent = WebhookEvent.fromJson(samplePayload);
     switch (webhookEvent.data) {
-      case WebhookSessionCreatedEventData(:final id):
-        print('Webhook: session $id created');
-      case WebhookVaultCredentialRefreshFailedEventData(:final id):
-        print('Webhook: credential $id refresh failed');
+      case WebhookSessionStatusRunStartedEventData(:final sessionId):
+        print('Session $sessionId started a run');
+      case WebhookVaultCredentialRefreshFailedEventData(
+        :final vaultCredentialId,
+      ):
+        print('Credential $vaultCredentialId refresh failed');
       default:
         print('Webhook: ${webhookEvent.data.runtimeType}');
     }
