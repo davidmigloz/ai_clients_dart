@@ -179,6 +179,52 @@ void main() {
     },
   );
 
+  test(
+    'direct resumable thread detaches settings and exposed history',
+    () async {
+      final stops = ['original'];
+      final thread = client.messages.createThread(
+        request.copyWith(
+          stopSequences: stops,
+          resumption: const Resumption.enabled(),
+        ),
+      );
+      transport
+        ..queueJsonResponse({
+          ...paused('one'),
+          'content': [
+            {
+              'type': 'tool_use',
+              'name': 'sample',
+              'id': 'held',
+              'input': {'value': 3},
+            },
+          ],
+        })
+        ..queueJsonResponse(MockResponses.message());
+      final joined = await thread.sendResuming(
+        policy: AutoResume(
+          maxResumes: 1,
+          resumeIf: (_, _) {
+            stops[0] = 'changed';
+            thread.params.stopSequences![0] = 'changed';
+            thread.lastMessage!.toolUseBlocks.single.input['value'] = 77;
+            (thread.messages.last.blocks.single as ToolUseInputBlock)
+                    .input['value'] =
+                88;
+            return true;
+          },
+        ),
+      );
+      expect(joined.toolUseBlocks.single.input['value'], 3);
+      expect(body(1)['stop_sequences'], ['original']);
+      expect(
+        (thread.messages.last.blocks.first as ToolUseInputBlock).input['value'],
+        3,
+      );
+    },
+  );
+
   test('parse only completed output, omit empty partial messages', () async {
     transport
       ..queueJsonResponse({

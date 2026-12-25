@@ -22,6 +22,7 @@ import '../models/tools/tool_definition.dart';
 import '../models/tools/toolset_action.dart';
 import '../resources/message_thread.dart';
 import '../resources/messages_resource.dart';
+import '../utils/message_snapshot.dart';
 import '../utils/request_id.dart';
 import 'message_extensions.dart';
 import 'message_resumption.dart';
@@ -386,7 +387,10 @@ extension MessageToolRunner on MessagesResource {
 
     for (var iteration = 1; ; iteration++) {
       abort.check();
-      final params = settings.copyWith(messages: history);
+      final current = settings.copyWith(messages: history);
+      final params = autoResume != null && thread == null
+          ? enableResumption(current)
+          : current;
       final message = autoResume == null
           ? thread == null
                 ? await sendStateless(params)
@@ -430,7 +434,7 @@ extension MessageToolRunner on MessagesResource {
         if (abortTrigger != null) await Future<void>.value();
         abort.check();
       }
-      final enabled = configured.resumption?.enabled == true;
+      final enabled = params.resumption?.enabled == true;
       final carrying = settings.resumption?.token != null;
       final calls = <ToolUseBlock>[];
       if (message.stopReason == StopReason.toolUse) {
@@ -575,7 +579,9 @@ extension MessageToolRunner on MessagesResource {
       history.addAll(nextInputs);
       settings = settings.copyWith(
         resumption: !enabled
-            ? configured.resumption
+            ? configured.resumption?.enabled == true
+                  ? const Resumption.enabled()
+                  : configured.resumption
             : paused && token == null
             ? const Resumption.disabled()
             : Resumption.enabled(token: token),

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import '../models/beta/config/container.dart';
 import '../models/messages/input_message.dart';
 import '../models/messages/message.dart';
@@ -10,6 +8,7 @@ import '../models/metadata/usage.dart';
 import '../models/streaming/message_stream_event.dart';
 import '../resources/message_thread.dart';
 import '../resources/messages_resource.dart';
+import '../utils/message_snapshot.dart';
 import 'message_extensions.dart';
 import 'stream_extensions.dart';
 
@@ -119,19 +118,6 @@ extension ResumableThread on MessageThread {
   }
 }
 
-// Some blocks expose caller-owned maps. Never let a callback change what
-// is about to be replayed, validated or executed.
-Map<String, dynamic> _snapshot(Map<String, dynamic> json) =>
-    jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
-
-/// Detach the observed response from executable or replayable blocks.
-Message snapshotMessage(Message reply) =>
-    Message.fromJson(_snapshot(reply.toJson()));
-
-/// Capture request fields before the first asynchronous gap.
-MessageCreateRequest snapshotRequest(MessageCreateRequest request) =>
-    MessageCreateRequest.fromJson(_snapshot(request.toJson()));
-
 /// Observe each raw response separately so replayed fragments still reach
 /// the accumulator for their own response.
 Future<Message> observeResponse(
@@ -144,7 +130,9 @@ Future<Message> observeResponse(
                 onEvent(
                   event is ErrorEvent
                       ? event
-                      : MessageStreamEvent.fromJson(_snapshot(event.toJson())),
+                      : MessageStreamEvent.fromJson(
+                          snapshotJson(event.toJson()),
+                        ),
                 );
                 return event;
               }))
