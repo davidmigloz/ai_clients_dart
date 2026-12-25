@@ -343,6 +343,13 @@ final response = await client.responses.create(
 print(response.outputText);
 ```
 
+Function and custom tool results may mix text, files, images and audio.
+Use `FunctionCallOutputContent([InputAudioContent.file(fileId)])` as the
+output. Submit these results via HTTP or WebSocket create, input token
+counts, compaction or beta WebSocket injection. Direct Conversations writes,
+steering and temporary buffer references in tool results are unsupported.
+Returned recordings expose the original JSON through `ReturnedInputAudioContent`.
+
 For chunked audio over a persistent Responses WebSocket, send a
 `ResponsesAudioBufferEvent.create`, then send `appendBytes` commands after each
 acknowledgement. Include an `InputAudioBufferReference` in a user message on
@@ -1278,6 +1285,26 @@ Provider support differs: [DeepSeek](https://api-docs.deepseek.com/guides/respon
 <details>
 <summary><b>How do I change reasoning effort during a conversation?</b></summary>
 
+On supported models, change tool availability with an input item. Preserve
+the original tool list and earlier input for prompt caching.
+
+```dart
+final update = ConfigurationUpdateItem(
+  tools: ConfigurationToolUpdate.incremental(
+    add: [ConfigurationToolEntry.definition(ApplyPatchTool())],
+    remove: [ConfigurationToolRef.function('lookup')],
+  ),
+);
+```
+
+Use `ConfigurationToolUpdate.replace([])` to clear the active set.
+Restore a previous definition with `ConfigurationToolEntry.reference`.
+Use references for methods of an existing MCP server. Give a reconfigured
+server a new label. Treat tool definitions as private. For a returned
+`ApplyPatchOutputItem`, review the operation, path and diff in your app
+and report the decision with `ApplyPatchItem.result`. The client does
+not apply file changes.
+
 Insert a `ConfigurationUpdateItem` before the next user input to change subsequent reasoning effort while preserving the request-level baseline. The full example covers replay and the supported compaction boundaries.
 
 → [Full example](example/configuration_updates_example.dart)
@@ -2159,7 +2186,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [tool_search_example.dart](example/tool_search_example.dart) | **Offline.** client tool-search continuation with the original call ID and complete discovered definitions |
 | [web_search_controls_example.dart](example/web_search_controls_example.dart) | Local GA filters, image results, sources, and REST/SSE parsing without API calls |
 | [reasoning_replay_example.dart](example/reasoning_replay_example.dart) | **Offline.** typed reasoning and function history replay with opaque state and original ordering |
-| [configuration_updates_example.dart](example/configuration_updates_example.dart) | **Offline.** change reasoning effort during a conversation |
+| [configuration_updates_example.dart](example/configuration_updates_example.dart) | **Offline.** change reasoning effort and tools during a conversation |
 | [prompt_cache_example.dart](example/prompt_cache_example.dart) | Responses prewarming, comparison diagnostics, and narrow Chat cache options |
 | [responses_cache_usage_example.dart](example/responses_cache_usage_example.dart) | Offline 30m/12h cache boundaries and separate hosted-tool usage |
 | [containers_example.dart](example/containers_example.dart) | Container memory/network configuration, Code Interpreter IDs, and files |

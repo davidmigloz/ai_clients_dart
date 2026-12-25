@@ -15,6 +15,38 @@ const _saved = FunctionCallOutputItem(
 );
 
 void main() {
+  test(
+    'socket sends tool audio without enabling user audio injection',
+    () async {
+      const item = FunctionCallOutputItem(
+        callId: 'clip',
+        output: FunctionCallOutputContent([
+          InputAudioContent.file('file-audio'),
+        ]),
+      );
+      final request = _request.copyWith(
+        input: const ResponseInput.items([item]),
+      );
+      final harness = await _Harness.open();
+      addTearDown(harness.close);
+      harness.connection.send(ResponsesCreateEvent(request: request));
+      harness.connection.inject(responseId: 'resp', input: const [item]);
+      expect(harness.socket.frames, hasLength(2));
+      for (final frame in harness.socket.frames) {
+        expect(frame['input'], [item.toJson()]);
+      }
+      expect(
+        () => harness.connection.inject(
+          responseId: 'resp',
+          input: [
+            MessageItem.user(const [InputAudioContent.file('file-audio')]),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect(harness.socket.frames, hasLength(2));
+    },
+  );
   group('public beta injection writes', () {
     test(
       'beta handshake uses forced header on plain repeated-query Responses URL',

@@ -84,7 +84,7 @@ class ResponseInjectEvent {
   Map<String, dynamic> _valueJson() => {
     'type': type,
     'response_id': responseId,
-    'input': input.map((item) => item.toJson()).toList(),
+    'input': input.map((item) => item.toInputJson()).toList(),
   };
 
   /// Copies both required fields, preserving constructor collection ownership.

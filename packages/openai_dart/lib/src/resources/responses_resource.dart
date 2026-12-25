@@ -431,7 +431,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
         ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final body = request.toJson();
-    validateResponsesMediaInput(body['input']);
+    validateResponsesMediaInput(body['input'], allowToolAudio: true);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
@@ -512,7 +512,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     }
     final body = {...request.toJson(), ...?extraBody};
     validatePersistentReasoning(body['reasoning']);
-    validateResponsesMediaInput(body['input']);
+    validateResponsesMediaInput(body['input'], allowToolAudio: true);
     return body;
   }
 

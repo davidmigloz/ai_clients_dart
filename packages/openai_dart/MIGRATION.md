@@ -6,6 +6,25 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Responses tools
+
+Function results can identify a tool by name. Replace `dispatch(item.callId)`
+with `if (item.callId case final id?) dispatch(id)` and handle a missing ID
+using `item.name` where appropriate. This affects `FunctionCallOutputItem`
+and `ConversationFunctionCallOutputItem`. A null call ID now clears it in
+`copyWith`. Custom tool input results also expose `status`.
+
+Add `createdBy` to function and custom tool result implementations and `caller` to stored Conversation results. Typed writes omit server attribution. Handle `ResponseToolChoiceApplyPatch` in tool choice switches.
+
+Update exhaustive switches on `ResponseTool` for `ApplyPatchTool`, on `Item`
+for `ApplyPatchItem`, and on `ConversationItem` for `ConversationApplyPatchItem`.
+On `OutputItem`, handle `ConfigurationUpdateOutputItem`, `FunctionResultOutputItem`
+and `ApplyPatchOutputItem` before the unknown case. Existing call patterns
+for requests remain valid. External implementations of configuration items
+and copy methods must include `tools`. Implementations of stored function
+results also need `namespace` and `typedOutput`. Equality now compares stored
+result content. Result diagnostics redact output.
+
 ## Unreleased image edits
 
 Existing callers can still pass a list of images. To reuse a saved edit,

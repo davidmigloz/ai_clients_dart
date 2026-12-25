@@ -39,6 +39,12 @@ Future<void> main() async {
       if ((input.last as Map)['type'] != 'message') {
         throw StateError('Place the update before the next user message');
       }
+      final tools = ConfigurationToolUpdate.fromJson(
+        update['tools'] as Map<String, dynamic>,
+      );
+      if (tools.add?.single.definition is! ApplyPatchTool) {
+        throw StateError('Expected a patch tool definition');
+      }
       effectiveEffort = (update['reasoning'] as Map)['effort'] as String;
     }
     appliedEfforts.add(effectiveEffort);
@@ -93,8 +99,11 @@ Future<void> main() async {
         instructions: instructions,
         previousResponseId: response.id,
         input: ResponseInput.items([
-          const ConfigurationUpdateItem(
-            reasoning: ConfigurationUpdateReasoning(
+          ConfigurationUpdateItem(
+            tools: ConfigurationToolUpdate.incremental(
+              add: [ConfigurationToolEntry.definition(ApplyPatchTool())],
+            ),
+            reasoning: const ConfigurationUpdateReasoning(
               effort: ReasoningEffort.high,
             ),
           ),
@@ -122,8 +131,11 @@ Future<void> main() async {
         instructions: instructions,
         previousResponseId: response.id,
         input: ResponseInput.items([
-          const ConfigurationUpdateItem(
-            reasoning: ConfigurationUpdateReasoning(
+          ConfigurationUpdateItem(
+            tools: ConfigurationToolUpdate.incremental(
+              add: [ConfigurationToolEntry.definition(ApplyPatchTool())],
+            ),
+            reasoning: const ConfigurationUpdateReasoning(
               effort: ReasoningEffort.low,
             ),
           ),

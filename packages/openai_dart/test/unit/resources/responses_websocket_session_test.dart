@@ -12,6 +12,18 @@ const _request = CreateResponseRequest(
 );
 
 void main() {
+  test('session lane sends tool audio', () async {
+    const item = FunctionCallOutputItem(
+      callId: 'clip',
+      output: FunctionCallOutputContent([InputAudioContent.file('file-audio')]),
+    );
+    final request = _request.copyWith(input: const ResponseInput.items([item]));
+    final fixture = await _fixture();
+    final lane = fixture.session.lane('tools')..create(request);
+    expect(fixture.socket.sent.last['input'], [item.toJson()]);
+    _complete(fixture.socket, 'tools', 'resp');
+    expect((await lane.getFinalResponse()).id, 'resp');
+  });
   group('Responses WebSocket sessions', () {
     test(
       'audio buffer operations and acknowledgements stay in their lane',
