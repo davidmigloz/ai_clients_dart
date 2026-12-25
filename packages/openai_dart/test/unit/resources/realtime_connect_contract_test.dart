@@ -58,6 +58,57 @@ void main() {
         ),
         throwsArgumentError,
       );
+      for (final bad in <Map<String, dynamic>>[
+        {
+          'audio': {
+            'input': {
+              'transcription': {
+                'model': 'gpt-live-transcribe',
+                'language': 'en',
+                'languages': ['en'],
+              },
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'languages': <String>[]},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-live-transcribe'},
+              'turn_detection': {'type': 'server_vad'},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-live-transcribe'},
+            },
+          },
+          'include': ['item.input_audio_transcription.logprobs'],
+        },
+        {
+          'audio': {
+            'input': {'transcription': null},
+          },
+        },
+        {},
+      ]) {
+        final config = RealtimeTranscriptionSessionCreateRequest.fromJson(bad);
+        expect(
+          () => connection.updateTranscriptionSession(
+            config,
+            eventId: bad.isEmpty ? 'x' * 513 : null,
+          ),
+          throwsArgumentError,
+        );
+      }
       expect(socket.sent, hasLength(1));
     },
   );

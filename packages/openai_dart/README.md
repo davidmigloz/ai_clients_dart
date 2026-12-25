@@ -1495,8 +1495,8 @@ fixed at startup. Set `includeInputAudio: true` on Responses delegation
 settings only when an audio-capable backend should receive the latest
 user recording alongside its transcript. It defaults to false.
 
-For GPT-Live-1.2 camera input, negotiate audio and add a sending video track
-to your WebRTC offer. The application owns capture and negotiation. When
+For GPT-Live-1.2 camera input, include audio and a video media section
+with H.264 enabled in the initial WebRTC offer. Add a sending camera track. The application owns capture and negotiation. When
 `LiveDelegationCreated.delegation.videoFrameCount` is present, collect
 `LiveDelegationVideoDelta` events by delegation and frame index. Join all
 base64 fragments in chunk index order before decoding a frame. Keep media

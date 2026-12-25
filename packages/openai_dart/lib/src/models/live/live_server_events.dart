@@ -1816,7 +1816,7 @@ final class LiveResponseEvent extends LiveServerEvent {
   );
 }
 
-/// Reports cumulative Live audio usage and, when available, the most recent context-window usage. Delegated Responses token usage is reported separately in response.event events.
+/// Reports cumulative Live audio and video usage and, when available, the most recent context-window usage. Delegated Responses token usage is reported separately in response.event events.
 final class LiveSessionUsageUpdated extends LiveServerEvent {
   /// Creates LiveSessionUsageUpdated with canonical received fields.
   LiveSessionUsageUpdated({
@@ -1864,7 +1864,7 @@ final class LiveSessionUsageUpdated extends LiveServerEvent {
   @override
   final String eventId;
 
-  /// The cumulative Live audio usage so far.
+  /// The cumulative Live audio and video usage so far.
   final LiveSessionUsage usage;
 
   /// Immutable finite original data; typed fields control known wire members.
@@ -1959,7 +1959,7 @@ final class LiveSessionUsageUpdated extends LiveServerEvent {
   );
 }
 
-/// Returned after the Live session finishes finalizing, with the close reason, final session snapshot, and cumulative audio usage. A connection closing without this event does not confirm successful finalization.
+/// Returned after the Live session finishes finalizing, with the close reason, final session snapshot, and cumulative audio and video usage. A connection closing without this event does not confirm successful finalization.
 final class LiveSessionClosed extends LiveServerEvent {
   /// Creates LiveSessionClosed with canonical received fields.
   LiveSessionClosed({
@@ -2007,7 +2007,7 @@ final class LiveSessionClosed extends LiveServerEvent {
   /// Canonical received field.
   final LiveSessionResourceParam session;
 
-  /// The final cumulative Live audio usage after session finalization.
+  /// The final cumulative Live audio and video usage after session finalization.
   final LiveSessionUsage usage;
 
   /// Immutable finite original data; typed fields control known wire members.
@@ -3055,7 +3055,7 @@ final class LiveSessionResumed extends LiveServerEvent {
   });
 }
 
-/// Cumulative audio duration for a Live session. Values are totals for the session, not increments to sum across usage events.
+/// Cumulative billable audio and video durations for a Live session. Values are totals for the session, not increments to sum across usage events.
 final class LiveSessionUsage extends LiveJsonModel {
   /// Creates LiveSessionUsage with canonical received fields.
   LiveSessionUsage({
@@ -3281,7 +3281,7 @@ final class LiveDelegationItem extends LiveJsonModel {
   /// The ID of the Responses API response associated with a Responses delegation. Omitted for client delegations.
   final String? responseId;
 
-  /// Where the Live model delegated the work: `client` for your application, or `responses` for the configured Responses backend.
+  /// The delegation target is `client`, `responses` or `decisions`.
   final String target;
 
   /// Immutable finite original data; typed fields control known wire members.
@@ -3315,7 +3315,7 @@ final class LiveDelegationItem extends LiveJsonModel {
     if ((videoFrameCount ?? 0) < 0) {
       throw const FormatException('Negative video frame count');
     }
-    if (!const <String>{'client', 'responses'}.contains(target)) {
+    if (!const <String>{'client', 'responses', 'decisions'}.contains(target)) {
       throw const FormatException(
         'LiveDelegationItem.target: unsupported canonical value',
       );

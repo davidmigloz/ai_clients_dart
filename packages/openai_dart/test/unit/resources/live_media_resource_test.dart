@@ -19,77 +19,105 @@ Map<String, dynamic> _session() => {
 };
 
 void main() {
-  test(
-    'sideband delivers ordered fragment identifiers and separate video metering',
-    () async {
-      final h = await _Harness.open('sideband');
-      addTearDown(h.dispose);
-      h.socket.emit({
-        'type': 'session.delegation.created',
-        'event_id': 'started',
-        'offset_ms': 3400,
-        'delegation': {
-          'type': 'delegation',
-          'id': 'del',
-          'target': 'client',
-          'video_frame_count': 1,
-        },
-      });
-      for (final i in [1, 0]) {
+  for (final channel in ['primary', 'sideband']) {
+    test(
+      '$channel delivers ordered fragment identifiers and separate video metering',
+      () async {
+        final h = await _Harness.open(channel);
+        addTearDown(h.dispose);
         h.socket.emit({
-          'type': 'session.delegation.video.delta',
-          'event_id': 'frame$i',
-          'delegation_id': 'del',
-          'frame_index': 0,
+          'type': 'session.delegation.created',
+          'event_id': 'started',
           'offset_ms': 3400,
-          'mime_type': 'image/jpeg',
-          'chunk_index': i,
-          'chunk_count': 2,
-          'delta': i == 0 ? '/9j' : '/2Q==',
-          'future': true,
+          'delegation': {
+            'type': 'delegation',
+            'id': 'del',
+            'target': 'client',
+            'video_frame_count': 1,
+          },
         });
-      }
-      for (final seconds in [1, 3]) {
+        for (final i in [1, 0]) {
+          h.socket.emit({
+            'type': 'session.delegation.video.delta',
+            'event_id': 'frame$i',
+            'delegation_id': 'del',
+            'frame_index': 0,
+            'offset_ms': 3400,
+            'mime_type': 'image/jpeg',
+            'chunk_index': i,
+            'chunk_count': 2,
+            'delta': i == 0 ? '/9j' : '/2Q==',
+            'future': true,
+          });
+        }
+        for (final seconds in [1, 3]) {
+          h.socket.emit({
+            'type': 'session.usage.updated',
+            'event_id': 'usage$seconds',
+            'usage': {'seconds': 10, 'video_seconds': seconds},
+          });
+        }
+        await _tick();
+        expect(h.errors, isEmpty);
         h.socket.emit({
-          'type': 'session.usage.updated',
-          'event_id': 'usage$seconds',
-          'usage': {'seconds': 10, 'video_seconds': seconds},
+          'type': 'session.delegation.created',
+          'event_id': 'decision',
+          'offset_ms': 3401,
+          'delegation': {
+            'type': 'delegation',
+            'id': 'decision',
+            'target': 'decisions',
+          },
         });
-      }
-      await _tick();
-      expect(h.errors, isEmpty);
-      final created = h.received.first as LiveDelegationCreated;
-      expect(created.delegation.videoFrameCount, 1);
-      expect(
-        created.delegation.copyWith(videoFrameCount: null).toJson(),
-        isNot(contains('video_frame_count')),
-      );
-      final chunks = h.received.whereType<LiveDelegationVideoDelta>().toList()
-        ..sort((a, b) => a.chunkIndex.compareTo(b.chunkIndex));
-      expect(chunks, hasLength(2));
-      expect(base64Decode(chunks.map((part) => part.delta).join()), [
-        255,
-        216,
-        255,
-        217,
-      ]);
-      expect(chunks.first.delegationId, created.delegation.id);
-      expect(chunks.first.copyWith().toJson()['future'], isTrue);
-      expect(chunks.first.copyWith(), chunks.first);
-      expect(chunks.first.toString(), isNot(contains('/9j')));
-      expect(() => chunks.first.copyWith(chunkIndex: 2), throwsFormatException);
-      expect(
-        () => LiveServerEvent.fromJson(
-          {...chunks.first.toJson()}..remove('offset_ms'),
-        ),
-        throwsFormatException,
-      );
-      expect(h.connection.latestUsageSeconds, 10);
-      final metered = h.connection.latestUsage!;
-      expect(metered.videoSeconds, 3);
-      expect(metered.copyWith(videoSeconds: null).toJson(), {'seconds': 10});
-    },
-  );
+        await _tick();
+        final delegations = h.received.whereType<LiveDelegationCreated>();
+        expect(delegations.last.delegation.target, 'decisions');
+        final created = delegations.first;
+        expect(created.delegation.videoFrameCount, 1);
+        expect(
+          created.delegation.copyWith(videoFrameCount: null).toJson(),
+          isNot(contains('video_frame_count')),
+        );
+        final chunks = h.received.whereType<LiveDelegationVideoDelta>().toList()
+          ..sort((a, b) => a.chunkIndex.compareTo(b.chunkIndex));
+        expect(chunks, hasLength(2));
+        expect(base64Decode(chunks.map((part) => part.delta).join()), [
+          255,
+          216,
+          255,
+          217,
+        ]);
+        expect(chunks.first.delegationId, created.delegation.id);
+        expect(chunks.first.copyWith().toJson()['future'], isTrue);
+        expect(chunks.first.copyWith(), chunks.first);
+        expect(chunks.first.toString(), isNot(contains('/9j')));
+        expect(
+          () => chunks.first.copyWith(chunkIndex: 2),
+          throwsFormatException,
+        );
+        expect(
+          () => LiveServerEvent.fromJson(
+            {...chunks.first.toJson()}..remove('offset_ms'),
+          ),
+          throwsFormatException,
+        );
+        expect(h.connection.latestUsageSeconds, 10);
+        final metered = h.connection.latestUsage!;
+        expect(metered.videoSeconds, 3);
+        expect(metered.copyWith(videoSeconds: null).toJson(), {'seconds': 10});
+        h.socket.emit({
+          'type': 'session.closed',
+          'event_id': 'closed',
+          'reason': 'close_requested',
+          'session': _session(),
+          'usage': {'seconds': 11, 'video_seconds': 4},
+        });
+        await _tick();
+        expect(h.connection.latestUsage?.videoSeconds, 4);
+        expect(h.connection.finalEvent?.usage.videoSeconds, 4);
+      },
+    );
+  }
 
   test(
     'startup values survive copies without leaking into updates or forks',

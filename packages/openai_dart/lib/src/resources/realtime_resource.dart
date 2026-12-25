@@ -579,6 +579,41 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
     if (config.type != null && config.type != 'transcription') {
       throw ArgumentError('Expected a transcription session');
     }
+    if (eventId != null && eventId.runes.length > 512) {
+      throw ArgumentError('Transcription event ID exceeds 512 characters');
+    }
+    final input = config.audio?.input;
+    final speech = input?.transcription;
+    if (input?.clearTranscription == true && speech == null) {
+      throw ArgumentError('Transcription settings cannot be null');
+    }
+    if (speech?.languages?.isEmpty == true ||
+        (speech?.language != null && speech?.languages != null)) {
+      throw ArgumentError(
+        'Supply either a language or a nonempty language list',
+      );
+    }
+    if ((speech?.model == 'gpt-live-transcribe' ||
+            speech?.model == 'gpt-transcribe') &&
+        speech?.language != null) {
+      throw ArgumentError('Use languages for this transcription model');
+    }
+    if (speech?.model == 'gpt-realtime-whisper' && speech?.prompt != null) {
+      throw ArgumentError('Realtime Whisper does not support prompts');
+    }
+    if (config.include?.any(
+          (key) => key != 'item.input_audio_transcription.logprobs',
+        ) ==
+        true) {
+      throw ArgumentError('Unknown transcription include');
+    }
+    if (speech?.model == 'gpt-live-transcribe' &&
+        (input?.turnDetection != null ||
+            (config.include?.isNotEmpty ?? false))) {
+      throw ArgumentError(
+        'Live transcription does not support VAD or logprobs',
+      );
+    }
     send({
       'type': 'session.update',
       'event_id': ?eventId,
