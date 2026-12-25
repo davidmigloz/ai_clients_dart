@@ -39,8 +39,8 @@ class Message {
 
   /// Structured information about why model output stopped.
   ///
-  /// This is non-null when [stopReason] is [StopReason.refusal].
-  final RefusalStopDetails? stopDetails;
+  /// Beta responses can include details for any stop reason.
+  final StopDetails? stopDetails;
 
   /// The stop sequence that caused generation to stop, if any.
   final String? stopSequence;
@@ -127,9 +127,7 @@ class Message {
           : StopReason.fromJson(stopReasonValue),
       stopReasonValue: stopReasonValue,
       stopDetails: json['stop_details'] != null
-          ? RefusalStopDetails.fromJson(
-              json['stop_details'] as Map<String, dynamic>,
-            )
+          ? StopDetails.fromJson(json['stop_details'] as Map<String, dynamic>)
           : null,
       stopSequence: json['stop_sequence'] as String?,
       usage: Usage.fromJson(json['usage'] as Map<String, dynamic>),
@@ -210,7 +208,7 @@ class Message {
           : _rawStopReason,
       stopDetails: stopDetails == unsetCopyWithValue
           ? this.stopDetails
-          : stopDetails as RefusalStopDetails?,
+          : stopDetails as StopDetails?,
       stopSequence: stopSequence == unsetCopyWithValue
           ? this.stopSequence
           : stopSequence as String?,

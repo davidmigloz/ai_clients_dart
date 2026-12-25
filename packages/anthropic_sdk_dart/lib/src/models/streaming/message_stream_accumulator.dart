@@ -57,7 +57,7 @@ class MessageStreamAccumulator {
   Usage? _usage;
   StopReason? _stopReason;
   String? _stopReasonValue;
-  RefusalStopDetails? _stopDetails;
+  StopDetails? _stopDetails;
   String? _stopSequence;
   Container? _container;
   Diagnostics? _diagnostics;
@@ -142,6 +142,15 @@ class MessageStreamAccumulator {
             'Message stream received message_stop before message_start',
           );
         }
+        // Strict tool calls may be cut short without a block stop. Never
+        // decode their partial input or expose them as executable calls.
+        if ((_stopReason == StopReason.schemaEnforcementFailed ||
+                _stopReason == StopReason.maxTokens) &&
+            _blocks.isNotEmpty &&
+            !_blocks.last.stopped &&
+            _blocks.last.initialBlock is ToolUseBlock) {
+          _blocks.removeLast();
+        }
         _receivedStop = true;
       case PingEvent():
       case UnknownMessageStreamEvent():
@@ -225,9 +234,8 @@ class MessageStreamAccumulator {
   /// The stop reason from the `message_delta` event.
   StopReason? get stopReason => _stopReason;
 
-  /// Structured refusal details, only populated when
-  /// [stopReason] is [StopReason.refusal].
-  RefusalStopDetails? get stopDetails => _stopDetails;
+  /// Structured stop details, including beta continuation status.
+  StopDetails? get stopDetails => _stopDetails;
 
   /// The stop sequence from the `message_delta` event.
   String? get stopSequence => _stopSequence;

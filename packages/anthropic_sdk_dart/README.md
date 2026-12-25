@@ -377,7 +377,7 @@ final result = await client.messages.parse(
 print(result.parsedOutput);
 ```
 
-`parseStream(...).finalParsedMessage()` decodes after streaming finishes. The result keeps the original message, including refusal details and token usage. For a refusal, tool request, or truncated generation, inspect the raw stop reason. The decoder handles application validation. Supply a schema compatible with your selected model and platform.
+`parseStream(...).finalParsedMessage()` decodes after streaming finishes. The result keeps the original message, including refusal details and token usage. For a refusal, tool request, truncated generation, or `StopReason.schemaEnforcementFailed`, inspect the stop reason and raw text. A schema enforcement failure can occur on models after Claude 5.5 even with strict tool calls. The decoder handles application validation. Supply a schema compatible with your selected model and platform.
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart)
 
