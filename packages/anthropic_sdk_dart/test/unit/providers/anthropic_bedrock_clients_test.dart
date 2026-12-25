@@ -349,13 +349,121 @@ void main() {
         client.messages.create(_request('..;route')),
         throwsArgumentError,
       );
-      await expectLater(
-        client.messages.create(_request(), userProfileId: 'uprof_fixture'),
-        throwsUnsupportedError,
+      await client.messages.create(_request(), userProfileId: 'uprof_fixture');
+      final profile = jsonDecode(requests.last.body) as Map<String, dynamic>;
+      expect(profile['user_profile_id'], 'uprof_fixture');
+      expect(
+        requests.last.headers,
+        isNot(contains('anthropic-user-profile-id')),
       );
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(3));
     },
   );
+
+  test(
+    'Runtime ordinary count wraps invoke payload and omits attribution',
+    () async {
+      final requests = <http.Request>[];
+      final client = AnthropicBedrockClient(
+        region: 'us-east-1',
+        apiKey: _token,
+        config: const AnthropicConfig(
+          defaultHeaders: {'Anthropic-User-Profile-Id': 'default'},
+        ),
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          return _json('{"inputTokens":23}');
+        }),
+      );
+      addTearDown(client.close);
+      // 128 is a local wire-only probe below the supported minimum of 1024.
+      for (final budget in [null, 128, 1024, 4096]) {
+        final count = await client.messages.countTokens(
+          TokenCountRequest.fromMessageCreateRequest(
+            _request().copyWith(
+              thinking: budget == null
+                  ? null
+                  : ThinkingConfig.enabled(budgetTokens: budget),
+            ),
+          ),
+          userProfileId: 'customer',
+          workspaceId: 'work',
+          betas: const ['beta-a', ' beta-b, beta-a, '],
+        );
+        expect(count.inputTokens, 23);
+        final raw = requests.last;
+        expect(raw.url.pathSegments, ['model', _arn, 'count-tokens']);
+        expect(raw.headers['anthropic-user-profile-id'], isNull);
+        expect(raw.headers['anthropic-workspace-id'], isNull);
+        expect(raw.headers['anthropic-beta'], isNull);
+        expect(raw.headers['anthropic-version'], isNull);
+        final outer = jsonDecode(raw.body) as Map<String, dynamic>;
+        final input = outer['input'] as Map<String, dynamic>;
+        final invoke = input['invokeModel'] as Map<String, dynamic>;
+        final inner =
+            jsonDecode(utf8.decode(base64Decode(invoke['body'] as String)))
+                as Map<String, dynamic>;
+        expect(inner['messages'], _request().toJson()['messages']);
+        expect(inner['anthropic_version'], AnthropicConfig.defaultApiVersion);
+        expect(inner['anthropic_beta'], ['beta-a', 'beta-b']);
+        expect(
+          inner['max_tokens'],
+          budget != null && budget >= 1024 ? budget + 1 : 1024,
+        );
+        expect(inner, isNot(contains('model')));
+        expect(inner, isNot(contains('user_profile_id')));
+      }
+    },
+  );
+
+  test(
+    'Runtime streaming attributes the profile and keeps beta selectors in JSON',
+    () async {
+      final transport = _FrameTransport(base64Decode(_stop));
+      final client = AnthropicBedrockClient(
+        region: 'us-east-1',
+        apiKey: _token,
+        httpClient: transport,
+      );
+      addTearDown(client.close);
+      await client.messages
+          .createStream(
+            _request(),
+            userProfileId: 'customer',
+            betas: const ['abc', 'abc'],
+          )
+          .drain<void>();
+      final sent = jsonDecode(transport.body!) as Map<String, dynamic>;
+      expect(sent['user_profile_id'], 'customer');
+      expect(sent['anthropic_beta'], ['abc']);
+      expect(transport.request!.headers['anthropic-beta'], isNull);
+      expect(transport.request!.headers['anthropic-user-profile-id'], isNull);
+    },
+  );
+  test('Runtime count failure retains AWS metadata', () async {
+    final client = AnthropicBedrockClient(
+      region: 'us-east-1',
+      apiKey: _token,
+      httpClient: MockClient(
+        (_) async => http.Response(
+          '{"message":"invalid"}',
+          400,
+          headers: {'x-amzn-requestid': 'aws-id'},
+        ),
+      ),
+    );
+    addTearDown(client.close);
+    await expectLater(
+      client.messages.countTokens(
+        TokenCountRequest.fromMessageCreateRequest(_request()),
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'HTTP', 400)
+            .having((e) => e.requestId, 'id', 'aws-id'),
+      ),
+    );
+  });
 
   test('Runtime count uses the retry chain and signs every attempt', () async {
     final requests = <http.Request>[];

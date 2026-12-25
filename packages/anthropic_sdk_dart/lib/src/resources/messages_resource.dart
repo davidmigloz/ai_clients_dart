@@ -46,9 +46,10 @@ class MessagesResource extends ResourceBase with StreamingResource {
   /// Send a structured list of input messages with text and/or image content,
   /// and the model will generate the next message in the conversation.
   ///
-  /// [userProfileId] attributes this request to an end-user profile; it is sent
-  /// as the `anthropic-user-profile-id` header. [workspaceId] overrides the
-  /// configured workspace for this call.
+  /// On the Claude API, [userProfileId] sets `anthropic-user-profile-id`
+  /// and [workspaceId] overrides the configured workspace for this call.
+  /// Bedrock Runtime sends the profile in the invocation body and ignores
+  /// workspace selection.
   ///
   /// The optional [abortTrigger] allows canceling the request.
   Future<Message> create(
@@ -73,8 +74,8 @@ class MessagesResource extends ResourceBase with StreamingResource {
   /// Uses the same request, decoding, and cancellation as [create]. The
   /// response's identifiers can be null if the server omits them.
   ///
-  /// [userProfileId] attributes this request to an end-user profile.
-  /// [workspaceId] selects the workspace for this request. The returned
+  /// [userProfileId] and [workspaceId] follow [create] for each provider.
+  /// The returned
   /// [MessageResponse.workspaceId] comes from the response header.
   Future<MessageResponse> createWithResponse(
     MessageCreateRequest request, {
@@ -151,9 +152,10 @@ class MessagesResource extends ResourceBase with StreamingResource {
   ///
   /// Returns a stream of [MessageStreamEvent]s as the response is generated.
   ///
-  /// [userProfileId] attributes this request to an end-user profile; it is sent
-  /// as the `anthropic-user-profile-id` header. [workspaceId] overrides the
-  /// configured workspace for this call.
+  /// On the Claude API, [userProfileId] sets `anthropic-user-profile-id`
+  /// and [workspaceId] overrides the configured workspace for this call.
+  /// Bedrock Runtime sends the profile in the invocation body and ignores
+  /// workspace selection.
   ///
   /// The optional [abortTrigger] allows canceling the stream.
   Stream<MessageStreamEvent> createStream(
@@ -190,9 +192,9 @@ class MessagesResource extends ResourceBase with StreamingResource {
   ///
   /// Returns the count of input tokens for the given request.
   ///
-  /// [userProfileId] attributes this request to an end-user profile; it is sent
-  /// as the `anthropic-user-profile-id` header. [workspaceId] overrides the
-  /// configured workspace for this call.
+  /// On the Claude API, [userProfileId] sets `anthropic-user-profile-id`
+  /// and [workspaceId] overrides the configured workspace for this call.
+  /// Bedrock Runtime counts omit profile and workspace attribution.
   ///
   /// The optional [abortTrigger] allows canceling the request.
   Future<TokenCountResponse> countTokens(
@@ -227,7 +229,13 @@ class MessagesResource extends ResourceBase with StreamingResource {
       abortTrigger: abortTrigger,
     );
 
-    return decodeApiJsonResponse(response, TokenCountResponse.fromJson);
+    return decodeApiJsonResponse(
+      response,
+      (json) => TokenCountResponse.fromJson(switch (httpClient) {
+        final TokenCountAdapter adapter => adapter.adaptTokenCount(json),
+        _ => json,
+      }),
+    );
   }
 
   /// Builds the per-request beta, attribution and workspace headers.

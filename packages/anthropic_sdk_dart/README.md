@@ -1098,7 +1098,17 @@ Mantle sends the configured or per-call workspace ID when supplied. Bedrock
 Mantle and Runtime use stateless Messages. Server-held Message threads and
 server-side fallback are unavailable on these endpoints.
 
-Use `countInvokeTokens(request)` for a Runtime model that supports AWS CountTokens. It takes the same body as InvokeModel, including `maxTokens`. Model and region support differ, especially for models available only through cross-region inference. Use Mantle's Claude token-counting endpoint where Runtime lacks it. Mantle maps `userProfileId` to the request body's `user_profile_id`. Runtime does not support profile attribution. [Amazon Bedrock token counting](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html)
+On Runtime use `messages.countTokens` with a `TokenCountRequest` for
+models and regions supporting AWS CountTokens. The client wraps an
+InvokeModel body and supplies at least 1,024 max tokens, increasing that
+value to exceed the thinking budget. Use `countInvokeTokens(request)` to
+send the exact `maxTokens` from a `MessageCreateRequest`. Where AWS
+CountTokens is unavailable, check the Mantle Claude endpoint.
+
+Both clients map invocation `userProfileId` to `user_profile_id`. Runtime
+omits the attribution header on counts and places beta flags inside the
+InvokeModel body. Check account linking, model and regional restrictions.
+[Amazon Bedrock token counting](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html)
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart)
 
@@ -1416,10 +1426,11 @@ print(response.text);
 ```
 
 The profile methods use the API key for the organization that owns the
-profile. An Admin API key is unnecessary. The `userProfileId` argument
+profile. An Admin API key is unnecessary. On the Claude API, `userProfileId`
 adds `anthropic-user-profile-id` to an inference request. It works with
 Messages, token counting, and batch creation. On a batch it applies to all
-entries.
+entries. Bedrock Runtime places the profile in invocation JSON and omits
+it on token counts. Runtime ignores workspace selection for both operations.
 
 Profile management is also available on Claude Platform on AWS with the
 appropriate IAM actions. Anthropic-managed Google Cloud supports create, list,

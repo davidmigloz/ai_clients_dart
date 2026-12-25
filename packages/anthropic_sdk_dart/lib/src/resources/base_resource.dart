@@ -41,3 +41,10 @@ abstract interface class MessageThreadSupport {
   /// Throws [UnsupportedError] for a provider without server-held threads.
   void ensureMessageThreadsSupported();
 }
+
+/// Allows a provider transport to normalize a successful count response
+/// without changing how Messages handles status codes and diagnostics.
+abstract interface class TokenCountAdapter {
+  /// Translate a native provider object into the Claude count format.
+  Map<String, dynamic> adaptTokenCount(Map<String, dynamic> response);
+}
