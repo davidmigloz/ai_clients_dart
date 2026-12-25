@@ -1042,3 +1042,218 @@ class ScorerVersion {
       'variables: ${variables.length}, '
       'version: $version)';
 }
+
+/// Scorer Template Variable.
+@immutable
+class ScorerTemplateVariable {
+  /// Creates a [ScorerTemplateVariable].
+  const ScorerTemplateVariable({required this.description, required this.name});
+
+  /// Description.
+  final String description;
+
+  /// Name.
+  final String name;
+
+  /// Decodes a complete API payload.
+  factory ScorerTemplateVariable.fromJson(Map<String, dynamic> json) {
+    if (json['description'] == null) {
+      throw const FormatException(
+        'ScorerTemplateVariable: missing description',
+      );
+    }
+    if (json['name'] == null) {
+      throw const FormatException('ScorerTemplateVariable: missing name');
+    }
+    return ScorerTemplateVariable(
+      description: json['description'] as String,
+      name: json['name'] as String,
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {'description': description, 'name': name};
+  }
+
+  /// Creates a copy with the supplied values.
+  ScorerTemplateVariable copyWith({String? description, String? name}) =>
+      ScorerTemplateVariable(
+        description: description ?? this.description,
+        name: name ?? this.name,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScorerTemplateVariable &&
+      description == other.description &&
+      name == other.name;
+
+  @override
+  int get hashCode => Object.hashAll([description, name]);
+
+  @override
+  String toString() => 'ScorerTemplateVariable()';
+}
+
+/// A Mistral judge template, read from a reviewed YAML file shipped with Dora.
+@immutable
+class ScorerTemplate {
+  /// Creates a [ScorerTemplate].
+  const ScorerTemplate({
+    required this.config,
+    required this.description,
+    required this.name,
+    this.selectorHint,
+    required this.slug,
+    required this.variables,
+  });
+
+  /// A workspace judge's config. `model` is only a suggestion; `output_spec` is
+  /// categorical or numeric.
+  final LlmJudgeConfig config;
+
+  /// Description.
+  final String description;
+
+  /// Name.
+  final String name;
+
+  /// Selector hint.
+  final String? selectorHint;
+
+  /// Slug.
+  final String slug;
+
+  /// Variables.
+  final List<ScorerTemplateVariable> variables;
+
+  /// Decodes a complete API payload.
+  factory ScorerTemplate.fromJson(Map<String, dynamic> json) {
+    if (json['config'] == null) {
+      throw const FormatException('ScorerTemplate: missing config');
+    }
+    if (json['description'] == null) {
+      throw const FormatException('ScorerTemplate: missing description');
+    }
+    if (json['name'] == null) {
+      throw const FormatException('ScorerTemplate: missing name');
+    }
+    if (json['slug'] == null) {
+      throw const FormatException('ScorerTemplate: missing slug');
+    }
+    if (json['variables'] == null) {
+      throw const FormatException('ScorerTemplate: missing variables');
+    }
+    return ScorerTemplate(
+      config: LlmJudgeConfig.fromJson(json['config'] as Map<String, dynamic>),
+      description: json['description'] as String,
+      name: json['name'] as String,
+      selectorHint: json['selector_hint'] == null
+          ? null
+          : json['selector_hint'] as String,
+      slug: json['slug'] as String,
+      variables: (json['variables'] as List)
+          .map(
+            (item) =>
+                ScorerTemplateVariable.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(),
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {
+      'config': config.toJson(),
+      'description': description,
+      'name': name,
+      'selector_hint': ?selectorHint,
+      'slug': slug,
+      'variables': variables.map((item) => item.toJson()).toList(),
+    };
+  }
+
+  /// Creates a copy with the supplied values.
+  ScorerTemplate copyWith({
+    LlmJudgeConfig? config,
+    String? description,
+    String? name,
+    Object? selectorHint = unsetCopyWithValue,
+    String? slug,
+    List<ScorerTemplateVariable>? variables,
+  }) => ScorerTemplate(
+    config: config ?? this.config,
+    description: description ?? this.description,
+    name: name ?? this.name,
+    selectorHint: selectorHint == unsetCopyWithValue
+        ? this.selectorHint
+        : selectorHint as String?,
+    slug: slug ?? this.slug,
+    variables: variables ?? this.variables,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScorerTemplate &&
+      config == other.config &&
+      description == other.description &&
+      name == other.name &&
+      selectorHint == other.selectorHint &&
+      slug == other.slug &&
+      valuesDeepEqual(variables, other.variables);
+
+  @override
+  int get hashCode => Object.hashAll([
+    config,
+    description,
+    name,
+    selectorHint,
+    slug,
+    valueDeepHashCode(variables),
+  ]);
+
+  @override
+  String toString() => 'ScorerTemplate()';
+}
+
+/// List Scorer Templates Response.
+@immutable
+class ListScorerTemplatesResponse {
+  /// Creates a [ListScorerTemplatesResponse].
+  const ListScorerTemplatesResponse({required this.data});
+
+  /// Data.
+  final List<ScorerTemplate> data;
+
+  /// Decodes a complete API payload.
+  factory ListScorerTemplatesResponse.fromJson(Map<String, dynamic> json) {
+    if (json['data'] == null) {
+      throw const FormatException('ListScorerTemplatesResponse: missing data');
+    }
+    return ListScorerTemplatesResponse(
+      data: (json['data'] as List)
+          .map((item) => ScorerTemplate.fromJson(item as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {'data': data.map((item) => item.toJson()).toList()};
+  }
+
+  /// Creates a copy with the supplied values.
+  ListScorerTemplatesResponse copyWith({List<ScorerTemplate>? data}) =>
+      ListScorerTemplatesResponse(data: data ?? this.data);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ListScorerTemplatesResponse && valuesDeepEqual(data, other.data);
+
+  @override
+  int get hashCode => Object.hashAll([valueDeepHashCode(data)]);
+
+  @override
+  String toString() => 'ListScorerTemplatesResponse()';
+}

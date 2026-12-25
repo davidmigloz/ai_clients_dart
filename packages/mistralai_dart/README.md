@@ -1335,6 +1335,19 @@ final fields = await observability.spans.getFields();
 final logs = await observability.logs.search();
 ```
 
+Use `datasets.listRecords(split: ..., splitPath: ..., datasetId: ...)` to
+select one record split. The default label path is `properties.split`.
+`scorers.listTemplates()` lists judge templates. Fetch a specific template
+with `getTemplate`, an immutable scorer with `getVersion`, and remove a
+scorer with `delete`. Filter evaluation runs by lifecycle status or
+`updatedSince`. Use `PassStatisticSpec` for pass@k or pass^k.
+
+Use `client.observability.destinations` to list, create, read, replace and
+delete OTLP export destinations. Header values are write-only. For ingestion,
+configure your OpenTelemetry exporter separately with the API base URL plus
+`/telemetry/v1/traces` and a bearer credential. This client has no exporter
+dependency.
+
 Use `datasets.createRecords` for bulk inserts and `datasets.importFromSpans` to map telemetry into dataset records. A client-generated ID lets a retried bulk insert return the existing record. Use `pipelines.searchResults` with pipeline configuration slugs for cursor-paginated results, and `spans.aggregateEvaluations` for grouped scores.
 
 Historical `campaigns`, `judges`, `chatCompletionEvents`, `chatCompletionFields`, and their related import methods remain available for existing deployments. Current integrations use OpenTelemetry traces and live evaluation scorers and pipelines. The separate Mistral Evaluation SDK runs offline jobs and manages their lifecycle. [Offline evaluations](https://docs.mistral.ai/studio/observability/evaluations/api-reference)
@@ -1347,6 +1360,11 @@ Historical `campaigns`, `judges`, `chatCompletionEvents`, `chatCompletionFields`
 
 <details>
 <summary><b>Show example</b></summary>
+
+Use `updateDocument` to patch declared document fields across all chunks.
+Reingesting the document replaces those fields. Use `SearchContainsFilter`
+with `any` or `all` for array fields. `deleteDocumentsByFilter` deletes
+up to 1,000 documents per call. Check `hasMore` before repeating it.
 
 Managed Search runs on Mistral-hosted infrastructure in Public Preview. Use
 a workspace API key with access to the index. Creating, updating, and
@@ -1417,6 +1435,22 @@ await client.rag.ingestionPipelineConfigurations.updateRunInfo(
 
 <details>
 <summary><b>Show example</b></summary>
+
+Use `client.workflows.core.getSchedulerNamespace()` for worker discovery.
+A worker can use a prebuilt `image` and a workspace `registrySecret` on
+supported platforms. Pin the digest for reproducibility. Use top-level
+`buildDirectory`, `dockerfilePath`, `secrets` and `skipSubmodules` for
+Git builds. An empty secrets list clears all bindings. Check platform
+support before updating an image because older servers can ignore it.
+
+```dart
+await for (final event in client.workflows.runs.streamHistory(runId: runId)) {
+  print(event.eventId);
+}
+```
+
+Resume the same run using `lastEventId`. A `Last-Event-ID` header takes
+precedence. Completion closes the stream. Failures raise `StreamException`.
 
 Use `client.workflows` to manage and execute workflows via the workflow core resource (`client.workflows.core`), check execution status, list registrations, monitor runs, view metrics, inspect workers, and configure schedules.
 
@@ -1581,6 +1615,10 @@ print('${plan.planName}: ${budget.apiBudget.usagePercentage}% API usage');
 
 <details>
 <summary><b>Show example</b></summary>
+
+Inspect `Trigger.state` before reactivating a rule stopped after repeated
+failures. `client.triggers.deactivate` and `activate` return the updated
+trigger. Webhooks also support GitLab, Google Pub/Sub and Rootly.
 
 Register an inbound event source with `client.webhooks` and link it to a
 deployed workflow with `client.triggers`. The webhook and its triggers

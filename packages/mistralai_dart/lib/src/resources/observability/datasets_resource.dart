@@ -264,13 +264,20 @@ class DatasetsResource extends ResourceBase {
   /// Lists records in a dataset.
   Future<DatasetRecords> listRecords({
     required String datasetId,
+    String? split,
+    String? splitPath,
     int? page,
     int? pageSize,
   }) => readObservability(
     'GET',
     'datasets/${Uri.encodeComponent(datasetId)}/records',
     DatasetRecords.fromJson,
-    query: {'page': ?page?.toString(), 'page_size': ?pageSize?.toString()},
+    query: {
+      'split': ?split,
+      'split_path': ?splitPath,
+      'page': ?page?.toString(),
+      'page_size': ?pageSize?.toString(),
+    },
   );
 
   /// Adds a conversation to a dataset.
@@ -299,6 +306,8 @@ class DatasetsResource extends ResourceBase {
   /// Lists import tasks for a dataset.
   Future<DatasetImportTasks> listTasks({
     required String datasetId,
+    String? split,
+    String? splitPath,
     int? page,
     int? pageSize,
   }) => readObservability(

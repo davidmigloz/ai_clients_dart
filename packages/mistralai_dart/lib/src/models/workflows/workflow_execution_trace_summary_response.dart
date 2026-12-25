@@ -2,12 +2,16 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import 'execution_error.dart';
 import 'workflow_execution_status.dart';
 import 'workflow_execution_trace_summary_span.dart';
 
 /// Response for workflow execution trace summary.
 @immutable
 class WorkflowExecutionTraceSummaryResponse {
+  /// Structured failure for an unsuccessful execution.
+  final ExecutionError? error;
+
   /// The workflow name.
   final String workflowName;
 
@@ -55,6 +59,7 @@ class WorkflowExecutionTraceSummaryResponse {
 
   /// Creates a [WorkflowExecutionTraceSummaryResponse].
   const WorkflowExecutionTraceSummaryResponse({
+    this.error,
     this.searchKeys,
     required this.workflowName,
     required this.executionId,
@@ -125,6 +130,9 @@ class WorkflowExecutionTraceSummaryResponse {
       );
     }
     return WorkflowExecutionTraceSummaryResponse(
+      error: json['error'] == null
+          ? null
+          : ExecutionError.fromJson(json['error'] as Map<String, dynamic>),
       searchKeys: (json['search_keys'] as Map<String, dynamic>?)
           ?.cast<String, String?>(),
       workflowName: workflowName,
@@ -152,6 +160,7 @@ class WorkflowExecutionTraceSummaryResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'error': ?error?.toJson(),
     if (searchKeys != null) 'search_keys': searchKeys,
     'workflow_name': workflowName,
     'execution_id': executionId,
@@ -171,6 +180,7 @@ class WorkflowExecutionTraceSummaryResponse {
 
   /// Creates a copy with replaced values.
   WorkflowExecutionTraceSummaryResponse copyWith({
+    Object? error = unsetCopyWithValue,
     Object? searchKeys = unsetCopyWithValue,
     String? workflowName,
     String? executionId,
@@ -188,6 +198,9 @@ class WorkflowExecutionTraceSummaryResponse {
     Object? workflowId = unsetCopyWithValue,
   }) {
     return WorkflowExecutionTraceSummaryResponse(
+      error: error == unsetCopyWithValue
+          ? this.error
+          : error as ExecutionError?,
       searchKeys: searchKeys == unsetCopyWithValue
           ? this.searchKeys
           : searchKeys == null
@@ -228,6 +241,7 @@ class WorkflowExecutionTraceSummaryResponse {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! WorkflowExecutionTraceSummaryResponse) return false;
+    if (!(error == other.error)) return false;
     if (runtimeType != other.runtimeType) return false;
     return mapsEqual(searchKeys, other.searchKeys) &&
         workflowName == other.workflowName &&
@@ -248,6 +262,7 @@ class WorkflowExecutionTraceSummaryResponse {
 
   @override
   int get hashCode => Object.hashAll([
+    error,
     workflowName,
     executionId,
     rootExecutionId,

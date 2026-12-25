@@ -945,8 +945,12 @@ class EvaluationRecordScore {
 /// The EvaluationRunV2Response wire payload.
 @immutable
 class EvaluationRun {
+  /// Dataset subset selected for this run.
+  final DatasetQuery? datasetQuery;
+
   /// Creates a [EvaluationRun].
   const EvaluationRun({
+    this.datasetQuery,
     required this.createdAt,
     required this.creatorId,
     this.creatorType,
@@ -1088,6 +1092,11 @@ class EvaluationRun {
       throw const FormatException('EvaluationRun: missing updated_at');
     }
     return EvaluationRun(
+      datasetQuery: json['dataset_query'] == null
+          ? null
+          : DatasetQuery.fromJson(
+              json['dataset_query'] as Map<String, dynamic>,
+            ),
       createdAt: DateTime.parse(json['created_at'] as String),
       creatorId: json['creator_id'] as String,
       creatorType: json['creator_type'] == null
@@ -1176,6 +1185,7 @@ class EvaluationRun {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'dataset_query': ?datasetQuery?.toJson(),
     'created_at': createdAt.toIso8601String(),
     'creator_id': creatorId,
     if (creatorType != null) 'creator_type': creatorType!.value,
@@ -1213,6 +1223,7 @@ class EvaluationRun {
 
   /// Creates a copy with the given fields replaced.
   EvaluationRun copyWith({
+    Object? datasetQuery = unsetCopyWithValue,
     DateTime? createdAt,
     String? creatorId,
     Object? creatorType = unsetCopyWithValue,
@@ -1239,6 +1250,9 @@ class EvaluationRun {
     List<String>? tags,
     DateTime? updatedAt,
   }) => EvaluationRun(
+    datasetQuery: datasetQuery == unsetCopyWithValue
+        ? this.datasetQuery
+        : datasetQuery as DatasetQuery?,
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
     creatorType: creatorType == unsetCopyWithValue
@@ -1296,6 +1310,7 @@ class EvaluationRun {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvaluationRun &&
+          datasetQuery == other.datasetQuery &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           creatorId == other.creatorId &&
@@ -1325,6 +1340,7 @@ class EvaluationRun {
 
   @override
   int get hashCode => Object.hashAll([
+    datasetQuery,
     createdAt,
     creatorId,
     creatorType,
@@ -1385,8 +1401,20 @@ class EvaluationRun {
 /// The EvaluationRunV2WithRefsResponse wire payload.
 @immutable
 class SearchEvaluationRun {
+  /// Workspace that owns the run.
+  final String? workspaceId;
+
+  /// Organization that owns the run.
+  final String? organizationId;
+
+  /// Dataset subset selected for this run.
+  final DatasetQuery? datasetQuery;
+
   /// Creates a [SearchEvaluationRun].
   const SearchEvaluationRun({
+    this.workspaceId,
+    this.organizationId,
+    this.datasetQuery,
     required this.createdAt,
     required this.creatorId,
     this.creatorType,
@@ -1538,6 +1566,13 @@ class SearchEvaluationRun {
       throw const FormatException('SearchEvaluationRun: missing updated_at');
     }
     return SearchEvaluationRun(
+      workspaceId: json['workspace_id'] as String?,
+      organizationId: json['organization_id'] as String?,
+      datasetQuery: json['dataset_query'] == null
+          ? null
+          : DatasetQuery.fromJson(
+              json['dataset_query'] as Map<String, dynamic>,
+            ),
       createdAt: DateTime.parse(json['created_at'] as String),
       creatorId: json['creator_id'] as String,
       creatorType: json['creator_type'] == null
@@ -1634,6 +1669,9 @@ class SearchEvaluationRun {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'workspace_id': ?workspaceId,
+    'organization_id': ?organizationId,
+    'dataset_query': ?datasetQuery?.toJson(),
     'created_at': createdAt.toIso8601String(),
     'creator_id': creatorId,
     if (creatorType != null) 'creator_type': creatorType!.value,
@@ -1673,6 +1711,9 @@ class SearchEvaluationRun {
 
   /// Creates a copy with the given fields replaced.
   SearchEvaluationRun copyWith({
+    Object? workspaceId = unsetCopyWithValue,
+    Object? organizationId = unsetCopyWithValue,
+    Object? datasetQuery = unsetCopyWithValue,
     DateTime? createdAt,
     String? creatorId,
     Object? creatorType = unsetCopyWithValue,
@@ -1701,6 +1742,15 @@ class SearchEvaluationRun {
     List<String>? tags,
     DateTime? updatedAt,
   }) => SearchEvaluationRun(
+    workspaceId: workspaceId == unsetCopyWithValue
+        ? this.workspaceId
+        : workspaceId as String?,
+    organizationId: organizationId == unsetCopyWithValue
+        ? this.organizationId
+        : organizationId as String?,
+    datasetQuery: datasetQuery == unsetCopyWithValue
+        ? this.datasetQuery
+        : datasetQuery as DatasetQuery?,
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
     creatorType: creatorType == unsetCopyWithValue
@@ -1764,6 +1814,9 @@ class SearchEvaluationRun {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SearchEvaluationRun &&
+          workspaceId == other.workspaceId &&
+          organizationId == other.organizationId &&
+          datasetQuery == other.datasetQuery &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           creatorId == other.creatorId &&
@@ -1795,6 +1848,9 @@ class SearchEvaluationRun {
 
   @override
   int get hashCode => Object.hashAll([
+    workspaceId,
+    organizationId,
+    datasetQuery,
     createdAt,
     creatorId,
     creatorType,
@@ -2728,4 +2784,171 @@ class EvaluationSystem {
       'params: ${params.length}, '
       'spec: ${spec?.length}, '
       'updatedAt: $updatedAt)';
+}
+
+/// The split a run evaluated: the records whose label at `path` equals `key`.
+@immutable
+class DatasetQuerySplit {
+  /// Creates a [DatasetQuerySplit].
+  const DatasetQuerySplit({required this.key, this.path, this.recordCount});
+
+  /// The split the selected records carry as their label, e.g. `test`.
+  final String key;
+
+  /// Where the label is read in each record: `payload` or `properties`, then
+  /// the nested keys.
+  final String? path;
+
+  /// Records in the split when the run started. Set by the server.
+  final int? recordCount;
+
+  /// Decodes a complete API payload.
+  factory DatasetQuerySplit.fromJson(Map<String, dynamic> json) {
+    if (json['key'] == null) {
+      throw const FormatException('DatasetQuerySplit: missing key');
+    }
+    return DatasetQuerySplit(
+      key: json['key'] as String,
+      path: json['path'] == null ? null : json['path'] as String,
+      recordCount: json['record_count'] == null
+          ? null
+          : json['record_count'] as int,
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {'key': key, 'path': ?path, 'record_count': ?recordCount};
+  }
+
+  /// Creates a copy with the supplied values.
+  DatasetQuerySplit copyWith({
+    String? key,
+    Object? path = unsetCopyWithValue,
+    Object? recordCount = unsetCopyWithValue,
+  }) => DatasetQuerySplit(
+    key: key ?? this.key,
+    path: path == unsetCopyWithValue ? this.path : path as String?,
+    recordCount: recordCount == unsetCopyWithValue
+        ? this.recordCount
+        : recordCount as int?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is DatasetQuerySplit &&
+      key == other.key &&
+      path == other.path &&
+      recordCount == other.recordCount;
+
+  @override
+  int get hashCode => Object.hashAll([key, path, recordCount]);
+
+  @override
+  String toString() => 'DatasetQuerySplit()';
+}
+
+/// The part of its dataset a run evaluated: a `split`, a range (`offset`,
+/// `limit`), both (a range within the split), or a list of `record_ids`. Null
+/// on a run that covers the whole dataset, or that has no dataset.
+@immutable
+class DatasetQuery {
+  /// Creates a [DatasetQuery].
+  const DatasetQuery({
+    this.datasetRecordCount,
+    this.limit,
+    this.offset,
+    this.recordIds,
+    this.split,
+  });
+
+  /// Range or split selection: records in the dataset when the run started. Set
+  /// by the server.
+  final int? datasetRecordCount;
+
+  /// Range selection: most records selected from `offset`. Null means up to the
+  /// end of the dataset.
+  final int? limit;
+
+  /// Range selection: index of the first record, in the order the dataset lists
+  /// its records (within the split when there is one).
+  final int? offset;
+
+  /// Record selection: the dataset records the run evaluated, in the order it
+  /// evaluated them.
+  final List<String>? recordIds;
+
+  /// Split selection: the records whose label at `split.path` equals
+  /// `split.key`.
+  final DatasetQuerySplit? split;
+
+  /// Decodes a complete API payload.
+  factory DatasetQuery.fromJson(Map<String, dynamic> json) {
+    return DatasetQuery(
+      datasetRecordCount: json['dataset_record_count'] == null
+          ? null
+          : json['dataset_record_count'] as int,
+      limit: json['limit'] == null ? null : json['limit'] as int,
+      offset: json['offset'] == null ? null : json['offset'] as int,
+      recordIds: json['record_ids'] == null
+          ? null
+          : (json['record_ids'] as List).cast<String>(),
+      split: json['split'] == null
+          ? null
+          : DatasetQuerySplit.fromJson(json['split'] as Map<String, dynamic>),
+    );
+  }
+
+  /// Encodes this value for the wire.
+  Map<String, dynamic> toJson() {
+    return {
+      'dataset_record_count': ?datasetRecordCount,
+      'limit': ?limit,
+      'offset': ?offset,
+      'record_ids': ?recordIds,
+      'split': ?split?.toJson(),
+    };
+  }
+
+  /// Creates a copy with the supplied values.
+  DatasetQuery copyWith({
+    Object? datasetRecordCount = unsetCopyWithValue,
+    Object? limit = unsetCopyWithValue,
+    Object? offset = unsetCopyWithValue,
+    Object? recordIds = unsetCopyWithValue,
+    Object? split = unsetCopyWithValue,
+  }) => DatasetQuery(
+    datasetRecordCount: datasetRecordCount == unsetCopyWithValue
+        ? this.datasetRecordCount
+        : datasetRecordCount as int?,
+    limit: limit == unsetCopyWithValue ? this.limit : limit as int?,
+    offset: offset == unsetCopyWithValue ? this.offset : offset as int?,
+    recordIds: recordIds == unsetCopyWithValue
+        ? this.recordIds
+        : recordIds as List<String>?,
+    split: split == unsetCopyWithValue
+        ? this.split
+        : split as DatasetQuerySplit?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is DatasetQuery &&
+      datasetRecordCount == other.datasetRecordCount &&
+      limit == other.limit &&
+      offset == other.offset &&
+      valuesDeepEqual(recordIds, other.recordIds) &&
+      split == other.split;
+
+  @override
+  int get hashCode => Object.hashAll([
+    datasetRecordCount,
+    limit,
+    offset,
+    valueDeepHashCode(recordIds),
+    split,
+  ]);
+
+  @override
+  String toString() => 'DatasetQuery()';
 }

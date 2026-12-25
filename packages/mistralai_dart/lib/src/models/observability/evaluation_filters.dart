@@ -2,7 +2,6 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
-import 'evaluation_statistics.dart';
 
 /// The ContentSearchFilter wire payload.
 @immutable
@@ -168,8 +167,16 @@ enum ContentSearchOperator {
 /// The EvaluationRunFilterInput wire payload.
 @immutable
 class EvaluationRunFilterInput {
+  /// Inclusive lower bound on the last update, in ISO 8601 format.
+  final String? updatedSince;
+
+  /// Run lifecycle statuses to include.
+  final List<String>? statuses;
+
   /// Creates a [EvaluationRunFilterInput].
   const EvaluationRunFilterInput({
+    this.updatedSince,
+    this.statuses,
     this.creatorIds,
     this.evaluationIds,
     this.goalFilters,
@@ -215,6 +222,8 @@ class EvaluationRunFilterInput {
   /// Parses a [EvaluationRunFilterInput] from JSON.
   factory EvaluationRunFilterInput.fromJson(Map<String, dynamic> json) {
     return EvaluationRunFilterInput(
+      updatedSince: json['updated_since'] as String?,
+      statuses: (json['statuses'] as List?)?.cast<String>(),
       creatorIds: json['creator_ids'] == null
           ? null
           : (json['creator_ids'] as List<Object?>)
@@ -266,6 +275,8 @@ class EvaluationRunFilterInput {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'updated_since': ?updatedSince,
+    'statuses': ?statuses,
     'creator_ids': ?creatorIds,
     'evaluation_ids': ?evaluationIds,
     if (goalFilters != null) 'goal_filters': goalFilters!.toJson(),
@@ -280,6 +291,8 @@ class EvaluationRunFilterInput {
 
   /// Creates a copy with the given fields replaced.
   EvaluationRunFilterInput copyWith({
+    Object? updatedSince = unsetCopyWithValue,
+    Object? statuses = unsetCopyWithValue,
     Object? creatorIds = unsetCopyWithValue,
     Object? evaluationIds = unsetCopyWithValue,
     Object? goalFilters = unsetCopyWithValue,
@@ -291,6 +304,12 @@ class EvaluationRunFilterInput {
     Object? system = unsetCopyWithValue,
     Object? tags = unsetCopyWithValue,
   }) => EvaluationRunFilterInput(
+    updatedSince: updatedSince == unsetCopyWithValue
+        ? this.updatedSince
+        : updatedSince as String?,
+    statuses: statuses == unsetCopyWithValue
+        ? this.statuses
+        : (statuses as List?)?.cast<String>(),
     creatorIds: creatorIds == unsetCopyWithValue
         ? this.creatorIds
         : (creatorIds as List<Object?>?)?.cast<String>(),
@@ -325,6 +344,8 @@ class EvaluationRunFilterInput {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvaluationRunFilterInput &&
+          updatedSince == other.updatedSince &&
+          valuesDeepEqual(statuses, other.statuses) &&
           runtimeType == other.runtimeType &&
           valuesDeepEqual(creatorIds, other.creatorIds) &&
           valuesDeepEqual(evaluationIds, other.evaluationIds) &&
@@ -339,6 +360,8 @@ class EvaluationRunFilterInput {
 
   @override
   int get hashCode => Object.hashAll([
+    updatedSince,
+    valueDeepHashCode(statuses),
     valueDeepHashCode(creatorIds),
     valueDeepHashCode(evaluationIds),
     goalFilters,
@@ -1174,6 +1197,9 @@ enum ScoreOperator {
   /// Represents eq.
   eq('eq'),
 
+  /// Wire value `in`.
+  isIn('in'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 
@@ -1209,8 +1235,8 @@ final class ScoreSortInput extends EvaluationRecordSort {
   /// The evaluator_name field.
   final String evaluatorName;
 
-  /// The metric field.
-  final NumericScoreMetric? metric;
+  /// Metric key, including custom and pass statistics.
+  final String? metric;
 
   /// Parses a [ScoreSortInput] from JSON.
   factory ScoreSortInput.fromJson(Map<String, dynamic> json) {
@@ -1225,9 +1251,7 @@ final class ScoreSortInput extends EvaluationRecordSort {
           ? null
           : SortDirection.fromJson(json['direction'] as String),
       evaluatorName: json['evaluator_name'] as String,
-      metric: json['metric'] == null
-          ? null
-          : NumericScoreMetric.fromJson(json['metric'] as String),
+      metric: json['metric'] == null ? null : json['metric'] as String,
     );
   }
 
@@ -1236,7 +1260,7 @@ final class ScoreSortInput extends EvaluationRecordSort {
     'kind': kind,
     if (direction != null) 'direction': direction!.toJson(),
     'evaluator_name': evaluatorName,
-    if (metric != null) 'metric': metric!.toJson(),
+    if (metric != null) 'metric': metric,
   };
 
   /// Creates a copy with the given fields replaced.
@@ -1249,9 +1273,7 @@ final class ScoreSortInput extends EvaluationRecordSort {
         ? this.direction
         : direction as SortDirection?,
     evaluatorName: evaluatorName ?? this.evaluatorName,
-    metric: metric == unsetCopyWithValue
-        ? this.metric
-        : metric as NumericScoreMetric?,
+    metric: metric == unsetCopyWithValue ? this.metric : metric as String?,
   );
 
   @override
@@ -1651,6 +1673,9 @@ enum SystemParamOperator {
 
   /// Represents lte.
   lte('lte'),
+
+  /// Wire value `in`.
+  isIn('in'),
 
   /// Fallback for an unrecognized server value.
   unknown('unknown');

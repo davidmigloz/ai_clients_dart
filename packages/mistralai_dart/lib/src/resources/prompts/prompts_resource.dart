@@ -53,6 +53,7 @@ class PromptsResource extends ResourceBase {
   Future<ListPromptsResponse> list({
     int? pageSize,
     String? pageToken,
+    String? search,
     String? alias,
     List<String>? fields,
     String? sortBy,
@@ -62,6 +63,7 @@ class PromptsResource extends ResourceBase {
     final queryParams = <String, dynamic>{
       if (pageSize != null) 'pageSize': pageSize.toString(),
       'pageToken': ?pageToken,
+      'search': ?search,
       'alias': ?alias,
       'fields': ?fields,
       'sort_by': ?sortBy,

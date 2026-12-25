@@ -56,6 +56,22 @@ class TriggersResource extends ResourceBase with PlatformResource {
     redactErrorBody: true,
   );
 
+  /// Activates a trigger.
+  Future<Trigger> activate({required String triggerId}) => requestPlatform(
+    'POST',
+    '${_trigger(triggerId)}/activate',
+    (json) => Trigger.fromJson(json! as Map<String, dynamic>),
+    redactErrorBody: true,
+  );
+
+  /// Deactivates a trigger.
+  Future<Trigger> deactivate({required String triggerId}) => requestPlatform(
+    'POST',
+    '${_trigger(triggerId)}/deactivate',
+    (json) => Trigger.fromJson(json! as Map<String, dynamic>),
+    redactErrorBody: true,
+  );
+
   /// Deletes a trigger.
   Future<void> delete({required String triggerId}) =>
       requestPlatform('DELETE', _trigger(triggerId), (_) {});

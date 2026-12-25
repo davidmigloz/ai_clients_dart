@@ -8,6 +8,24 @@ import 'git_commit_metadata.dart';
 /// Worker spec as reported by a managed workflow deployment.
 @immutable
 class DeploymentWorkerSpecResponse {
+  /// Complete set of workspace secret bindings. An empty list clears them.
+  final List<DeploymentSecretBinding>? secrets;
+
+  /// Whether to skip fetching Git submodules.
+  final bool? skipSubmodules;
+
+  /// Dockerfile path relative to the build context.
+  final String? dockerfilePath;
+
+  /// Build context relative to the repository root.
+  final String? buildDirectory;
+
+  /// Workspace secret reference for the image registry.
+  final String? registrySecret;
+
+  /// Prebuilt worker image, optionally pinned by digest.
+  final String? image;
+
   /// The GitHub repository URL the worker was built from.
   final String githubUrl;
 
@@ -60,6 +78,12 @@ class DeploymentWorkerSpecResponse {
 
   /// Creates a [DeploymentWorkerSpecResponse].
   const DeploymentWorkerSpecResponse({
+    this.secrets,
+    this.skipSubmodules,
+    this.dockerfilePath,
+    this.buildDirectory,
+    this.registrySecret,
+    this.image,
     this.repositoryUrl,
     this.archiveId,
     this.backendSpec = const DeploymentMistralCloudBackendSpec(),
@@ -85,6 +109,16 @@ class DeploymentWorkerSpecResponse {
       );
     }
     return DeploymentWorkerSpecResponse(
+      secrets: (json['secrets'] as List?)
+          ?.map(
+            (e) => DeploymentSecretBinding.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+      skipSubmodules: json['skip_submodules'] as bool?,
+      dockerfilePath: json['dockerfile_path'] as String?,
+      buildDirectory: json['build_directory'] as String?,
+      registrySecret: json['registry_secret'] as String?,
+      image: json['image'] as String?,
       repositoryUrl: json['repository_url'] as String?,
       archiveId: json['archive_id'] as String?,
       backendSpec: json['backend_spec'] == null
@@ -109,6 +143,12 @@ class DeploymentWorkerSpecResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'secrets': ?secrets?.map((e) => e.toJson()).toList(),
+    'skip_submodules': ?skipSubmodules,
+    'dockerfile_path': ?dockerfilePath,
+    'build_directory': ?buildDirectory,
+    'registry_secret': ?registrySecret,
+    'image': ?image,
     if (repositoryUrl != null) 'repository_url': repositoryUrl,
     if (archiveId != null) 'archive_id': archiveId,
     'backend_spec': backendSpec.toJson(),
@@ -125,6 +165,12 @@ class DeploymentWorkerSpecResponse {
 
   /// Creates a copy with replaced values.
   DeploymentWorkerSpecResponse copyWith({
+    Object? secrets = unsetCopyWithValue,
+    Object? skipSubmodules = unsetCopyWithValue,
+    Object? dockerfilePath = unsetCopyWithValue,
+    Object? buildDirectory = unsetCopyWithValue,
+    Object? registrySecret = unsetCopyWithValue,
+    Object? image = unsetCopyWithValue,
     Object? repositoryUrl = unsetCopyWithValue,
     Object? archiveId = unsetCopyWithValue,
     DeploymentBackendSpec? backendSpec,
@@ -139,6 +185,22 @@ class DeploymentWorkerSpecResponse {
     String? type,
   }) {
     return DeploymentWorkerSpecResponse(
+      secrets: secrets == unsetCopyWithValue
+          ? this.secrets
+          : (secrets as List?)?.cast<DeploymentSecretBinding>(),
+      skipSubmodules: skipSubmodules == unsetCopyWithValue
+          ? this.skipSubmodules
+          : skipSubmodules as bool?,
+      dockerfilePath: dockerfilePath == unsetCopyWithValue
+          ? this.dockerfilePath
+          : dockerfilePath as String?,
+      buildDirectory: buildDirectory == unsetCopyWithValue
+          ? this.buildDirectory
+          : buildDirectory as String?,
+      registrySecret: registrySecret == unsetCopyWithValue
+          ? this.registrySecret
+          : registrySecret as String?,
+      image: image == unsetCopyWithValue ? this.image : image as String?,
       repositoryUrl: repositoryUrl == unsetCopyWithValue
           ? this.repositoryUrl
           : repositoryUrl as String?,
@@ -178,6 +240,12 @@ class DeploymentWorkerSpecResponse {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! DeploymentWorkerSpecResponse) return false;
+    if (!valuesDeepEqual(secrets, other.secrets)) return false;
+    if (!(skipSubmodules == other.skipSubmodules)) return false;
+    if (!(dockerfilePath == other.dockerfilePath)) return false;
+    if (!(buildDirectory == other.buildDirectory)) return false;
+    if (!(registrySecret == other.registrySecret)) return false;
+    if (!(image == other.image)) return false;
     if (runtimeType != other.runtimeType) return false;
     return repositoryUrl == other.repositoryUrl &&
         archiveId == other.archiveId &&
@@ -195,6 +263,12 @@ class DeploymentWorkerSpecResponse {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(secrets),
+    skipSubmodules,
+    dockerfilePath,
+    buildDirectory,
+    registrySecret,
+    image,
     githubUrl,
     _legacyEntrypoint,
     revision,

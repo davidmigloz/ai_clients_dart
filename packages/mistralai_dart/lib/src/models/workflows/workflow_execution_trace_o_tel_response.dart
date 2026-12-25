@@ -2,12 +2,16 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import 'execution_error.dart';
 import 'tempo_get_trace_response.dart';
 import 'workflow_execution_status.dart';
 
 /// Response for workflow execution OpenTelemetry trace.
 @immutable
 class WorkflowExecutionTraceOTelResponse {
+  /// Structured failure for an unsuccessful execution.
+  final ExecutionError? error;
+
   /// The workflow name.
   final String workflowName;
 
@@ -61,6 +65,7 @@ class WorkflowExecutionTraceOTelResponse {
 
   /// Creates a [WorkflowExecutionTraceOTelResponse].
   const WorkflowExecutionTraceOTelResponse({
+    this.error,
     this.searchKeys,
     required this.workflowName,
     required this.executionId,
@@ -140,6 +145,9 @@ class WorkflowExecutionTraceOTelResponse {
       );
     }
     return WorkflowExecutionTraceOTelResponse(
+      error: json['error'] == null
+          ? null
+          : ExecutionError.fromJson(json['error'] as Map<String, dynamic>),
       searchKeys: (json['search_keys'] as Map<String, dynamic>?)
           ?.cast<String, String?>(),
       workflowName: workflowName,
@@ -169,6 +177,7 @@ class WorkflowExecutionTraceOTelResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'error': ?error?.toJson(),
     if (searchKeys != null) 'search_keys': searchKeys,
     'workflow_name': workflowName,
     'execution_id': executionId,
@@ -190,6 +199,7 @@ class WorkflowExecutionTraceOTelResponse {
 
   /// Creates a copy with replaced values.
   WorkflowExecutionTraceOTelResponse copyWith({
+    Object? error = unsetCopyWithValue,
     Object? searchKeys = unsetCopyWithValue,
     String? workflowName,
     String? executionId,
@@ -209,6 +219,9 @@ class WorkflowExecutionTraceOTelResponse {
     Object? workflowId = unsetCopyWithValue,
   }) {
     return WorkflowExecutionTraceOTelResponse(
+      error: error == unsetCopyWithValue
+          ? this.error
+          : error as ExecutionError?,
       searchKeys: searchKeys == unsetCopyWithValue
           ? this.searchKeys
           : searchKeys == null
@@ -253,6 +266,7 @@ class WorkflowExecutionTraceOTelResponse {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! WorkflowExecutionTraceOTelResponse) return false;
+    if (!(error == other.error)) return false;
     if (runtimeType != other.runtimeType) return false;
     return mapsEqual(searchKeys, other.searchKeys) &&
         workflowName == other.workflowName &&
@@ -275,6 +289,7 @@ class WorkflowExecutionTraceOTelResponse {
 
   @override
   int get hashCode => Object.hashAll([
+    error,
     workflowName,
     executionId,
     rootExecutionId,

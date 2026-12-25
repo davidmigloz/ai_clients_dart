@@ -13,6 +13,39 @@ class ScorersResource extends ResourceBase {
     super.ensureNotClosed,
   });
 
+  /// Lists built-in LLM judge templates.
+  Future<ListScorerTemplatesResponse> listTemplates() => readObservability(
+    'GET',
+    'scorer-templates',
+    ListScorerTemplatesResponse.fromJson,
+  );
+
+  /// Returns a scorer template and its variables.
+  Future<ScorerTemplate> getTemplate({required String slug}) =>
+      readObservability(
+        'GET',
+        'scorer-templates/${Uri.encodeComponent(slug)}',
+        ScorerTemplate.fromJson,
+      );
+
+  /// Returns one immutable scorer version.
+  Future<ScorerVersion> getVersion({
+    required String scorerSlug,
+    required int version,
+  }) => readObservability(
+    'GET',
+    'scorers/${Uri.encodeComponent(scorerSlug)}/versions/$version',
+    ScorerVersion.fromJson,
+  );
+
+  /// Deletes a scorer.
+  Future<void> delete({required String scorerSlug}) async {
+    await sendObservability(
+      'DELETE',
+      'scorers/${Uri.encodeComponent(scorerSlug)}',
+    );
+  }
+
   /// Lists observability scorers.
   Future<ListScorersResponse> list({
     bool? createdByMe,

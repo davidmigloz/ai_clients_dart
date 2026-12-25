@@ -9,8 +9,24 @@ import '../webhooks/webhook.dart';
 /// An event rule linked to a registered webhook.
 @immutable
 class Trigger {
+  /// Current activation state.
+  final TriggerState? state;
+
+  /// Time of the last deactivation.
+  final String? deactivatedAt;
+
+  /// Caller-supplied JSON metadata.
+  final Map<String, dynamic>? metadata;
+
+  /// Description of this automation.
+  final String? description;
+
   /// Creates a [Trigger].
   const Trigger({
+    this.state,
+    this.deactivatedAt,
+    this.metadata,
+    this.description,
     required this.action,
     required this.creatorId,
     required this.customerId,
@@ -93,6 +109,12 @@ class Trigger {
       throw const FormatException('Trigger: missing workspace_id');
     }
     return Trigger(
+      state: json['state'] == null
+          ? null
+          : TriggerState.fromJson(json['state'] as String),
+      deactivatedAt: json['deactivated_at'] as String?,
+      metadata: (json['metadata'] as Map?)?.cast<String, dynamic>(),
+      description: json['description'] as String?,
       action: TriggerAction.fromJson(json['action'] as Map<String, dynamic>),
       creatorId: json['creator_id'] as String,
       customerId: json['customer_id'] as String,
@@ -111,6 +133,10 @@ class Trigger {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'state': ?state?.value,
+    'deactivated_at': ?deactivatedAt,
+    'metadata': ?metadata,
+    'description': ?description,
     'action': action.toJson(),
     'creator_id': creatorId,
     'customer_id': customerId,
@@ -126,6 +152,10 @@ class Trigger {
 
   /// Creates a copy with the given fields replaced.
   Trigger copyWith({
+    Object? state = unsetCopyWithValue,
+    Object? deactivatedAt = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
     TriggerAction? action,
     String? creatorId,
     String? customerId,
@@ -138,6 +168,16 @@ class Trigger {
     String? title,
     String? workspaceId,
   }) => Trigger(
+    state: state == unsetCopyWithValue ? this.state : state as TriggerState?,
+    deactivatedAt: deactivatedAt == unsetCopyWithValue
+        ? this.deactivatedAt
+        : deactivatedAt as String?,
+    metadata: metadata == unsetCopyWithValue
+        ? this.metadata
+        : (metadata as Map?)?.cast<String, dynamic>(),
+    description: description == unsetCopyWithValue
+        ? this.description
+        : description as String?,
     action: action ?? this.action,
     creatorId: creatorId ?? this.creatorId,
     customerId: customerId ?? this.customerId,
@@ -155,6 +195,10 @@ class Trigger {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is Trigger &&
+          state == other.state &&
+          deactivatedAt == other.deactivatedAt &&
+          valuesDeepEqual(metadata, other.metadata) &&
+          description == other.description &&
           runtimeType == other.runtimeType &&
           action == other.action &&
           creatorId == other.creatorId &&
@@ -170,6 +214,10 @@ class Trigger {
 
   @override
   int get hashCode => Object.hashAll([
+    state,
+    deactivatedAt,
+    valueDeepHashCode(metadata),
+    description,
     action,
     creatorId,
     customerId,
@@ -259,8 +307,16 @@ class TriggerAction {
 /// Registers a trigger and attaches it to a webhook event source.
 @immutable
 class CreateTriggerRequest {
+  /// Caller-supplied JSON metadata.
+  final Map<String, dynamic>? metadata;
+
+  /// Description of this automation.
+  final String? description;
+
   /// Creates a [CreateTriggerRequest].
   const CreateTriggerRequest({
+    this.metadata,
+    this.description,
     required this.action,
     required this.eventSourceId,
     this.filters,
@@ -307,6 +363,8 @@ class CreateTriggerRequest {
       throw const FormatException('CreateTriggerRequest: missing title');
     }
     return CreateTriggerRequest(
+      metadata: (json['metadata'] as Map?)?.cast<String, dynamic>(),
+      description: json['description'] as String?,
       action: TriggerAction.fromJson(json['action'] as Map<String, dynamic>),
       eventSourceId: json['event_source_id'] as String,
       filters: json['filters'] == null ? null : json['filters'] as String,
@@ -318,6 +376,8 @@ class CreateTriggerRequest {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'metadata': ?metadata,
+    'description': ?description,
     'action': action.toJson(),
     'event_source_id': eventSourceId,
     'filters': ?filters,
@@ -328,6 +388,8 @@ class CreateTriggerRequest {
 
   /// Creates a copy with the given fields replaced.
   CreateTriggerRequest copyWith({
+    Object? metadata = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
     TriggerAction? action,
     String? eventSourceId,
     Object? filters = unsetCopyWithValue,
@@ -335,6 +397,12 @@ class CreateTriggerRequest {
     TriggerOwnerType? ownerType,
     String? title,
   }) => CreateTriggerRequest(
+    metadata: metadata == unsetCopyWithValue
+        ? this.metadata
+        : (metadata as Map?)?.cast<String, dynamic>(),
+    description: description == unsetCopyWithValue
+        ? this.description
+        : description as String?,
     action: action ?? this.action,
     eventSourceId: eventSourceId ?? this.eventSourceId,
     filters: filters == unsetCopyWithValue ? this.filters : filters as String?,
@@ -347,6 +415,8 @@ class CreateTriggerRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateTriggerRequest &&
+          valuesDeepEqual(metadata, other.metadata) &&
+          description == other.description &&
           runtimeType == other.runtimeType &&
           action == other.action &&
           eventSourceId == other.eventSourceId &&
@@ -357,6 +427,8 @@ class CreateTriggerRequest {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(metadata),
+    description,
     action,
     eventSourceId,
     filters,
@@ -664,6 +736,9 @@ enum TriggerStatus {
   /// Represents TRIGGER_FAILED.
   triggerFailed('TRIGGER_FAILED'),
 
+  /// Wire value `SKIPPED`.
+  skipped('SKIPPED'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 
@@ -677,5 +752,32 @@ enum TriggerStatus {
       values.firstWhere((item) => item.value == value, orElse: () => unknown);
 
   /// Serializes the value.
+  String toJson() => value;
+}
+
+/// Activation state of a trigger.
+enum TriggerState {
+  /// Accepts matching events.
+  active('active'),
+
+  /// Stopped by a user.
+  deactivatedByUser('deactivated_by_user'),
+
+  /// Stopped after repeated failures.
+  deactivatedAfterRepeatedFailures('deactivated_after_repeated_failures'),
+
+  /// A future wire value.
+  unknown('unknown');
+
+  const TriggerState(this.value);
+
+  /// Wire spelling.
+  final String value;
+
+  /// Parses the activation state.
+  static TriggerState fromJson(String value) =>
+      values.firstWhere((v) => v.value == value, orElse: () => unknown);
+
+  /// Serializes the activation state.
   String toJson() => value;
 }

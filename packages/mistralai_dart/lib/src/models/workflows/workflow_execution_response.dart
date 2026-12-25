@@ -2,11 +2,15 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import 'execution_error.dart';
 import 'workflow_execution_status.dart';
 
 /// Response for a workflow execution.
 @immutable
 class WorkflowExecutionResponse {
+  /// Structured failure for an unsuccessful execution.
+  final ExecutionError? error;
+
   /// The workflow name.
   final String workflowName;
 
@@ -51,6 +55,7 @@ class WorkflowExecutionResponse {
 
   /// Creates a [WorkflowExecutionResponse].
   const WorkflowExecutionResponse({
+    this.error,
     this.searchKeys,
     required this.workflowName,
     required this.executionId,
@@ -112,6 +117,9 @@ class WorkflowExecutionResponse {
       );
     }
     return WorkflowExecutionResponse(
+      error: json['error'] == null
+          ? null
+          : ExecutionError.fromJson(json['error'] as Map<String, dynamic>),
       searchKeys: (json['search_keys'] as Map<String, dynamic>?)
           ?.cast<String, String?>(),
       workflowName: workflowName,
@@ -134,6 +142,7 @@ class WorkflowExecutionResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'error': ?error?.toJson(),
     if (searchKeys != null) 'search_keys': searchKeys,
     'workflow_name': workflowName,
     'execution_id': executionId,
@@ -152,6 +161,7 @@ class WorkflowExecutionResponse {
 
   /// Creates a copy with replaced values.
   WorkflowExecutionResponse copyWith({
+    Object? error = unsetCopyWithValue,
     Object? searchKeys = unsetCopyWithValue,
     String? workflowName,
     String? executionId,
@@ -168,6 +178,9 @@ class WorkflowExecutionResponse {
     Object? workflowId = unsetCopyWithValue,
   }) {
     return WorkflowExecutionResponse(
+      error: error == unsetCopyWithValue
+          ? this.error
+          : error as ExecutionError?,
       searchKeys: searchKeys == unsetCopyWithValue
           ? this.searchKeys
           : searchKeys == null
@@ -205,6 +218,7 @@ class WorkflowExecutionResponse {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! WorkflowExecutionResponse) return false;
+    if (!(error == other.error)) return false;
     if (runtimeType != other.runtimeType) return false;
     return mapsEqual(searchKeys, other.searchKeys) &&
         workflowName == other.workflowName &&
@@ -224,6 +238,7 @@ class WorkflowExecutionResponse {
 
   @override
   int get hashCode => Object.hashAll([
+    error,
     workflowName,
     executionId,
     rootExecutionId,

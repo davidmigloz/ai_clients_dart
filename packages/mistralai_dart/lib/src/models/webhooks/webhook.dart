@@ -862,6 +862,15 @@ enum WebhookProvider {
   /// Represents custom.
   custom('custom'),
 
+  /// Wire value `rootly`.
+  rootly('rootly'),
+
+  /// Wire value `google_pubsub`.
+  googlePubsub('google_pubsub'),
+
+  /// Wire value `gitlab`.
+  gitlab('gitlab'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 

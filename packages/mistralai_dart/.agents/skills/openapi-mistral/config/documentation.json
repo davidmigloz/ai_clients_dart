@@ -49,6 +49,7 @@
     "projects": "observability",
     "evaluations": "observability",
     "scorers": "observability",
+    "destinations": "observability",
     "pipelines": "observability",
     "optimizations": "observability",
     "billing": "platform_identity",

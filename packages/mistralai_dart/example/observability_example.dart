@@ -30,6 +30,10 @@ Future<void> main() async {
 
     final scorers = await observability.scorers.list(pageSize: 10);
     print('Scorers: ${scorers.scorers.count}');
+    final templates = await observability.scorers.listTemplates();
+    print('Scorer templates: ${templates.data.length}');
+    final destinations = await observability.destinations.list(pageSize: 10);
+    print('OTLP destinations: ${destinations.destinations.count}');
     final pipelines = await observability.pipelines.list(enabled: true);
     print('Live evaluations: ${pipelines.pipelines.count}');
 

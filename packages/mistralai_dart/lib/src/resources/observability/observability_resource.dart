@@ -8,6 +8,7 @@ import 'chat_completion_events_resource.dart';
 import 'chat_completion_fields_resource.dart';
 import 'dataset_records_resource.dart';
 import 'datasets_resource.dart';
+import 'destinations_resource.dart';
 import 'evaluations_resource.dart';
 import 'judges_resource.dart';
 import 'logs_resource.dart';
@@ -23,6 +24,9 @@ import 'traces_resource.dart';
 /// Enterprise Public Preview. Query telemetry, read offline evaluations, and
 /// manage datasets, scorers, and live evaluations.
 class ObservabilityResource {
+  /// External OTLP export destinations.
+  late final DestinationsResource destinations;
+
   /// Configuration.
   final MistralConfig config;
 
@@ -166,6 +170,13 @@ class ObservabilityResource {
       ensureNotClosed: ensureNotClosed,
     );
     scorers = ScorersResource(
+      config: config,
+      httpClient: httpClient,
+      interceptorChain: interceptorChain,
+      requestBuilder: requestBuilder,
+      ensureNotClosed: ensureNotClosed,
+    );
+    destinations = DestinationsResource(
       config: config,
       httpClient: httpClient,
       interceptorChain: interceptorChain,
