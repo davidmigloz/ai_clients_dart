@@ -113,6 +113,42 @@ void main() {
     expect(transport.closeCount, 0);
   });
 
+  test('safe transport errors retain their identity and message', () async {
+    final error = http.ClientException(
+      'offline',
+      Uri.parse('https://example.org/api/me'),
+    );
+    final client = OllamaClient(
+      httpClient: MockClient((_) async => throw error),
+    );
+    addTearDown(client.close);
+    await expectLater(client.whoami(), throwsA(same(error)));
+  });
+
+  test(
+    'nested account errors keep string-keyed details and a separate hint',
+    () async {
+      const hint = 'https://ollama.com/connect?code=private';
+      final client = OllamaClient(
+        httpClient: MockClient(
+          (_) async => http.Response(
+            '{"error":{"message":"denied","code":401,"signin_url":"$hint"}}',
+            401,
+          ),
+        ),
+      );
+      addTearDown(client.close);
+      try {
+        await client.whoami();
+        fail('Expected error');
+      } on AuthenticationException catch (error) {
+        expect(error.signinUrl, hint);
+        final details = error.details.single as Map<String, dynamic>;
+        expect(details, {'message': 'denied', 'code': 401});
+      }
+    },
+  );
+
   test('environment host normalization preserves proxy settings', () {
     for (final entry in {
       ' ': 'http://localhost:11434',

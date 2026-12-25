@@ -80,7 +80,10 @@ uses the same setting as an idle limit. Native abort signals combine the
 caller trigger with timeouts. Configure a final URL for authenticated
 requests or those with query parameters, since redirects are disabled
 for those requests. Unfollowed redirects are errors. Diagnostic URLs no
-longer carry query parameters or user information.
+longer carry query parameters or user information. For transport exceptions
+with a sensitive URI, catch `http.ClientException` from `package:http/http.dart`.
+The SDK replaces the raw message and URI and may drop platform-specific
+subtypes such as `SocketException` to protect credentials.
 
 ## Migrating from v4.x to v5.0.0
 

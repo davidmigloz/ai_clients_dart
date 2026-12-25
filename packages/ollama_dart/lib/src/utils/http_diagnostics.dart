@@ -64,7 +64,9 @@ String? signInHint(String body) {
 Object transportError(Object error) {
   if (error is! http.ClientException) return error;
   final uri = error.uri;
-  final safe = uri == null ? null : diagnosticUrl(uri);
+  if (uri == null) return error;
+  final safe = diagnosticUrl(uri);
+  if (uri == safe) return error;
   if (error is http.RequestAbortedException) {
     return http.RequestAbortedException(safe);
   }

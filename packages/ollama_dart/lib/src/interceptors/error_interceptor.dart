@@ -111,7 +111,7 @@ class ErrorInterceptor implements Interceptor {
         if (error is Map) {
           return (
             error['message']?.toString() ?? 'Unknown error',
-            [Map<Object?, Object?>.of(error)..remove('signin_url')],
+            [Map<String, dynamic>.from(error)..remove('signin_url')],
           );
         }
         if (json.containsKey('signin_url')) {
