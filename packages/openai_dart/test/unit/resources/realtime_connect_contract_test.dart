@@ -62,6 +62,42 @@ void main() {
         {
           'audio': {
             'input': {
+              'transcription': {'model': 'gpt-realtime-whisper'},
+              'turn_detection': {'type': 'server_vad'},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-live-transcribe', 'delay': 'low'},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'format': {'type': 'audio/pcm', 'rate': 8000},
+            },
+          },
+        },
+        for (final vad in [
+          {'idle_timeout_ms': 4999},
+          {'idle_timeout_ms': 30001},
+          {'threshold': -0.1},
+          {'threshold': 1.1},
+        ])
+          {
+            'audio': {
+              'input': {
+                'turn_detection': {'type': 'server_vad', ...vad},
+              },
+            },
+          },
+
+        {
+          'audio': {
+            'input': {
               'transcription': {
                 'model': 'gpt-live-transcribe',
                 'language': 'en',
@@ -110,6 +146,32 @@ void main() {
         );
       }
       expect(socket.sent, hasLength(1));
+      for (final valid in const <Map<String, dynamic>>[
+        {
+          'transcription': {'model': 'gpt-realtime-whisper', 'delay': 'low'},
+          'turn_detection': null,
+        },
+        {
+          'transcription': {'model': 'gpt-live-transcribe'},
+        },
+        {
+          'format': {'type': 'audio/pcm', 'rate': 24000},
+          'turn_detection': {
+            'type': 'server_vad',
+            'threshold': 1.0,
+            'idle_timeout_ms': 5000,
+          },
+        },
+      ]) {
+        final config = RealtimeTranscriptionSessionCreateRequest.fromJson({
+          'audio': {'input': valid},
+        });
+        connection.updateTranscriptionSession(config);
+        expect((jsonDecode(socket.sent.last) as Map)['session'], {
+          'type': 'transcription',
+          'audio': {'input': valid},
+        });
+      }
     },
   );
 
