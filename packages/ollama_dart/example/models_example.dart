@@ -26,6 +26,11 @@ void main() async {
     final details = await client.models.show(
       request: const ShowRequest(model: 'gpt-oss', verbose: true),
     );
+    final licenses = details.licenses ?? [?details.license];
+    print('License entries: ${licenses.length}');
+    if (details.servingContextLength case final limit? when limit > 0) {
+      print('Configured serving context: $limit tokens');
+    }
     final template = details.template;
     if (template != null) {
       final preview = template.length > 100

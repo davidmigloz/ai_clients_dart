@@ -9,7 +9,7 @@ import 'model_thinking.dart';
 
 /// Response containing model details.
 ///
-/// [ShowResponse.fromJson] and [copyWith] copy and freeze [messages] and
+/// [ShowResponse.fromJson] and [copyWith] copy and freeze [messages], [licenses] and
 /// [tensors], and recursively copy and freeze the JSON in [projectorInfo].
 /// Existing collections within [ChatMessage] retain their historical behavior.
 /// The const constructor retains supplied collection references, which callers
@@ -28,7 +28,15 @@ class ShowResponse {
   /// Model parameter settings serialized as text.
   final String? parameters;
 
-  /// The license of the model.
+  /// One entry per license layer, in server order. Older servers omit this.
+  final List<String>? licenses;
+
+  /// Local per-request context limit when known without loading the model.
+  ///
+  /// Zero or absence means unknown. The architecture maximum is in [modelInfo].
+  final int? servingContextLength;
+
+  /// Legacy joined license text. Prefer [licenses] when available.
   final String? license;
 
   /// Last modified timestamp in ISO 8601 format.
@@ -86,6 +94,8 @@ class ShowResponse {
     this.templateSource,
     this.parameters,
     this.license,
+    this.licenses,
+    this.servingContextLength,
     this.modifiedAt,
     this.details,
     this.template,
@@ -138,6 +148,8 @@ class ShowResponse {
         : null,
     parameters: json['parameters'] as String?,
     license: json['license'] as String?,
+    licenses: _freezeList((json['licenses'] as List?)?.cast<String>()),
+    servingContextLength: json['serving_context_length'] as int?,
     modifiedAt: json['modified_at'] as String?,
     details: json['details'] as Map<String, dynamic>?,
     template: json['template'] as String?,
@@ -164,6 +176,9 @@ class ShowResponse {
     if (thinking != null) 'thinking': thinking!.toJson(),
     if (parameters != null) 'parameters': parameters,
     if (license != null) 'license': license,
+    if (licenses != null) 'licenses': licenses,
+    if (servingContextLength != null)
+      'serving_context_length': servingContextLength,
     if (modifiedAt != null) 'modified_at': modifiedAt,
     if (details != null) 'details': details,
     if (template != null) 'template': template,
@@ -189,6 +204,8 @@ class ShowResponse {
     Object? thinking = unsetCopyWithValue,
     Object? parameters = unsetCopyWithValue,
     Object? license = unsetCopyWithValue,
+    Object? licenses = unsetCopyWithValue,
+    Object? servingContextLength = unsetCopyWithValue,
     Object? modifiedAt = unsetCopyWithValue,
     Object? details = unsetCopyWithValue,
     Object? template = unsetCopyWithValue,
@@ -253,6 +270,14 @@ class ShowResponse {
       parameters: parameters == unsetCopyWithValue
           ? this.parameters
           : parameters as String?,
+      licenses: _freezeList(
+        identical(licenses, unsetCopyWithValue)
+            ? this.licenses
+            : licenses as List<String>?,
+      ),
+      servingContextLength: identical(servingContextLength, unsetCopyWithValue)
+          ? this.servingContextLength
+          : servingContextLength as int?,
       license: license == unsetCopyWithValue
           ? this.license
           : license as String?,
@@ -284,6 +309,8 @@ class ShowResponse {
           templateSource == other.templateSource &&
           parameters == other.parameters &&
           license == other.license &&
+          listsEqual(licenses, other.licenses) &&
+          servingContextLength == other.servingContextLength &&
           modifiedAt == other.modifiedAt &&
           mapsDeepEqual(details, other.details) &&
           template == other.template &&
@@ -308,6 +335,8 @@ class ShowResponse {
     templateSource,
     parameters,
     license,
+    listHash(licenses),
+    servingContextLength,
     modifiedAt,
     mapDeepHashCode(details),
     template,
@@ -333,7 +362,9 @@ class ShowResponse {
       'voices: $voices, '
       'templateSource: $templateSource, '
       'parameters: $parameters, '
-      'license: $license, '
+      'license: ${license == null ? null : '${license!.length} chars'}, '
+      'licenses: ${licenses?.length}, '
+      'servingContextLength: $servingContextLength, '
       'modifiedAt: $modifiedAt, '
       'details: $details, '
       'template: $template, '
