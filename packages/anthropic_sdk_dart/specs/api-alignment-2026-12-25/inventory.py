@@ -36,6 +36,8 @@ def route_owner(wire):
 
 
 def owner(n):
+    if n.endswith("ErrorDetails") and len(consumers.get(n, set())) == 1:
+        return next(iter(consumers[n]))
     if re.search("Webhook|Deleted|Delete.*Response|DeleteSessionResource", n):
         return 738
     if re.search("Analytics|Compliance|Workspace|Organization|ClaudeTag|Plugin|Telemetry|ConnectorRequest|UserProfile", n):
