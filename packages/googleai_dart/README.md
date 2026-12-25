@@ -225,6 +225,7 @@ Vertex AI setup requirements:
 
 On the Developer API, set `GenerateContentRequest.cacheControl` to
 `RequestCacheControl.off` to disable new cache writes while retaining reads.
+Google schedules this policy to take effect on January 12, 2027.
 Omit it to use project defaults. Use `MediaProcessing.auto` on video parts
 for automatic processing. On supported image models, `ImageConfig` accepts
 `ImageTask.upscale`, `ImageTask.svgLayering` and `ImageBackground.transparent`.

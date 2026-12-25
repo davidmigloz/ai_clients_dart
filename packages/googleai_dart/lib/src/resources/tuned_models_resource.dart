@@ -207,6 +207,48 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
     return EmbedContentBatch.fromJson(responseBody);
   }
 
+  // The archival codec includes historical aliases and server-only metrics.
+  // Emit only mutable settings on PATCH and nest training inputs on creation.
+  Map<String, dynamic> _writeModel(TunedModel model, {required bool create}) {
+    final body = <String, dynamic>{
+      'displayName': ?model.displayName,
+      'description': ?model.description,
+      'readerProjectNumbers': ?model.readerProjectNumbers,
+      'temperature': ?model.temperature,
+      'topK': ?model.topK,
+      'topP': ?model.topP,
+    };
+    if (!create) return body;
+    final source = model.tunedModelSource?['tunedModel'] as String?;
+    if (model.baseModel != null && model.tunedModelSource != null) {
+      throw ArgumentError('Choose baseModel or tunedModelSource.');
+    }
+    if (model.tunedModelSource != null && (source == null || source.isEmpty)) {
+      throw ArgumentError('A tuned model source requires tunedModel.');
+    }
+    final task = model.tuningTask;
+    if (task?.trainingData != null && model.tuningData != null ||
+        task?.hyperparameters != null && model.hyperparameters != null) {
+      throw ArgumentError('Specify each training option only once.');
+    }
+    final params = task?.hyperparameters ?? model.hyperparameters?.toJson();
+    if (params?['learningRate'] != null &&
+        params?['learningRateMultiplier'] != null) {
+      throw ArgumentError('Choose learningRate or learningRateMultiplier.');
+    }
+    final data = task?.trainingData ?? model.tuningData;
+    return {
+      ...body,
+      'baseModel': ?model.baseModel,
+      if (source != null) 'tunedModelSource': {'tunedModel': source},
+      if (params != null || data != null)
+        'tuningTask': {
+          'trainingData': ?data?.toJson(),
+          'hyperparameters': ?params,
+        },
+    };
+  }
+
   /// Creates a tuned model.
   ///
   /// The [tunedModel] contains the model configuration and training data.
@@ -232,7 +274,7 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
 
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(tunedModel.toJson());
+      ..body = jsonEncode(_writeModel(tunedModel, create: true));
 
     final response = await interceptorChain.execute(httpRequest);
 
@@ -267,7 +309,7 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
 
     final httpRequest = http.Request('PATCH', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(tunedModel.toJson());
+      ..body = jsonEncode(_writeModel(tunedModel, create: false));
 
     final response = await interceptorChain.execute(httpRequest);
 

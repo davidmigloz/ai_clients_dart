@@ -158,14 +158,19 @@ void main() {
       );
       final body = request.copyWith(
         contents: [
-          Content.user([part]),
+          Content.user([
+            const FileDataPart(
+              FileData(fileUri: 'files/source', mimeType: 'image/png'),
+              imageMetadata: ImageMetadata(
+                referenceType: ImageReferenceType.baseImage,
+              ),
+            ),
+            part,
+          ]),
         ],
         cacheControl: RequestCacheControl.off,
         generationConfig: const GenerationConfig(
-          imageConfig: ImageConfig(
-            task: ImageTask.upscale,
-            background: ImageBackground.transparent,
-          ),
+          imageConfig: ImageConfig(background: ImageBackground.transparent),
         ),
       );
       expect(
@@ -184,12 +189,21 @@ void main() {
         final data = jsonDecode(r.body) as Map<String, dynamic>;
         expect(data['cacheControl'], {'mode': 'OFF'});
         expect(data['generationConfig'], {
-          'imageConfig': {'task': 'UPSCALE', 'background': 'TRANSPARENT'},
+          'imageConfig': {'background': 'TRANSPARENT'},
         });
         expect(data['contents'], [
           {
             'role': 'user',
-            'parts': [payload],
+            'parts': [
+              {
+                'fileData': {
+                  'fileUri': 'files/source',
+                  'mimeType': 'image/png',
+                },
+                'imageMetadata': {'referenceType': 'BASE_IMAGE'},
+              },
+              payload,
+            ],
           },
         ]);
         final result = jsonEncode({
@@ -321,4 +335,152 @@ void main() {
     expect(TunedModel.fromJson(tuning).copyWith().toJson(), tuning);
     expect(TuningTask.fromJson({'snapshots': 3}).toJson(), {'snapshots': 3});
   });
+
+  test('inline batch upscales a source image', () async {
+    final client = _client(developer, (r) async {
+      expect(r.url.path, '/v1beta/models/m:batchGenerateContent');
+      expect(r.method, 'POST');
+      final data = jsonDecode(r.body) as Map<String, dynamic>;
+      expect(data, {
+        'batch': {
+          'model': 'models/m',
+          'inputConfig': {
+            'requests': {
+              'requests': [
+                {
+                  'request': {
+                    'contents': [
+                      {
+                        'role': 'user',
+                        'parts': [
+                          {
+                            'fileData': {
+                              'fileUri': 'files/source',
+                              'mimeType': 'image/png',
+                            },
+                          },
+                        ],
+                      },
+                    ],
+                    'generationConfig': {
+                      'imageConfig': {'task': 'UPSCALE', 'imageSize': '2K'},
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      });
+      return http.Response('{"name":"batches/1"}', 200);
+    });
+    final batch = await client.models.batchGenerateContent(
+      model: 'm',
+      batch: const GenerateContentBatch(
+        inputConfig: InputConfig(
+          requests: InlinedRequests(
+            requests: [
+              InlinedRequest(
+                request: GenerateContentRequest(
+                  contents: [
+                    Content.user([
+                      FileDataPart(
+                        FileData(
+                          fileUri: 'files/source',
+                          mimeType: 'image/png',
+                        ),
+                      ),
+                    ]),
+                  ],
+                  generationConfig: GenerationConfig(
+                    imageConfig: ImageConfig(
+                      task: ImageTask.upscale,
+                      imageSize: '2K',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(batch.name, 'batches/1');
+  });
+  test(
+    'tuning creation projects legacy aliases and patch omits immutable data',
+    () async {
+      final requests = <http.Request>[];
+      final client = _client(developer, (r) async {
+        requests.add(r);
+        return http.Response('{"name":"tunedModels/a"}', 200);
+      });
+      final stored = TunedModel.fromJson({
+        'name': 'tunedModels/a',
+        'displayName': 'example',
+        'tunedModelSource': {
+          'tunedModel': 'tunedModels/b',
+          'baseModel': 'models/source',
+        },
+        'tuningTask': {
+          'trainingData': {
+            'examples': {'examples': <Object>[]},
+          },
+          'snapshots': [
+            {'step': 3},
+          ],
+          'hyperparameters': {'learningRateMultiplier': 2},
+        },
+      });
+      final op = await client.tunedModels.create(tunedModel: stored);
+      expect(op.name, 'tunedModels/a');
+      expect(requests.single.url.path, '/v1beta/tunedModels');
+      expect(requests.single.method, 'POST');
+      expect(jsonDecode(requests.single.body), {
+        'displayName': 'example',
+        'tunedModelSource': {'tunedModel': 'tunedModels/b'},
+        'tuningTask': {
+          'trainingData': {
+            'examples': {'examples': <Object>[]},
+          },
+          'hyperparameters': {'learningRateMultiplier': 2},
+        },
+      });
+      await client.tunedModels.patch(name: 'tunedModels/a', tunedModel: stored);
+      expect(requests.last.method, 'PATCH');
+      expect(requests.last.url.path, '/v1beta/tunedModels/a');
+      expect(jsonDecode(requests.last.body), {'displayName': 'example'});
+      expect(stored.tuningTask!.snapshotMetrics!.single['step'], 3);
+      await client.tunedModels.create(
+        tunedModel: const TunedModel(
+          baseModel: 'models/base',
+          tuningData: Dataset(),
+          hyperparameters: Hyperparameters(learningRate: 0.1),
+        ),
+      );
+      expect(jsonDecode(requests.last.body), {
+        'baseModel': 'models/base',
+        'tuningTask': {
+          'trainingData': <String, dynamic>{},
+          'hyperparameters': {'learningRate': 0.1},
+        },
+      });
+      await expectLater(
+        client.tunedModels.create(tunedModel: stored.copyWith(baseModel: 'x')),
+        throwsArgumentError,
+      );
+      await expectLater(
+        client.tunedModels.create(
+          tunedModel: const TunedModel(
+            hyperparameters: Hyperparameters(
+              learningRate: 1,
+              learningRateMultiplier: 2,
+            ),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(requests, hasLength(3));
+    },
+  );
 }
