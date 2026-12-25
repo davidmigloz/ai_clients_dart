@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../../utils/deletion_id.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../memory_stores/mount_mode.dart';
@@ -411,6 +412,11 @@ class DeletedSessionResource {
   /// Unique identifier of the deleted resource.
   final String id;
 
+  /// Resource identifier from `session_resource_id`, with legacy `id` fallback.
+  String get sessionResourceId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Object type. Always "session_resource_deleted".
   final String type;
 
@@ -418,22 +424,36 @@ class DeletedSessionResource {
   const DeletedSessionResource({
     required this.id,
     this.type = 'session_resource_deleted',
+  }) : _keys = DeletionIdKeys.legacy;
+
+  const DeletedSessionResource._(
+    this._keys, {
+    required this.id,
+    required this.type,
   });
 
   /// Creates a [DeletedSessionResource] from JSON.
   factory DeletedSessionResource.fromJson(Map<String, dynamic> json) {
-    return DeletedSessionResource(
-      id: json['id'] as String,
+    return DeletedSessionResource._(
+      DeletionIdKeys.fromJson(json, 'session_resource_id'),
+      id: deletionId(json, 'session_resource_id'),
       type: json['type'] as String? ?? 'session_resource_deleted',
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'id': id, 'type': type};
+  Map<String, dynamic> toJson() => {
+    ..._keys.encode('session_resource_id', id),
+    'type': type,
+  };
 
   /// Creates a copy with replaced values.
   DeletedSessionResource copyWith({String? id, String? type}) {
-    return DeletedSessionResource(id: id ?? this.id, type: type ?? this.type);
+    return DeletedSessionResource._(
+      _keys,
+      id: id ?? this.id,
+      type: type ?? this.type,
+    );
   }
 
   @override

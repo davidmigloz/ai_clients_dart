@@ -1,12 +1,21 @@
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
+import '../common/equality_helpers.dart';
+import 'spending_limits.dart';
 
 /// Usage against the expected API and Vibe budgets.
 @immutable
 class BillingBudget {
+  /// Whether the budgets share a spending pool.
+  final bool? merged;
+
   /// Creates a [BillingBudget].
-  const BillingBudget({required this.apiBudget, required this.vibeBudget});
+  const BillingBudget({
+    this.merged,
+    required this.apiBudget,
+    required this.vibeBudget,
+  });
 
   /// API budget usage details.
   final BillingBudgetDetail apiBudget;
@@ -23,6 +32,7 @@ class BillingBudget {
       throw const FormatException('BillingBudget: missing vibe_budget');
     }
     return BillingBudget(
+      merged: json['merged'] as bool?,
       apiBudget: BillingBudgetDetail.fromJson(
         json['api_budget'] as Map<String, dynamic>,
       ),
@@ -34,15 +44,18 @@ class BillingBudget {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'merged': ?merged,
     'api_budget': apiBudget.toJson(),
     'vibe_budget': vibeBudget.toJson(),
   };
 
   /// Creates a copy with the given fields replaced.
   BillingBudget copyWith({
+    Object? merged = unsetCopyWithValue,
     BillingBudgetDetail? apiBudget,
     BillingBudgetDetail? vibeBudget,
   }) => BillingBudget(
+    merged: merged == unsetCopyWithValue ? this.merged : merged as bool?,
     apiBudget: apiBudget ?? this.apiBudget,
     vibeBudget: vibeBudget ?? this.vibeBudget,
   );
@@ -51,12 +64,13 @@ class BillingBudget {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BillingBudget &&
+          merged == other.merged &&
           runtimeType == other.runtimeType &&
           apiBudget == other.apiBudget &&
           vibeBudget == other.vibeBudget;
 
   @override
-  int get hashCode => Object.hashAll([apiBudget, vibeBudget]);
+  int get hashCode => Object.hashAll([merged, apiBudget, vibeBudget]);
 
   @override
   String toString() =>
@@ -68,8 +82,16 @@ class BillingBudget {
 /// Usage, budget amount, and reset time for one billing category.
 @immutable
 class BillingBudgetDetail {
+  /// Individual usage windows within the budget.
+  final List<BillingBudgetWindow>? windows;
+
+  /// Whether the budget is included in the subscription.
+  final bool? included;
+
   /// Creates a [BillingBudgetDetail].
   const BillingBudgetDetail({
+    this.windows,
+    this.included,
     this.currency,
     required this.initialBudget,
     this.paygEnabled,
@@ -108,6 +130,10 @@ class BillingBudgetDetail {
       );
     }
     return BillingBudgetDetail(
+      windows: (json['windows'] as List?)
+          ?.map((e) => BillingBudgetWindow.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      included: json['included'] as bool?,
       currency: json['currency'] == null ? null : json['currency'] as String,
       initialBudget: (json['initial_budget'] as num).toDouble(),
       paygEnabled: json['payg_enabled'] == null
@@ -120,6 +146,8 @@ class BillingBudgetDetail {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'windows': ?windows?.map((e) => e.toJson()).toList(),
+    'included': ?included,
     'currency': ?currency,
     'initial_budget': initialBudget,
     'payg_enabled': ?paygEnabled,
@@ -129,12 +157,20 @@ class BillingBudgetDetail {
 
   /// Creates a copy with the given fields replaced.
   BillingBudgetDetail copyWith({
+    Object? windows = unsetCopyWithValue,
+    Object? included = unsetCopyWithValue,
     Object? currency = unsetCopyWithValue,
     double? initialBudget,
     Object? paygEnabled = unsetCopyWithValue,
     String? resetAt,
     double? usagePercentage,
   }) => BillingBudgetDetail(
+    windows: windows == unsetCopyWithValue
+        ? this.windows
+        : (windows as List?)?.cast<BillingBudgetWindow>(),
+    included: included == unsetCopyWithValue
+        ? this.included
+        : included as bool?,
     currency: currency == unsetCopyWithValue
         ? this.currency
         : currency as String?,
@@ -150,6 +186,8 @@ class BillingBudgetDetail {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BillingBudgetDetail &&
+          valuesDeepEqual(windows, other.windows) &&
+          included == other.included &&
           runtimeType == other.runtimeType &&
           currency == other.currency &&
           initialBudget == other.initialBudget &&
@@ -159,6 +197,8 @@ class BillingBudgetDetail {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(windows),
+    included,
     currency,
     initialBudget,
     paygEnabled,

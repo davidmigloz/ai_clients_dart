@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
+import '../utils/http_diagnostics.dart';
 import 'interceptor.dart';
 
 /// Interceptor that transforms HTTP errors into typed exceptions.
 class ErrorInterceptor implements Interceptor {
   /// Creates an [ErrorInterceptor].
-  const ErrorInterceptor();
+  const ErrorInterceptor({this.redactionList = const []});
+
+  /// Additional sensitive header names.
+  final List<String> redactionList;
 
   @override
   Future<http.Response> intercept(
@@ -19,7 +23,7 @@ class ErrorInterceptor implements Interceptor {
     final response = await next(context);
 
     // Check for error status codes
-    if (response.statusCode >= 400) {
+    if (response.statusCode >= 300) {
       final latency = DateTime.now().difference(startTime);
       throw _createException(context, response, latency);
     }
@@ -35,19 +39,22 @@ class ErrorInterceptor implements Interceptor {
   ) {
     final requestMetadata = RequestMetadata(
       method: context.request.method,
-      url: context.request.url,
-      headers: _redactHeaders(context.request.headers),
+      url: diagnosticUrl(context.request.url),
+      headers: diagnosticHeaders(context.request.headers, redactionList),
       correlationId:
           context.metadata['correlationId'] as String? ??
-          context.request.headers['X-Request-ID'] ??
+          visibleRequestId(context.request, redactionList) ??
           'unknown',
       timestamp: DateTime.now(),
     );
 
+    final hint = signInHint(response.body);
     final responseMetadata = ResponseMetadata(
       statusCode: response.statusCode,
-      headers: response.headers,
-      bodyExcerpt: _truncateBody(response.body),
+      headers: diagnosticHeaders(response.headers, redactionList),
+      bodyExcerpt: response.statusCode == 401 || hint != null
+          ? '[REDACTED]'
+          : _truncateBody(response.body),
       latency: latency,
     );
 
@@ -57,6 +64,7 @@ class ErrorInterceptor implements Interceptor {
     // Handle authentication errors
     if (response.statusCode == 401) {
       return AuthenticationException(
+        signinUrl: hint,
         message: message,
         details: details,
         requestMetadata: requestMetadata,
@@ -101,7 +109,13 @@ class ErrorInterceptor implements Interceptor {
           return (error, []);
         }
         if (error is Map) {
-          return (error['message']?.toString() ?? 'Unknown error', [error]);
+          return (
+            error['message']?.toString() ?? 'Unknown error',
+            [Map<String, dynamic>.from(error)..remove('signin_url')],
+          );
+        }
+        if (json.containsKey('signin_url')) {
+          return ('Authentication required', []);
         }
         return (body, []);
       }
@@ -134,24 +148,5 @@ class ErrorInterceptor implements Interceptor {
   String _truncateBody(String body) {
     if (body.length <= 200) return body;
     return '${body.substring(0, 200)}...';
-  }
-
-  /// Redacts sensitive headers.
-  Map<String, String> _redactHeaders(Map<String, String> headers) {
-    const sensitiveKeys = [
-      'authorization',
-      'token',
-      'password',
-      'secret',
-      'bearer',
-    ];
-
-    return headers.map((key, value) {
-      final lowerKey = key.toLowerCase();
-      if (sensitiveKeys.any(lowerKey.contains)) {
-        return MapEntry(key, '[REDACTED]');
-      }
-      return MapEntry(key, value);
-    });
   }
 }

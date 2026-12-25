@@ -124,6 +124,19 @@ Environment variable:
 
 Use `BearerTokenProvider` when the Ollama server is exposed behind an authenticated reverse proxy or remote deployment.
 
+On the VM, `OLLAMA_HOST` accepts a bare server name (port 11434), a host
+and port, bracketed IPv6, or an HTTP(S) URL with a proxy path and query.
+Wildcard addresses use loopback. Bare `ollama.com` uses HTTPS. Explicit URLs
+use standard scheme ports. Configure credentials explicitly. For a cloud
+model through a signed-in local daemon use a `:cloud` name. For direct
+cloud requests use the hosted model name without that suffix.
+
+The timeout applies separately to credential lookup and each buffered
+attempt, including its body. The client prevents automatic redirects for
+requests carrying authorization, sensitive headers or query parameters.
+Configure the final endpoint directly. Protect error details and response
+excerpts as sensitive application data.
+
 For direct Ollama Cloud inference or hosted web tools, pass the cloud host explicitly:
 
 ```dart
@@ -133,7 +146,7 @@ final client = OllamaClient.withApiKey(
 );
 ```
 
-Here `apiKey` is your Ollama API key. Configure the host without an `/api` suffix; resources append their endpoint paths. Web search and fetch use the configured host and require Ollama Cloud or a proxy exposing those endpoints. Model creation and blob uploads require a local Ollama server. System One supports local models, cloud models through a signed-in local server, and direct cloud requests.
+Here `apiKey` is your Ollama API key. Configure the host without an `/api` suffix; resources append their endpoint paths. Web search defaults to three results when the limit is omitted or zero and caps it at ten. Web search and fetch use the configured host and require Ollama Cloud or a proxy exposing those endpoints. Model creation and blob uploads require a local Ollama server. System One supports local models, cloud models through a signed-in local server, and direct cloud requests.
 
 By default the client does **not** send an `X-Request-ID` header — Ollama's CORS allow-list excludes it, so sending it breaks the preflight in browser targets (Flutter Web / dart2wasm). A request ID is still generated internally for logging and error correlation. Set `OllamaConfig(sendRequestIdHeader: true)` to emit the header when talking to an intermediary (e.g. a reverse proxy) you've configured to accept it.
 
@@ -560,6 +573,12 @@ defaults. When these endpoints target a local Ollama server, the server proxies
 requests using its own signed-in account and discards the incoming bearer token.
 Use the explicit cloud base URL to select an account with an API key.
 
+Use `await client.whoami()` for the local daemon’s signed-in identity. This
+sends an empty `POST /api/me`. Ollama v0.40.26 supplies a default free plan
+if missing. Other versions may omit the plan, return 404 for this route,
+or return 503 when verification fails. Treat `AuthenticationException.signinUrl`
+as untrusted and verify its origin. See the [identity example](example/identity_example.dart).
+
 → [Account reporting example](example/account_example.dart)
 
 </details>
@@ -717,6 +736,7 @@ See the [example/](example/) directory for complete examples:
 | [`completions_example.dart`](example/completions_example.dart) | Plain text generation |
 | [`embeddings_example.dart`](example/embeddings_example.dart) | Text and multimodal embeddings |
 | [`audio_example.dart`](example/audio_example.dart) | Speech, transcription, and translation |
+| [`identity_example.dart`](example/identity_example.dart) | Signed-in daemon identity |
 | [`account_example.dart`](example/account_example.dart) | Cloud balance and usage |
 | [`models_example.dart`](example/models_example.dart) | Model management |
 | [`system_one_example.dart`](example/system_one_example.dart) | Choice, yes/no, and score decisions |

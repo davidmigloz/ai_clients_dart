@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../../utils/deletion_id.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import 'credential_auth.dart';
@@ -164,6 +165,11 @@ class DeletedCredential {
   /// Unique identifier of the deleted credential.
   final String id;
 
+  /// Resource identifier from `vault_credential_id`, with legacy `id` fallback.
+  String get vaultCredentialId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Object type. Always "vault_credential_deleted".
   final String type;
 
@@ -171,22 +177,32 @@ class DeletedCredential {
   const DeletedCredential({
     required this.id,
     this.type = 'vault_credential_deleted',
-  });
+  }) : _keys = DeletionIdKeys.legacy;
+
+  const DeletedCredential._(this._keys, {required this.id, required this.type});
 
   /// Creates a [DeletedCredential] from JSON.
   factory DeletedCredential.fromJson(Map<String, dynamic> json) {
-    return DeletedCredential(
-      id: json['id'] as String,
+    return DeletedCredential._(
+      DeletionIdKeys.fromJson(json, 'vault_credential_id'),
+      id: deletionId(json, 'vault_credential_id'),
       type: json['type'] as String? ?? 'vault_credential_deleted',
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'id': id, 'type': type};
+  Map<String, dynamic> toJson() => {
+    ..._keys.encode('vault_credential_id', id),
+    'type': type,
+  };
 
   /// Creates a copy with replaced values.
   DeletedCredential copyWith({String? id, String? type}) {
-    return DeletedCredential(id: id ?? this.id, type: type ?? this.type);
+    return DeletedCredential._(
+      _keys,
+      id: id ?? this.id,
+      type: type ?? this.type,
+    );
   }
 
   @override

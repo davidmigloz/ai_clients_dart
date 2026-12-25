@@ -1656,6 +1656,9 @@ enum AdminUsageType {
   /// Represents vibe_audio_characters.
   vibeAudioCharacters('vibe_audio_characters'),
 
+  /// Wire value `connector_gateway_relay`.
+  connectorGatewayRelay('connector_gateway_relay'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 
@@ -2457,6 +2460,9 @@ enum AdminBillingEventType {
 
   /// Represents vibe_audio_characters.
   vibeAudioCharacters('vibe_audio_characters'),
+
+  /// Wire value `api_workflow_executions`.
+  apiWorkflowExecutions('api_workflow_executions'),
 
   /// Fallback for an unrecognized server value.
   unknown('unknown');

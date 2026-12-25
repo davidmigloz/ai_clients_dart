@@ -23,7 +23,7 @@ void main() async {
   try {
     // Connect to the Live API with configuration
     final session = await liveClient.connect(
-      model: 'gemini-3.8-live',
+      model: 'gemini-live-1',
       liveConfig: LiveConfig(
         generationConfig: LiveGenerationConfig.audioOnly(
           speechConfig: SpeechConfig.withVoice(LiveVoices.puck),
@@ -160,7 +160,7 @@ Future<void> resumeSessionExample(
   String resumptionToken,
 ) async {
   final session = await liveClient.resume(
-    model: 'gemini-3.8-live',
+    model: 'gemini-live-1',
     resumptionToken: resumptionToken,
     liveConfig: LiveConfig(generationConfig: LiveGenerationConfig.audioOnly()),
   );

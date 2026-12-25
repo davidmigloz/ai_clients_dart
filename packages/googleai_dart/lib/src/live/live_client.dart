@@ -103,6 +103,9 @@ class LiveClient {
     LiveConfig? liveConfig,
     String? accessToken,
   }) async {
+    if (model.split('/').last == 'gemini-live-duplex-1') {
+      throw UnsupportedError('For Duplex use client.interactions.live.');
+    }
     final cancellation = Completer<void>();
     _pendingConnections.add(cancellation);
     try {

@@ -15,6 +15,9 @@ enum OutboundAuthenticationType {
   /// Slack App authentication.
   slackApp('slack_app'),
 
+  /// Linear app authentication.
+  linearApp('linear_app'),
+
   /// Unknown authentication type (forward-compatibility fallback).
   unknown('unknown');
 

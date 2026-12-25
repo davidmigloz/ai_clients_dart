@@ -6,6 +6,7 @@ import '../interceptors/error_interceptor.dart';
 import '../interceptors/interceptor.dart';
 import '../interceptors/logging_interceptor.dart';
 import '../resources/agents/agents_resource.dart';
+import '../resources/api_keys_resource.dart';
 import '../resources/audio/audio_resource.dart';
 import '../resources/batch/batch_resource.dart';
 import '../resources/billing/billing_resource.dart';
@@ -201,6 +202,9 @@ class MistralClient {
 
   /// Inbound webhook sources for platform triggers (beta).
   late final WebhooksResource webhooks;
+
+  /// Operations on the current workspace API key.
+  late final ApiKeysResource apiKeys;
 
   /// Resource for MCP connectors (Beta).
   late final ConnectorsResource connectors;
@@ -436,6 +440,14 @@ class MistralClient {
     );
 
     skills = SkillsResource(
+      config: this.config,
+      httpClient: _httpClient,
+      interceptorChain: _interceptorChain,
+      requestBuilder: _requestBuilder,
+      ensureNotClosed: _ensureNotClosed,
+    );
+
+    apiKeys = ApiKeysResource(
       config: this.config,
       httpClient: _httpClient,
       interceptorChain: _interceptorChain,

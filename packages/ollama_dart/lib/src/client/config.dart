@@ -2,6 +2,7 @@ import 'package:logging/logging.dart';
 
 import '../auth/auth_provider.dart';
 import '../platform/environment.dart';
+import 'environment_host.dart';
 
 /// Retry policy configuration.
 class RetryPolicy {
@@ -56,7 +57,8 @@ class OllamaConfig {
   /// Default query parameters to include in all requests.
   final Map<String, String> defaultQueryParams;
 
-  /// Request timeout.
+  /// Timeout for credential lookup and each buffered transport attempt.
+  /// Streams apply it to startup and idle intervals between received bytes.
   final Duration timeout;
 
   /// Retry policy.
@@ -110,11 +112,7 @@ class OllamaConfig {
   /// Throws [UnsupportedError] on web platforms.
   factory OllamaConfig.fromEnvironment() {
     final host = getEnvironmentVariable('OLLAMA_HOST');
-    return OllamaConfig(
-      baseUrl: (host != null && host.isNotEmpty)
-          ? host
-          : 'http://localhost:11434',
-    );
+    return OllamaConfig(baseUrl: environmentHost(host));
   }
 
   /// Creates a copy with overridden values.

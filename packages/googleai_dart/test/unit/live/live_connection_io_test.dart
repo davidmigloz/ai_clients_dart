@@ -159,6 +159,49 @@ Blob _avatarBlob(BidiGenerateContentServerContent message) =>
     (message.modelTurn!.parts.single as InlineDataPart).inlineData;
 
 void main() {
+  test('Duplex needs Live Interactions', () async {
+    final live = _createLive(const GoogleAIConfig());
+    await expectLater(
+      live.connect(model: 'models/gemini-live-duplex-1'),
+      throwsUnsupportedError,
+    );
+  });
+  final disabled = AudioTranscriptionConfig.disabled();
+  for (final (label, setting, flag) in [
+    ('omitted', disabled.copyWith(), false),
+    ('null', disabled.copyWith(enabled: null), false),
+    ('false', disabled.copyWith(enabled: false), false),
+    ('true', disabled.copyWith(enabled: true), true),
+    ('reset', disabled.resetEnabled(), null),
+  ]) {
+    test('transcription toggle $label persists and controls setup', () async {
+      expect(setting.toJson(), <String, dynamic>{'enabled': ?flag});
+      final restored = AudioTranscriptionConfig.fromJson(setting.toJson());
+      final server = await _Server.start();
+      final live = _createLive(GoogleAIConfig(baseUrl: server.baseUrl));
+      final session = await live.connect(
+        model: 'gemini-live-1',
+        liveConfig: LiveConfig(
+          inputAudioTranscription: restored,
+          outputAudioTranscription: restored,
+        ),
+      );
+      final setup =
+          (await server.handshake.future).firstMessage['setup'] as Map;
+      for (final key in [
+        'inputAudioTranscription',
+        'outputAudioTranscription',
+      ]) {
+        if (flag == false) {
+          expect(setup, isNot(contains(key)));
+        } else {
+          expect(setup[key], isEmpty);
+        }
+      }
+      await session.close();
+    });
+  }
+
   test('Vertex 3.8 Live sends context updates in order', () async {
     final frames = <Map<String, dynamic>>[];
     final received = Completer<void>();

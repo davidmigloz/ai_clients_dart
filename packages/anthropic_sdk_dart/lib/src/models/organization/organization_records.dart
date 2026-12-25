@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
@@ -375,30 +376,38 @@ final class DeletedOrganizationInvite {
   /// The removed invitation ID.
   final String id;
 
+  /// Resource identifier from `invite_id`, with legacy `id` fallback.
+  String get inviteId => id;
+
+  final DeletionIdKeys _keys;
+
   /// The response discriminator.
   String get type => 'invite_deleted';
 
   /// Creates a [DeletedOrganizationInvite].
-  const DeletedOrganizationInvite({required this.id});
+  const DeletedOrganizationInvite({required this.id})
+    : _keys = DeletionIdKeys.legacy;
+
+  const DeletedOrganizationInvite._(this._keys, {required this.id});
 
   /// Reads a [DeletedOrganizationInvite] from its response object.
   factory DeletedOrganizationInvite.fromJson(Map<String, dynamic> json) {
     checkOrganizationType(json, 'invite_deleted');
-    return DeletedOrganizationInvite(
-      id: requiredOrganizationField<String>(
-        json,
-        'id',
-        'DeletedOrganizationInvite',
-      ),
+    return DeletedOrganizationInvite._(
+      DeletionIdKeys.fromJson(json, 'invite_id'),
+      id: deletionId(json, 'invite_id'),
     );
   }
 
   /// Converts this record to JSON.
-  Map<String, dynamic> toJson() => {'type': type, 'id': id};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    ..._keys.encode('invite_id', id),
+  };
 
   /// Copies this record with selected values replaced.
   DeletedOrganizationInvite copyWith({String? id}) =>
-      DeletedOrganizationInvite(id: id ?? this.id);
+      DeletedOrganizationInvite._(_keys, id: id ?? this.id);
 
   @override
   bool operator ==(Object other) =>
@@ -418,30 +427,38 @@ final class DeletedOrganizationUser {
   /// The removed user ID.
   final String id;
 
+  /// Resource identifier from `user_id`, with legacy `id` fallback.
+  String get userId => id;
+
+  final DeletionIdKeys _keys;
+
   /// The response discriminator.
   String get type => 'user_deleted';
 
   /// Creates a [DeletedOrganizationUser].
-  const DeletedOrganizationUser({required this.id});
+  const DeletedOrganizationUser({required this.id})
+    : _keys = DeletionIdKeys.legacy;
+
+  const DeletedOrganizationUser._(this._keys, {required this.id});
 
   /// Reads a [DeletedOrganizationUser] from its response object.
   factory DeletedOrganizationUser.fromJson(Map<String, dynamic> json) {
     checkOrganizationType(json, 'user_deleted');
-    return DeletedOrganizationUser(
-      id: requiredOrganizationField<String>(
-        json,
-        'id',
-        'DeletedOrganizationUser',
-      ),
+    return DeletedOrganizationUser._(
+      DeletionIdKeys.fromJson(json, 'user_id'),
+      id: deletionId(json, 'user_id'),
     );
   }
 
   /// Converts this record to JSON.
-  Map<String, dynamic> toJson() => {'type': type, 'id': id};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    ..._keys.encode('user_id', id),
+  };
 
   /// Copies this record with selected values replaced.
   DeletedOrganizationUser copyWith({String? id}) =>
-      DeletedOrganizationUser(id: id ?? this.id);
+      DeletedOrganizationUser._(_keys, id: id ?? this.id);
 
   @override
   bool operator ==(Object other) =>

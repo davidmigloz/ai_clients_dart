@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/equality_helpers.dart';
 
@@ -152,15 +153,24 @@ final class OrganizationRbacGroupMember {
 final class DeletedOrganizationRbacGroup {
   /// Parses the group deletion receipt.
   DeletedOrganizationRbacGroup.fromJson(Map<String, dynamic> json)
-    : id = requiredOrganizationField<String>(json, 'id', 'deleted RBAC group') {
+    : _keys = DeletionIdKeys.fromJson(json, 'rbac_group_id'),
+      id = deletionId(json, 'rbac_group_id') {
     checkOrganizationType(json, 'rbac_group_deleted');
   }
 
   /// The deleted group ID.
   final String id;
 
+  /// Resource identifier from `rbac_group_id`, with legacy `id` fallback.
+  String get rbacGroupId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Converts the deletion receipt to JSON.
-  Map<String, dynamic> toJson() => {'type': 'rbac_group_deleted', 'id': id};
+  Map<String, dynamic> toJson() => {
+    'type': 'rbac_group_deleted',
+    ..._keys.encode('rbac_group_id', id),
+  };
 
   @override
   bool operator ==(Object other) =>

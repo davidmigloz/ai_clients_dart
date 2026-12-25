@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../auth/auth_provider.dart';
@@ -5,6 +7,7 @@ import '../interceptors/auth_interceptor.dart';
 import '../interceptors/error_interceptor.dart';
 import '../interceptors/interceptor.dart';
 import '../interceptors/logging_interceptor.dart';
+import '../models/account/user_response.dart';
 import '../resources/audio_resource.dart';
 import '../resources/balance_resource.dart';
 import '../resources/blobs_resource.dart';
@@ -152,7 +155,10 @@ class OllamaClient {
     final interceptors = <Interceptor>[
       // Auth interceptor only if auth provider is configured
       if (this.config.authProvider != null)
-        AuthInterceptor(authProvider: this.config.authProvider!),
+        AuthInterceptor(
+          authProvider: this.config.authProvider!,
+          timeout: this.config.timeout,
+        ),
       // Logging interceptor
       LoggingInterceptor(
         logLevel: this.config.logLevel,
@@ -160,7 +166,7 @@ class OllamaClient {
         sendRequestIdHeader: this.config.sendRequestIdHeader,
       ),
       // Error interceptor
-      const ErrorInterceptor(),
+      ErrorInterceptor(redactionList: this.config.redactionList),
     ];
 
     // Interceptor order is Auth → Logging → Error
@@ -303,6 +309,22 @@ class OllamaClient {
     return OllamaClient(
       config: OllamaConfig.fromEnvironment(),
       httpClient: httpClient,
+    );
+  }
+
+  /// Reads the server's signed-in account using an empty POST to /api/me.
+  ///
+  /// The local daemon selects its own cloud account. A bearer token sent to
+  /// that daemon does not select another user. Older servers may return 404.
+  Future<UserResponse> whoami({Future<void>? abortTrigger}) async {
+    final request = http.Request('POST', _requestBuilder.buildUrl('/api/me'))
+      ..headers.addAll(_requestBuilder.buildHeaders());
+    final response = await _interceptorChain.execute(
+      request,
+      abortTrigger: abortTrigger,
+    );
+    return UserResponse.fromJson(
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
     );
   }
 

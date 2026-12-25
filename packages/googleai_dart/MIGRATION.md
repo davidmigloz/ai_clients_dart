@@ -50,6 +50,21 @@ Handle `InteractionImageResponseFormatSize.size8k` and
 omit the MIME type or request PNG. Implementations of InteractionsResource
 must accept the optional cacheControl parameter on create and createStream.
 
+### Live sessions
+
+For Duplex, replace `client.createLiveClient().connect(model: 'gemini-live-duplex-1')`
+with `client.interactions.live` on Developer v1beta. Use a scoped token in
+browsers. Classes implementing InteractionsResource must expose the live
+getter. Existing BidiGenerateContent sessions keep their own auth and setup.
+
+`AudioTranscriptionConfig.disabled().copyWith(enabled: null)` still preserves
+false. Pass `enabled: true` to re-enable explicitly or call `resetEnabled()`
+to restore the default and omit the persisted flag.
+
+Google shut down Lyria RealTime on December 15, 2026. Remove hosted calls
+to `createLiveMusicClient()`. The deprecated API accepts a custom gateway
+for existing implementations. There is no automatic conversion to Lyria 4.
+
 ## Migrating from v13.x to v14.0.0
 
 Handle new cases in exhaustive switches and check nullable file timestamps.

@@ -25,7 +25,7 @@ class WebResource extends ResourceBase {
 
   /// Searches the web for [request]'s query.
   ///
-  /// Omitting `maxResults` leaves the server default (currently five results).
+  /// Omitting `maxResults` or passing zero uses the server default of three.
   /// The hosted API supports at most ten results. Validation remains server-side.
   Future<WebSearchResponse> search({
     required WebSearchRequest request,
@@ -70,6 +70,6 @@ class WebResource extends ResourceBase {
       request,
       abortTrigger: abortTrigger,
     );
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
   }
 }

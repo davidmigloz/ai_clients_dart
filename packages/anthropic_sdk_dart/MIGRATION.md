@@ -8,6 +8,22 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Prefer resource identifiers in deletion responses
+
+Claude now returns resource-specific IDs. Existing `id` getters and
+constructors continue to work. A decoded receipt retains the original
+keys on serialization. Conflicting IDs fail decoding. Update custom
+implementations and regenerate mocks of deletion models to expose their
+named getters, including batches, skills, profiles and Managed Agents.
+
+```dart
+// Before
+final id = (await client.messages.batches.deleteBatch(batchId)).id;
+
+// After
+final id = (await client.messages.batches.deleteBatch(batchId)).messageBatchId;
+```
+
 ### Update request overrides and thinking display switches
 
 Handle `ThinkingDisplayMode.titles` in exhaustive switches. Regenerate mocks

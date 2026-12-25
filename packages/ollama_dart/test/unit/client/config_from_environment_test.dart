@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:ollama_dart/ollama_dart.dart';
+import 'package:ollama_dart/src/client/environment_host.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -37,7 +38,7 @@ void main() {
         return;
       }
       final config = OllamaConfig.fromEnvironment();
-      expect(config.baseUrl, host);
+      expect(config.baseUrl, environmentHost(host));
     });
 
     test('has no auth provider', () {

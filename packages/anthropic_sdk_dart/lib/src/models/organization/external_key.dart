@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
@@ -503,10 +504,17 @@ final class ExternalKeyValidation {
 @immutable
 final class DeletedExternalKey {
   /// Creates this Admin API record.
-  const DeletedExternalKey({required this.id});
+  const DeletedExternalKey({required this.id}) : _keys = DeletionIdKeys.legacy;
+
+  const DeletedExternalKey._(this._keys, {required this.id});
 
   /// The registered key ID.
   final String id;
+
+  /// Resource identifier from `external_key_id`, with legacy `id` fallback.
+  String get externalKeyId => id;
+
+  final DeletionIdKeys _keys;
 
   /// The wire discriminator.
   String get type => 'external_key_deleted';
@@ -514,15 +522,21 @@ final class DeletedExternalKey {
   /// Decodes this Admin API record.
   factory DeletedExternalKey.fromJson(Map<String, dynamic> json) {
     checkOrganizationType(json, 'external_key_deleted');
-    return DeletedExternalKey(id: _required<String>(json, 'id'));
+    return DeletedExternalKey._(
+      DeletionIdKeys.fromJson(json, 'external_key_id'),
+      id: deletionId(json, 'external_key_id'),
+    );
   }
 
   /// Encodes this record using its wire keys.
-  Map<String, dynamic> toJson() => {'type': type, 'id': id};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    ..._keys.encode('external_key_id', id),
+  };
 
   /// Copies this record with selected fields replaced.
   DeletedExternalKey copyWith({String? id}) =>
-      DeletedExternalKey(id: id ?? this.id);
+      DeletedExternalKey._(_keys, id: id ?? this.id);
 
   @override
   bool operator ==(Object other) =>

@@ -31,7 +31,7 @@ Future<void> main(List<String> args) async {
   final live = client.createLiveClient();
   try {
     final session = await live.connect(
-      model: 'gemini-3.5-transcribe-live',
+      model: 'gemini-transcribe-live-1',
       liveConfig: LiveConfig(
         generationConfig: LiveGenerationConfig.textOnly(),
         inputAudioTranscription: const AudioTranscriptionConfig(),
