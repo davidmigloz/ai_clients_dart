@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:async' hide TimeoutException;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -91,13 +91,52 @@ mixin StreamingResource on ResourceBase {
     required http.Request Function() createRequest,
     required T Function(Map<String, dynamic>) fromJson,
     Future<void>? abortTrigger,
+    bool Function(T)? isTerminal,
+    bool waitForEof = false,
   }) => _streamBody(
     createRequest: createRequest,
     abortTrigger: abortTrigger,
-    transform: (body) => parseNDJSON(body).map((json) {
-      if (json['error'] != null) throwInlineStreamError(json);
-      return fromJson(json);
-    }),
+    terminal: waitForEof ? null : isTerminal,
+    transform: (body) {
+      var complete = false;
+      return bytesToLines(body).transform(
+        StreamTransformer<String, T>.fromHandlers(
+          handleData: (line, sink) {
+            if (line.trim().isEmpty) return;
+            // Keep the historical tolerance for non-JSON lines. A broken
+            // trailing record invalidates an intermediate create success.
+            complete = false;
+            final Object? json;
+            try {
+              json = jsonDecode(line);
+            } on FormatException {
+              return;
+            }
+            if (json is! Map<String, dynamic>) return;
+            try {
+              if (json['error'] != null) throwInlineStreamError(json);
+              final event = fromJson(json);
+              if (waitForEof) complete = isTerminal?.call(event) ?? false;
+              sink.add(event);
+            } catch (error, trace) {
+              sink
+                ..addError(error, trace)
+                ..close();
+            }
+          },
+          handleDone: (sink) {
+            if (!complete && isTerminal != null) {
+              sink.addError(
+                const StreamException(
+                  message: 'Stream ended without its completion event',
+                ),
+              );
+            }
+            sink.close();
+          },
+        ),
+      );
+    },
   );
 
   /// Streams raw response bytes without buffering or decoding binary audio.
@@ -116,6 +155,7 @@ mixin StreamingResource on ResourceBase {
   Stream<T> _streamBody<T>({
     required http.Request Function() createRequest,
     required Stream<T> Function(Stream<List<int>>) transform,
+    bool Function(T)? terminal,
     Future<void>? abortTrigger,
   }) {
     ensureNotClosed?.call();
@@ -123,11 +163,15 @@ mixin StreamingResource on ResourceBase {
     StreamSubscription<dynamic>? subscription;
     late StreamController<T> controller;
     var stopped = false;
+    Timer? timer;
+    final idle = Stopwatch();
     var requestId = generateRequestId();
 
     void stop({bool abort = true}) {
       if (stopped) return;
       stopped = true;
+      timer?.cancel();
+      idle.stop();
       if (abort && !requestAbort.isCompleted) requestAbort.complete();
       // The parser uses forwarding transformations, so canceling this
       // subscription reaches the body even when no complete line is available.
@@ -141,7 +185,25 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void resetTimeout() {
+      timer?.cancel();
+      if (stopped || controller.isPaused) return;
+      idle
+        ..reset()
+        ..start();
+      timer = Timer(config.timeout, () {
+        finish(
+          TimeoutException(
+            message: 'Timed out waiting for stream data',
+            timeout: config.timeout,
+            elapsed: idle.elapsed,
+          ),
+        );
+      });
+    }
+
     Future<void> run() async {
+      resetTimeout();
       try {
         ensureNotClosed?.call();
         final request = createRequest();
@@ -150,6 +212,7 @@ mixin StreamingResource on ResourceBase {
           request,
         );
         if (stopped) return;
+        ensureNotClosed?.call();
         requestId = correlationId;
         final abortable =
             http.AbortableRequest(
@@ -168,9 +231,14 @@ mixin StreamingResource on ResourceBase {
           response.stream.listen(null).cancel().ignore();
           return;
         }
+        resetTimeout();
+        final bytes = response.stream.map((chunk) {
+          if (chunk.isNotEmpty) resetTimeout();
+          return chunk;
+        });
         if (response.statusCode >= 400) {
           final errorBytes = <int>[];
-          subscription = response.stream.listen(
+          subscription = bytes.listen(
             errorBytes.addAll,
             onError: finish,
             onDone: () {
@@ -192,9 +260,17 @@ mixin StreamingResource on ResourceBase {
             },
           );
         } else {
-          subscription = transform(response.stream).listen(
+          subscription = transform(bytes).listen(
             (event) {
-              if (!stopped) controller.add(event);
+              if (stopped) return;
+              try {
+                final done = terminal?.call(event) ?? false;
+                controller.add(event);
+                // Async subscription cleanup must not delay public completion.
+                if (done) finish();
+              } catch (error, trace) {
+                finish(error, trace);
+              }
             },
             onError: finish,
             onDone: finish,
@@ -227,8 +303,14 @@ mixin StreamingResource on ResourceBase {
         }
         unawaited(run());
       },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
+      onPause: () {
+        timer?.cancel();
+        subscription?.pause();
+      },
+      onResume: () {
+        resetTimeout();
+        subscription?.resume();
+      },
       onCancel: stop,
     );
     return controller.stream;
@@ -346,7 +428,11 @@ mixin StreamingResource on ResourceBase {
   /// `{"error": "message string"}`.
   Never throwInlineStreamError(Map<String, dynamic> json) {
     final error = json['error'];
-    final message = error is String ? error : 'Unknown stream error';
+    final message = switch (error) {
+      String() => error,
+      {'message': final String detail} => detail,
+      _ => 'Unknown stream error',
+    };
     Logger('Ollama.HTTP').warning('Inline stream error: $message');
     throw StreamException(message: message, partialData: jsonEncode(json));
   }

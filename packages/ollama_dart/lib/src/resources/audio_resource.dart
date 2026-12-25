@@ -180,12 +180,10 @@ Stream<TranscriptionStreamEvent> _parseTranscriptEvents(
     if (data.isEmpty || finished) return;
     final payload = data.join('\n');
     data.clear();
-    if (payload == '[DONE]') {
-      finished = true;
-      sink.close();
-      return;
-    }
     try {
+      if (payload == '[DONE]') {
+        throw const StreamException(message: 'Missing transcript.text.done');
+      }
       final json = jsonDecode(payload) as Map<String, dynamic>;
       if (json['error'] case final Object error) {
         final message = error is Map
@@ -221,9 +219,23 @@ Stream<TranscriptionStreamEvent> _parseTranscriptEvents(
               data.add(value.startsWith(' ') ? value.substring(1) : value);
             }
           },
+          handleError: (error, trace, sink) {
+            finished = true;
+            sink
+              ..addError(error, trace)
+              ..close();
+          },
           handleDone: (sink) {
             emit(sink);
-            if (!finished) sink.close();
+            if (!finished) {
+              sink
+                ..addError(
+                  const StreamException(
+                    message: 'Missing transcript.text.done',
+                  ),
+                )
+                ..close();
+            }
           },
         ),
       );

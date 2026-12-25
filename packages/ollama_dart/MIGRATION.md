@@ -54,6 +54,18 @@ Object? value(SystemOneContent content) => switch (content) {
 };
 ```
 
+### Stream completion
+
+Previously a truncated stream could finish silently. Keep partial output separate
+until the stream completes. Handle `StreamException` on clean EOF without completion and
+`TimeoutException` on inactivity (five minutes by default). For create, consume
+through EOF because an implicit pull can emit an intermediate success. A bare
+`[DONE]` cannot replace the final transcript event. Raw speech still ends at EOF.
+Malformed transcript JSON can raise `FormatException`. NDJSON still skips malformed
+JSON lines, which invalidate a preceding create success if no final success follows.
+Custom resource implementations overriding `streamRequest` should accept the
+optional `isTerminal` predicate and `waitForEof` flag.
+
 ## Migrating from v4.x to v5.0.0
 
 `EmbedInput` gains two variants for media and mixed batches. Update exhaustive
