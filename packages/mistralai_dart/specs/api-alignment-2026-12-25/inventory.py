@@ -96,7 +96,7 @@ for key in sorted(before.keys() | after.keys() | python.keys() | ts.keys()):
     resource = {"context": "managedSearchIndexes", "client": "realtime", "whoami": "users",
                 "fine_tuning": "fineTuning", "service-accounts": "serviceAccounts",
                 "api-keys": "apiKeys"}.get(surface, surface)
-    if path.startswith("/v1/chat/") and not path.endswith("completions"):
+    if path.startswith("/v1/chat/") and not physical.endswith("completions"):
         resource = path.split("/")[-1]
     disposition = ("added" if key not in before else "changed" if before[key] != item else "check existing")
     if key not in after:
