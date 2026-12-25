@@ -159,7 +159,7 @@ void main() {
       {'name': 'updated'},
       {'default_environment': null},
       {
-        'multi_agent': {'max_concurrent_subagents': null},
+        'multi_agent': {'enabled': false, 'max_concurrent_subagents': null},
       },
     ]) {
       expect(() => parse({'model': 'm', ...extra}), throwsFormatException);
