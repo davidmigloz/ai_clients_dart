@@ -127,13 +127,13 @@ class WorkflowParam {
 @immutable
 class TracingParam {
   /// Creates a [TracingParam].
-  const TracingParam({required this.enabled});
+  const TracingParam({this.enabled});
 
   /// Whether tracing is enabled.
-  final bool enabled;
+  final bool? enabled;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'enabled': enabled};
+  Map<String, dynamic> toJson() => {'enabled': ?enabled};
 
   @override
   String toString() => 'TracingParam(enabled: $enabled)';
@@ -143,14 +143,18 @@ class TracingParam {
 @immutable
 class RateLimitsParam {
   /// Creates a [RateLimitsParam].
-  const RateLimitsParam({required this.maxRequestsPer1Minute});
+  const RateLimitsParam({this.maxRequestsPer1Minute});
 
   /// Maximum allowed requests per one-minute window.
-  final int maxRequestsPer1Minute;
+  final int? maxRequestsPer1Minute;
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    'max_requests_per_1_minute': _positive(maxRequestsPer1Minute, 'rate limit'),
+    if (maxRequestsPer1Minute != null)
+      'max_requests_per_1_minute': _positive(
+        maxRequestsPer1Minute!,
+        'rate limit',
+      ),
   };
 
   @override
@@ -193,13 +197,13 @@ class ChatkitConfigurationParam {
 @immutable
 class AutomaticThreadTitlingParam {
   /// Creates an [AutomaticThreadTitlingParam].
-  const AutomaticThreadTitlingParam({required this.enabled});
+  const AutomaticThreadTitlingParam({this.enabled});
 
   /// Whether automatic thread titling is enabled.
-  final bool enabled;
+  final bool? enabled;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'enabled': enabled};
+  Map<String, dynamic> toJson() => {'enabled': ?enabled};
 
   @override
   String toString() => 'AutomaticThreadTitlingParam(enabled: $enabled)';
@@ -209,14 +213,10 @@ class AutomaticThreadTitlingParam {
 @immutable
 class FileUploadParam {
   /// Creates a [FileUploadParam].
-  const FileUploadParam({
-    required this.enabled,
-    this.maxFileSize,
-    this.maxFiles,
-  });
+  const FileUploadParam({this.enabled, this.maxFileSize, this.maxFiles});
 
   /// Whether file uploads are enabled.
-  final bool enabled;
+  final bool? enabled;
 
   /// Maximum file size in megabytes.
   final int? maxFileSize;
@@ -226,7 +226,7 @@ class FileUploadParam {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    'enabled': enabled,
+    'enabled': ?enabled,
     if (maxFileSize != null)
       'max_file_size': _positive(maxFileSize!, 'file size', max: 512),
     if (maxFiles != null) 'max_files': _positive(maxFiles!, 'file count'),
@@ -240,17 +240,17 @@ class FileUploadParam {
 @immutable
 class HistoryParam {
   /// Creates a [HistoryParam].
-  const HistoryParam({required this.enabled, this.recentThreads});
+  const HistoryParam({this.enabled, this.recentThreads});
 
   /// Whether chat history is persisted.
-  final bool enabled;
+  final bool? enabled;
 
   /// Number of prior threads to surface in history views.
   final int? recentThreads;
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    'enabled': enabled,
+    'enabled': ?enabled,
     if (recentThreads != null)
       'recent_threads': _positive(recentThreads!, 'history size'),
   };

@@ -34,6 +34,10 @@ lifetime. Update custom serializers and HTTP fixtures that expected an integer.
 Add the optional `Future<void>? abortTrigger` argument to ChatKit resource
 overrides and `String? user` to thread listing overrides. Thread item IDs and
 type strings remain unchanged. Prefer typed content for current deliveries.
+The request overrides for `enabled` and `maxRequestsPer1Minute` are now
+nullable. Check for null before reading them. Omission leaves the server
+default in effect. Response fixtures need explicit nullable fields such
+as `first_id`, `last_id` and `title`, and the workflow tracing object.
 
 ```dart
 // Before

@@ -143,6 +143,11 @@ class ChatkitWorkflow {
 
   /// Creates a [ChatkitWorkflow] from JSON.
   factory ChatkitWorkflow.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('version') ||
+        !json.containsKey('state_variables') ||
+        json['tracing'] == null) {
+      throw const FormatException('Incomplete ChatkitWorkflow');
+    }
     return ChatkitWorkflow(
       id: json['id'] as String,
       version: json['version'] as String?,
@@ -311,6 +316,9 @@ class ChatSessionFileUpload {
 
   /// Creates a [ChatSessionFileUpload] from JSON.
   factory ChatSessionFileUpload.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('max_files') || !json.containsKey('max_file_size')) {
+      throw const FormatException('Incomplete ChatSessionFileUpload');
+    }
     return ChatSessionFileUpload(
       enabled: json['enabled'] as bool,
       maxFileSize: json['max_file_size'] as int?,
@@ -346,6 +354,9 @@ class ChatSessionHistory {
 
   /// Creates a [ChatSessionHistory] from JSON.
   factory ChatSessionHistory.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('recent_threads')) {
+      throw const FormatException('Incomplete ChatSessionHistory');
+    }
     return ChatSessionHistory(
       enabled: json['enabled'] as bool,
       recentThreads: json['recent_threads'] as int?,

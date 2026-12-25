@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/chatkit/chatkit.dart';
 import '../utils/file_segment.dart';
+import '../utils/private_beta_headers.dart';
 import 'base_resource.dart';
 
 T _decode<T>(http.Response response, T Function(Map<String, dynamic>) decode) {
@@ -38,10 +39,12 @@ T _decode<T>(http.Response response, T Function(Map<String, dynamic>) decode) {
 /// // Send the session secret only to the intended user.
 ///
 /// // List threads for this user
-/// final threads = await client.chatkit.threads.list();
+/// final threads = await client.chatkit.threads.list(user: session.user);
 ///
 /// // Get thread items
-/// final items = await client.chatkit.threads.items.list(threads.data.first.id);
+/// if(threads.data.isNotEmpty){
+///   final items = await client.chatkit.threads.items.list(threads.data.first.id);
+/// }
 /// ```
 class ChatkitResource extends ResourceBase {
   /// Creates a [ChatkitResource].
@@ -123,10 +126,10 @@ class ChatkitSessionsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_endpoint);
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+      ..bodyBytes = utf8.encode(jsonEncode(request.toJson()));
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
@@ -159,7 +162,7 @@ class ChatkitSessionsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '$_endpoint/${fileSegment(sessionId)}/cancel',
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
       httpRequest,
@@ -251,7 +254,7 @@ class ChatkitThreadsResource extends ResourceBase {
       _endpoint,
       queryParams: queryParams.isNotEmpty ? queryParams : null,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
       httpRequest,
@@ -284,7 +287,7 @@ class ChatkitThreadsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(threadId)}');
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
       httpRequest,
@@ -316,7 +319,7 @@ class ChatkitThreadsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(threadId)}');
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
       httpRequest,
@@ -393,7 +396,7 @@ class ChatkitThreadItemsResource extends ResourceBase {
       '/chatkit/threads/${fileSegment(threadId)}/items',
       queryParams: queryParams.isNotEmpty ? queryParams : null,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
       httpRequest,

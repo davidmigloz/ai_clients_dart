@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
 /// A thread item in a ChatKit thread.
@@ -126,11 +127,16 @@ class ThreadItemList {
     if (json.containsKey('object') && json['object'] != 'list') {
       throw const FormatException('Invalid ChatKit object');
     }
+    if (!json.containsKey('first_id') || !json.containsKey('last_id')) {
+      throw const FormatException('Incomplete ThreadItemList');
+    }
     return ThreadItemList(
       object: json['object'] as String? ?? 'list',
-      data: (json['data'] as List<dynamic>)
-          .map((e) => ThreadItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      data: List.unmodifiable(
+        (json['data'] as List<dynamic>).map(
+          (e) => ThreadItem.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       firstId: json['first_id'] as String?,
       lastId: json['last_id'] as String?,
       hasMore: json['has_more'] as bool,
@@ -176,10 +182,14 @@ class ThreadItemList {
       other is ThreadItemList &&
           runtimeType == other.runtimeType &&
           object == other.object &&
-          data.length == other.data.length;
+          firstId == other.firstId &&
+          lastId == other.lastId &&
+          hasMore == other.hasMore &&
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => Object.hash(object, data.length);
+  int get hashCode =>
+      Object.hash(object, firstId, lastId, hasMore, Object.hashAll(data));
 
   @override
   String toString() => 'ThreadItemList(${data.length} items)';

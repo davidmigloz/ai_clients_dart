@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import '../common/equality_helpers.dart';
 
 /// A ChatKit thread.
 ///
@@ -28,6 +29,9 @@ class ChatkitThread {
   factory ChatkitThread.fromJson(Map<String, dynamic> json) {
     if (json.containsKey('object') && json['object'] != 'chatkit.thread') {
       throw const FormatException('Invalid ChatKit object');
+    }
+    if (!json.containsKey('title')) {
+      throw const FormatException('Incomplete ChatkitThread');
     }
     return ChatkitThread(
       id: json['id'] as String,
@@ -104,11 +108,16 @@ class ChatkitThreadList {
     if (json.containsKey('object') && json['object'] != 'list') {
       throw const FormatException('Invalid ChatKit object');
     }
+    if (!json.containsKey('first_id') || !json.containsKey('last_id')) {
+      throw const FormatException('Incomplete ChatkitThreadList');
+    }
     return ChatkitThreadList(
       object: json['object'] as String? ?? 'list',
-      data: (json['data'] as List<dynamic>)
-          .map((e) => ChatkitThread.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      data: List.unmodifiable(
+        (json['data'] as List<dynamic>).map(
+          (e) => ChatkitThread.fromJson(e as Map<String, dynamic>),
+        ),
+      ),
       firstId: json['first_id'] as String?,
       lastId: json['last_id'] as String?,
       hasMore: json['has_more'] as bool,
@@ -154,10 +163,14 @@ class ChatkitThreadList {
       other is ChatkitThreadList &&
           runtimeType == other.runtimeType &&
           object == other.object &&
-          data.length == other.data.length;
+          firstId == other.firstId &&
+          lastId == other.lastId &&
+          hasMore == other.hasMore &&
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => Object.hash(object, data.length);
+  int get hashCode =>
+      Object.hash(object, firstId, lastId, hasMore, Object.hashAll(data));
 
   @override
   String toString() => 'ChatkitThreadList(${data.length} threads)';
@@ -229,6 +242,9 @@ class ChatkitThreadStatus {
     if (!const {'active', 'locked', 'closed'}.contains(json['type'])) {
       throw const FormatException('Invalid ChatKit thread status');
     }
+    if (json['type'] != 'active' && !json.containsKey('reason')) {
+      throw const FormatException('Incomplete ChatkitThreadStatus');
+    }
     return ChatkitThreadStatus(
       type: json['type'] as String,
       reason: json['reason'] as String?,
@@ -274,10 +290,11 @@ class ChatkitThreadStatus {
       identical(this, other) ||
       other is ChatkitThreadStatus &&
           runtimeType == other.runtimeType &&
-          type == other.type;
+          type == other.type &&
+          reason == other.reason;
 
   @override
-  int get hashCode => type.hashCode;
+  int get hashCode => Object.hash(type, reason);
 
   @override
   String toString() => 'ChatkitThreadStatus(type: $type)';

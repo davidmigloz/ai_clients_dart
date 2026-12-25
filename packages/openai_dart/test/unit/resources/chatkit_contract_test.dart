@@ -82,7 +82,165 @@ OpenAIClient _client(Object Function(http.Request) reply) {
   return client;
 }
 
+class _ConflictingAuth implements AuthProvider {
+  _ConflictingAuth({this.fail = false});
+  final bool fail;
+  @override
+  Map<String, String> getHeaders() {
+    if (fail) throw StateError('sensitive-provider');
+    return {
+      'OpenAI-Beta': 'unrelated',
+      'CONTENT-TYPE': 'text/plain; charset=iso-8859-1',
+      'aCCept': 'text/plain',
+    };
+  }
+}
+
 void main() {
+  test(
+    'Private UTF-8 session headers win over configured and refreshed values',
+    () async {
+      final client = OpenAIClient(
+        config: OpenAIConfig(authProvider: _ConflictingAuth()),
+        httpClient: MockClient((request) async {
+          expect(request.headers['openai-beta'], 'chatkit_beta=v1');
+          expect(request.headers['content-type'], 'application/json');
+          expect(request.headers['accept'], 'application/json');
+          expect(
+            (jsonDecode(utf8.decode(request.bodyBytes)) as Map)['user'],
+            '私',
+          );
+          return http.Response(jsonEncode(_session), 200);
+        }),
+      );
+      addTearDown(client.close);
+      await client.chatkit.sessions.create(
+        const CreateChatSessionRequest(
+          user: '私',
+          workflow: WorkflowParam(id: 'wf'),
+        ),
+      );
+    },
+  );
+  test(
+    'Private header construction does not print failing provider data',
+    () async {
+      final client = OpenAIClient(
+        config: OpenAIConfig(authProvider: _ConflictingAuth(fail: true)),
+        httpClient: MockClient((_) async => fail('no dispatch')),
+      );
+      addTearDown(client.close);
+      await expectLater(
+        client.chatkit.threads.list(),
+        throwsA(
+          predicate<Object>(
+            (e) => !e.toString().contains('sensitive-provider'),
+          ),
+        ),
+      );
+    },
+  );
+  test(
+    'Decoded page collections are immutable and compare by row and cursor',
+    () {
+      final page = ChatkitThreadList.fromJson(_page([_thread]));
+      expect(page.data.clear, throwsUnsupportedError);
+      expect(
+        page,
+        isNot(
+          ChatkitThreadList.fromJson(_page([_thread])..['has_more'] = true),
+        ),
+      );
+      final rows = ThreadItemList.fromJson(
+        _page([
+          {'id': 'one', 'type': 'user_message'},
+        ]),
+      );
+      expect(rows.data.clear, throwsUnsupportedError);
+      expect(
+        rows,
+        isNot(
+          ThreadItemList.fromJson(
+            _page([
+              {'id': 'two', 'type': 'user_message'},
+            ]),
+          ),
+        ),
+      );
+      expect(
+        ChatkitThreadStatus.locked(reason: 'ab'),
+        isNot(ChatkitThreadStatus.locked(reason: 'cd')),
+      );
+    },
+  );
+
+  test('Nested request overrides do not force unrelated switches', () {
+    const request = CreateChatSessionRequest(
+      user: 'u',
+      workflow: WorkflowParam(id: 'w', tracing: TracingParam()),
+      rateLimits: RateLimitsParam(),
+      chatkitConfiguration: ChatkitConfigurationParam(
+        history: HistoryParam(recentThreads: 2),
+        fileUpload: FileUploadParam(maxFiles: 3),
+        automaticThreadTitling: AutomaticThreadTitlingParam(),
+      ),
+    );
+    expect(request.toJson(), {
+      'user': 'u',
+      'workflow': {'id': 'w', 'tracing': <String, Object>{}},
+      'rate_limits': <String, Object>{},
+      'chatkit_configuration': {
+        'history': {'recent_threads': 2},
+        'file_upload': {'max_files': 3},
+        'automatic_thread_titling': <String, Object>{},
+      },
+    });
+  });
+  test('Required nullable response keys cannot silently disappear', () {
+    expect(
+      () => ChatkitWorkflow.fromJson(const {
+        'id': 'w',
+        'state_variables': null,
+        'version': null,
+        'tracing': null,
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => ChatkitWorkflow.fromJson(const {
+        'id': 'w',
+        'tracing': {'enabled': false},
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => ChatkitThread.fromJson(Map.of(_thread)..remove('title')),
+      throwsFormatException,
+    );
+    expect(
+      () => ChatkitThreadStatus.fromJson(const {'type': 'locked'}),
+      throwsFormatException,
+    );
+    expect(
+      () => ChatSessionHistory.fromJson(const {'enabled': true}),
+      throwsFormatException,
+    );
+    expect(
+      () => ChatSessionFileUpload.fromJson(const {'enabled': true}),
+      throwsFormatException,
+    );
+    for (final key in ['first_id', 'last_id']) {
+      expect(
+        () => ChatkitThreadList.fromJson(_page([])..remove(key)),
+        throwsFormatException,
+      );
+      expect(
+        () => ThreadItemList.fromJson(_page([])..remove(key)),
+        throwsFormatException,
+      );
+    }
+  });
+
   setUp(() {
     final previous = hierarchicalLoggingEnabled;
     hierarchicalLoggingEnabled = true;
