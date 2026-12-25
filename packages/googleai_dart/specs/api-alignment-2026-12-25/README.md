@@ -35,3 +35,31 @@ The full baseline had zero errors for each spec, with 3 main, 14 Interactions an
 [December announcements](https://aistudio.google.com/docs/changelog) and [retirements](https://aistudio.google.com/docs/deprecations) govern hosted availability. Lyria RealTime was deprecated December 8 and shut down December 15 with no reroute. Keep legacy decoding and custom gateways. Point new users to non-streaming Lyria 4. Argon was announced December 1 and redirected December 15 for existing projects, unavailable to new projects. Omni 1.1 redirects from December 10 and 2.5 Flash/Pro from December 1. Do not infer final shutdown dates from redirects. Helium, Decision 2, Nano Banana 3, Live 1, Duplex and Transcribe 1 accept string IDs. Check tier, version and geography separately. Preserve prior model defaults unless retired. Revisit pricing and 529 behavior in January.
 
 Plan has no public API impact. New sealed cases or enum values may require a major version for exhaustive callers. Reassess against 14.0.0 before merging implementation. Leave version, changelog, tags and publication untouched.
+
+## Routes and dispatch outside normalized selection
+
+[Live Interactions wire reference](https://aistudio.google.com/docs/live-api/live-interactions#wire-events) and [Duplex](https://aistudio.google.com/docs/live-api/duplex) govern the following implementation rows under #760. All are Developer v1beta for gemini-live-1 and gemini-live-duplex-1 except where qualified. WS means WebSocket and RTC means WebRTC. Use a separate public Live Interactions resource with offline HTTP captures, loopback frames and an injected RTC peer. Retain raw future events.
+
+| Direction and route or event | Planned public evidence |
+| --- | --- |
+| POST /v1beta/interactions | Backend key, store false, no input or silent input_mode with seed. No agent or agent_config. Decode ID-only response. |
+| POST /v1beta/interactions/{id}/auth_tokens | Key, optional expire_time, scoped auth_token and expires_at. |
+| DELETE /v1beta/interactions/{id}/auth_tokens/{token} | Key and hex suffix, accept full token at Dart boundary. |
+| POST /v1beta/interactions/{id}:webrtc | Key or scoped auth_token, offer_sdp and answer_sdp, events channel, RTP tracks. |
+| WSS /v1beta/interactions/live | Native x-goog-api-key or auth_token query. Browser uses scoped token. |
+| Out interaction.create, interaction.connect | WS only. Direct creation with key or attach to ID. |
+| Out interaction.update | Key only. Duplex allows custom tools only. |
+| Out interaction.complete, interaction.cancel, interaction.disconnect | End, abort or detach separately. |
+| Out input | Discrete content on Live 1 only. |
+| Out input.audio.append, input.audio.activity_start, input.audio.activity_end, input.audio.stop | WS PCM16 at 16 kHz. Manual VAD and pause on Live 1 only. |
+| Out input.video.append, function_result | JPEG, stream ID, asynchronous tool ID and result. |
+| In interaction.created, interaction.connected | WS creation ID versus ID-less attach acknowledgement. |
+| In interaction.status_update, interaction.requires_reconnection | Cumulative usage and idle flags, clean detach before reconnect. Caller owns recovery. |
+| In interaction.completed, interaction.cancelled | Preserve terminal usage and event order. |
+| In output.audio.start, output.audio.append, output.audio.stop | WS PCM16 at 24 kHz. Do not equate audio stop with an idle turn. |
+| In output.transcript.start, output.transcript.delta, output.transcript.stop, output.interrupted | Preserve source, ID, interim/final and text. Interruption on Live 1 only. |
+| In function_call, step.start, step.delta, step.stop, usage_update, error | Preserve arguments, step payloads, counters and failure details. |
+
+#758 must forward the ListAgents template filter per Python _gaos/agents.py and TS src/gaos/models/operations/list-agents.ts. The [versions table](https://aistudio.google.com/api-reference/api-versions) allows v1 webhooks independently of beta agents. Check WebhooksResource and examples. #759 covers Cloud GET /interactions via InteractionsResource.list, excluding Express, per [Cloud reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/interactions-api). #757 covers Vertex POST :fetchPredictOperation via ModelsResource.fetchPredictOperation and tests projectless model calls separately from the SDK projectless Interactions path (#727). Where no supported route is established reject before transport.
+
+Reuse November custom operation and tuning decisions for the three main adapter omissions. GAOS workspace transfers use resumable upload and raw bytes for UploadEnvironmentFileRequest/Response and HttpBody. RunTriggerRequest, RotateSigningSecretRequest and PingWebhookRequest are resource-level bodies. Check ThoughtSummaryContent against step dispatch rather than relying on adapter selection.

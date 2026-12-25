@@ -82,6 +82,8 @@ for spec, doc in [("main", core), ("interactions", candidate)]:
             state = "review existing"
             if url in rest["coverage"]["excluded_paths"]:
                 state = "legacy ownership" if name == "TransferOwnership" else "retired PaLM"
+            elif name == "ListAgents":
+                state, owner = "add template query filter", 758
             elif "AgentTemplate" in name or name == "UpdateAgent":
                 state, owner = "implement", 758
             elif route in ("agents", "credentials", "environments", "{api_version}"):

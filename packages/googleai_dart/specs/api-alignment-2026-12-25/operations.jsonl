@@ -93,7 +93,7 @@
 ["main","POST","/v1beta/tunedModels/{tunedModel}:streamGenerateContent","StreamGenerateContentByTunedModel","same","review existing",757]
 ["main","POST","/v1beta/tunedModels/{tunedModel}:transferOwnership","TransferOwnership","same","legacy ownership",757]
 ["interactions","PUT","/upload/{api_version}/environments/{environment}/files/{path}","StartEnvironmentFileUpload","same","review existing",758]
-["interactions","GET","/{api_version}/agents","ListAgents","delta","review existing",758]
+["interactions","GET","/{api_version}/agents","ListAgents","delta","add template query filter",758]
 ["interactions","POST","/{api_version}/agents","CreateAgent","delta","review existing",758]
 ["interactions","GET","/{api_version}/agents/templates","ListAgentTemplates","delta","implement",758]
 ["interactions","POST","/{api_version}/agents/templates","CreateAgentTemplate","delta","implement",758]
