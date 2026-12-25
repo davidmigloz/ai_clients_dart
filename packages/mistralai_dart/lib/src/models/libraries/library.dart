@@ -279,14 +279,16 @@ class LibraryList {
   /// Deprecated: this offset-pagination metadata is only populated for
   /// callers using the deprecated `page` parameter. Use [nextPageToken]
   /// instead.
-  final int? total;
+  int? get total => pagination?.totalItems ?? _total;
+  final int? _total;
 
   /// Whether there are more libraries to fetch.
   ///
   /// Deprecated: this offset-pagination metadata is only populated for
   /// callers using the deprecated `page` parameter. Use [nextPageToken]
   /// instead.
-  final bool? hasMore;
+  bool? get hasMore => pagination?.hasMore ?? _hasMore;
+  final bool? _hasMore;
 
   /// Pagination details returned for an offset page.
   final PaginationInfo? pagination;
@@ -299,14 +301,17 @@ class LibraryList {
   final String? nextPageToken;
 
   /// Creates a [LibraryList].
+  ///
+  /// Nested [pagination] takes precedence over flat [total] and [hasMore].
   const LibraryList({
     this.object = 'list',
     required this.data,
-    this.total,
-    this.hasMore,
+    int? total,
+    bool? hasMore,
     this.pagination,
     this.nextPageToken,
-  });
+  }) : _total = total,
+       _hasMore = hasMore;
 
   /// Creates a [LibraryList] from JSON.
   factory LibraryList.fromJson(Map<String, dynamic> json) {
@@ -370,15 +375,15 @@ class LibraryList {
             (hasMore != unsetCopyWithValue && hasMore != page.hasMore))) {
       throw ArgumentError('Use pagination to change offset page metadata.');
     }
-    final clearPage = page == null && this.pagination != null;
+
     return LibraryList(
       object: object ?? this.object,
       data: data ?? this.data,
       total: total == unsetCopyWithValue
-          ? (clearPage ? null : page?.totalItems ?? this.total)
+          ? (this.pagination == null ? _total : null)
           : total as int?,
       hasMore: hasMore == unsetCopyWithValue
-          ? (clearPage ? null : page?.hasMore ?? this.hasMore)
+          ? (this.pagination == null ? _hasMore : null)
           : hasMore as bool?,
       pagination: page,
       nextPageToken: nextPageToken == unsetCopyWithValue

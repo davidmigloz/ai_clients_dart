@@ -51,6 +51,19 @@ void main() {
     expect(ToolCall.fromJson(history.toJson()), history);
   });
   test('offset pagination stays consistent through copy and replay', () {
+    const direct = LibraryList(
+      data: [],
+      pagination: PaginationInfo(
+        totalItems: 3,
+        totalPages: 2,
+        currentPage: 1,
+        pageSize: 2,
+        hasMore: true,
+      ),
+    );
+    expect(direct.total, 3);
+    expect(direct.hasMore, isTrue);
+    expect(direct.copyWith(), direct);
     final original = LibraryList.fromJson(const {
       'object': 'list',
       'data': <dynamic>[],
@@ -62,6 +75,8 @@ void main() {
         'has_more': true,
       },
     });
+    expect(original, direct);
+    expect(LibraryList.fromJson(direct.toJson()), direct);
     final updated = original.copyWith(
       pagination: original.pagination!.copyWith(
         totalItems: 2,
