@@ -28,6 +28,10 @@ void main() {
         session: prototype.session.copyWith(
           model: 'gpt-live-1.1',
           idleTimeoutSeconds: 10,
+          speechEagerness: LiveSpeechEagerness.medium,
+          audio: LiveMediaSessionAudioParam(
+            output: LiveInitialSessionAudioOutputParam(gainDb: 12),
+          ),
           wakePolicy: const LiveSpeechWakePolicy(vadThreshold: 0.6),
         ),
         transport: transport is LiveSIPTransport
@@ -49,6 +53,10 @@ void main() {
       final session = body['session']! as Map<String, Object?>;
       expect(session['model'], 'gpt-live-1.1');
       expect(session['idle_timeout_s'], 10);
+      expect(session['speech_eagerness'], 'medium');
+      expect(session['audio'], {
+        'output': {'gain_db': 12},
+      });
       expect(session['wake_policy'], {'type': 'speech', 'vad_threshold': 0.6});
       if (sip) {
         final trunk =

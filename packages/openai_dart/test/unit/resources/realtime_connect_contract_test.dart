@@ -8,6 +8,60 @@ import 'package:test/test.dart';
 import 'package:web_socket/web_socket.dart' as ws;
 
 void main() {
+  test(
+    'transcription sends nested GA session update with explicit null VAD',
+    () async {
+      final client = OpenAIClient();
+      addTearDown(client.close);
+      final socket = _Socket();
+      final connection = await client.realtime.connect(
+        intent: 'transcription',
+        connector: (uri, {headers}) async {
+          expect(uri.queryParameters, {'intent': 'transcription'});
+          return socket;
+        },
+      );
+      addTearDown(connection.close);
+      connection.updateTranscriptionSession(
+        const RealtimeTranscriptionSessionCreateRequest(
+          audio: RealtimeTranscriptionSessionAudio(
+            input: RealtimeAudioConfigInput(
+              transcription: InputAudioTranscription(
+                model: 'gpt-live-transcribe',
+                languages: ['en'],
+              ),
+              clearTurnDetection: true,
+            ),
+          ),
+        ),
+        eventId: 'request',
+      );
+      expect(jsonDecode(socket.sent.single), {
+        'type': 'session.update',
+        'event_id': 'request',
+        'session': {
+          'type': 'transcription',
+          'audio': {
+            'input': {
+              'transcription': {
+                'model': 'gpt-live-transcribe',
+                'languages': ['en'],
+              },
+              'turn_detection': null,
+            },
+          },
+        },
+      });
+      expect(
+        () => connection.updateTranscriptionSession(
+          const RealtimeTranscriptionSessionCreateRequest(type: 'realtime'),
+        ),
+        throwsArgumentError,
+      );
+      expect(socket.sent, hasLength(1));
+    },
+  );
+
   group('Realtime connection selectors', () {
     for (final target in [
       <String, String>{'call_id': 'call /?雪'},

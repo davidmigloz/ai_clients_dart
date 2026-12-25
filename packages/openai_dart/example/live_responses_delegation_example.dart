@@ -15,11 +15,20 @@ void main() {
     requireApproval: LiveMCPApproval.always,
   );
   final startup = LiveSessionCreateParams(
-    model: 'gpt-live-1',
+    model: 'gpt-live-1.2',
+    speechEagerness: LiveSpeechEagerness.low,
+    audio: LiveInitialSessionAudioParam(
+      output: LiveInitialSessionAudioOutputParam(
+        voice: LiveVoice.lino,
+        gainDb: -2,
+      ),
+    ),
     safetyIdentifier: 'customer-pseudonym',
     delegation: LiveResponsesDelegationParam(
       responses: LiveResponsesDelegationSettingsInputParam(
-        model: 'gpt-6.2-sol',
+        model: 'gpt-6.3-astra',
+        // Opt in only when the delegated model should receive user audio.
+        includeInputAudio: true,
         tools: [lookup],
         toolChoice: LiveMCPToolChoice(
           serverLabel: 'ProductManual',

@@ -39,6 +39,7 @@ LiveResponsesDelegationParam _delegation(LiveMCPTool tool) =>
     LiveResponsesDelegationParam(
       responses: LiveResponsesDelegationSettingsInputParam(
         model: 'gpt-6.2-sol',
+        includeInputAudio: true,
         tools: [tool],
         toolChoice: LiveMCPToolChoice(serverLabel: 'Handbook', name: 'lookup'),
       ),
@@ -49,6 +50,7 @@ Map<String, dynamic> _session(LiveMCPTool tool) => {
   'model': 'gpt-live-1',
   'expires_at': 10,
   'status': 'active',
+  'speech_eagerness': 'high',
   'safety_identifier': _identifier,
   'delegation': _delegation(tool).toJson(),
 };
@@ -187,6 +189,13 @@ void main() {
         session: LiveMediaSessionCreateParams(
           model: 'gpt-live-1',
           safetyIdentifier: _identifier,
+          speechEagerness: LiveSpeechEagerness.high,
+          audio: LiveMediaSessionAudioParam(
+            output: LiveInitialSessionAudioOutputParam(
+              voice: LiveVoice.aabha,
+              gainDb: -2.5,
+            ),
+          ),
           delegation: _delegation(expected),
         ),
         transport: LiveSIPTransport(
@@ -205,6 +214,13 @@ void main() {
         session: LiveCallAcceptSession(
           model: 'gpt-live-1',
           safetyIdentifier: _identifier,
+          speechEagerness: LiveSpeechEagerness.high,
+          audio: LiveMediaSessionAudioParam(
+            output: LiveInitialSessionAudioOutputParam(
+              voice: LiveVoice.aabha,
+              gainDb: -2.5,
+            ),
+          ),
           delegation: _delegation(expected),
         ),
       ),
@@ -218,8 +234,13 @@ void main() {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       final sent = body['session'] as Map<String, dynamic>;
       expect(sent['safety_identifier'], _identifier);
+      expect(sent['speech_eagerness'], 'high');
+      expect(sent['audio'], {
+        'output': {'voice': 'aabha', 'gain_db': -2.5},
+      });
       final delegation = sent['delegation'] as Map<String, dynamic>;
       expect(delegation, _delegation(expected).toJson());
+      expect((delegation['responses'] as Map)['include_input_audio'], isTrue);
     }
     expect(created.session.id, _sessionId);
     expect(created.transport.type, 'sip');
@@ -257,12 +278,25 @@ void main() {
           session: LiveSessionCreateParams(
             model: 'gpt-live-1',
             safetyIdentifier: _identifier,
+            speechEagerness: LiveSpeechEagerness.low,
+            audio: LiveInitialSessionAudioParam(
+              output: LiveInitialSessionAudioOutputParam(
+                gainDb: 0,
+                voice: LiveVoice.yomna,
+              ),
+            ),
             delegation: _delegation(tool),
           ),
         ),
       );
       await Future<void>.delayed(Duration.zero);
       expect(socket.writes.first['type'], 'session.start');
+      final startup = socket.writes.first['session'] as Map;
+      expect(startup['speech_eagerness'], 'low');
+      expect(startup['audio'], {
+        'output': {'gain_db': 0, 'voice': 'yomna'},
+      });
+      expect(jsonEncode(startup), contains('"include_input_audio":true'));
       expect(jsonEncode(socket.writes.first), contains(_identifier));
       expect(jsonEncode(socket.writes.first), contains(_credential));
 
@@ -273,6 +307,10 @@ void main() {
         'session': reflected,
       });
       await started;
+      expect(
+        connection.currentSession?.speechEagerness,
+        LiveSpeechEagerness.high,
+      );
 
       connection.send(
         LiveSessionUpdateParam(
@@ -424,7 +462,11 @@ void main() {
       'object': 'event',
       'created_at': 1,
       'type': eventType.value,
-      'data': {'type': 'webrtc', 'session_id': _sessionId},
+      'data': {
+        'type': 'webrtc',
+        'session_id': _sessionId,
+        'app': {'ref': 'private-ticket'},
+      },
     };
     final bytes = utf8.encode(jsonEncode(wire));
     final event =
@@ -432,6 +474,21 @@ void main() {
             as LiveTransportConnectedWebhookEvent;
     expect(event.data.sessionId, _sessionId);
     expect(event.data.type, 'webrtc');
+    expect(event.data.app, {'ref': 'private-ticket'});
+    expect(event.data.copyWith(app: null).toJson(), {
+      'type': 'webrtc',
+      'session_id': _sessionId,
+    });
+    expect(() => event.data.app!['ref'] = 'mutable', throwsUnsupportedError);
+    expect(event.toString(), isNot(contains('private-ticket')));
+    expect(
+      () => LiveTransportConnectedWebhookData.fromJson(const {
+        'session_id': 's',
+        'type': 'webrtc',
+        'app': null,
+      }),
+      throwsFormatException,
+    );
     expect(event.toJson(), wire);
     expect(event.copyWith(), event);
     expect(event.copyWith().hashCode, event.hashCode);

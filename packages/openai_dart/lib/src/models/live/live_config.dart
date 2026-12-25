@@ -260,6 +260,7 @@ class LiveClientConfigParam extends LiveJsonModel {
 class LiveSessionCreateParams extends LiveJsonModel {
   /// Creates LiveSessionCreateParams.
   LiveSessionCreateParams({
+    this.speechEagerness,
     List<LiveDecisionTriggerInputParam>? triggers,
     this.audio,
     this.client,
@@ -286,7 +287,11 @@ class LiveSessionCreateParams extends LiveJsonModel {
     validate();
   }
 
+  /// How quickly to respond during pauses. Defaults to medium at startup.
+  final LiveSpeechEagerness? speechEagerness;
+
   static const _knownKeys = {
+    'speech_eagerness',
     'triggers',
     'audio',
     'client',
@@ -343,6 +348,13 @@ class LiveSessionCreateParams extends LiveJsonModel {
   /// Parses LiveSessionCreateParams with contextual validation.
   factory LiveSessionCreateParams.fromJson(Map<String, dynamic> json) {
     return LiveSessionCreateParams(
+      speechEagerness: optionalLiveValue(
+        json,
+        'speech_eagerness',
+        'LiveSessionCreateParams',
+        LiveSpeechEagerness.fromJson,
+        nullable: false,
+      ),
       triggers: optionalLiveValue(
         json,
         'triggers',
@@ -460,6 +472,7 @@ class LiveSessionCreateParams extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'speech_eagerness': ?speechEagerness?.name,
     if (triggers != null)
       'triggers': triggers!.map((trigger) => trigger.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
@@ -475,6 +488,7 @@ class LiveSessionCreateParams extends LiveJsonModel {
   /// Copies fields; explicit null clears optional values.
   /// For nullable fields, clear flags remove the key rather than emit null.
   LiveSessionCreateParams copyWith({
+    Object? speechEagerness = liveUnset,
     Object? triggers = liveUnset,
     Object? audio = liveUnset,
     Object? client = liveUnset,
@@ -489,6 +503,11 @@ class LiveSessionCreateParams extends LiveJsonModel {
     Object? store = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveSessionCreateParams(
+    speechEagerness: copyLiveValue<LiveSpeechEagerness>(
+      speechEagerness,
+      this.speechEagerness,
+      'LiveSessionCreateParams.speech_eagerness',
+    ),
     triggers: _copyLiveTriggers(
       triggers,
       this.triggers,
@@ -569,6 +588,7 @@ class LiveSessionCreateParams extends LiveJsonModel {
 class LiveSessionResourceParam extends LiveJsonModel {
   /// Creates LiveSessionResourceParam.
   LiveSessionResourceParam({
+    this.speechEagerness,
     List<LiveDecisionTriggerInputParam>? triggers,
     this.audio,
     this.client,
@@ -598,7 +618,11 @@ class LiveSessionResourceParam extends LiveJsonModel {
     validate();
   }
 
+  /// Resolved startup behavior. May be absent on older sessions.
+  final LiveSpeechEagerness? speechEagerness;
+
   static const _knownKeys = {
+    'speech_eagerness',
     'triggers',
     'audio',
     'client',
@@ -675,6 +699,13 @@ class LiveSessionResourceParam extends LiveJsonModel {
       required: true,
     );
     return LiveSessionResourceParam(
+      speechEagerness: optionalLiveValue(
+        json,
+        'speech_eagerness',
+        'LiveSessionResourceParam',
+        LiveSpeechEagerness.fromJson,
+        nullable: false,
+      ),
       triggers: optionalLiveValue(
         json,
         'triggers',
@@ -798,6 +829,7 @@ class LiveSessionResourceParam extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'speech_eagerness': ?speechEagerness?.name,
     if (triggers != null)
       'triggers': triggers!.map((trigger) => trigger.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
@@ -816,6 +848,7 @@ class LiveSessionResourceParam extends LiveJsonModel {
   /// Copies fields; explicit null clears optional values.
   /// For nullable fields, clear flags remove the key rather than emit null.
   LiveSessionResourceParam copyWith({
+    Object? speechEagerness = liveUnset,
     Object? triggers = liveUnset,
     Object? audio = liveUnset,
     Object? client = liveUnset,
@@ -832,6 +865,11 @@ class LiveSessionResourceParam extends LiveJsonModel {
     Object? store = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveSessionResourceParam(
+    speechEagerness: copyLiveValue<LiveSpeechEagerness>(
+      speechEagerness,
+      this.speechEagerness,
+      'LiveSessionResourceParam.speech_eagerness',
+    ),
     triggers: _copyLiveTriggers(
       triggers,
       this.triggers,
@@ -1088,6 +1126,7 @@ final class LiveSpeechWakePolicy extends LiveJsonModel {
 class LiveMediaSessionCreateParams extends LiveJsonModel {
   /// Creates LiveMediaSessionCreateParams.
   LiveMediaSessionCreateParams({
+    this.speechEagerness,
     List<LiveDecisionTriggerInputParam>? triggers,
     this.audio,
     this.client,
@@ -1116,7 +1155,11 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     validate();
   }
 
+  /// How quickly to respond during pauses. Defaults to medium at startup.
+  final LiveSpeechEagerness? speechEagerness;
+
   static const _knownKeys = {
+    'speech_eagerness',
     'triggers',
     'audio',
     'client',
@@ -1182,6 +1225,13 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
   factory LiveMediaSessionCreateParams.fromJson(Map<String, dynamic> json) {
     requireClosedLiveJson(json, _knownKeys, 'LiveMediaSessionCreateParams');
     return LiveMediaSessionCreateParams(
+      speechEagerness: optionalLiveValue(
+        json,
+        'speech_eagerness',
+        'LiveMediaSessionCreateParams',
+        LiveSpeechEagerness.fromJson,
+        nullable: false,
+      ),
       triggers: optionalLiveValue(
         json,
         'triggers',
@@ -1326,6 +1376,7 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'speech_eagerness': ?speechEagerness?.name,
     if (triggers != null)
       'triggers': triggers!.map((trigger) => trigger.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
@@ -1343,6 +1394,7 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
   /// Copies fields; explicit null clears optional values.
   /// For nullable fields, clear flags remove the key rather than emit null.
   LiveMediaSessionCreateParams copyWith({
+    Object? speechEagerness = liveUnset,
     Object? triggers = liveUnset,
     Object? audio = liveUnset,
     Object? client = liveUnset,
@@ -1359,6 +1411,11 @@ class LiveMediaSessionCreateParams extends LiveJsonModel {
     Object? wakePolicy = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveMediaSessionCreateParams(
+    speechEagerness: copyLiveValue<LiveSpeechEagerness>(
+      speechEagerness,
+      this.speechEagerness,
+      'LiveMediaSessionCreateParams.speech_eagerness',
+    ),
     triggers: _copyLiveTriggers(
       triggers,
       this.triggers,
@@ -1576,6 +1633,7 @@ class LiveMediaSessionForkParams extends LiveJsonModel {
 class LiveCallAcceptSession extends LiveJsonModel {
   /// Creates LiveCallAcceptSession.
   LiveCallAcceptSession({
+    this.speechEagerness,
     List<LiveDecisionTriggerInputParam>? triggers,
     this.audio,
     this.delegation,
@@ -1601,7 +1659,11 @@ class LiveCallAcceptSession extends LiveJsonModel {
     validate();
   }
 
+  /// How quickly to respond during pauses. Defaults to medium at startup.
+  final LiveSpeechEagerness? speechEagerness;
+
   static const _knownKeys = {
+    'speech_eagerness',
     'triggers',
     'audio',
     'delegation',
@@ -1666,6 +1728,13 @@ class LiveCallAcceptSession extends LiveJsonModel {
       required: true,
     );
     return LiveCallAcceptSession(
+      speechEagerness: optionalLiveValue(
+        json,
+        'speech_eagerness',
+        'LiveCallAcceptSession',
+        LiveSpeechEagerness.fromJson,
+        nullable: false,
+      ),
       triggers: optionalLiveValue(
         json,
         'triggers',
@@ -1760,6 +1829,7 @@ class LiveCallAcceptSession extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'speech_eagerness': ?speechEagerness?.name,
     if (triggers != null)
       'triggers': triggers!.map((trigger) => trigger.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
@@ -1775,6 +1845,7 @@ class LiveCallAcceptSession extends LiveJsonModel {
   /// Copies fields; explicit null clears optional values.
   /// For nullable fields, clear flags remove the key rather than emit null.
   LiveCallAcceptSession copyWith({
+    Object? speechEagerness = liveUnset,
     Object? triggers = liveUnset,
     Object? audio = liveUnset,
     Object? delegation = liveUnset,
@@ -1788,6 +1859,11 @@ class LiveCallAcceptSession extends LiveJsonModel {
     Object? store = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveCallAcceptSession(
+    speechEagerness: copyLiveValue<LiveSpeechEagerness>(
+      speechEagerness,
+      this.speechEagerness,
+      'LiveCallAcceptSession.speech_eagerness',
+    ),
     triggers: _copyLiveTriggers(
       triggers,
       this.triggers,
@@ -2031,6 +2107,8 @@ class LiveForkSessionConfigParam extends LiveJsonModel {
 }
 
 const _immutableStartupFields = {
+  'speech_eagerness',
+  'gain_db',
   'audio',
   'client',
   'input',
@@ -2045,6 +2123,8 @@ const _immutableStartupFields = {
 };
 
 const _immutableForkStartupFields = {
+  'speech_eagerness',
+  'gain_db',
   'triggers',
   'model',
   'voice',
@@ -2259,4 +2339,28 @@ void _validateLiveTriggers(
       throw FormatException('$context: expected one trigger per event type');
     }
   }
+}
+
+/// How readily Live starts speaking during a pause, fixed at startup.
+enum LiveSpeechEagerness {
+  /// Gives the caller more time to continue.
+  low,
+
+  /// Default timing.
+  medium,
+
+  /// May reply sooner and interrupt a pause.
+  high;
+
+  /// Reads a canonical level.
+  static LiveSpeechEagerness fromJson(
+    Object? value, [
+    String context = 'LiveSpeechEagerness',
+  ]) => values.firstWhere(
+    (level) => level.name == value,
+    orElse: () => throw FormatException('$context: unknown level'),
+  );
+
+  /// Canonical startup value.
+  String toJson() => name;
 }

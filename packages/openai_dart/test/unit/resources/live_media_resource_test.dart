@@ -20,6 +20,151 @@ Map<String, dynamic> _session() => {
 
 void main() {
   test(
+    'sideband delivers ordered fragment identifiers and separate video metering',
+    () async {
+      final h = await _Harness.open('sideband');
+      addTearDown(h.dispose);
+      h.socket.emit({
+        'type': 'session.delegation.created',
+        'event_id': 'started',
+        'offset_ms': 3400,
+        'delegation': {
+          'type': 'delegation',
+          'id': 'del',
+          'target': 'client',
+          'video_frame_count': 1,
+        },
+      });
+      for (final i in [1, 0]) {
+        h.socket.emit({
+          'type': 'session.delegation.video.delta',
+          'event_id': 'frame$i',
+          'delegation_id': 'del',
+          'frame_index': 0,
+          'offset_ms': 3400,
+          'mime_type': 'image/jpeg',
+          'chunk_index': i,
+          'chunk_count': 2,
+          'delta': i == 0 ? '/9j' : '/2Q==',
+          'future': true,
+        });
+      }
+      for (final seconds in [1, 3]) {
+        h.socket.emit({
+          'type': 'session.usage.updated',
+          'event_id': 'usage$seconds',
+          'usage': {'seconds': 10, 'video_seconds': seconds},
+        });
+      }
+      await _tick();
+      expect(h.errors, isEmpty);
+      final created = h.received.first as LiveDelegationCreated;
+      expect(created.delegation.videoFrameCount, 1);
+      expect(
+        created.delegation.copyWith(videoFrameCount: null).toJson(),
+        isNot(contains('video_frame_count')),
+      );
+      final chunks = h.received.whereType<LiveDelegationVideoDelta>().toList()
+        ..sort((a, b) => a.chunkIndex.compareTo(b.chunkIndex));
+      expect(chunks, hasLength(2));
+      expect(base64Decode(chunks.map((part) => part.delta).join()), [
+        255,
+        216,
+        255,
+        217,
+      ]);
+      expect(chunks.first.delegationId, created.delegation.id);
+      expect(chunks.first.copyWith().toJson()['future'], isTrue);
+      expect(chunks.first.copyWith(), chunks.first);
+      expect(chunks.first.toString(), isNot(contains('/9j')));
+      expect(() => chunks.first.copyWith(chunkIndex: 2), throwsFormatException);
+      expect(
+        () => LiveServerEvent.fromJson(
+          {...chunks.first.toJson()}..remove('offset_ms'),
+        ),
+        throwsFormatException,
+      );
+      expect(h.connection.latestUsageSeconds, 10);
+      final metered = h.connection.latestUsage!;
+      expect(metered.videoSeconds, 3);
+      expect(metered.copyWith(videoSeconds: null).toJson(), {'seconds': 10});
+    },
+  );
+
+  test(
+    'startup values survive copies without leaking into updates or forks',
+    () {
+      const names = [
+        LiveVoice.aabha,
+        LiveVoice.bailin,
+        LiveVoice.lino,
+        LiveVoice.nader,
+        LiveVoice.orkun,
+        LiveVoice.sandeul,
+        LiveVoice.senda,
+        LiveVoice.tanyang,
+        LiveVoice.yaz,
+        LiveVoice.yomna,
+      ];
+      expect(
+        names.map((v) => v.toJson()),
+        'aabha bailin lino nader orkun sandeul senda tanyang yaz yomna'.split(
+          ' ',
+        ),
+      );
+      final audio = LiveInitialSessionAudioOutputParam.fromJson(const {
+        'voice': 'aabha',
+        'gain_db': -12,
+      });
+      expect(audio.gainDb, -12);
+      expect(audio.copyWith(gainDb: null).toJson(), {'voice': 'aabha'});
+      for (final gain in [-12.1, 12.1, double.nan, double.infinity]) {
+        expect(() => audio.copyWith(gainDb: gain), throwsFormatException);
+      }
+      final session = LiveSessionResourceParam.fromJson(_session());
+      expect(session.speechEagerness, isNull);
+      expect(
+        session
+            .copyWith(speechEagerness: LiveSpeechEagerness.medium)
+            .toJson()['speech_eagerness'],
+        'medium',
+      );
+      for (final value in [null, 'future', 42]) {
+        expect(
+          () => LiveSessionCreateParams.fromJson({
+            'model': 'fixture',
+            'speech_eagerness': value,
+          }),
+          throwsFormatException,
+        );
+      }
+      for (final key in ['gain_db', 'speech_eagerness']) {
+        expect(
+          () => LiveSessionUpdateParams.fromJson({key: 'low'}),
+          throwsFormatException,
+        );
+        expect(
+          () => LiveForkSessionConfigParam.fromJson({key: 'low'}),
+          throwsFormatException,
+        );
+      }
+      final settings = LiveResponsesDelegationSettingsInputParam.fromJson(
+        const {'model': 'fixture', 'include_input_audio': false},
+      );
+      expect(settings.includeInputAudio, isFalse);
+      expect(settings.copyWith(includeInputAudio: null).toJson(), {
+        'model': 'fixture',
+      });
+      expect(
+        () => LiveResponsesDelegationSettingsUpdateInputParam.fromJson(const {
+          'include_input_audio': true,
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
     'sideband keeps standby transitions and usage separated from closure',
     () async {
       final h = await _Harness.open('sideband');

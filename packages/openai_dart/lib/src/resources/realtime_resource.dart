@@ -567,6 +567,25 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
     });
   }
 
+  /// Updates a connection opened with `intent: 'transcription'`.
+  ///
+  /// The current protocol uses a nested `session.update`. For live transcription
+  /// with `gpt-live-transcribe`, set `clearTurnDetection: true` on the audio
+  /// input to explicitly disable voice activity detection.
+  void updateTranscriptionSession(
+    RealtimeTranscriptionSessionCreateRequest config, {
+    String? eventId,
+  }) {
+    if (config.type != null && config.type != 'transcription') {
+      throw ArgumentError('Expected a transcription session');
+    }
+    send({
+      'type': 'session.update',
+      'event_id': ?eventId,
+      'session': {...config.toJson(), 'type': 'transcription'},
+    });
+  }
+
   /// Appends audio data to the input buffer.
   ///
   /// ## Parameters

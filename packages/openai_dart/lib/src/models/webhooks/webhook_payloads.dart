@@ -670,8 +670,12 @@ final class LiveTransportConnectedWebhookData with _WebhookValue {
   /// Creates a connected transport payload.
   LiveTransportConnectedWebhookData({
     required this.sessionId,
+    Map<String, dynamic>? app,
     Map<String, dynamic> rawJson = const {},
-  }) : rawJson = _snapshotWebhookJson(
+  }) : app = app == null
+           ? null
+           : _snapshotWebhookJson(app, 'LiveTransportConnectedWebhookData.app'),
+       rawJson = _snapshotWebhookJson(
          rawJson,
          'LiveTransportConnectedWebhookData.rawJson',
        );
@@ -688,12 +692,18 @@ final class LiveTransportConnectedWebhookData with _WebhookValue {
         snapshot['session_id'],
         '$context.session_id',
       ),
+      app: snapshot.containsKey('app')
+          ? requireJsonObject(snapshot['app'], '$context.app')
+          : null,
       rawJson: snapshot,
     );
   }
 
   /// The ID to pass to the Live sideband attach endpoint.
   final String sessionId;
+
+  /// Immutable opaque app data provided by the activated Instant Connect ticket.
+  final Map<String, dynamic>? app;
 
   /// Fixed WebRTC transport type.
   String get type => 'webrtc';
@@ -705,17 +715,21 @@ final class LiveTransportConnectedWebhookData with _WebhookValue {
   /// Replaces the session ID or retained metadata.
   LiveTransportConnectedWebhookData copyWith({
     String? sessionId,
+    Object? app = unsetCopyWithValue,
     Map<String, dynamic>? rawJson,
   }) => LiveTransportConnectedWebhookData(
     sessionId: sessionId ?? this.sessionId,
+    app: identical(app, unsetCopyWithValue)
+        ? this.app
+        : app as Map<String, dynamic>?,
     rawJson: rawJson ?? this.rawJson,
   );
 
   @override
   Map<String, dynamic> _valueJson() => _mergeWebhookJson(
     rawJson,
-    {'session_id', 'type'},
-    {'session_id': sessionId, 'type': type},
+    {'session_id', 'type', 'app'},
+    {'session_id': sessionId, 'type': type, 'app': ?app},
   );
 }
 

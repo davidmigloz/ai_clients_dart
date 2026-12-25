@@ -286,7 +286,7 @@ sealed class LiveConnection {
   LiveSessionResourceParam? _session;
   LiveSessionCreateParams? _startupConfiguration;
   LiveSessionClosed? _final;
-  double? _latestSeconds;
+  LiveSessionUsage? _latestUsage;
   bool _hasListened = false;
   bool _closed = false;
   bool _closingSession = false;
@@ -313,7 +313,10 @@ sealed class LiveConnection {
   bool get isFinalized => _final != null;
 
   /// Latest cumulative seconds, replaced rather than summed on each snapshot.
-  double? get latestUsageSeconds => _latestSeconds;
+  double? get latestUsageSeconds => _latestUsage?.seconds;
+
+  /// Latest cumulative snapshot, including separately billed video if metered.
+  LiveSessionUsage? get latestUsage => _latestUsage;
 
   /// The confirmed final event, with its original final snapshot and reason.
   LiveSessionClosed? get finalEvent => _final;
@@ -343,7 +346,7 @@ sealed class LiveConnection {
     _started = null;
     _session = null;
     _startupConfiguration = null;
-    _latestSeconds = null;
+    _latestUsage = null;
     _closeCode = null;
     _closeReason = null;
     _resetStartup();
@@ -413,12 +416,12 @@ sealed class LiveConnection {
         }
         if (event is LiveSessionUsageUpdated &&
             !(recovery?.isRecovering ?? false)) {
-          _latestSeconds = event.usage.seconds;
+          _latestUsage = event.usage;
         }
         if (event is LiveSessionClosed) {
           _final = event;
           _session = event.session;
-          _latestSeconds = event.usage.seconds;
+          _latestUsage = event.usage;
           _closingSession = true;
           if (!_finalSignal.isCompleted) _finalSignal.complete();
         }
