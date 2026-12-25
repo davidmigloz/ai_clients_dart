@@ -1144,7 +1144,9 @@ A model update replaces the whole model. Repeat any desired effort setting.
 Memory tools default to `always_allow`, including writes and deletions.
 Set an explicit policy before granting access. Bedrock accepts
 coordinator rosters, AgentCore MCP gateways paired with
-toolsets, and skills from S3 or the sandbox. Web fetch and web search
+toolsets, and skills from S3 or the sandbox. S3 mounts require account
+enablement, AgentCore Runtime V2, the read tool and sandbox IAM access
+to the source objects. Mount under `/mnt/`. Web fetch and web search
 are unavailable. Use `agents.versions` to inspect previous versions.
 
 [Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_agents_example.dart)

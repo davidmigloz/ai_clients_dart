@@ -19,16 +19,28 @@ final class BedrockGateway extends BedrockRecord {
 
   /// Reads a registered gateway.
   BedrockGateway.fromJson(super.json)
-    : name = bedrockField<String>(json, 'name'),
-      gatewayArn = bedrockField<String>(json, 'gateway_arn'),
-      super(type: 'aws_agentcore_gateway');
+    : type = _discriminator(json),
+      name = _variantField(json, 'aws_agentcore_gateway', 'name'),
+      gatewayArn = _variantField(json, 'aws_agentcore_gateway', 'gateway_arn');
 
-  /// Name used by the MCP toolset.
-  final String name;
+  /// Gateway type, including future variants.
+  final String type;
 
-  /// AWS gateway ARN.
-  final String gatewayArn;
+  /// Name used by the MCP toolset, for AgentCore gateways.
+  final String? name;
+
+  /// AWS gateway ARN, for AgentCore gateways.
+  final String? gatewayArn;
 }
+
+String _discriminator(Map<String, dynamic> json) {
+  final type = bedrockField<String>(json, 'type');
+  if (type.trim().isEmpty) throw const FormatException('Missing Bedrock type');
+  return type;
+}
+
+String? _variantField(Map<String, dynamic> json, String type, String key) =>
+    json['type'] == type ? bedrockField<String>(json, key) : null;
 
 /// Skill directory in the sandbox or mounted from S3.
 final class BedrockSkill extends BedrockRecord {
@@ -50,17 +62,11 @@ final class BedrockSkill extends BedrockRecord {
 
   /// Decodes skill sources and retains unknown variants for inspection.
   BedrockSkill.fromJson(super.json)
-    : type = bedrockField<String>(json, 'type'),
-      path = json['path'] as String?,
-      s3Uri = json['s3_uri'] as String?,
-      region = json['region'] as String?,
-      mountPath = json['mount_path'] as String? {
-    if (type == 'sandbox_path' && path == null ||
-        type == 's3_mount' &&
-            (s3Uri == null || region == null || mountPath == null)) {
-      throw const FormatException('Incomplete Bedrock skill source');
-    }
-  }
+    : type = _discriminator(json),
+      path = _variantField(json, 'sandbox_path', 'path'),
+      s3Uri = _variantField(json, 's3_mount', 's3_uri'),
+      region = _variantField(json, 's3_mount', 'region'),
+      mountPath = _variantField(json, 's3_mount', 'mount_path');
 
   /// Source discriminator.
   final String type;
@@ -163,7 +169,15 @@ final class BedrockToolParams extends BedrockRecord {
         tool.configs?.any(
               (c) =>
                   c is WebFetchToolConfigParams ||
-                  c is WebSearchToolConfigParams,
+                  c is WebSearchToolConfigParams ||
+                  const {
+                    'web_fetch',
+                    'web_search',
+                  }.contains(c.toJson()['name']) ||
+                  const {
+                    'web_fetch',
+                    'web_search',
+                  }.contains(c.toJson()['type']),
             ) ==
             true) {
       throw ArgumentError('Web search and fetch are unavailable on Bedrock');
@@ -180,14 +194,20 @@ final class BedrockToolParams extends BedrockRecord {
          'type': 'memory_toolset_20261030',
          'default_config': ?defaultConfig?.toJson(),
          'configs': ?configs?.map((e) => e.toJson()).toList(),
-       });
+       }) {
+    if (configs != null &&
+        configs.map((e) => e.toJson()['name']).toSet().length !=
+            configs.length) {
+      throw ArgumentError('Repeated memory tool override');
+    }
+  }
 }
 
 /// Resolved configuration for an agent tool.
 final class BedrockTool extends BedrockRecord {
   /// Reads shared tools or a Bedrock-specific memory toolset.
   BedrockTool.fromJson(super.json)
-    : type = bedrockField<String>(json, 'type'),
+    : type = _discriminator(json),
       tool = json['type'] == 'memory_toolset_20261030'
           ? null
           : AgentTool.fromJson(json),
@@ -243,7 +263,10 @@ Map<String, dynamic> bedrockOptions({
   final encoded = tools?.map((e) => e.toJson()).toList();
   final names = <String>{};
   for (final server in mcpServers ?? const <BedrockGateway>[]) {
-    if (!names.add(server.name)) throw ArgumentError('Duplicate gateway');
+    if (server.type != 'aws_agentcore_gateway') {
+      throw ArgumentError('Unsupported gateway');
+    }
+    if (!names.add(server.name!)) throw ArgumentError('Duplicate gateway');
     if ((creating || tools != null) &&
         !(encoded?.any(
               (e) =>
@@ -253,6 +276,15 @@ Map<String, dynamic> bedrockOptions({
             false)) {
       throw ArgumentError('Gateway needs a matching MCP toolset');
     }
+  }
+  if ((creating || mcpServers != null) &&
+      (encoded?.any(
+            (e) =>
+                e['type'] == 'mcp_toolset' &&
+                !names.contains(e['mcp_server_name']),
+          ) ??
+          false)) {
+    throw ArgumentError('MCP toolset needs a matching gateway');
   }
   if (skills?.any((e) => e.type != 'sandbox_path' && e.type != 's3_mount') ==
       true) {
@@ -266,7 +298,10 @@ Map<String, dynamic> bedrockOptions({
 }
 
 /// Bedrock coordinators can only spawn agent references and self.
-Map<String, dynamic> bedrockCoordinator(MultiagentCoordinatorParams params) {
+Map<String, dynamic> bedrockCoordinator(
+  MultiagentCoordinatorParams params, {
+  String? agentId,
+}) {
   final json = params.toJson();
   final entries = json['agents'] as List;
   if (entries.isEmpty || entries.length > 20) {
@@ -277,7 +312,7 @@ Map<String, dynamic> bedrockCoordinator(MultiagentCoordinatorParams params) {
     final id = switch (e) {
       final String id => id,
       {'type': 'agent', 'id': final String id} => id,
-      {'type': 'self'} => null,
+      {'type': 'self'} => agentId,
       _ => throw ArgumentError('Unsupported Bedrock coordinator entry'),
     };
     if (!ids.add(id)) throw ArgumentError('Repeated coordinator member');

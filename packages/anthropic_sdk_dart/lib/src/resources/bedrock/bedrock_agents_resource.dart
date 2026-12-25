@@ -116,7 +116,7 @@ final class BedrockAgentsResource {
         if (multiagent != null || clearMultiagent)
           'multiagent': multiagent == null
               ? null
-              : bedrockCoordinator(multiagent),
+              : bedrockCoordinator(multiagent, agentId: agentId),
         ...bedrockOptions(tools: tools, mcpServers: mcpServers, skills: skills),
       },
     );

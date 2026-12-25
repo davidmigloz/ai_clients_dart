@@ -6,13 +6,14 @@ import 'package:test/test.dart';
 
 import '../../mocks/mock_http_client.dart';
 
+const _profile = 'us.anthropic.claude-sonnet-5-5';
 const _time = '2026-12-01T10:00:00Z';
 const Map<String, dynamic> _summary = {
   'type': 'agent',
   'version': 2,
   'id': 'a',
   'name': 'notes',
-  'model': {'id': 'model'},
+  'model': {'id': _profile},
   'created_at': _time,
   'updated_at': _time,
   'archived_at': null,
@@ -28,7 +29,7 @@ const _mount = {
   'type': 's3_mount',
   's3_uri': 's3://bucket/skills',
   'region': 'us-west-2',
-  'mount_path': '/mount',
+  'mount_path': '/mnt/team-skills',
 };
 const Map<String, dynamic> _default = {
   'enabled': true,
@@ -107,7 +108,7 @@ void main() {
       final result = await agents.create(
         name: 'notes',
         model: const ModelParamsConfig(
-          id: 'model',
+          id: _profile,
           effort: EffortParamsLevel(EffortLevel.high),
         ),
         executionRoleArn: 'role',
@@ -133,7 +134,7 @@ void main() {
           BedrockSkill.s3(
             s3Uri: 's3://bucket/skills',
             region: 'us-west-2',
-            mountPath: '/mount',
+            mountPath: '/mnt/team-skills',
           ),
         ],
         multiagent: const MultiagentCoordinatorParams(
@@ -147,7 +148,7 @@ void main() {
         beta: 'caller,managed-agents-2026-04-01',
         body: {
           'name': 'notes',
-          'model': {'id': 'model', 'effort': 'high'},
+          'model': {'id': _profile, 'effort': 'high'},
           'execution_identity': {'type': 'aws_role', 'role_arn': 'role'},
           'tools': [
             {'type': 'mcp_toolset', 'mcp_server_name': 'gw'},
@@ -171,7 +172,7 @@ void main() {
         result.tools.single.memoryDefaults!.permissionPolicy,
         isA<AlwaysAskPolicy>(),
       );
-      expect(result.skills.last.mountPath, '/mount');
+      expect(result.skills.last.mountPath, '/mnt/team-skills');
       expect(result.mcpServers.single.gatewayArn, 'gateway-arn');
       expect(result.multiagent, isA<MultiagentCoordinator>());
       expect(result.toJson(), _agent);
@@ -194,14 +195,14 @@ void main() {
         clearSystem: true,
         clearMultiagent: true,
         skills: const [],
-        model: const ModelParamsId(id: 'new'),
+        model: const ModelParamsId(id: _profile),
       );
       check(
         'POST',
         '/a',
         body: {
           'version': 2,
-          'model': 'new',
+          'model': _profile,
           'metadata': {'key': null},
           'system': null,
           'multiagent': null,
@@ -239,7 +240,7 @@ void main() {
         },
       );
       expect(page.nextPage, 'next');
-      expect(page.data.single.modelId, 'model');
+      expect(page.data.single.modelId, _profile);
       transport.queueJsonResponse({
         'data': [_summary],
       });
@@ -302,6 +303,66 @@ void main() {
       ),
       throwsArgumentError,
     );
+    final orphan = BedrockToolParams(
+      const MCPToolsetParams(mcpServerName: 'orphan'),
+    );
+    expect(
+      () => agents.create(
+        name: 'a',
+        model: const ModelParamsId(id: _profile),
+        executionRoleArn: 'role',
+        tools: [orphan],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => agents.update('a', mcpServers: const [], tools: [orphan]),
+      throwsArgumentError,
+    );
+    for (final ref in <Object>[
+      'a',
+      {'type': 'agent', 'id': 'a', 'version': 2},
+    ]) {
+      expect(
+        () => agents.update(
+          'a',
+          multiagent: MultiagentCoordinatorParams(
+            agents: [
+              const MultiagentSelfParams(),
+              MultiagentRosterEntryParams.fromJson(ref),
+            ],
+          ),
+        ),
+        throwsArgumentError,
+      );
+    }
+    expect(
+      () => BedrockToolParams(
+        AgentToolset20260401Params(
+          configs: [
+            AgentToolConfigParams.fromJson(const {
+              'type': 'future',
+              'name': 'web_search',
+              'enabled': false,
+            }),
+          ],
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => BedrockToolParams.memory(
+        configs: [
+          BedrockMemoryToolParams(BedrockMemoryTool.read),
+          BedrockMemoryToolParams(BedrockMemoryTool.read),
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => BedrockSkill.fromJson(const {'type': ' '}),
+      throwsFormatException,
+    );
     expect(transport.requests, isEmpty);
   });
   test(
@@ -322,12 +383,21 @@ void main() {
         'tools': [
           {'type': 'future', 'extra': true},
         ],
+        'mcp_servers': [
+          {'type': 'future', 'name': true},
+        ],
         'skills': [
-          {'type': 'future', 'extra': true},
+          {'type': 'future', 'path': 42},
         ],
       };
       final result = BedrockAgent.fromJson(json);
       expect(result.toJson(), json);
+      expect(result.skills.single.path, isNull);
+      expect(result.mcpServers.single.name, isNull);
+      expect(
+        () => agents.update('a', mcpServers: result.mcpServers),
+        throwsArgumentError,
+      );
       expect(result.tools.single.tool, isA<UnknownAgentTool>());
       expect(
         () => agents.update('a', skills: result.skills),
