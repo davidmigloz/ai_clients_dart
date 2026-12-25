@@ -1,5 +1,5 @@
 // ignore_for_file: avoid_print
-/// Evaluates several questions against the same input with Gemini Decision 1.
+/// Evaluates several questions against the same input with Gemini Decision 2.
 library;
 
 import 'package:googleai_dart/googleai_dart.dart';
@@ -8,7 +8,7 @@ Future<void> main() async {
   final client = GoogleAIClient.fromEnvironment(apiVersion: ApiVersion.v1beta);
   try {
     final response = await client.decisions.create(
-      model: 'gemini-decision-1',
+      model: 'gemini-decision-2',
       input: const DecisionInput.text(
         'A customer reports that a delivery arrived two days late and asks '
         'for a refund of the express shipping fee.',

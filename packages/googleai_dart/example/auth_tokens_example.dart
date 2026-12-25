@@ -15,7 +15,7 @@ Future<void> main() async {
         // Omission allows one use. Zero allows unlimited uses until expiry.
         uses: 1,
         bidiGenerateContentSetup: const BidiGenerateContentSetup(
-          model: 'models/gemini-3.8-live',
+          model: 'models/gemini-live-1',
         ),
       ),
     );
@@ -27,7 +27,7 @@ Future<void> main() async {
     // Return tokenFromServer over HTTPS only to the authenticated caller.
     // On that device, use a LiveClient configured with NoAuthProvider:
     // final session = await liveClient.connect(
-    //   model: 'gemini-3.8-live',
+    //   model: 'gemini-live-1',
     //   accessToken: tokenFromServer,
     // );
     print('Single-use Live token created.');

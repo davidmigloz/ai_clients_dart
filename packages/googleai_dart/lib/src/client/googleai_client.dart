@@ -51,7 +51,7 @@ import 'retry_wrapper.dart';
 /// - [agents] - Reusable agent definitions for interactions (experimental)
 /// - [environments] - Execution environments for agents (experimental)
 /// - [triggers] - Scheduled triggers that run agent interactions (experimental)
-/// - [webhooks] - Webhook subscriptions for batches and interactions (experimental)
+/// - [webhooks] - Webhook subscriptions for batches and interactions
 /// - [authTokens] - Ephemeral token management for secure client-side auth
 ///
 /// ## Example Usage
@@ -178,13 +178,11 @@ class GoogleAIClient {
   /// This is an experimental API and is subject to change.
   late final TriggersResource triggers;
 
-  /// Resource for webhooks API (experimental).
+  /// Resource for webhooks API (v1 and v1beta).
   ///
   /// The Webhooks API manages webhook subscriptions that deliver events for
   /// batches and interactions (e.g. completion notifications, video
   /// generation results).
-  ///
-  /// This is an experimental API and is subject to change.
   late final WebhooksResource webhooks;
 
   /// Resource for ephemeral authentication token management.
@@ -420,7 +418,8 @@ class GoogleAIClient {
   /// This is a convenience method that works with any operation name, regardless
   /// of which resource it belongs to. For resource-specific operation methods,
   /// use the operations sub-resource on the parent resource (e.g.,
-  /// `models.operations(model: ...).get()` or `tunedModels.operations(tunedModel: ...).get()`).
+  /// `models.operations(model: 'm').get(name: name)` or
+  /// `tunedModels.operations(tunedModel: 't').get(name: name)`).
   ///
   /// The [name] is the operation resource name (e.g., "operations/abc123",
   /// "tunedModels/my-model/operations/abc123").
@@ -452,10 +451,10 @@ class GoogleAIClient {
   /// final liveClient = client.createLiveClient();
   ///
   /// final session = await liveClient.connect(
-  ///   model: 'gemini-3.8-live',
+  ///   model: 'gemini-live-1',
   ///   liveConfig: LiveConfig(
   ///     generationConfig: LiveGenerationConfig(
-  ///       responseModalities: [ResponseModality.audio, ResponseModality.text],
+  ///       responseModalities: [ResponseModality.audio],
   ///     ),
   ///   ),
   /// );
@@ -463,13 +462,10 @@ class GoogleAIClient {
   /// // Send text
   /// session.sendText('Hello!');
   ///
-  /// // Handle responses
   /// await for (final message in session.messages) {
-  ///   switch (message) {
-  ///     case BidiGenerateContentServerContent(:final modelTurn):
-  ///       // Handle response
-  ///     case BidiGenerateContentToolCall(:final functionCalls):
-  ///       session.sendToolResponse(responses);
+  ///   if (message is BidiGenerateContentServerContent &&
+  ///       message.turnComplete == true) {
+  ///     break;
   ///   }
   /// }
   ///

@@ -24,7 +24,8 @@ class DecisionsResource extends ResourceBase {
 
   /// Evaluates binary, multiple-choice, or rubric questions in one request.
   ///
-  /// Use `gemini-decision-1` as the [model]. The response keys match the
+  /// Use `gemini-decision-2` or `gemini-decision-1` as the [model].
+  /// The response keys match the
   /// identifiers you provide in [questions]. Use [abortTrigger] to cancel
   /// the HTTP request.
   Future<CreateDecisionResponse> create({

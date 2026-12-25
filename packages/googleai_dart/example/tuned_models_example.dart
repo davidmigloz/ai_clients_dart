@@ -60,7 +60,7 @@ void main() async {
         print('\n3️⃣  Listing operations...\n');
 
         final opsResponse = await client.tunedModels
-            .operations(tunedModel: firstModel.name!)
+            .operations(tunedModel: firstModel.name!.split('/').last)
             .list();
 
         if (opsResponse.operations.isEmpty) {

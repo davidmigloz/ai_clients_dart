@@ -6,7 +6,7 @@ import 'package:googleai_dart/googleai_dart.dart';
 
 /// Example: managing webhook subscriptions for the Interactions API.
 ///
-/// The Webhooks API (experimental) lets you register HTTPS endpoints that
+/// The Webhooks API (v1 and v1beta) lets you register HTTPS endpoints that
 /// receive delivery events for batches, interactions, and video generation.
 Future<void> main() async {
   final apiKey = Platform.environment['GOOGLE_GENAI_API_KEY'];
@@ -31,7 +31,7 @@ Future<void> main() async {
       ),
     );
     print('Created webhook: ${webhook.id}');
-    print('Signing secret: ${webhook.newSigningSecret}');
+    // Store webhook.newSigningSecret in a server-side secret manager.
 
     // 2. List webhooks.
     final page = await client.webhooks.list(pageSize: 10);
@@ -61,7 +61,8 @@ Future<void> main() async {
             SigningSecretRevocationBehavior.revokePreviousSecretsAfterH24,
       ),
     );
-    print('New signing secret: ${rotated.secret}');
+    // Replace the saved value with rotated.secret without logging it.
+    if (rotated.secret != null) print('Signing secret rotated.');
 
     // 6. Per-interaction override: attach inline webhook URIs.
     final interaction = await client.interactions.create(

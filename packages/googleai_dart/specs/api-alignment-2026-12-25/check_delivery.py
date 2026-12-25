@@ -81,7 +81,7 @@ def validate_inventory():
 # or in an index cannot satisfy the check for that example.
 WORKFLOWS = {
     "live": ("client.createLiveClient(", "await liveClient.connect(", "in session.messages)",
-             "await session.close()", "await liveClient.close()"),
+             "break responsesLoop;", "await session.close()", "await liveClient.close()"),
     "live_music": ("LIVE_MUSIC_GATEWAY", "client.createLiveMusicClient(", "await music.connect(",
                    "setWeightedPrompts(", "..play()", "in session.messages.timeout(", "await music.close()"),
     "genie_webrtc": ("await client.interactions.genie.connectWebRtc(", "authToken: token.value",
