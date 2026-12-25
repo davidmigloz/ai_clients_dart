@@ -48,6 +48,9 @@ class SpeechMetadata {
 
 /// A recognized word in a GenerateContent audio part.
 class AudioTranscriptionWord {
+  /// Detected BCP-47 language code.
+  final String? languageCode;
+
   /// The recognized word.
   final String word;
 
@@ -59,6 +62,7 @@ class AudioTranscriptionWord {
 
   /// Creates a [AudioTranscriptionWord].
   const AudioTranscriptionWord({
+    this.languageCode,
     required this.word,
     this.startOffset,
     this.endOffset,
@@ -67,6 +71,7 @@ class AudioTranscriptionWord {
   final Map<String, dynamic> _wireExtensions;
 
   const AudioTranscriptionWord._({
+    this.languageCode,
     required this.word,
     this.startOffset,
     this.endOffset,
@@ -76,10 +81,12 @@ class AudioTranscriptionWord {
   /// Creates from JSON.
   factory AudioTranscriptionWord.fromJson(Map<String, dynamic> json) =>
       AudioTranscriptionWord._(
+        languageCode: json['languageCode'] as String?,
         word: json['word'] as String,
         startOffset: json['startOffset'] as String?,
         endOffset: json['endOffset'] as String?,
         wireExtensions: mediaExtensions(json, const {
+          'languageCode',
           'word',
           'startOffset',
           'endOffset',
@@ -88,6 +95,7 @@ class AudioTranscriptionWord {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'languageCode': ?languageCode,
     ..._wireExtensions,
     'word': word,
     'startOffset': ?startOffset,
@@ -96,10 +104,14 @@ class AudioTranscriptionWord {
 
   /// Creates a copy with replaced values.
   AudioTranscriptionWord copyWith({
+    Object? languageCode = unsetCopyWithValue,
     Object? word = unsetCopyWithValue,
     Object? startOffset = unsetCopyWithValue,
     Object? endOffset = unsetCopyWithValue,
   }) => AudioTranscriptionWord._(
+    languageCode: languageCode == unsetCopyWithValue
+        ? this.languageCode
+        : languageCode as String?,
     word: word == unsetCopyWithValue ? this.word : word! as String,
     startOffset: startOffset == unsetCopyWithValue
         ? this.startOffset
@@ -113,6 +125,9 @@ class AudioTranscriptionWord {
 
 /// Transcript returned for a GenerateContent audio part.
 class AudioTranscription {
+  /// Detected BCP-47 language code.
+  final String? languageCode;
+
   /// Full transcript when the model includes it alongside timed words.
   final String? text;
 
@@ -123,12 +138,17 @@ class AudioTranscription {
   final List<AudioTranscriptionWord>? words;
 
   /// Creates a [AudioTranscription].
-  const AudioTranscription({this.text, this.speakerLabel, this.words})
-    : _wireExtensions = const {};
+  const AudioTranscription({
+    this.languageCode,
+    this.text,
+    this.speakerLabel,
+    this.words,
+  }) : _wireExtensions = const {};
 
   final Map<String, dynamic> _wireExtensions;
 
   const AudioTranscription._({
+    this.languageCode,
     required this.text,
     this.speakerLabel,
     this.words,
@@ -138,6 +158,7 @@ class AudioTranscription {
   /// Creates from JSON.
   factory AudioTranscription.fromJson(Map<String, dynamic> json) =>
       AudioTranscription._(
+        languageCode: json['languageCode'] as String?,
         text: json['text'] as String?,
         speakerLabel: json['speakerLabel'] as String?,
         words: (json['words'] as List?)
@@ -148,6 +169,7 @@ class AudioTranscription {
             .toList(),
         wireExtensions: mediaExtensions(json, const {
           'text',
+          'languageCode',
           'speakerLabel',
           'words',
         }),
@@ -155,6 +177,7 @@ class AudioTranscription {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'languageCode': ?languageCode,
     ..._wireExtensions,
     'text': ?text,
     'speakerLabel': ?speakerLabel,
@@ -163,10 +186,14 @@ class AudioTranscription {
 
   /// Creates a copy with replaced values.
   AudioTranscription copyWith({
+    Object? languageCode = unsetCopyWithValue,
     Object? text = unsetCopyWithValue,
     Object? speakerLabel = unsetCopyWithValue,
     Object? words = unsetCopyWithValue,
   }) => AudioTranscription._(
+    languageCode: languageCode == unsetCopyWithValue
+        ? this.languageCode
+        : languageCode as String?,
     text: text == unsetCopyWithValue ? this.text : text as String?,
     speakerLabel: speakerLabel == unsetCopyWithValue
         ? this.speakerLabel

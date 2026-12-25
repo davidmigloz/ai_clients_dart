@@ -141,6 +141,15 @@ class RequestBuilder {
               '$afterVersion';
         }
 
+        if (projectId == null ||
+            projectId.trim().isEmpty ||
+            location == null ||
+            location.trim().isEmpty) {
+          throw UnsupportedError(
+            'This Vertex route requires both projectId and location. '
+            'Projectless clients support Interactions only.',
+          );
+        }
         // Insert project/location path
         transformedPath =
             '$versionPattern'

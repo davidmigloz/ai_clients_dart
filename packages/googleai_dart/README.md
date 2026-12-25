@@ -223,6 +223,16 @@ Vertex AI setup requirements:
 
 ## Usage
 
+On the Developer API, set `GenerateContentRequest.cacheControl` to
+`RequestCacheControl.off` to disable new cache writes while retaining reads.
+Google schedules this policy to take effect on January 12, 2027.
+Omit it to use project defaults. Use `MediaProcessing.auto` on video parts
+for automatic processing. On supported image models, `ImageConfig` accepts
+`ImageTask.upscale`, `ImageTask.svgLayering` and `ImageBackground.transparent`.
+Pair a transparent background with PNG or omit the MIME type. Set
+`ImageMetadata(referenceType: ImageReferenceType.mask)` on the mask part
+and `ImageReferenceType.baseImage` on the source image for masked editing.
+
 ### How do I continue or stream a Gemini interaction?
 
 <details>
@@ -402,7 +412,10 @@ Cloud API keys can use `ApiKeyProvider(..., placement: AuthPlacement.header)`
 with the documented project and location. The client also follows the pinned
 SDK's projectless express route when both the project and location are omitted
 and the Cloud base URL and API mode are configured explicitly. Listing uses
-the project-scoped API.
+the project-scoped API. Model methods such as GenerateContent and countTokens
+also require a project and location on this client. For token IDs and raw
+token bytes, use `await client.models.computeTokens(model: model, contents:
+[Content.text('Hello')])` on Vertex. Individual tokens can split UTF-8 characters.
 [Vertex AI configuration](#configuration) ·
 [Interactions example](example/vertex_interactions_example.dart) ·
 [GenerateContent example](example/vertex_ai_example.dart) ·

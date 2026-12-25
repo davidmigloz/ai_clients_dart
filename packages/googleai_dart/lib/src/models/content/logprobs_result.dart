@@ -2,6 +2,9 @@ import '../copy_with_sentinel.dart';
 
 /// Token-level log probabilities.
 class LogprobsResult {
+  /// Sum of log probabilities for chosen tokens.
+  final double? logProbabilitySum;
+
   /// Top K candidates per token.
   final List<TopCandidates>? topCandidates;
 
@@ -9,10 +12,15 @@ class LogprobsResult {
   final List<LogprobCandidate>? chosenCandidates;
 
   /// Creates a [LogprobsResult].
-  const LogprobsResult({this.topCandidates, this.chosenCandidates});
+  const LogprobsResult({
+    this.logProbabilitySum,
+    this.topCandidates,
+    this.chosenCandidates,
+  });
 
   /// Creates a [LogprobsResult] from JSON.
   factory LogprobsResult.fromJson(Map<String, dynamic> json) => LogprobsResult(
+    logProbabilitySum: (json['logProbabilitySum'] as num?)?.toDouble(),
     topCandidates: json['topCandidates'] != null
         ? (json['topCandidates'] as List)
               .map((e) => TopCandidates.fromJson(e as Map<String, dynamic>))
@@ -27,6 +35,7 @@ class LogprobsResult {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'logProbabilitySum': ?logProbabilitySum,
     if (topCandidates != null)
       'topCandidates': topCandidates!.map((e) => e.toJson()).toList(),
     if (chosenCandidates != null)
@@ -35,10 +44,14 @@ class LogprobsResult {
 
   /// Creates a copy with replaced values.
   LogprobsResult copyWith({
+    Object? logProbabilitySum = unsetCopyWithValue,
     Object? topCandidates = unsetCopyWithValue,
     Object? chosenCandidates = unsetCopyWithValue,
   }) {
     return LogprobsResult(
+      logProbabilitySum: logProbabilitySum == unsetCopyWithValue
+          ? this.logProbabilitySum
+          : (logProbabilitySum as num?)?.toDouble(),
       topCandidates: topCandidates == unsetCopyWithValue
           ? this.topCandidates
           : topCandidates as List<TopCandidates>?,
@@ -84,6 +97,9 @@ class TopCandidates {
 
 /// A single candidate token with its log probability.
 class LogprobCandidate {
+  /// Vocabulary token ID.
+  final int? tokenId;
+
   /// The candidate token string.
   final String? token;
 
@@ -91,27 +107,31 @@ class LogprobCandidate {
   final double? logProbability;
 
   /// Creates a [LogprobCandidate].
-  const LogprobCandidate({this.token, this.logProbability});
+  const LogprobCandidate({this.tokenId, this.token, this.logProbability});
 
   /// Creates a [LogprobCandidate] from JSON.
   factory LogprobCandidate.fromJson(Map<String, dynamic> json) =>
       LogprobCandidate(
+        tokenId: json['tokenId'] as int?,
         token: json['token'] as String?,
         logProbability: (json['logProbability'] as num?)?.toDouble(),
       );
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'tokenId': ?tokenId,
     if (token != null) 'token': token,
     if (logProbability != null) 'logProbability': logProbability,
   };
 
   /// Creates a copy with replaced values.
   LogprobCandidate copyWith({
+    Object? tokenId = unsetCopyWithValue,
     Object? token = unsetCopyWithValue,
     Object? logProbability = unsetCopyWithValue,
   }) {
     return LogprobCandidate(
+      tokenId: tokenId == unsetCopyWithValue ? this.tokenId : tokenId as int?,
       token: token == unsetCopyWithValue ? this.token : token as String?,
       logProbability: logProbability == unsetCopyWithValue
           ? this.logProbability
