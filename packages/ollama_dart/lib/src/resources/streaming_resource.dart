@@ -300,7 +300,7 @@ mixin StreamingResource on ResourceBase {
                 correlationId: requestId,
                 timestamp: DateTime.now(),
                 stage: AbortionStage.duringStream,
-                reason: cause,
+                reason: cause == null ? null : transportError(cause),
               ),
             );
           }

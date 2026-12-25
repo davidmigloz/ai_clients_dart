@@ -11,8 +11,9 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 ### Diagnostics and public types
 
 A failed abort future now cancels streaming requests as well as buffered
-requests. Cancellation while awaiting response headers reports
-`AbortionStage.duringRequest`. Streamed HTTP errors preserve nested audio
+requests. While waiting for headers, buffered requests report
+`AbortionStage.duringRequest` and streams report `AbortionStage.duringStream`.
+Streamed HTTP errors preserve nested audio
 details. The public library now exports the resource classes, `AbortionStage`,
 `RequestMetadata` and `ResponseMetadata`. Use a prefixed import if those names
 conflict with other clients.

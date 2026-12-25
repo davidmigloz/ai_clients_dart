@@ -111,10 +111,18 @@ void main() {
     final abort = Completer<void>();
     final check = expectLater(
       client.whoami(abortTrigger: abort.future),
-      throwsA(isA<AbortedException>()),
+      throwsA(
+        isA<AbortedException>().having(
+          (e) => e.reason.toString(),
+          'reason',
+          isNot(contains('private')),
+        ),
+      ),
     );
     await auth.started.future;
-    abort.completeError(StateError('signal'));
+    abort.completeError(
+      http.ClientException('signal', Uri.parse('https://host/?token=private')),
+    );
     await check;
     auth.credentials.complete(const NoAuthCredentials());
     await Future<void>.delayed(Duration.zero);

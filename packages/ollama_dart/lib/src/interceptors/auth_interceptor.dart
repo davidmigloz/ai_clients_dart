@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/auth_provider.dart';
 import '../errors/exceptions.dart';
+import '../utils/http_diagnostics.dart';
 import '../utils/request_id.dart';
 import 'interceptor.dart';
 
@@ -37,7 +38,7 @@ class AuthInterceptor implements Interceptor {
       stage: AbortionStage.beforeRequest,
       correlationId: generateRequestId(),
       timestamp: DateTime.now(),
-      reason: cause,
+      reason: cause == null ? null : transportError(cause),
     );
     final elapsed = Stopwatch()..start();
     final credentials =

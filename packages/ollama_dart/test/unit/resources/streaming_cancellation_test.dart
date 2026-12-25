@@ -679,14 +679,18 @@ void main() {
     final check = expectLater(
       result,
       throwsA(
-        isA<AbortedException>().having(
-          (e) => e.stage,
-          'stage',
-          AbortionStage.duringStream,
-        ),
+        isA<AbortedException>()
+            .having((e) => e.stage, 'stage', AbortionStage.duringStream)
+            .having(
+              (e) => e.reason.toString(),
+              'reason',
+              isNot(contains('private')),
+            ),
       ),
     );
-    signal.completeError(StateError('failed signal'));
+    signal.completeError(
+      http.ClientException('signal', Uri.parse('https://host/?token=private')),
+    );
     await check.timeout(deadline);
     await (pending.request as http.Abortable).abortTrigger!.timeout(deadline);
   });
