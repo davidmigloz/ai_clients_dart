@@ -1,15 +1,15 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import '_system_one_helpers.dart';
 
 /// Text or structured JSON submitted as System One state or instructions.
 ///
-/// Objects and arrays are rendered as JSON text by the server, rather than
-/// interpreted as chat messages or multimodal input. Submit images separately
+/// The model encoder chooses how to render JSON. Submit media separately
 /// through `SystemOneRequest.images`.
 ///
-/// Variants: [SystemOneStringContent], [SystemOneObjectContent], and
-/// [SystemOneArrayContent].
+/// Variants: [SystemOneStringContent], [SystemOneObjectContent],
+/// [SystemOneArrayContent] and [SystemOneScalarContent].
 @immutable
 sealed class SystemOneContent {
   const SystemOneContent();
@@ -24,7 +24,10 @@ sealed class SystemOneContent {
   /// Creates content from a JSON array.
   factory SystemOneContent.array(List<Object?> values) = SystemOneArrayContent;
 
-  /// Parses text, an object, or an array; rejects other JSON shapes.
+  /// Creates a boolean, finite number or explicit null for compatible models.
+  factory SystemOneContent.scalar(Object? value) = SystemOneScalarContent;
+
+  /// Parses arbitrary JSON. Scalar support depends on the decision model.
   factory SystemOneContent.fromJson(
     Object? json, {
     String context = 'SystemOneContent',
@@ -34,11 +37,12 @@ sealed class SystemOneContent {
       systemOneObject(value, context),
     ),
     final List<Object?> values => SystemOneArrayContent(values),
-    _ => throw FormatException('$context must be a string, object, or array'),
+    null || bool() || num() => SystemOneScalarContent(json),
+    _ => throw FormatException('$context must be JSON'),
   };
 
   /// Returns the JSON value expected by the API.
-  Object toJson();
+  Object? toJson();
 }
 
 /// System One content containing text.
@@ -146,4 +150,44 @@ class SystemOneArrayContent extends SystemOneContent {
 
   @override
   String toString() => 'SystemOneArrayContent(values: ${values.length} items)';
+}
+
+/// A boolean, number or explicit null for models such as Nemotron Decision.
+@immutable
+final class SystemOneScalarContent extends SystemOneContent {
+  /// Creates a scalar. Strings have their own [SystemOneStringContent] variant.
+  SystemOneScalarContent(this.value) {
+    final scalar = value;
+    if (scalar != null &&
+        scalar is! bool &&
+        !(scalar is num && scalar.isFinite)) {
+      throw const FormatException('Expected a boolean, finite number or null');
+    }
+  }
+
+  /// The original JSON scalar, including explicit null.
+  final Object? value;
+
+  /// Decodes a scalar, rejecting text and collections.
+  factory SystemOneScalarContent.fromJson(Object? json) =>
+      SystemOneScalarContent(json);
+
+  @override
+  Object? toJson() => value;
+
+  /// Replaces the scalar. Passing null sets an explicit JSON null.
+  SystemOneScalarContent copyWith({Object? value = unsetCopyWithValue}) =>
+      SystemOneScalarContent(
+        identical(value, unsetCopyWithValue) ? this.value : value,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SystemOneScalarContent && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'SystemOneScalarContent(value: $value)';
 }

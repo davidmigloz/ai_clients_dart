@@ -25,7 +25,7 @@ sealed class SystemOneAnswer {
   /// Creates a fractional score answer.
   factory SystemOneAnswer.score({
     required double score,
-    required Map<String, String> legend,
+    required Map<String, Object?> legend,
     required Map<String, double> probabilities,
     required double confidence,
   }) = SystemOneScoreAnswer;
@@ -169,17 +169,19 @@ class SystemOneScoreAnswer extends SystemOneAnswer {
   /// Creates a score answer and copies its legend and probabilities.
   SystemOneScoreAnswer({
     required this.score,
-    required Map<String, String> legend,
+    required Map<String, Object?> legend,
     required Map<String, double> probabilities,
     required this.confidence,
-  }) : legend = Map.unmodifiable(legend),
+  }) : legend =
+           systemOneFreezeJson(legend, 'SystemOneScoreAnswer.legend')!
+               as Map<String, Object?>,
        probabilities = Map.unmodifiable(probabilities);
 
   /// Fractional score on the zero-based rubric; not normalized to 0–1.
   final double score;
 
-  /// Criterion descriptions keyed by zero-based indices as strings.
-  final Map<String, String> legend;
+  /// JSON criterion descriptions keyed by zero-based indices as strings.
+  final Map<String, Object?> legend;
 
   /// Criterion probabilities keyed by zero-based indices as strings.
   final Map<String, double> probabilities;
@@ -195,7 +197,7 @@ class SystemOneScoreAnswer extends SystemOneAnswer {
     systemOneDiscriminator(json, 'score', 'SystemOneScoreAnswer');
     return SystemOneScoreAnswer(
       score: systemOneDouble(json['score'], 'SystemOneScoreAnswer.score'),
-      legend: systemOneStringMap(json['legend'], 'SystemOneScoreAnswer.legend'),
+      legend: systemOneObject(json['legend'], 'SystemOneScoreAnswer.legend'),
       probabilities: systemOneProbabilities(
         json['probabilities'],
         'SystemOneScoreAnswer.probabilities',
@@ -219,7 +221,7 @@ class SystemOneScoreAnswer extends SystemOneAnswer {
   /// Creates a copy with replaced values.
   SystemOneScoreAnswer copyWith({
     double? score,
-    Map<String, String>? legend,
+    Map<String, Object?>? legend,
     Map<String, double>? probabilities,
     double? confidence,
   }) => SystemOneScoreAnswer(
@@ -234,13 +236,17 @@ class SystemOneScoreAnswer extends SystemOneAnswer {
       identical(this, other) ||
       other is SystemOneScoreAnswer &&
           score == other.score &&
-          mapsEqual(legend, other.legend) &&
+          mapsDeepEqual(legend, other.legend) &&
           mapsEqual(probabilities, other.probabilities) &&
           confidence == other.confidence;
 
   @override
-  int get hashCode =>
-      Object.hash(score, mapHash(legend), mapHash(probabilities), confidence);
+  int get hashCode => Object.hash(
+    score,
+    mapDeepHashCode(legend),
+    mapHash(probabilities),
+    confidence,
+  );
 
   @override
   String toString() =>
