@@ -60,6 +60,11 @@ LiveMusicClient _client(GoogleAIConfig config) {
 }
 
 void main() {
+  test('hosted Lyria RealTime has retired', () async {
+    final music = _client(const GoogleAIConfig());
+    await expectLater(music.connect(model: _model), throwsUnsupportedError);
+  });
+
   test('waits for setup and exchanges typed Live Music frames', () async {
     final server = await _MusicServer.start();
     final music = _client(

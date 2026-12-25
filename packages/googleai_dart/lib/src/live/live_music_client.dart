@@ -18,10 +18,9 @@ import 'websocket_connector.dart' as ws;
 
 part 'live_music_session.dart';
 
-/// Client for experimental Lyria RealTime music generation.
+/// Legacy Lyria RealTime protocol for a compatible custom gateway.
 ///
-/// Uses the Gemini Developer API `v1beta` Live Music WebSocket. Use an API key
-/// for direct connections, or set a [GoogleAIConfig.baseUrl] for a gateway.
+/// Google shut down the hosted endpoint on December 15, 2026.
 /// Close the client to release its sessions and cancel pending connections.
 class LiveMusicClient {
   /// Creates a Live Music client.
@@ -38,7 +37,7 @@ class LiveMusicClient {
 
   /// Connects to [model] and waits for the server to acknowledge setup.
   ///
-  /// The public model is `lyria-realtime-exp`. Use [abortTrigger] to cancel
+  /// Use the model ID configured by your gateway. Use [abortTrigger] to cancel
   /// a pending connect. To stop a connected session, close it or cancel its
   /// message subscription.
   Future<LiveMusicSession> connect({
@@ -196,6 +195,11 @@ class LiveMusicClient {
         !const {'https', 'http', 'wss', 'ws'}.contains(base.scheme)) {
       throw const LiveConnectionException(
         message: 'Invalid Live Music base URL.',
+      );
+    }
+    if (base.host == _defaultHost || base.host == '$_defaultHost.') {
+      throw UnsupportedError(
+        'Hosted Lyria RealTime shut down on December 15, 2026.',
       );
     }
     final params = <String, dynamic>{

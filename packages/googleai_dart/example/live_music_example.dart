@@ -10,7 +10,13 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  final client = GoogleAIClient.fromEnvironment(apiVersion: ApiVersion.v1beta);
+  // The hosted service retired. Only use a trusted, compatible gateway.
+  final gateway = io.Platform.environment['LIVE_MUSIC_GATEWAY'];
+  if (gateway == null || gateway.isEmpty) {
+    print('Set LIVE_MUSIC_GATEWAY to a compatible gateway URL.');
+    return;
+  }
+  final client = GoogleAIClient(config: GoogleAIConfig(baseUrl: gateway));
   final music = client.createLiveMusicClient();
   try {
     final session = await music.connect(model: 'lyria-realtime-exp');

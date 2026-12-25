@@ -115,7 +115,14 @@ class AudioTranscriptionConfig {
     if (adaptationPhrases != null) 'adaptationPhrases': adaptationPhrases,
   };
 
+  /// Restores presence-based transcription without persisting an enabled flag.
+  AudioTranscriptionConfig resetEnabled() =>
+      AudioTranscriptionConfig.fromJson(toJson()..remove('enabled'));
+
   /// Creates a copy with the given fields replaced.
+  ///
+  /// A null or omitted enabled preserves the existing toggle. Pass true to
+  /// re-enable transcription explicitly, or use [resetEnabled] for the default.
   AudioTranscriptionConfig copyWith({
     bool? enabled,
     Object? languageCodes = unsetCopyWithValue,

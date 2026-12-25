@@ -481,10 +481,9 @@ class GoogleAIClient {
     return LiveClient(config: config);
   }
 
-  /// Creates a client for experimental Lyria RealTime music generation.
-  ///
-  /// Available on the Gemini Developer API with [ApiVersion.v1beta].
+  /// Creates a legacy Live Music client for compatible custom gateways.
   /// Close the returned client when finished.
+  @Deprecated('Hosted Lyria RealTime shut down on December 15, 2026.')
   LiveMusicClient createLiveMusicClient() {
     _ensureNotClosed();
     return LiveMusicClient(config: config);
