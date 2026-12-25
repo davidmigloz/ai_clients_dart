@@ -381,6 +381,35 @@ void main() {
     });
   }
 
+  test('cut-off SSE JSON after a delta reports syntax failure once', () async {
+    final client = clientFor(
+      _StreamClient(
+        (_) async => http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              'data: {"type":"transcript.text.delta","delta":"Hi"}\n\ndata: {"type":',
+            ),
+          ),
+          200,
+        ),
+      ),
+    );
+    final stream = client.audio.createTranscriptionStream(
+      request: TranscriptionRequest(
+        model: 'audio',
+        file: AudioFile(bytes: const [0]),
+      ),
+    );
+    await expectLater(
+      stream,
+      emitsInOrder([
+        const TranscriptTextDelta(delta: 'Hi'),
+        emitsError(isA<FormatException>()),
+        emitsDone,
+      ]),
+    );
+  });
+
   test('SSE final event without trailing separator is flushed', () async {
     final client = clientFor(
       _StreamClient(

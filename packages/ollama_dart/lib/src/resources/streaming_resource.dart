@@ -96,6 +96,7 @@ mixin StreamingResource on ResourceBase {
   }) => _streamBody(
     createRequest: createRequest,
     abortTrigger: abortTrigger,
+    terminal: waitForEof ? null : isTerminal,
     transform: (body) {
       var complete = false;
       return bytesToLines(body).transform(
@@ -115,9 +116,8 @@ mixin StreamingResource on ResourceBase {
             try {
               if (json['error'] != null) throwInlineStreamError(json);
               final event = fromJson(json);
-              complete = isTerminal?.call(event) ?? false;
+              if (waitForEof) complete = isTerminal?.call(event) ?? false;
               sink.add(event);
-              if (complete && !waitForEof) sink.close();
             } catch (error, trace) {
               sink
                 ..addError(error, trace)
@@ -155,6 +155,7 @@ mixin StreamingResource on ResourceBase {
   Stream<T> _streamBody<T>({
     required http.Request Function() createRequest,
     required Stream<T> Function(Stream<List<int>>) transform,
+    bool Function(T)? terminal,
     Future<void>? abortTrigger,
   }) {
     ensureNotClosed?.call();
@@ -211,6 +212,7 @@ mixin StreamingResource on ResourceBase {
           request,
         );
         if (stopped) return;
+        ensureNotClosed?.call();
         requestId = correlationId;
         final abortable =
             http.AbortableRequest(
@@ -260,7 +262,15 @@ mixin StreamingResource on ResourceBase {
         } else {
           subscription = transform(bytes).listen(
             (event) {
-              if (!stopped) controller.add(event);
+              if (stopped) return;
+              try {
+                final done = terminal?.call(event) ?? false;
+                controller.add(event);
+                // Async subscription cleanup must not delay public completion.
+                if (done) finish();
+              } catch (error, trace) {
+                finish(error, trace);
+              }
             },
             onError: finish,
             onDone: finish,

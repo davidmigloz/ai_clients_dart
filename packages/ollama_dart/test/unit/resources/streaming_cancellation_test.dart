@@ -143,6 +143,82 @@ void main() {
     },
   );
 
+  test('closing during credentials prevents a later send', () async {
+    final auth = DelayedAuth();
+    final pending = OllamaClient(
+      httpClient: transport,
+      config: OllamaConfig(authProvider: auth),
+    );
+    final result = expectLater(
+      startStream(pending, 'chat'),
+      emitsInOrder([emitsError(isStateError), emitsDone]),
+    );
+    await auth.started.future;
+    pending.close();
+    auth.credentials.complete(const NoAuthCredentials());
+    await result.timeout(deadline);
+    expect(transport.requests, isEmpty);
+    expect(transport.closeCount, 0);
+  });
+
+  test('definitive success wins while body cleanup is pending', () async {
+    final sent = transport.sent.stream.first;
+    final abort = Completer<void>();
+    final cleanup = Completer<void>();
+    final cancel = Completer<void>();
+    final body = StreamController<List<int>>(
+      onCancel: () {
+        cancel.complete();
+        return cleanup.future;
+      },
+    );
+    final result = startStream(
+      client,
+      'pull',
+      abortTrigger: abort.future,
+    ).toList();
+    (await sent).response.complete(http.StreamedResponse(body.stream, 200));
+    body.add(utf8.encode('{"status":"success"}\n'));
+    try {
+      await cancel.future.timeout(deadline);
+      abort.complete();
+      expect(await result.timeout(deadline), [
+        const StatusEvent(status: 'success'),
+      ]);
+    } finally {
+      cleanup.complete();
+      await body.close();
+    }
+  });
+
+  test('pauses suspend idle timeout and fragmented data resets it', () async {
+    final short = OllamaClient(
+      httpClient: transport,
+      config: const OllamaConfig(timeout: Duration(milliseconds: 600)),
+    );
+    addTearDown(short.close);
+    final sent = transport.sent.stream.first;
+    final body = StreamController<List<int>>();
+    final done = Completer<void>();
+    final events = <Object?>[];
+    final sub = startStream(
+      short,
+      'pull',
+    ).listen(events.add, onError: events.add, onDone: done.complete);
+    (await sent).response.complete(http.StreamedResponse(body.stream, 200));
+    sub.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    sub.resume();
+    for (final part in ['{"sta', 'tus":', '"success"}\n']) {
+      await Future<void>.delayed(const Duration(milliseconds: 240));
+      body.add(utf8.encode(part));
+    }
+    await done.future.timeout(deadline);
+    expect(events, [const StatusEvent(status: 'success')]);
+    await sub.cancel();
+    await body.close();
+  });
+
   for (final endpoint in endpoints.keys) {
     final generation = endpoint == 'chat' || endpoint == 'generate';
     final terminal = generation ? '{"done":true}' : '{"status":"success"}';

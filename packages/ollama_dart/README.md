@@ -255,7 +255,7 @@ Future<void> main() async {
 }
 ```
 
-Chat and generation end at `done: true`, pull and push at `status: success`, and streamed transcription and translation at `transcript.text.done`. Treat earlier events as partial. Create can pull a missing model, so wait for the stream to close after its final success. Missing completion raises `StreamException`. Binary speech runs through EOF. The configured timeout covers startup and gaps between response bytes, excluding pauses. Cancel the subscription or use an abort trigger to stop early.
+Chat and generation end at `done: true`, pull and push at `status: success`, and streamed transcription and translation at `transcript.text.done`. Treat earlier events as partial. Create can pull a missing model, so wait for the stream to close after its final success. Clean EOF without completion raises `StreamException`. All five NDJSON endpoints skip malformed JSON and non-object lines. A broken final record after create success invalidates that success. Malformed transcript SSE JSON raises `FormatException`. Transport and decoding errors propagate separately. Binary speech runs through EOF. The configured timeout covers startup and gaps between response bytes, excluding pauses. Cancel the subscription or use an abort trigger to stop early.
 
 → [Full example](example/streaming_example.dart)
 
