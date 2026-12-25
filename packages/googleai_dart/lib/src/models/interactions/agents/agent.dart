@@ -8,6 +8,15 @@ import '../tools/tools.dart';
 /// Agents bundle a base agent, environment, system instruction, and a set of
 /// tools that can be referenced when creating an interaction.
 class Agent {
+  /// Environment to provision on creation. Use instead of baseEnvironment.
+  final EnvironmentConfigOrId? environment;
+
+  /// Output-only ID of the provisioned environment.
+  final String? environmentId;
+
+  /// Template ID with a version or @latest suffix.
+  final String? template;
+
   /// A unique identifier for the agent.
   final String? id;
 
@@ -42,6 +51,9 @@ class Agent {
 
   /// Creates an [Agent].
   const Agent({
+    this.environment,
+    this.environmentId,
+    this.template,
     this.id,
     this.baseAgent,
     this.baseEnvironment,
@@ -53,6 +65,11 @@ class Agent {
 
   /// Creates an [Agent] from JSON.
   factory Agent.fromJson(Map<String, dynamic> json) => Agent(
+    environment: json['environment'] == null
+        ? null
+        : EnvironmentConfigOrId.fromJson(json['environment'] as Object),
+    environmentId: json['environment_id'] as String?,
+    template: json['template'] as String?,
     id: json['id'] as String?,
     baseAgent: json['base_agent'] as String?,
     baseEnvironment: json['base_environment'] != null
@@ -70,6 +87,9 @@ class Agent {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'environment': ?environment?.toJson(),
+    'environment_id': ?environmentId,
+    'template': ?template,
     if (id != null) 'id': id,
     if (baseAgent != null) 'base_agent': baseAgent,
     if (baseEnvironment != null) 'base_environment': baseEnvironment!.toJson(),
@@ -81,6 +101,9 @@ class Agent {
 
   /// Creates a copy with replaced values.
   Agent copyWith({
+    Object? environment = unsetCopyWithValue,
+    Object? environmentId = unsetCopyWithValue,
+    Object? template = unsetCopyWithValue,
     Object? id = unsetCopyWithValue,
     Object? baseAgent = unsetCopyWithValue,
     Object? baseEnvironment = unsetCopyWithValue,
@@ -90,6 +113,15 @@ class Agent {
     Object? agentConfig = unsetCopyWithValue,
   }) {
     return Agent(
+      environment: environment == unsetCopyWithValue
+          ? this.environment
+          : environment as EnvironmentConfigOrId?,
+      environmentId: environmentId == unsetCopyWithValue
+          ? this.environmentId
+          : environmentId as String?,
+      template: template == unsetCopyWithValue
+          ? this.template
+          : template as String?,
       id: id == unsetCopyWithValue ? this.id : id as String?,
       baseAgent: baseAgent == unsetCopyWithValue
           ? this.baseAgent

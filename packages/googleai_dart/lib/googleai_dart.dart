@@ -156,6 +156,8 @@ export 'src/models/generation/translation_config.dart';
 // Models - Interactions API (Experimental)
 export 'src/models/interactions/agent_config.dart';
 export 'src/models/interactions/agents/agent.dart';
+export 'src/models/interactions/agents/agent_template.dart';
+export 'src/models/interactions/agents/list_agent_templates_response.dart';
 export 'src/models/interactions/agents/list_agents_response.dart';
 export 'src/models/interactions/allowed_tools.dart';
 export 'src/models/interactions/content/content.dart';
@@ -296,6 +298,7 @@ export 'src/models/tools/url_context.dart';
 export 'src/models/voices/voice.dart';
 // Models - Webhooks API (Experimental)
 export 'src/models/webhooks/webhooks.dart';
+export 'src/resources/agents_resource.dart';
 export 'src/resources/credentials_resource.dart';
 export 'src/resources/decisions_resource.dart';
 export 'src/resources/environments_resource.dart' show EnvironmentFilesResource;

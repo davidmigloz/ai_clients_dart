@@ -913,6 +913,16 @@ Use `listExecutions(filter: ...)` to inspect matching runs. Use
 `TriggerUpdate(status: TriggerStatus.paused)` with `update` to pause a
 schedule. Pass `updateMask` when a gateway expects the REST update envelope.
 
+Use the Developer v1beta client for managed agents. Call
+`client.agents.templates.list(pageSize: 10)` to discover reusable definitions.
+Pass the returned versioned ID as `Agent(template: 'notes@v1')` to pin a
+version or use `notes@latest` to follow updates. Filter instances with
+`client.agents.list(template: 'notes')`. On creation, use `environment` to
+supply an inline configuration or source environment ID. Read the provisioned
+ID from `environmentId`. Update editable fields with
+`client.agents.update(id, agent: const Agent(description: 'Notes'), updateMask: 'description')`.
+Webhooks support both v1 and v1beta.
+
 [Agent setup example](example/agents_example.dart) ·
 [Trigger example](example/triggers_example.dart) ·
 [Triggers reference](https://aistudio.google.com/api-reference/triggers)
