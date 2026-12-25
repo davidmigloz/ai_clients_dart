@@ -204,6 +204,22 @@ void main() {
         );
       });
     }
+    test('function results allow a nullable call ID', () {
+      final event = ResponseInjectEvent.fromJson(const {
+        'type': 'response.inject',
+        'response_id': 'resp',
+        'input': [
+          {
+            'type': 'function_call_output',
+            'call_id': null,
+            'output': 'private',
+          },
+        ],
+      });
+      expect((event.input.single as FunctionCallOutputItem).callId, isNull);
+      expect(event.toString(), isNot(contains('private')));
+    });
+
     for (final input in <Object?>[
       null,
       true,
@@ -213,7 +229,7 @@ void main() {
       <String, dynamic>{},
       {'type': null},
       {'type': 'future_private_kind'},
-      {'type': 'function_call_output', 'call_id': null, 'output': 'private'},
+      {'type': 'function_call_output', 'call_id': 42, 'output': 'private'},
     ]) {
       test(
         'malformed Item is contextual and redacted ${input.runtimeType} $input',

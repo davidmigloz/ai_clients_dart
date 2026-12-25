@@ -102,6 +102,11 @@ sealed class ConversationItem {
         _ => ConversationUnknownItem(type: type, data: json),
       };
     } on UnsupportedResponsesDiscriminator {
+      if (type != 'configuration_update' &&
+          type != 'apply_patch_call' &&
+          type != 'apply_patch_call_output') {
+        rethrow;
+      }
       return ConversationUnknownItem(
         type: type,
         data: freezeFiniteJsonObject(json, 'ConversationItem'),
