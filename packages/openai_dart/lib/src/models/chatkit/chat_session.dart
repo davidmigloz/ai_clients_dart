@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import '../common/json_helpers.dart';
 
 /// A ChatKit session.
 ///
@@ -15,7 +16,7 @@ import 'package:meta/meta.dart';
 /// );
 ///
 /// print('Session: ${session.id}');
-/// print('Client secret: ${session.clientSecret}');
+/// // Deliver the short-lived secret only to the intended user.
 /// ```
 @immutable
 class ChatSession {
@@ -35,6 +36,9 @@ class ChatSession {
 
   /// Creates a [ChatSession] from JSON.
   factory ChatSession.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'chatkit.session') {
+      throw const FormatException('Invalid ChatKit object');
+    }
     return ChatSession(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'chatkit.session',
@@ -142,7 +146,12 @@ class ChatkitWorkflow {
     return ChatkitWorkflow(
       id: json['id'] as String,
       version: json['version'] as String?,
-      stateVariables: json['state_variables'] as Map<String, dynamic>?,
+      stateVariables: json['state_variables'] == null
+          ? null
+          : freezeFiniteJsonObject(
+              requireJsonObject(json['state_variables'], 'state_variables'),
+              'state_variables',
+            ),
       tracing: json['tracing'] != null
           ? ChatkitWorkflowTracing.fromJson(
               json['tracing'] as Map<String, dynamic>,

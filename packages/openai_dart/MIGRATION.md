@@ -26,6 +26,22 @@ to keep credentials and uploads local to that destination. Streaming
 requests can time out during startup or while reading an HTTP error.
 A server retry stop takes precedence over retryable status codes.
 
+## Unreleased ChatKit
+
+Session expiry still takes seconds. Serialized requests now send
+`{"expires_after":{"anchor":"created_at","seconds":300}}` for a 300-second
+lifetime. Update custom serializers and HTTP fixtures that expected an integer.
+Add the optional `Future<void>? abortTrigger` argument to ChatKit resource
+overrides and `String? user` to thread listing overrides. Thread item IDs and
+type strings remain unchanged. Prefer typed content for current deliveries.
+
+```dart
+// Before
+if (item.type == 'user_message') print(item.id);
+// After, including older unprefixed deliveries
+if (item.isUserMessage) print(item.id);
+```
+
 ## Unreleased Responses tools
 
 Function results can identify a tool by name. Replace `dispatch(item.callId)`

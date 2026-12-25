@@ -1,0 +1,325 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
+import 'package:openai_dart/openai_dart.dart';
+import 'package:test/test.dart';
+
+const Map<String, Object> _session = {
+  'object': 'chatkit.session',
+  'id': 'cs',
+  'expires_at': 100,
+  'client_secret': 'private-fixture',
+  'workflow': {
+    'id': 'wf',
+    'version': null,
+    'state_variables': null,
+    'tracing': {'enabled': false},
+  },
+  'user': 'u',
+  'status': 'active',
+  'max_requests_per_1_minute': 5,
+  'rate_limits': {'max_requests_per_1_minute': 5},
+  'chatkit_configuration': {
+    'history': {'enabled': true, 'recent_threads': null},
+    'automatic_thread_titling': {'enabled': false},
+    'file_upload': {'enabled': true, 'max_file_size': null, 'max_files': null},
+  },
+};
+const Map<String, Object?> _thread = {
+  'id': 't',
+  'user': 'u',
+  'title': null,
+  'created_at': 1,
+  'object': 'chatkit.thread',
+  'status': {'type': 'locked', 'reason': null},
+};
+const _request = CreateChatSessionRequest(
+  user: 'u',
+  workflow: WorkflowParam(id: 'wf', stateVariables: {'k': true}),
+  expiresAfter: 600,
+);
+const Map<String, Object> _item = {
+  'id': 'i',
+  'type': 'chatkit.widget',
+  'object': 'chatkit.thread_item',
+  'thread_id': 't',
+  'created_at': 1,
+};
+const Map<String, String?> _task = {
+  'type': 'custom',
+  'heading': null,
+  'summary': 'example',
+};
+Map<String, dynamic> _page(List<Object> values) => {
+  'object': 'list',
+  'data': values,
+  'first_id': null,
+  'last_id': null,
+  'has_more': false,
+};
+
+OpenAIClient _client(Object Function(http.Request) reply) {
+  final client = OpenAIClient(
+    config: const OpenAIConfig(
+      authProvider: ApiKeyProvider('fake'),
+      logLevel: Level.FINEST,
+      baseUrl: 'https://example.invalid/proxy/v1',
+    ),
+    httpClient: MockClient((request) async {
+      expect(request.headers['openai-beta'], 'chatkit_beta=v1');
+      expect(request.headers['authorization'], 'Bearer fake');
+      expect(request.url.pathSegments.take(3), ['proxy', 'v1', 'chatkit']);
+      final value = reply(request);
+      return value is http.Response
+          ? value
+          : http.Response.bytes(utf8.encode(jsonEncode(value)), 200);
+    }),
+  );
+  addTearDown(client.close);
+  return client;
+}
+
+void main() {
+  setUp(() {
+    final previous = hierarchicalLoggingEnabled;
+    hierarchicalLoggingEnabled = true;
+    addTearDown(() {
+      hierarchicalLoggingEnabled = previous;
+    });
+  });
+  test(
+    'Session expiry uses an anchored duration and logs exclude the secret',
+    () async {
+      final records = <String>[];
+      final subscription = Logger.root.onRecord.listen(
+        (r) => records.add(r.message),
+      );
+      addTearDown(subscription.cancel);
+      var sends = 0;
+      final sessions = _client((r) {
+        sends++;
+        expect(r.method, 'POST');
+        if (sends == 1) {
+          expect(r.url.pathSegments.last, 'sessions');
+          expect(jsonDecode(r.body), {
+            'workflow': {
+              'id': 'wf',
+              'state_variables': {'k': true},
+            },
+            'user': 'u',
+            'expires_after': {'anchor': 'created_at', 'seconds': 600},
+          });
+          return _session;
+        }
+        expect(r.url.pathSegments.skip(3), ['sessions', 'cs/?', 'cancel']);
+        expect(r.bodyBytes, isEmpty);
+        return Map.of(_session)..['status'] = 'cancelled';
+      }).chatkit.sessions;
+      final value = await sessions.create(_request);
+      expect(value.toJson(), _session);
+      expect(value.toString(), isNot(contains('private-fixture')));
+      expect((await sessions.cancel('cs/?')).isCancelled, isTrue);
+      expect(sends, 2);
+      expect(records.join(), isNot(contains('private-fixture')));
+    },
+  );
+  test(
+    'Thread user filter, zero limit and opaque IDs survive encodings',
+    () async {
+      final threads = _client((r) {
+        if (r.url.pathSegments.length == 4) {
+          expect(r.url.queryParameters, {
+            'user': 'a+b @',
+            'limit': '0',
+            'after': 'a',
+            'order': 'asc',
+          });
+          return _page([_thread]);
+        }
+        expect(r.url.pathSegments.last, 'a/#b');
+        if (r.method == 'GET') return _thread;
+        expect(r.method, 'DELETE');
+        return {'object': 'chatkit.thread.deleted', 'id': 't', 'deleted': true};
+      }).chatkit.threads;
+      final page = await threads.list(
+        user: 'a+b @',
+        limit: 0,
+        after: 'a',
+        order: 'asc',
+      );
+      expect(page.data.single.status.isLocked, isTrue);
+      expect((await threads.retrieve('a/#b')).toJson(), _thread);
+      expect((await threads.delete('a/#b')).deleted, isTrue);
+    },
+  );
+  test(
+    'All six item shapes decode, retain unknown fields and protect nested snapshots',
+    () async {
+      final content = [
+        {'type': 'quoted_text', 'text': '私'},
+      ];
+      final raw = [
+        {..._item, 'widget': 'definition', 'extra': true},
+        {
+          ..._item,
+          'type': 'chatkit.user_message',
+          'content': content,
+          'attachments': <Object>[],
+          'inference_options': {
+            'model': null,
+            'tool_choice': {'id': 'tool'},
+          },
+        },
+        {
+          ..._item,
+          'type': 'chatkit.assistant_message',
+          'content': [
+            {
+              'type': 'output_text',
+              'text': 'answer',
+              'annotations': [
+                {
+                  'type': 'url',
+                  'source': {'type': 'url', 'url': 'link'},
+                },
+              ],
+            },
+          ],
+        },
+        {
+          ..._item,
+          'type': 'chatkit.client_tool_call',
+          'status': 'completed',
+          'call_id': 'call',
+          'name': 'name',
+          'arguments': '{}',
+          'output': null,
+        },
+        {
+          ..._item,
+          'type': 'chatkit.task',
+          'task_type': 'thought',
+          'summary': null,
+          'heading': null,
+        },
+        {
+          ..._item,
+          'type': 'chatkit.task_group',
+          'tasks': [_task],
+        },
+        {..._item, 'type': 'chatkit.future'},
+      ];
+      final threads = _client((r) {
+        expect(r.url.pathSegments.skip(3), ['threads', 't/?', 'items']);
+        expect(r.url.queryParameters, {
+          'limit': '100',
+          'order': 'desc',
+          'before': 'a',
+        });
+        return _page(raw);
+      }).chatkit.threads;
+      final page = await threads.items.list(
+        't/?',
+        limit: 100,
+        before: 'a',
+        order: 'desc',
+      );
+      expect(page.toJson(), _page(raw));
+      final rows = page.data;
+      expect(rows[0].isWidgetMessage, isTrue);
+      expect((rows[0] as ChatkitWidget).widget, 'definition');
+      expect((rows[1] as ChatkitUserMessage).content.single.text, '私');
+      expect((rows[1] as ChatkitUserMessage).inferenceOptions?.toolId, 'tool');
+      expect(
+        (rows[2] as ChatkitAssistantMessage)
+            .content
+            .single
+            .annotations
+            .single
+            .url,
+        'link',
+      );
+      expect((rows[3] as ChatkitClientToolCall).callId, 'call');
+      expect((rows[4] as ChatkitTask).task.type, 'thought');
+      expect((rows[5] as ChatkitTaskGroup).tasks.single.summary, 'example');
+      expect(rows[6].type, 'chatkit.future');
+      expect(() => rows[1].json.clear(), throwsUnsupportedError);
+      expect(
+        ThreadItem.fromJson(const {
+          'id': 'i',
+          'type': 'user_message',
+        }).isUserMessage,
+        isTrue,
+      );
+    },
+  );
+  test(
+    'Rejects malformed items, workflow data and invalid pagination before dispatch',
+    () async {
+      final client = _client((_) => fail('unexpected request'));
+      expect(() => ThreadItem.fromJson(_item), throwsFormatException);
+      for (final seconds in [0, 601]) {
+        await expectLater(
+          client.chatkit.sessions.create(
+            CreateChatSessionRequest(
+              user: 'u',
+              workflow: _request.workflow,
+              expiresAfter: seconds,
+            ),
+          ),
+          throwsFormatException,
+        );
+      }
+      await expectLater(
+        client.chatkit.sessions.create(
+          const CreateChatSessionRequest(
+            user: 'u',
+            workflow: WorkflowParam(id: 'w', stateVariables: {'k': null}),
+          ),
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        client.chatkit.threads.list(user: ''),
+        throwsFormatException,
+      );
+      await expectLater(
+        client.chatkit.threads.items.list('t', limit: 101),
+        throwsRangeError,
+      );
+      await expectLater(
+        client.chatkit.threads.delete('..'),
+        throwsFormatException,
+      );
+      await expectLater(
+        client.chatkit.sessions.create(
+          _request,
+          abortTrigger: Future<void>.value(),
+        ),
+        throwsA(isA<AbortedException>()),
+      );
+    },
+  );
+  test(
+    'Malformed payloads cannot print secrets and closed clients fail locally',
+    () async {
+      final client = _client((_) => http.Response('private-fixture', 200));
+      final sessions = client.chatkit.sessions;
+      await expectLater(
+        sessions.create(_request),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.toString(),
+            'diagnostics',
+            isNot(contains('private-fixture')),
+          ),
+        ),
+      );
+      client.close();
+      await expectLater(sessions.create(_request), throwsStateError);
+    },
+  );
+}

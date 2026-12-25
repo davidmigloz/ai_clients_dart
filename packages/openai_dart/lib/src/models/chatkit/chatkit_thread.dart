@@ -26,6 +26,9 @@ class ChatkitThread {
 
   /// Creates a [ChatkitThread] from JSON.
   factory ChatkitThread.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'chatkit.thread') {
+      throw const FormatException('Invalid ChatKit object');
+    }
     return ChatkitThread(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'chatkit.thread',
@@ -81,7 +84,7 @@ class ChatkitThread {
   int get hashCode => id.hashCode;
 
   @override
-  String toString() => 'ChatkitThread(id: $id, title: $title)';
+  String toString() => 'ChatkitThread(id: $id)';
 }
 
 /// A list of ChatKit threads.
@@ -98,6 +101,9 @@ class ChatkitThreadList {
 
   /// Creates a [ChatkitThreadList] from JSON.
   factory ChatkitThreadList.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'list') {
+      throw const FormatException('Invalid ChatKit object');
+    }
     return ChatkitThreadList(
       object: json['object'] as String? ?? 'list',
       data: (json['data'] as List<dynamic>)
@@ -169,6 +175,10 @@ class DeleteChatkitThreadResponse {
 
   /// Creates a [DeleteChatkitThreadResponse] from JSON.
   factory DeleteChatkitThreadResponse.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') &&
+        json['object'] != 'chatkit.thread.deleted') {
+      throw const FormatException('Invalid ChatKit object');
+    }
     return DeleteChatkitThreadResponse(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'chatkit.thread.deleted',
@@ -216,6 +226,9 @@ class ChatkitThreadStatus {
 
   /// Creates a [ChatkitThreadStatus] from JSON.
   factory ChatkitThreadStatus.fromJson(Map<String, dynamic> json) {
+    if (!const {'active', 'locked', 'closed'}.contains(json['type'])) {
+      throw const FormatException('Invalid ChatKit thread status');
+    }
     return ChatkitThreadStatus(
       type: json['type'] as String,
       reason: json['reason'] as String?,
@@ -252,7 +265,8 @@ class ChatkitThreadStatus {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'type': type,
-    if (reason != null) 'reason': reason,
+    if (type == 'closed' || type == 'locked' || reason != null)
+      'reason': reason,
   };
 
   @override

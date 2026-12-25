@@ -154,11 +154,8 @@ Future<void> sessionExample(OpenAIClient client) async {
   print('Expires at: ${session.expiresAtDateTime}');
   print('');
 
-  // The client secret is used for frontend authentication
-  print(
-    'Client secret (for frontend): ${session.clientSecret.substring(0, 20)}...',
-  );
-  print('');
+  // Send session.clientSecret only to the intended authenticated user.
+  // Never log it or include it in analytics.
 
   // Check session state using helper methods
   print('Session state:');

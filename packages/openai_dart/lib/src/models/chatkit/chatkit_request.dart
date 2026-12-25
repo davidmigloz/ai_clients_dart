@@ -1,5 +1,30 @@
 import 'package:meta/meta.dart';
 
+import '../common/json_helpers.dart';
+
+int _positive(int value, String key, {int? max}) {
+  if (value < 1 || max != null && value > max) {
+    throw FormatException('Invalid ChatKit $key');
+  }
+  return value;
+}
+
+Map<String, dynamic> _state(Map<String, dynamic> values) {
+  if (values.length > 64) {
+    throw const FormatException('Too many workflow variables');
+  }
+  for (final e in values.entries) {
+    final v = e.value;
+    if (e.key.runes.length > 64 ||
+        !(v is String && v.runes.length <= 10485760 ||
+            v is bool ||
+            v is num && v.isFinite)) {
+      throw const FormatException('Invalid ChatKit workflow variable');
+    }
+  }
+  return freezeFiniteJsonObject(values, 'Workflow variables');
+}
+
 /// Request to create a new ChatKit session.
 ///
 /// ## Example
@@ -46,15 +71,21 @@ class CreateChatSessionRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'workflow': workflow.toJson(),
-    'user': user,
-    if (expiresAfter != null) 'expires_after': expiresAfter,
+    'user': user.isNotEmpty
+        ? user
+        : throw const FormatException('Expected a ChatKit user'),
+    if (expiresAfter != null)
+      'expires_after': {
+        'anchor': 'created_at',
+        'seconds': _positive(expiresAfter!, 'expiry', max: 600),
+      },
     if (rateLimits != null) 'rate_limits': rateLimits!.toJson(),
     if (chatkitConfiguration != null)
       'chatkit_configuration': chatkitConfiguration!.toJson(),
   };
 
   @override
-  String toString() => 'CreateChatSessionRequest(user: $user)';
+  String toString() => 'CreateChatSessionRequest([REDACTED])';
 }
 
 /// Workflow parameter for creating a session.
@@ -84,7 +115,7 @@ class WorkflowParam {
   Map<String, dynamic> toJson() => {
     'id': id,
     if (version != null) 'version': version,
-    if (stateVariables != null) 'state_variables': stateVariables,
+    if (stateVariables != null) 'state_variables': _state(stateVariables!),
     if (tracing != null) 'tracing': tracing!.toJson(),
   };
 
@@ -119,7 +150,7 @@ class RateLimitsParam {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    'max_requests_per_1_minute': maxRequestsPer1Minute,
+    'max_requests_per_1_minute': _positive(maxRequestsPer1Minute, 'rate limit'),
   };
 
   @override
@@ -196,8 +227,9 @@ class FileUploadParam {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
-    if (maxFileSize != null) 'max_file_size': maxFileSize,
-    if (maxFiles != null) 'max_files': maxFiles,
+    if (maxFileSize != null)
+      'max_file_size': _positive(maxFileSize!, 'file size', max: 512),
+    if (maxFiles != null) 'max_files': _positive(maxFiles!, 'file count'),
   };
 
   @override
@@ -219,7 +251,8 @@ class HistoryParam {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
-    if (recentThreads != null) 'recent_threads': recentThreads,
+    if (recentThreads != null)
+      'recent_threads': _positive(recentThreads!, 'history size'),
   };
 
   @override
