@@ -25,6 +25,213 @@ void main() {
     addTearDown(client.close);
   });
 
+  for (final stream in [false, true]) {
+    test(
+      'resume the latest thread token exactly once (stream=$stream)',
+      () async {
+        final paused = {
+          ...MockResponses.message(
+            id: 'msg_pause',
+            stopReason: 'max_tokens',
+            text: 'start',
+          ),
+          'stop_details': {
+            'type': 'max_tokens',
+            'resumption': {'type': 'available', 'token': 'tok1'},
+          },
+        };
+        transport.queueJsonResponse(paused);
+        if (stream) {
+          transport.queueStreamingResponse(
+            MockResponses.streamingEvents(text: 'rest'),
+          );
+        } else {
+          transport.queueJsonResponse(MockResponses.message(text: 'rest'));
+        }
+        transport.queueJsonResponse(MockResponses.message());
+        final thread = client.messages.createThread(
+          _request().copyWith(resumption: const Resumption.enabled()),
+        );
+        await thread.send();
+        expect(thread.nextToken, 'tok1');
+        if (stream) {
+          await thread.stream().drain<void>();
+        } else {
+          await thread.send();
+        }
+        final body = _body(transport.lastRequest!);
+        expect(body['thread'], {
+          'type': 'continue',
+          'previous_message_id': 'msg_pause',
+        });
+        expect(body['messages'], isEmpty);
+        expect(body, isNot(contains('system')));
+        expect(body['resumption'], {'type': 'enabled', 'token': 'tok1'});
+        expect(thread.nextToken, isNull);
+        expect(thread.messages.last.blocks, hasLength(2));
+        await thread.send(messages: [InputMessage.user('next')]);
+        expect(_body(transport.lastRequest!)['resumption'], {
+          'type': 'enabled',
+        });
+      },
+    );
+  }
+
+  test(
+    'empty paused block omitted on fork replay and new input clears continuation',
+    () async {
+      transport
+        ..queueJsonResponse({
+          ...MockResponses.message(stopReason: 'server_timeout'),
+          'content': <dynamic>[],
+          'stop_details': {
+            'type': 'server_timeout',
+            'resumption': {'type': 'available', 'token': 'tok2'},
+          },
+        })
+        ..queueJsonResponse(MockResponses.message())
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(
+        _request().copyWith(resumption: const Resumption.enabled()),
+      );
+      await thread.send();
+      expect(thread.messages.last.blocks, isEmpty);
+      await thread.fork().send();
+      final replay = _body(transport.lastRequest!);
+      expect(replay['messages'], hasLength(1));
+      expect(replay['resumption'], {'type': 'enabled', 'token': 'tok2'});
+      thread.append([InputMessage.user('new')]);
+      expect(thread.nextToken, isNull);
+      await thread.send();
+      expect(_body(transport.lastRequest!)['resumption'], {'type': 'enabled'});
+    },
+  );
+
+  test(
+    'expired thread replays only complete blocks with the latest token and container',
+    () async {
+      transport
+        ..queueJsonResponse({
+          ...MockResponses.message(stopReason: 'max_tokens', text: 'first'),
+          'stop_details': {
+            'type': 'max_tokens',
+            'resumption': {'type': 'available', 'token': 'latest'},
+          },
+          'container': {'id': 'new', 'expires_at': '2027-01-01T00:00:00Z'},
+        })
+        ..queueJsonResponse(_error('thread_not_found'), statusCode: 404)
+        ..queueJsonResponse(MockResponses.message(text: 'last'));
+      final thread = client.messages.createThread(
+        _request().copyWith(
+          container: ContainerParam.id('old'),
+          resumption: const Resumption.enabled(),
+        ),
+        replayOnThreadError: true,
+      );
+      await thread.send();
+      await thread.send();
+      final body = _body(transport.lastRequest!);
+      expect(body['thread'], {'type': 'create'});
+      expect(body['resumption'], {'type': 'enabled', 'token': 'latest'});
+      expect(body['container'], 'new');
+      expect(body, contains('system'));
+      expect(body['messages'], hasLength(2));
+      expect(thread.messages, hasLength(2));
+      expect(thread.messages.last.blocks, hasLength(2));
+      for (final request in transport.requests) {
+        expect(
+          request.headers['anthropic-beta'],
+          contains('resumption-2026-10-08'),
+        );
+        expect(
+          request.headers['anthropic-beta'],
+          contains('message-threads-2026-08-12'),
+        );
+      }
+    },
+  );
+
+  test(
+    'an interrupted continuation retries with the old token and drops partial output',
+    () async {
+      final events = MockResponses.streamingEvents(text: 'partial');
+      transport
+        ..queueJsonResponse({
+          ...MockResponses.message(stopReason: 'max_tokens', text: 'first'),
+          'stop_details': {
+            'type': 'max_tokens',
+            'resumption': {'type': 'available', 'token': 'retry'},
+          },
+        })
+        ..queueStreamingResponse(events.take(3).toList())
+        ..queueJsonResponse(MockResponses.message(text: 'last'));
+      final thread = client.messages.createThread(
+        _request().copyWith(resumption: const Resumption.enabled()),
+      );
+      await thread.send();
+      await expectLater(thread.stream().finalMessage(), throwsStateError);
+      expect(thread.previousMessageId, isNull);
+      await thread.send();
+      final body = _body(transport.lastRequest!);
+      expect(body['resumption'], {'type': 'enabled', 'token': 'retry'});
+      expect(jsonEncode(body), isNot(contains('partial')));
+      expect(thread.messages.last.blocks, hasLength(2));
+    },
+  );
+
+  test(
+    'a tokenless pause falls back to disabled for the continuation only',
+    () async {
+      transport
+        ..queueJsonResponse({
+          ...MockResponses.message(stopReason: 'pause_turn'),
+          'stop_details': {
+            'type': 'pause_turn',
+            'resumption': {'type': 'unavailable'},
+          },
+        })
+        ..queueJsonResponse(MockResponses.message())
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(
+        _request().copyWith(resumption: const Resumption.enabled()),
+      );
+      await thread.send();
+      await thread.send();
+      expect(_body(transport.lastRequest!)['resumption'], {'type': 'disabled'});
+      await thread.send(messages: [InputMessage.user('new')]);
+      expect(_body(transport.lastRequest!)['resumption'], {'type': 'enabled'});
+    },
+  );
+
+  test(
+    'explicit initial token joins trailing assistant entries and expires with new input',
+    () async {
+      transport
+        ..queueJsonResponse(MockResponses.message())
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(
+        _request().copyWith(
+          messages: [
+            InputMessage.user('opening'),
+            InputMessage.assistant('a'),
+            InputMessage.assistant('b'),
+          ],
+          resumption: const Resumption.enabled(token: 'initial'),
+        ),
+      );
+      final fork = thread.fork()..append([InputMessage.user('new')]);
+      await fork.send();
+      expect(_body(transport.lastRequest!)['resumption'], {'type': 'enabled'});
+      await thread.send();
+      expect(_body(transport.lastRequest!)['messages'], hasLength(2));
+      expect(_body(transport.lastRequest!)['resumption'], {
+        'type': 'enabled',
+        'token': 'initial',
+      });
+      expect(thread.messages.last.blocks, hasLength(3));
+    },
+  );
+
   test('listener cancellation releases a stalled thread transport', () async {
     final stalled = _StalledThreadTransport();
     final streamingClient = AnthropicClient(httpClient: stalled);

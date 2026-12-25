@@ -9,14 +9,20 @@ Future<void> main() async {
   try {
     final thread = client.messages.createThread(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
+        resumption: const Resumption.enabled(),
         maxTokens: 256,
         messages: [InputMessage.user('Suggest a short route for a city walk.')],
       ),
       replayOnThreadError: true,
     );
-    final first = await thread.send();
+    var first = await thread.send();
     print(first.text);
+    // Allow at most one continuation here. The handle supplies the token.
+    if (thread.nextToken != null) {
+      first = await thread.send();
+      print(first.text);
+    }
     if (first.stopReason != StopReason.endTurn) return;
 
     final second = await thread
