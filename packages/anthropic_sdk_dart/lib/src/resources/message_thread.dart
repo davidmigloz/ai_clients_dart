@@ -67,6 +67,17 @@ extension MessageThreadResource on MessagesResource {
   }
 }
 
+/// Activate the runner's policy after the first eligible turn. A thread
+/// starting with a trailing server tool may only become eligible later.
+void enableRunnerResumption(MessageThread thread) {
+  thread._ensureIdle();
+  if (thread._request.resumption != null) return;
+  thread._request = snapshotRequest(
+    thread._request.copyWith(resumption: const Resumption.enabled()),
+  );
+  thread._history = thread._history.map(snapshotInput).toList();
+}
+
 /// Local state for a server-held Messages conversation (beta).
 ///
 /// Use [MessageThreadResource.createThread] to construct this handle. Read
@@ -88,7 +99,7 @@ final class MessageThread {
        _container = request.container;
 
   final MessagesResource _resource;
-  final MessageCreateRequest _request;
+  MessageCreateRequest _request;
   final List<String> _betas;
   final String? _userProfileId;
   final String? _workspaceId;

@@ -331,7 +331,8 @@ export 'src/resources/memories_resource.dart';
 export 'src/resources/memory_stores_resource.dart';
 export 'src/resources/memory_versions_resource.dart';
 export 'src/resources/message_batches_resource.dart';
-export 'src/resources/message_thread.dart';
+export 'src/resources/message_thread.dart'
+    show MessageThread, MessageThreadResource;
 export 'src/resources/messages_resource.dart';
 export 'src/resources/models_resource.dart';
 export 'src/resources/organization/organization_access_resources.dart';

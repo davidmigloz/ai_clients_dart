@@ -343,10 +343,16 @@ extension MessageToolRunner on MessagesResource {
             registeredToolsets,
           ),
         );
-    final configured = original.resumption?.enabled == true
+    final configured =
+        autoResume != null || original.resumption?.enabled == true
         ? snapshotRequest(original)
         : original;
-    final activeBetas = List<String>.of(betas);
+    final activeBetas = autoResume != null && useThread
+        ? <String>{
+            ..._effectiveBetas(betas).where((beta) => beta.isNotEmpty),
+            'resumption-2026-10-08',
+          }.toList()
+        : List<String>.of(betas);
     final thread = useThread
         ? createThread(
             configured,
@@ -388,9 +394,13 @@ extension MessageToolRunner on MessagesResource {
     for (var iteration = 1; ; iteration++) {
       abort.check();
       final current = settings.copyWith(messages: history);
-      final params = autoResume != null && thread == null
-          ? enableResumption(current)
-          : current;
+      final params = autoResume != null ? enableResumption(current) : current;
+      if (thread != null &&
+          autoResume != null &&
+          current.resumption == null &&
+          params.resumption?.enabled == true) {
+        enableRunnerResumption(thread);
+      }
       final message = autoResume == null
           ? thread == null
                 ? await sendStateless(params)

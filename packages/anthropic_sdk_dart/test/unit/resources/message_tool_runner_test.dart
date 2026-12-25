@@ -197,43 +197,58 @@ void main() {
     );
   }
 
-  test(
-    're-evaluate automatic eligibility after a trailing server call',
-    () async {
-      httpClient
-        ..queueJsonResponse(_reply('ready', 'tool_use', [_toolUse('keep')]))
-        ..queueJsonResponse({
-          ..._reply('pause', 'pause_turn', []),
-          'stop_details': {
-            'type': 'pause_turn',
-            'resumption': {'type': 'available', 'token': 'tok'},
-          },
+  for (final threaded in [false, true]) {
+    test(
+      're-evaluate automatic eligibility after a trailing server call, thread=$threaded',
+      () async {
+        httpClient
+          ..queueJsonResponse(_reply('ready', 'tool_use', [_toolUse('keep')]))
+          ..queueJsonResponse({
+            ..._reply('pause', 'pause_turn', []),
+            'stop_details': {
+              'type': 'pause_turn',
+              'resumption': {'type': 'available', 'token': 'tok'},
+            },
+          });
+        final result = await client.messages.runTools(
+          request.copyWith(
+            messages: [
+              ...request.messages,
+              InputMessage.assistantBlocks(const [
+                ServerToolUseInputBlock(
+                  id: 'server',
+                  name: 'web_search',
+                  input: {},
+                ),
+              ]),
+            ],
+          ),
+          useThread: threaded,
+          autoResume: AutoResume(maxResumes: 0),
+          tools: [_calculator((_, _) => MessageToolResult.text('ok'))],
+        );
+        expect(_body(httpClient.requests.first), isNot(contains('resumption')));
+        expect(_body(httpClient.requests.last)['resumption'], {
+          'type': 'enabled',
         });
-      final result = await client.messages.runTools(
-        request.copyWith(
-          messages: [
-            ...request.messages,
-            InputMessage.assistantBlocks(const [
-              ServerToolUseInputBlock(
-                id: 'server',
-                name: 'web_search',
-                input: {},
-              ),
-            ]),
-          ],
-        ),
-        autoResume: AutoResume(maxResumes: 0),
-        tools: [_calculator((_, _) => MessageToolResult.text('ok'))],
-      );
-      expect(_body(httpClient.requests.first), isNot(contains('resumption')));
-      expect(_body(httpClient.requests.last)['resumption'], {
-        'type': 'enabled',
-      });
-      expect(httpClient.requests, hasLength(2));
-      expect(result.message.stopDetails?.resumption?.token, 'tok');
-    },
-  );
-
+        expect(httpClient.requests, hasLength(2));
+        if (threaded) {
+          expect(_body(httpClient.requests.last)['thread'], {
+            'type': 'continue',
+            'previous_message_id': 'ready',
+          });
+          expect(result.thread!.nextToken, 'tok');
+          for (final req in httpClient.requests) {
+            expect(
+              req.headers['anthropic-beta'],
+              contains('resumption-2026-10-08'),
+            );
+          }
+        }
+        expect(result.message.stopDetails?.resumption?.token, 'tok');
+      },
+    );
+  }
   test('typed strict callbacks produce ordered results and replay', () async {
     final calls = [_toolUse('one'), _toolUse('two', input: 7)];
     httpClient
