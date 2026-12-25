@@ -1218,9 +1218,11 @@ Use `AutoPolicy()` for server-evaluated tool permissions and read the event's `e
 <summary><b>Check the server decision before executing a custom tool</b></summary>
 
 For the Managed Agents beta, configure `CustomToolParams.permissionPolicy`.
-Use `AlwaysAskPolicy()` to require confirmation. Wait for a
-`SessionStatusIdleEvent` with `SessionRequiresAction.eventIds` containing
-the custom call ID. Check `AgentCustomToolUseEvent.evaluatedPermission`.
+Use `AlwaysAskPolicy()` to require confirmation. Check
+`AgentCustomToolUseEvent.evaluatedPermission` as each live call arrives.
+Async sessions may never become idle. Use the event ID even on a thread
+and deduplicate IDs across reconnects. Never execute a call just because
+it appears in replayed history.
 
 - On allow, validate and run the tool, then send a custom tool result.
 - On ask, get approval and send a confirmation with that ID. Only run

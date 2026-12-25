@@ -14,7 +14,8 @@ Regenerate implementations and mocks of the changed custom tool, session,
 deployment and event classes for their new optional fields. Include media
 download, processing, rejection, image size and file lookup errors in exhaustive
 `SessionErrorKind` switches. Older payloads can lack a permission decision.
-Wait for the idle event to request action on that call, then check its decision.
+Check the decision when each new call arrives. An async session might never
+become idle. Track processed IDs across session and thread streams and reconnects.
 
 ```dart
 // Before

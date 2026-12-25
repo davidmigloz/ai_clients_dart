@@ -29,19 +29,8 @@ Future<void> main(List<String> args) async {
     'evaluated_permission': 'ask',
     'processed_at': '2026-12-01T10:00:00Z',
   });
-  final idle = SessionStatusIdleEvent.fromJson(const {
-    'type': 'session.status_idle',
-    'id': 'evt_idle',
-    'processed_at': '2026-12-01T10:00:01Z',
-    'stop_reason': {
-      'type': 'requires_action',
-      'event_ids': ['evt_call'],
-    },
-  });
-  final reason = idle.stopReason;
-  if (reason is! SessionRequiresAction || !reason.eventIds.contains(call.id)) {
-    return;
-  }
+  // Process each new live call once by event ID, even without an idle event.
+  // Persist handled IDs to avoid replaying effects after a reconnect.
   if (call.name != 'lookup' || call.input.isNotEmpty) return;
   switch (call.evaluatedPermission) {
     case AgentEvaluatedPermission.allow:
