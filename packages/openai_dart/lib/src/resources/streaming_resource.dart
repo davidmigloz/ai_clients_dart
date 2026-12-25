@@ -287,7 +287,9 @@ mixin StreamingResource on ResourceBase {
     late StreamController<Map<String, dynamic>> controller;
     var ended = false;
 
+    Timer? deadline;
     void cleanup({required bool abort}) {
+      deadline?.cancel();
       if (abort && !nativeAbort.isCompleted) nativeAbort.complete();
       // Local termination must not wait for a custom transport's cleanup.
       subscription?.cancel().ignore();
@@ -306,6 +308,17 @@ mixin StreamingResource on ResourceBase {
         // Register cancellation before starting authentication/header building.
         await Future<void>.value();
         if (ended) return;
+        // Bound the handshake and HTTP error body together. Successful SSE
+        // sessions have their own lifetime and may stay open indefinitely.
+        deadline = Timer(
+          config.timeout,
+          () => finish(
+            RequestTimeoutException(
+              message: 'Streaming request timed out',
+              timeout: config.timeout,
+            ),
+          ),
+        );
         final builtRequest = buildRequest();
         final response = await _sendStream(
           request: builtRequest,
@@ -343,7 +356,7 @@ mixin StreamingResource on ResourceBase {
               )
             : response.stream;
         Stream<Map<String, dynamic>> events;
-        if (response.statusCode >= 400) {
+        if (response.statusCode >= 300) {
           final body = StringBuffer();
           events = responseBytes
               .transform(utf8.decoder)
@@ -373,6 +386,7 @@ mixin StreamingResource on ResourceBase {
                 ),
               );
         } else {
+          deadline?.cancel();
           events = const SseParser().parse(
             responseBytes,
             includeEventType: includeEventType,
@@ -490,7 +504,7 @@ http.BaseRequest _abortableRequest(
   }
   return request
     ..headers.addAll(source.headers)
-    ..followRedirects = source.followRedirects
+    ..followRedirects = false
     ..maxRedirects = source.maxRedirects
     ..persistentConnection = source.persistentConnection;
 }

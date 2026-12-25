@@ -6,6 +6,25 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased files and HTTP behavior
+
+File size can be unknown. Replace `file.bytes > 0` with
+`(file.bytes ?? 0) > 0` if treating unknown as empty is appropriate.
+Include `FileStatus.deleted` in exhaustive switches. Implementers of
+`FilesResource` must add `content`, `waitForProcessing` and the optional
+`FileExpirationAfter? expiresAfter` argument on upload. Implementers of
+`CreateUploadRequest` need the matching getter. `FileList` adds nullable
+`firstId`, `lastId` and `hasMore`. Equality now compares the ordered
+file identifiers and pagination fields. Upload request equality also
+includes purpose, MIME type and expiration.
+
+Point `OpenAIConfig.baseUrl` at the final destination. For example, replace
+a redirecting `https://proxy.example/alias` with the trusted
+`https://proxy.example/v1`. HTTP redirects now stop at the original host
+to keep credentials and uploads local to that destination. Streaming
+requests can time out during startup or while reading an HTTP error.
+A server retry stop takes precedence over retryable status codes.
+
 ## Unreleased Responses tools
 
 Function results can identify a tool by name. Replace `dispatch(item.callId)`

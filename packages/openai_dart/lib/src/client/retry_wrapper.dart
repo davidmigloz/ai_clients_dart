@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../errors/exceptions.dart';
 import '../platform/http_utils.dart';
 import 'config.dart';
+import 'incomplete_response.dart';
 import 'retry_after.dart';
 
 /// Wraps HTTP transport execution with retry logic.
@@ -110,6 +111,27 @@ class RetryWrapper {
         }
 
         return response;
+      } on IncompleteResponse catch (failure) {
+        final status = failure.response.statusCode;
+        if (attempt >= config.retryPolicy.maxRetries ||
+            !_isIdempotent(request.method) ||
+            retryForbidden(failure.response) ||
+            (status >= 300 && status < 500 && status != 429)) {
+          failure.fail();
+        }
+        final hint = parseRetryAfter(failure.response.headers);
+        if (hint != null) {
+          if (hint >
+              config.retryPolicy.maxDelay * _serverRetryAfterMultiplier) {
+            failure.fail();
+          }
+          delay = hint < config.retryPolicy.initialDelay
+              ? config.retryPolicy.initialDelay
+              : hint;
+        }
+        await _delayWithAbortCheck(delay, abortTrigger, correlationId);
+        attempt++;
+        delay = _exponentialBackoff(delay);
       } on AbortedException {
         // Don't retry after abort - propagate immediately
         rethrow;
@@ -169,7 +191,7 @@ class RetryWrapper {
 
   /// Determines if a response should be retried based on status code.
   bool _shouldRetry(http.Response response, String method, int attempt) {
-    if (attempt >= config.retryPolicy.maxRetries) {
+    if (attempt >= config.retryPolicy.maxRetries || retryForbidden(response)) {
       return false;
     }
 

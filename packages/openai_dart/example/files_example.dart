@@ -27,10 +27,10 @@ Future<void> main() async {
     }
     print('');
 
-    // Create a sample JSONL file for fine-tuning
+    // Create a sample JSONL file for storage
     print('=== Upload File ===\n');
 
-    final trainingData = [
+    final sampleData = [
       {
         'messages': [
           {'role': 'system', 'content': 'You are a helpful assistant.'},
@@ -58,15 +58,15 @@ Future<void> main() async {
     ];
 
     // Convert to JSONL format
-    final jsonlContent = trainingData.map(jsonEncode).join('\n');
+    final jsonlContent = sampleData.map(jsonEncode).join('\n');
     final fileBytes = utf8.encode(jsonlContent);
 
-    print('Uploading training data (${fileBytes.length} bytes)...');
+    print('Uploading sample data (${fileBytes.length} bytes)...');
 
     final uploaded = await client.files.upload(
       bytes: fileBytes,
-      filename: 'training_data.jsonl',
-      purpose: FilePurpose.fineTune,
+      filename: 'records.jsonl',
+      purpose: FilePurpose.userData,
     );
 
     uploadedFileId = uploaded.id;
@@ -88,12 +88,10 @@ Future<void> main() async {
     // List files with filter
     print('=== List Files by Purpose ===\n');
 
-    final fineTuneFiles = await client.files.list(
-      purpose: FilePurpose.fineTune,
-    );
+    final userFiles = await client.files.list(purpose: FilePurpose.userData);
 
-    print('Fine-tune files: ${fineTuneFiles.data.length}');
-    for (final file in fineTuneFiles.data) {
+    print('User files: ${userFiles.data.length}');
+    for (final file in userFiles.data) {
       print('  - ${file.filename}');
     }
     print('');

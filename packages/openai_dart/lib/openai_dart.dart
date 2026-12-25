@@ -30,6 +30,7 @@ library;
 export 'openai_dart_admin.dart';
 // Auth
 export 'src/auth/auth_provider.dart';
+export 'src/auth/workload_identity_client.dart';
 // Client
 export 'src/client/config.dart';
 export 'src/client/data_residency.dart';

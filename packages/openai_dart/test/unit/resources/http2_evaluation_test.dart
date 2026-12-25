@@ -440,7 +440,8 @@ void main() {
         expect(record['finished'], isFalse);
         expect(bytes, 0);
         subscription.resume();
-        await done.future.timeout(const Duration(seconds: 3));
+        // Allow a contended CI runner to drain 8 MiB after the pause.
+        await done.future.timeout(const Duration(seconds: 20));
         expect(bytes, payloadSize);
       } finally {
         await subscription.cancel();

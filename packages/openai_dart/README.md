@@ -164,6 +164,47 @@ The main import is `package:openai_dart/openai_dart.dart`. Realtime uses `packag
 
 </details>
 
+<details>
+<summary><b>How do I authenticate a service account with workload identity?</b></summary>
+
+On native platforms supply a fresh signed JWT or OpenID Connect ID token
+through a callback. For certificate authentication use
+`WorkloadIdentityClient.x509` with a dedicated mutual TLS client configured
+with the enrolled certificate, its private key and server verification.
+Use the same client for exchange and API calls. Global, US and EU endpoints
+are available for certificate authentication.
+
+```dart
+Future<void> listModels(Future<String> Function() acquireJwt) async {
+  final workload = WorkloadIdentityClient(
+    identityProviderId: 'provider-id',
+    serviceAccountId: 'service-account-id',
+    subjectToken: acquireJwt,
+  );
+  final client = OpenAIClient(
+    config: OpenAIConfig(baseUrl: workload.baseUrl),
+    httpClient: workload,
+  );
+  try {
+    await client.models.list();
+  } finally {
+    client.close();
+    workload.close();
+  }
+}
+```
+
+This transport shares one pending exchange, refreshes before expiry and
+invalidates a rejected token on HTTP 401. The caller decides whether a
+new operation is safe. Use it for HTTP and SSE only. Omit additional auth
+providers and separate streaming transports. The application owns injected
+clients. Never log assertions, keys or tokens. Configure the provider and
+federation rules separately with an Admin key.
+
+[Offline workload exchange example](example/workload_exchange_example.dart)
+
+</details>
+
 <a id="vertex-responses"></a>
 <details>
 <summary><b>How do I use Responses through Google Vertex?</b></summary>
@@ -1017,9 +1058,10 @@ Future<void> main() async {
 
   try {
     final file = await client.files.upload(
-      bytes: await File('training.jsonl').readAsBytes(),
-      filename: 'training.jsonl',
-      purpose: FilePurpose.fineTune,
+      bytes: await File('records.jsonl').readAsBytes(),
+      filename: 'records.jsonl',
+      purpose: FilePurpose.userData,
+      expiresAfter: FileExpirationAfter(seconds: 86400),
     );
     print(file.id);
   } finally {
@@ -1027,6 +1069,13 @@ Future<void> main() async {
   }
 }
 ```
+
+For binary files use `await client.files.content(id)`. For text use
+`retrieveContent`. Both buffer the whole file. A file's byte count may be
+unknown. Use `waitForProcessing` when a backend reports processing status,
+then check the returned status for failure or deletion. Pass a list page's
+`lastId` to `after` if `hasMore == true`. Files and completed uploads
+accept a creation-relative expiration from one hour to thirty days.
 
 → [Full example](example/files_example.dart) · [Large uploads](example/uploads_example.dart)
 
@@ -2145,6 +2194,11 @@ such as `api_key_spend_limit_exceeded` surface immediately with their error
 code. Server and transport retries require an idempotent method. Multipart
 requests and streams use a single attempt. Server retry hints are exposed as
 `retryAfter`. Set `maxRetries: 0` to disable automatic retries.
+A server stop header (`x-should-retry: false`) prevents replay, including
+when a buffered read ends early. The configured timeout covers each
+buffered attempt and the SSE handshake through any HTTP error body.
+Successful SSE streams can outlive that deadline. Configure the final
+API URL directly because automatic HTTP redirects are disabled.
 
 → [Full example](example/error_handling_example.dart) · [Retry and quota example](example/retry_guidance_example.dart)
 
@@ -2211,6 +2265,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 
 | Example | Description |
 | --- | --- |
+| [workload_exchange_example.dart](example/workload_exchange_example.dart) | **Offline.** Native service account authentication with a mock issuer |
 | [files_example.dart](example/files_example.dart) | File upload and management |
 | [uploads_example.dart](example/uploads_example.dart) | Large file multipart uploads |
 | [batches_example.dart](example/batches_example.dart) | Batch processing for async jobs |

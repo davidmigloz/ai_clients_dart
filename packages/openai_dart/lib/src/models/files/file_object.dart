@@ -1,8 +1,10 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+
 /// A file that has been uploaded to OpenAI.
 ///
-/// Files can be used for fine-tuning, assistants, batch processing, and more.
+/// Files can be used for Responses, batch processing, and more.
 ///
 /// ## Example
 ///
@@ -30,10 +32,13 @@ class FileObject {
 
   /// Creates a [FileObject] from JSON.
   factory FileObject.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('bytes')) {
+      throw const FormatException('File size is required but may be null');
+    }
     return FileObject(
       id: json['id'] as String,
       object: json['object'] as String,
-      bytes: json['bytes'] as int,
+      bytes: json['bytes'] as int?,
       createdAt: json['created_at'] as int,
       filename: json['filename'] as String,
       purpose: FilePurpose.fromJson(json['purpose'] as String),
@@ -51,8 +56,8 @@ class FileObject {
   /// The object type (always "file").
   final String object;
 
-  /// The size of the file in bytes.
-  final int bytes;
+  /// The size of the file in bytes, or null while unknown.
+  final int? bytes;
 
   /// The Unix timestamp when the file was created.
   final int createdAt;
@@ -110,11 +115,20 @@ class FileObject {
 @immutable
 class FileList {
   /// Creates a [FileList].
-  const FileList({required this.object, required this.data});
+  const FileList({
+    required this.object,
+    required this.data,
+    this.firstId,
+    this.lastId,
+    this.hasMore,
+  });
 
   /// Creates a [FileList] from JSON.
   factory FileList.fromJson(Map<String, dynamic> json) {
     return FileList(
+      firstId: json['first_id'] as String?,
+      lastId: json['last_id'] as String?,
+      hasMore: json['has_more'] as bool?,
       object: json['object'] as String,
       data: (json['data'] as List<dynamic>)
           .map((e) => FileObject.fromJson(e as Map<String, dynamic>))
@@ -128,6 +142,15 @@ class FileList {
   /// The list of files.
   final List<FileObject> data;
 
+  /// First identifier when supplied by the backend.
+  final String? firstId;
+
+  /// Cursor for the next page, absent on legacy pages.
+  final String? lastId;
+
+  /// More files are available when true.
+  final bool? hasMore;
+
   /// Whether the list is empty.
   bool get isEmpty => data.isEmpty;
 
@@ -140,6 +163,9 @@ class FileList {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'object': object,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
+    'has_more': ?hasMore,
     'data': data.map((f) => f.toJson()).toList(),
   };
 
@@ -149,10 +175,14 @@ class FileList {
       other is FileList &&
           runtimeType == other.runtimeType &&
           object == other.object &&
-          data.length == other.data.length;
+          firstId == other.firstId &&
+          lastId == other.lastId &&
+          hasMore == other.hasMore &&
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => Object.hash(object, data.length);
+  int get hashCode =>
+      Object.hash(object, firstId, lastId, hasMore, Object.hashAll(data));
 
   @override
   String toString() => 'FileList(${data.length} files)';
@@ -265,7 +295,10 @@ enum FileStatus {
   processed._('processed'),
 
   /// File processing resulted in an error.
-  error._('error');
+  error._('error'),
+
+  /// Terminal status also recognized by the SDK polling helper.
+  deleted._('deleted');
 
   const FileStatus._(this._value);
 

@@ -19,19 +19,21 @@ import 'base_resource.dart';
 /// final upload = await client.uploads.create(
 ///   CreateUploadRequest(
 ///     filename: 'large-file.jsonl',
-///     purpose: FilePurpose.fineTune,
+///     purpose: FilePurpose.batch,
 ///     bytes: fileSize,
 ///     mimeType: 'application/jsonl',
 ///   ),
 /// );
 ///
 /// // Add parts
+/// final partIds = <String>[];
 /// for (final chunk in chunks) {
-///   await client.uploads.addPart(upload.id, data: chunk);
+///   final part = await client.uploads.addPart(upload.id, data: chunk);
+///   partIds.add(part.id);
 /// }
 ///
 /// // Complete the upload
-/// final file = await client.uploads.complete(upload.id);
+/// final file = await client.uploads.complete(upload.id, partIds: partIds);
 /// ```
 class UploadsResource extends ResourceBase {
   /// Creates an [UploadsResource].
@@ -63,8 +65,8 @@ class UploadsResource extends ResourceBase {
   /// ```dart
   /// final upload = await client.uploads.create(
   ///   CreateUploadRequest(
-  ///     filename: 'large-training-data.jsonl',
-  ///     purpose: FilePurpose.fineTune,
+  ///     filename: 'large-batch-input.jsonl',
+  ///     purpose: FilePurpose.batch,
   ///     bytes: 1024 * 1024 * 100, // 100 MB
   ///     mimeType: 'application/jsonl',
   ///   ),

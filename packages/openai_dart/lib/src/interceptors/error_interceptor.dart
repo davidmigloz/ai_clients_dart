@@ -34,7 +34,7 @@ class ErrorInterceptor implements Interceptor {
     final response = await next(context);
 
     // Check for error status codes
-    if (response.statusCode >= 400) {
+    if (response.statusCode >= 300) {
       final error = parseHttpErrorResponse(response, request: context.request);
       if (context.redactDiagnostics) markPrivateDiagnostics(error);
       throw error;

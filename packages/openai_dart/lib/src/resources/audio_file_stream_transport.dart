@@ -138,6 +138,7 @@ class _TranscriptionOperation {
       _ownsClient =
           streamClientFactory != null && !identical(_client, httpClient);
       _sent = true;
+      request.followRedirects = false;
       final pendingResponse = _client!.send(request);
       var discarded = false;
       Future<void> discard(http.StreamedResponse response) async {

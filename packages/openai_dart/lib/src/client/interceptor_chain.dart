@@ -1,12 +1,17 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
 import '../interceptors/interceptor.dart';
+import '../platform/http_utils.dart';
 import '../providers/vertex_provider.dart';
 import '../utils/diagnostic_label.dart';
 import '../utils/private_agent_inspection_http.dart';
 import '../utils/request_id.dart';
 import '../utils/speech_redaction.dart';
+import 'incomplete_response.dart';
 import 'retry_wrapper.dart';
 
 /// Builds and executes an interceptor chain.
@@ -169,10 +174,14 @@ class InterceptorChain {
     }
 
     // Creates a fresh request for each attempt (required for retries)
-    http.BaseRequest createRequest() {
+    http.BaseRequest createRequest(Future<void>? abort) {
       if (originalRequest is http.Request) {
         final request =
-            http.Request(originalRequest.method, originalRequest.url)
+            http.AbortableRequest(
+                originalRequest.method,
+                originalRequest.url,
+                abortTrigger: abort,
+              )
               ..headers.addAll(originalRequest.headers)
               ..followRedirects = originalRequest.followRedirects
               ..maxRedirects = originalRequest.maxRedirects
@@ -194,64 +203,62 @@ class InterceptorChain {
       return originalRequest;
     }
 
-    // Transport execution function (single attempt)
-    Future<http.Response> executeTransport() {
-      final requestToSend = createRequest();
-
-      Future<http.Response> sendRequest() async {
-        if (context.abortTrigger != null) {
-          // Wrap request to enable http client's native abort support
-          final abortableRequest = _AbortableRequestWrapper(
-            requestToSend,
-            context.abortTrigger,
+    final retryable =
+        retryWrapper != null && originalRequest is http.Request && allowRetries;
+    Future<http.Response> executeTransport() async {
+      ensureNotClosed?.call();
+      final attempt = _BufferedAttempt();
+      final caller = context.abortTrigger;
+      final deadline = timeout == null ? null : Completer<void>();
+      final abort = deadline == null
+          ? caller
+          : caller == null
+          ? deadline.future
+          : Future.any<void>([deadline.future, caller]);
+      final request = createRequest(abort);
+      final sent = abort == null || request is http.Request
+          ? request
+          : _AbortableRequestWrapper(request, abort);
+      final result = privateAgentInspectionTransport(sent, () async {
+        // Do not forward credentials or request bodies to a redirect target.
+        sent.followRedirects = false;
+        final streamed = await httpClient.send(sent);
+        return _bufferPrivateResponse(streamed, sent, attempt);
+      }, redactDiagnostics: context.redactDiagnostics);
+      try {
+        if (timeout case final duration?) {
+          return await result.timeout(
+            duration,
+            onTimeout: () {
+              deadline?.complete();
+              attempt.cancel();
+              throw RequestTimeoutException(
+                message: 'Request timed out after ${duration.inSeconds}s',
+                timeout: duration,
+              );
+            },
           );
-
-          try {
-            return await privateAgentInspectionTransport(
-              abortableRequest,
-              () async {
-                final streamedResponse = await httpClient.send(
-                  abortableRequest,
-                );
-                return _bufferPrivateResponse(
-                  streamedResponse,
-                  abortableRequest,
-                );
-              },
-              redactDiagnostics: context.redactDiagnostics,
-            );
-          } on http.RequestAbortedException catch (e) {
-            // Convert http package's abort exception to our AbortedException
-            throw AbortedException(
-              message: 'Request aborted by user',
-              cause: e,
-              stage: AbortionStage.duringRequest,
-              correlationId: correlationId,
-            );
-          }
-        } else {
-          // No abort trigger - normal execution
-          return privateAgentInspectionTransport(requestToSend, () async {
-            final streamedResponse = await httpClient.send(requestToSend);
-            return _bufferPrivateResponse(streamedResponse, requestToSend);
-          }, redactDiagnostics: context.redactDiagnostics);
         }
-      }
-
-      // Apply timeout per-attempt so that timeouts can be retried
-      if (timeout case final timeoutDuration?) {
-        return sendRequest().timeout(
-          timeoutDuration,
-          onTimeout: () {
-            throw RequestTimeoutException(
-              message: 'Request timed out after ${timeoutDuration.inSeconds}s',
-              timeout: timeoutDuration,
-            );
-          },
+        return await result;
+      } on http.RequestAbortedException catch (e) {
+        throw AbortedException(
+          message: 'Request aborted by user',
+          cause: e,
+          stage: AbortionStage.duringRequest,
+          correlationId: correlationId,
         );
+      } catch (error, stack) {
+        final response = attempt.response;
+        if (retryable &&
+            response != null &&
+            (error is http.ClientException ||
+                error is TimeoutException ||
+                error is RequestTimeoutException ||
+                isSocketException(error))) {
+          throw IncompleteResponse(response, error, stack);
+        }
+        rethrow;
       }
-
-      return sendRequest();
     }
 
     // Execute with or without retry wrapper
@@ -271,11 +278,50 @@ class InterceptorChain {
   }
 }
 
+/// Cancel the read on a deadline, including an error body that never ends
+/// or a late response from an injected transport.
+final class _BufferedAttempt {
+  http.StreamedResponse? response;
+  StreamIterator<List<int>>? _reader;
+  bool _cancelled = false;
+  void cancel() {
+    _cancelled = true;
+    final reader = _reader;
+    if (reader != null) reader.cancel().ignore();
+  }
+
+  Future<http.Response> read(http.StreamedResponse incoming) async {
+    response = incoming;
+    final reader = _reader = StreamIterator(incoming.stream);
+    if (_cancelled) {
+      incoming.stream.listen(null, onError: (Object _) {}).cancel().ignore();
+      throw const AbortedException(
+        message: 'Late response',
+        stage: AbortionStage.duringRequest,
+      );
+    }
+    final bytes = BytesBuilder(copy: false);
+    while (await reader.moveNext()) {
+      bytes.add(reader.current);
+    }
+    return http.Response.bytes(
+      bytes.takeBytes(),
+      incoming.statusCode,
+      request: incoming.request,
+      headers: incoming.headers,
+      isRedirect: incoming.isRedirect,
+      persistentConnection: incoming.persistentConnection,
+      reasonPhrase: incoming.reasonPhrase,
+    );
+  }
+}
+
 Future<http.Response> _bufferPrivateResponse(
   http.StreamedResponse streamed,
   http.BaseRequest sentRequest,
+  _BufferedAttempt attempt,
 ) async {
-  final response = await http.Response.fromStream(streamed);
+  final response = await attempt.read(streamed);
   if (!isAgentSessionSubagentRequest(sentRequest) &&
       !isAgentStoreRequest(sentRequest) &&
       !isImagesRequest(sentRequest) &&
