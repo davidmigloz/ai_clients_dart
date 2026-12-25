@@ -600,7 +600,7 @@ Ollama v0.40.26 validates criteria by model. For portable prompts use string des
 | Kev | 1–255 | 1–255 |
 | Nemotron Decision | 2–256 | 2–256, subject to checkpoint limits |
 
-Nemotron accepts JSON scalars in state and instructions, including `SystemOneContent.scalar(null)`. It does not accept media. See the [Nemotron example](example/decision_json_example.dart).
+Dart requires both state and instructions keys even when an encoder permits omissions. On Clef, `SystemOneContent.scalar(null)` instructions use the question name. D3 also permits an empty string as state. Nemotron accepts JSON scalars in state and instructions, including `SystemOneContent.scalar(null)`. It does not accept media. See the [Nemotron example](example/decision_json_example.dart).
 
 Set `SystemOneRequest.images` to base64 file contents shared by all questions, in order. Vision models accept images. Audio-capable models can also accept WAV clips in this field. URLs, data URLs and video input are unsupported. The optional `runner` selects a local variant, and responses can report `promptEvalCachedCount`. Direct cloud access uses `OllamaClient.withApiKey(key, baseUrl: 'https://ollama.com')`. Consult the [decision guide](https://docs.ollama.com/capabilities/decision) for separate cloud limits and supported models.
 

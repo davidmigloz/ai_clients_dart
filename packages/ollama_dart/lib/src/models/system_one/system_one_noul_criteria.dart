@@ -48,12 +48,12 @@ class SystemOneNoulCriteria {
   }
 
   /// Returns all supplied JSON descriptions including explicit null values.
-  Map<String, dynamic> toJson() =>
-      _values ??
-      {
-        if (falseDescription != null) 'false': falseDescription,
-        if (trueDescription != null) 'true': trueDescription,
-      };
+  Map<String, dynamic> toJson() => _values == null
+      ? {
+          if (falseDescription != null) 'false': falseDescription,
+          if (trueDescription != null) 'true': trueDescription,
+        }
+      : {..._values};
 
   /// Replaces descriptions, retaining omitted values. Null clears the key.
   SystemOneNoulCriteria copyWith({

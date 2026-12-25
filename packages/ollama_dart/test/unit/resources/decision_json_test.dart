@@ -73,6 +73,9 @@ void main() {
       final noul =
           (request.questions['yes']! as SystemOneNoulQuestion).criteria!;
       expect(noul.copyWith(), noul);
+      final edited = noul.toJson()..['false'] = 'edited';
+      expect(edited['false'], 'edited');
+      expect(noul.toJson()['false'], isNull);
       expect(noul.copyWith(falseDescription: null).toJson(), {
         'true': [1, 2],
       });
@@ -139,6 +142,26 @@ void main() {
       );
     },
   );
+
+  test('Clef uses the question name for null instructions', () {
+    final request = SystemOneRequest(
+      model: 'safetensors-clef',
+      state: SystemOneContent.scalar(null),
+      questions: {
+        'refund': SystemOneQuestion.noul(
+          instructions: SystemOneContent.scalar(null),
+        ),
+      },
+    );
+    expect(request.toJson(), {
+      'model': 'safetensors-clef',
+      'state': null,
+      'questions': {
+        'refund': {'type': 'noul', 'instructions': null},
+      },
+    });
+    expect(SystemOneRequest.fromJson(request.toJson()), request);
+  });
 
   test('explicit null is a value, distinct from a missing field', () {
     for (final value in [true, false, 42, 1.5, null]) {
