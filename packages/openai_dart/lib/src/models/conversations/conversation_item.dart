@@ -30,6 +30,8 @@ import '../responses/items/tool_search_item_helpers.dart';
 import '../responses/items/web_search_action.dart';
 import '../responses/items/web_search_result.dart';
 import '../responses/multi_agent/agent_tag.dart';
+import '../responses/responses_wire_data.dart'
+    show UnsupportedResponsesDiscriminator;
 import '../responses/tools/response_tool.dart';
 import '../responses/tools/tool_call_caller.dart';
 import 'conversation_content.dart';
@@ -50,54 +52,61 @@ sealed class ConversationItem {
   /// Creates a [ConversationItem] from JSON.
   factory ConversationItem.fromJson(Map<String, dynamic> json) {
     final type = json['type'] as String;
-    return switch (type) {
-      'apply_patch_call' ||
-      'apply_patch_call_output' => ConversationApplyPatchItem(
-        ApplyPatchItem.fromJson(json, returned: true),
-      ),
-      'message' => ConversationMessageItem.fromJson(json),
-      'function_call' => ConversationFunctionCallItem.fromJson(json),
-      'function_call_output' => ConversationFunctionCallOutputItem.fromJson(
-        json,
-      ),
-      'reasoning' => ConversationReasoningItem.fromJson(json),
-      'image_generation_call' => ConversationImageGenerationCallItem.fromJson(
-        json,
-      ),
-      'shell_call' => ConversationShellCallItem.fromJson(json),
-      'shell_call_output' => ConversationShellCallOutputItem.fromJson(json),
-      'local_shell_call' => ConversationLocalShellCallItem.fromJson(json),
-      'local_shell_call_output' =>
-        ConversationLocalShellCallOutputItem.fromJson(json),
-      'mcp_list_tools' => ConversationMcpListToolsItem.fromJson(json),
-      'mcp_approval_request' => ConversationMcpApprovalRequestItem.fromJson(
-        json,
-      ),
-      'mcp_approval_response' => ConversationMcpApprovalResponseItem.fromJson(
-        json,
-      ),
-      'mcp_call' => ConversationMcpCallItem.fromJson(json),
-      'web_search_call' => ConversationWebSearchCallItem.fromJson(json),
-      'file_search_call' => ConversationFileSearchCallItem.fromJson(json),
-      'computer_call' => ConversationComputerCallItem.fromJson(json),
-      'computer_call_output' => ConversationComputerCallOutputItem.fromJson(
-        json,
-      ),
-      'code_interpreter_call' => ConversationCodeInterpreterCallItem.fromJson(
-        json,
-      ),
-      'tool_search_call' => ConversationToolSearchCallItem.fromJson(json),
-      'tool_search_output' => ConversationToolSearchOutputItem.fromJson(json),
-      'compaction' => ConversationCompactionItem.fromJson(json),
-      'custom_tool_call' => ConversationCustomToolCallItem.fromJson(json),
-      'custom_tool_call_output' =>
-        ConversationCustomToolCallOutputItem.fromJson(json),
-      'additional_tools' => ConversationAdditionalToolsItem.fromJson(json),
-      'configuration_update' => ConversationConfigurationUpdateItem.fromJson(
-        json,
-      ),
-      _ => ConversationUnknownItem(type: type, data: json),
-    };
+    try {
+      return switch (type) {
+        'apply_patch_call' ||
+        'apply_patch_call_output' => ConversationApplyPatchItem(
+          ApplyPatchItem.fromJson(json, returned: true),
+        ),
+        'message' => ConversationMessageItem.fromJson(json),
+        'function_call' => ConversationFunctionCallItem.fromJson(json),
+        'function_call_output' => ConversationFunctionCallOutputItem.fromJson(
+          json,
+        ),
+        'reasoning' => ConversationReasoningItem.fromJson(json),
+        'image_generation_call' => ConversationImageGenerationCallItem.fromJson(
+          json,
+        ),
+        'shell_call' => ConversationShellCallItem.fromJson(json),
+        'shell_call_output' => ConversationShellCallOutputItem.fromJson(json),
+        'local_shell_call' => ConversationLocalShellCallItem.fromJson(json),
+        'local_shell_call_output' =>
+          ConversationLocalShellCallOutputItem.fromJson(json),
+        'mcp_list_tools' => ConversationMcpListToolsItem.fromJson(json),
+        'mcp_approval_request' => ConversationMcpApprovalRequestItem.fromJson(
+          json,
+        ),
+        'mcp_approval_response' => ConversationMcpApprovalResponseItem.fromJson(
+          json,
+        ),
+        'mcp_call' => ConversationMcpCallItem.fromJson(json),
+        'web_search_call' => ConversationWebSearchCallItem.fromJson(json),
+        'file_search_call' => ConversationFileSearchCallItem.fromJson(json),
+        'computer_call' => ConversationComputerCallItem.fromJson(json),
+        'computer_call_output' => ConversationComputerCallOutputItem.fromJson(
+          json,
+        ),
+        'code_interpreter_call' => ConversationCodeInterpreterCallItem.fromJson(
+          json,
+        ),
+        'tool_search_call' => ConversationToolSearchCallItem.fromJson(json),
+        'tool_search_output' => ConversationToolSearchOutputItem.fromJson(json),
+        'compaction' => ConversationCompactionItem.fromJson(json),
+        'custom_tool_call' => ConversationCustomToolCallItem.fromJson(json),
+        'custom_tool_call_output' =>
+          ConversationCustomToolCallOutputItem.fromJson(json),
+        'additional_tools' => ConversationAdditionalToolsItem.fromJson(json),
+        'configuration_update' => ConversationConfigurationUpdateItem.fromJson(
+          json,
+        ),
+        _ => ConversationUnknownItem(type: type, data: json),
+      };
+    } on UnsupportedResponsesDiscriminator {
+      return ConversationUnknownItem(
+        type: type,
+        data: freezeFiniteJsonObject(json, 'ConversationItem'),
+      );
+    }
   }
 
   /// Converts to JSON.

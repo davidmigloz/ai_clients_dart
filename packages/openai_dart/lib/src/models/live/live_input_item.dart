@@ -7,8 +7,14 @@ import '../images/image_tool_error.dart';
 import '../images/svg_options.dart' show SvgOptions, SvgUsage;
 import '../responses/config/configuration_tool_update.dart';
 import '../responses/config/configuration_update_text.dart';
-import '../responses/items/item.dart' show Item;
-import '../responses/items/output_item.dart' show OutputItem;
+import '../responses/items/item.dart' show Item, WritableResponseItem;
+import '../responses/items/output_item.dart'
+    show
+        ApplyPatchOutputItem,
+        ConfigurationUpdateOutputItem,
+        CustomToolCallOutputItem,
+        FunctionResultOutputItem,
+        OutputItem;
 import 'live_json_helpers.dart';
 
 /// A finite, deeply immutable canonical Live backend payload value.
@@ -47,11 +53,17 @@ sealed class LiveInputItem extends LiveInputValue {
 
   /// Parses and validates the canonical value.
   factory LiveInputItem.fromItem(Item item) =>
-      LiveInputItem.fromJson(item.toJson());
+      LiveInputItem.fromJson(item.toInputJson());
 
   /// Parses and validates the canonical value.
   factory LiveInputItem.fromOutputItem(OutputItem item) =>
-      LiveInputItem.fromJson(item.toJson());
+      LiveInputItem.fromJson(switch (item) {
+        ConfigurationUpdateOutputItem() => item.update.toInputJson(),
+        ApplyPatchOutputItem() => item.item.toInputJson(),
+        FunctionResultOutputItem() => item.result.toInputJson(),
+        CustomToolCallOutputItem() => item.toJson()..remove('created_by'),
+        _ => item.toJson(),
+      });
 
   /// Parses and validates the canonical value.
   factory LiveInputItem.fromJson(Map<String, dynamic> json) {
@@ -8555,7 +8567,9 @@ final class LiveInputResponseConfigurationUpdateItemParam
       {
         'id': id,
         'reasoning': reasoning,
-        'tools': tools is ConfigurationToolUpdate ? tools.toJson() : tools,
+        'tools': tools is ConfigurationToolUpdate
+            ? tools.toRequestJson()
+            : tools,
         'text': text is ConfigurationUpdateText ? text.toJson() : text,
       },
       <String>{

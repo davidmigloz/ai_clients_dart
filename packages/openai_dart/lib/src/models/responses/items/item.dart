@@ -4137,6 +4137,9 @@ final class ApplyPatchItem extends Item {
 extension WritableResponseItem on Item {
   /// Drops server-only attribution and checks the writable patch limits.
   Map<String, dynamic> toInputJson() {
+    if (this case final ConfigurationUpdateItemResponse stored) {
+      return stored.toConfigurationUpdateItem().toJson();
+    }
     final json = toJson();
     if (this is ApplyPatchItem) {
       return ApplyPatchItem.fromJson({...json}..remove('created_by')).toJson();

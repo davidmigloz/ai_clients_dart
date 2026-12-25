@@ -99,6 +99,13 @@ void main() {
     };
     final update = ConfigurationUpdateItemResponse.fromJson(stored);
     expect(update.toJson(), stored);
+    final writable = update.toConfigurationUpdateItem().toJson();
+    expect(ResponseInput.items([update]).toJson(), [writable]);
+    expect(LiveInputItem.fromItem(update).toJson(), writable);
+    expect(
+      LiveInputItem.fromOutputItem(OutputItem.fromJson(stored)).toJson(),
+      writable,
+    );
     expect(update.toConfigurationUpdateItem().toJson(), {
       'type': 'configuration_update',
       'id': 'u',
@@ -170,6 +177,8 @@ void main() {
         },
       },
     ]) {
+      expect(ConversationItem.fromJson(json), isA<ConversationUnknownItem>());
+      expect(ConversationItem.fromJson(json).toJson(), json);
       expect(OutputItem.fromJson(json), isA<UnknownOutputItem>());
       expect(OutputItem.fromJson(json).toJson(), json);
     }

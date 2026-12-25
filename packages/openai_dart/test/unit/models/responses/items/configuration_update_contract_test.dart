@@ -370,10 +370,10 @@ void main() {
       },
     );
 
-    test('keeps configuration updates opaque in Responses output', () {
+    test('decodes configuration updates in Responses output', () {
       const json = {'type': 'configuration_update', 'id': 'cfg_1'};
       final item = OutputItem.fromJson(json);
-      expect(item, isA<UnknownOutputItem>());
+      expect((item as ConfigurationUpdateOutputItem).update.id, 'cfg_1');
       expect(item.toJson(), json);
     });
   });
