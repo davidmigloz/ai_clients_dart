@@ -252,7 +252,12 @@ class InterceptorChain {
       }, redactDiagnostics: context.redactDiagnostics);
       // Some injected transports ignore Abortable. End the local read as
       // well, without leaving the reader attached to a long-lived trigger.
-      final guard = caller == null ? null : _ReadGuard(caller);
+      final guard = caller == null
+          ? null
+          : _ReadGuard(
+              caller,
+              upload: originalRequest is http.MultipartRequest,
+            );
       final result = guard?.watch(pending, attempt, sent.url) ?? pending;
       try {
         if (timeout case final duration?) {
@@ -327,10 +332,20 @@ Future<bool> _alreadyAborted(Future<void> trigger) async {
 
 // A long-lived trigger must not retain completed request or response data.
 final class _ReadGuard {
-  _ReadGuard(Future<void> trigger) {
-    trigger
-        .then((_) => _cancel?.call(), onError: (Object _) => _cancel?.call())
-        .ignore();
+  _ReadGuard(Future<void> trigger, {required bool upload}) {
+    void stop() {
+      if (_cancel == null) return;
+      // The native abort is immediate. Give an upload acknowledgement
+      // already in the microtask queue a chance to deliver its file ID
+      // for cleanup before terminating a non-cooperative local read.
+      if (upload) {
+        Timer.run(() => _cancel?.call());
+      } else {
+        _cancel?.call();
+      }
+    }
+
+    trigger.then((_) => stop(), onError: (Object _) => stop()).ignore();
   }
   void Function()? _cancel;
   void release() {
