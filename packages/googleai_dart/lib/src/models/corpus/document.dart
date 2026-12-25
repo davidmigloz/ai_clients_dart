@@ -1,4 +1,5 @@
 import '../copy_with_sentinel.dart';
+import '../files/file_search_custom_metadata.dart';
 import 'document_state.dart';
 
 /// A collection of related content in a corpus.
@@ -8,8 +9,12 @@ import 'document_state.dart';
 /// Example name: `corpora/{corpus_id}/documents/my-awesome-doc-123a456b789c`
 /// or: `fileSearchStores/{store_id}/documents/my-awesome-doc-123a456b789c`
 class Document {
+  /// Searchable key-value pairs.
+  final List<FileSearchCustomMetadata>? customMetadata;
+
   /// Creates a new [Document] instance.
   const Document({
+    this.customMetadata,
     this.name,
     this.displayName,
     this.createTime,
@@ -63,6 +68,11 @@ class Document {
   /// Creates a [Document] from JSON.
   factory Document.fromJson(Map<String, dynamic> json) {
     return Document(
+      customMetadata: (json['customMetadata'] as List?)
+          ?.map(
+            (e) => FileSearchCustomMetadata.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
       name: json['name'] as String?,
       displayName: json['displayName'] as String?,
       createTime: json['createTime'] != null
@@ -82,6 +92,7 @@ class Document {
   /// Converts to JSON.
   Map<String, dynamic> toJson() {
     return {
+      'customMetadata': ?customMetadata?.map((e) => e.toJson()).toList(),
       if (name != null) 'name': name,
       if (displayName != null) 'displayName': displayName,
       if (createTime != null) 'createTime': createTime!.toIso8601String(),
@@ -94,6 +105,7 @@ class Document {
 
   /// Creates a copy with replaced values.
   Document copyWith({
+    Object? customMetadata = unsetCopyWithValue,
     Object? name = unsetCopyWithValue,
     Object? displayName = unsetCopyWithValue,
     Object? createTime = unsetCopyWithValue,
@@ -103,6 +115,9 @@ class Document {
     Object? mimeType = unsetCopyWithValue,
   }) {
     return Document(
+      customMetadata: customMetadata == unsetCopyWithValue
+          ? this.customMetadata
+          : customMetadata as List<FileSearchCustomMetadata>?,
       name: name == unsetCopyWithValue ? this.name : name as String?,
       displayName: displayName == unsetCopyWithValue
           ? this.displayName

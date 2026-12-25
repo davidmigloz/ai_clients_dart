@@ -8,6 +8,9 @@ extension type const MediaProcessing(String value) {
   /// Use the model-specific default.
   static const unspecified = MediaProcessing('MEDIA_PROCESSING_UNSPECIFIED');
 
+  /// Let the model select static or agentic processing based on duration.
+  static const auto = MediaProcessing('AUTO');
+
   /// Sample video frames at a fixed rate.
   static const static = MediaProcessing('STATIC');
 
@@ -252,4 +255,47 @@ class SpreadsheetMetadata {
         : contentLayers as List<SpreadsheetContentLayer>?,
     wireExtensions: _wireExtensions,
   );
+}
+
+/// Role of an input image during masked editing.
+extension type const ImageReferenceType(String value) {
+  /// Source image to edit.
+  static const baseImage = ImageReferenceType('BASE_IMAGE');
+
+  /// White pixels indicate areas to edit.
+  static const mask = ImageReferenceType('MASK');
+}
+
+/// Image editing metadata attached to an input part.
+class ImageMetadata {
+  /// Creates image metadata.
+  const ImageMetadata({this.referenceType}) : _extra = const {};
+  const ImageMetadata._(this.referenceType, this._extra);
+
+  /// Editing role, if assigned.
+  final ImageReferenceType? referenceType;
+  final Map<String, dynamic> _extra;
+
+  /// Retains unknown metadata for replay.
+  factory ImageMetadata.fromJson(Map<String, dynamic> json) => ImageMetadata._(
+    json['referenceType'] == null
+        ? null
+        : ImageReferenceType(json['referenceType'] as String),
+    mediaExtensions(json, const {'referenceType'}),
+  );
+
+  /// Returns the wire representation.
+  Map<String, dynamic> toJson() => {
+    ..._extra,
+    'referenceType': ?referenceType?.value,
+  };
+
+  /// Pass null to clear the role.
+  ImageMetadata copyWith({Object? referenceType = unsetCopyWithValue}) =>
+      ImageMetadata._(
+        referenceType == unsetCopyWithValue
+            ? this.referenceType
+            : referenceType as ImageReferenceType?,
+        _extra,
+      );
 }

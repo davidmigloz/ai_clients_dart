@@ -17,6 +17,7 @@ import '../models/embeddings/content_embedding.dart';
 import '../models/embeddings/embed_content_request.dart';
 import '../models/embeddings/embed_content_response.dart';
 import '../models/embeddings/task_type.dart';
+import '../models/generation/compute_tokens_response.dart';
 import '../models/generation/count_tokens_request.dart';
 import '../models/generation/count_tokens_response.dart';
 import '../models/generation/generate_answer_request.dart';
@@ -201,6 +202,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
     Map<String, dynamic> body, {
     required bool stream,
   }) {
+    validateCachePolicy(config, body['cacheControl']);
     final toolConfig = body['toolConfig'] as Map<String, dynamic>?;
     final callingConfig =
         toolConfig?['functionCallingConfig'] as Map<String, dynamic>?;
@@ -224,6 +226,41 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..body = jsonEncode(body);
   }
 
+  /// Tokenizes [contents] on a project-scoped Vertex model.
+  ///
+  /// Unlike [countTokens], this returns token IDs and their individual bytes.
+  Future<ComputeTokensResponse> computeTokens({
+    required String model,
+    required List<Content> contents,
+    Future<void>? abortTrigger,
+  }) async {
+    if (config.apiMode != ApiMode.vertexAI) {
+      throw UnsupportedError('computeTokens requires Vertex AI.');
+    }
+    if (model.isEmpty || model.contains('/') || model == '.' || model == '..') {
+      throw ArgumentError.value(model, 'model', 'Expected a model ID');
+    }
+    final url = requestBuilder.buildUrl(
+      '/{version}/models/$model:computeTokens',
+    );
+    final request = http.Request('POST', url)
+      ..headers.addAll(
+        requestBuilder.buildHeaders(
+          additionalHeaders: const {'Content-Type': 'application/json'},
+        ),
+      )
+      ..body = jsonEncode({
+        'contents': contents.map((c) => c.toJson()).toList(),
+      });
+    final response = await interceptorChain.execute(
+      request,
+      abortTrigger: abortTrigger,
+    );
+    return ComputeTokensResponse.fromJson(
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+    );
+  }
+
   /// Counts tokens in the provided content.
   ///
   /// The [model] parameter specifies which model to use for token counting.
@@ -238,7 +275,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
     required CountTokensRequest request,
     Future<void>? abortTrigger,
   }) async {
-    validateNonStreamingArguments(request.generateContentRequest);
+    validateNonStreamingArguments(config, request.generateContentRequest);
     final url = requestBuilder.buildUrl('/{version}/models/$model:countTokens');
 
     final headers = requestBuilder.buildHeaders(
@@ -275,7 +312,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
     required GenerateContentRequest request,
     Future<void>? abortTrigger,
   }) async {
-    validateNonStreamingArguments(request);
+    validateNonStreamingArguments(config, request);
     final url = requestBuilder.buildUrl(
       '/{version}/dynamic/$dynamicId:generateContent',
     );
@@ -319,7 +356,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
     Redactor? diagnosticRedactor;
     return streamRequest(
       createRequest: () {
-        validateNonStreamingArguments(request);
+        validateNonStreamingArguments(config, request);
         // Build URL and headers
         final url = requestBuilder.buildUrl(
           '/{version}/dynamic/$dynamicId:streamGenerateContent',
@@ -888,7 +925,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
     required String model,
     required GenerateContentBatch batch,
   }) async {
-    validateBatchFunctionArguments(batch);
+    validateBatchFunctionArguments(config, batch);
     // Auto-populate batch.model from method parameter if not set
     final effectiveBatch = batch.model == null
         ? batch.copyWith(model: 'models/$model')

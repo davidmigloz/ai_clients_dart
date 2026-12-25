@@ -8,6 +8,9 @@ import 'generation_config.dart';
 
 /// Request to generate content.
 class GenerateContentRequest {
+  /// Developer API cache write policy. Omit to use the project default.
+  final RequestCacheControl? cacheControl;
+
   /// The content to send to the model.
   final List<Content> contents;
 
@@ -54,6 +57,7 @@ class GenerateContentRequest {
 
   /// Creates a [GenerateContentRequest].
   const GenerateContentRequest({
+    this.cacheControl,
     required this.contents,
     this.tools,
     this.toolConfig,
@@ -70,6 +74,11 @@ class GenerateContentRequest {
   /// Creates a [GenerateContentRequest] from JSON.
   factory GenerateContentRequest.fromJson(Map<String, dynamic> json) =>
       GenerateContentRequest(
+        cacheControl: json['cacheControl'] == null
+            ? null
+            : RequestCacheControl.fromJson(
+                json['cacheControl'] as Map<String, dynamic>,
+              ),
         contents: ((json['contents'] as List?) ?? [])
             .map((e) => Content.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -107,6 +116,7 @@ class GenerateContentRequest {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'cacheControl': ?cacheControl?.toJson(),
     'contents': contents.map((e) => e.toJson()).toList(),
     if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
     if (toolConfig != null) 'toolConfig': toolConfig!.toJson(),
@@ -125,6 +135,7 @@ class GenerateContentRequest {
 
   /// Creates a copy with replaced values.
   GenerateContentRequest copyWith({
+    Object? cacheControl = unsetCopyWithValue,
     Object? contents = unsetCopyWithValue,
     Object? tools = unsetCopyWithValue,
     Object? toolConfig = unsetCopyWithValue,
@@ -138,6 +149,9 @@ class GenerateContentRequest {
     Object? continuationToken = unsetCopyWithValue,
   }) {
     return GenerateContentRequest(
+      cacheControl: cacheControl == unsetCopyWithValue
+          ? this.cacheControl
+          : cacheControl as RequestCacheControl?,
       contents: contents == unsetCopyWithValue
           ? this.contents
           : contents! as List<Content>,
@@ -169,4 +183,21 @@ class GenerateContentRequest {
           : continuationToken as String?,
     );
   }
+}
+
+/// Request-level cache write policy for GenerateContent.
+enum RequestCacheControl {
+  /// Disable cache writes, retaining cache reads.
+  off;
+
+  /// Reads the Developer API wire representation.
+  factory RequestCacheControl.fromJson(Map<String, dynamic> json) {
+    if (json['mode'] != 'OFF') {
+      throw const FormatException('Unsupported cache mode');
+    }
+    return off;
+  }
+
+  /// Serializes the Developer API cache policy.
+  Map<String, dynamic> toJson() => const {'mode': 'OFF'};
 }

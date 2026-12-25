@@ -126,6 +126,7 @@ export 'src/models/generation/answer_style.dart';
 export 'src/models/generation/attribution_source_id.dart';
 export 'src/models/generation/audio_transcription_config.dart';
 export 'src/models/generation/block_reason.dart';
+export 'src/models/generation/compute_tokens_response.dart';
 export 'src/models/generation/condition.dart';
 export 'src/models/generation/count_tokens_request.dart';
 export 'src/models/generation/count_tokens_response.dart';

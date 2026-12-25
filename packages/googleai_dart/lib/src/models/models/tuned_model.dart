@@ -5,6 +5,12 @@ import 'tuning_task.dart';
 
 /// A fine-tuned model.
 class TunedModel {
+  /// Source model and base model identifiers.
+  final Map<String, dynamic>? tunedModelSource;
+
+  /// Project numbers with read access.
+  final List<String>? readerProjectNumbers;
+
   /// The resource name in format `tunedModels/{tunedmodel}`.
   final String? name;
 
@@ -46,6 +52,8 @@ class TunedModel {
 
   /// Creates a [TunedModel].
   const TunedModel({
+    this.tunedModelSource,
+    this.readerProjectNumbers,
     this.name,
     this.displayName,
     this.description,
@@ -63,6 +71,10 @@ class TunedModel {
 
   /// Creates a [TunedModel] from JSON.
   factory TunedModel.fromJson(Map<String, dynamic> json) => TunedModel(
+    tunedModelSource: json['tunedModelSource'] as Map<String, dynamic>?,
+    readerProjectNumbers: (json['readerProjectNumbers'] as List?)
+        ?.map((v) => v.toString())
+        .toList(),
     name: json['name'] as String?,
     displayName: json['displayName'] as String?,
     description: json['description'] as String?,
@@ -94,6 +106,8 @@ class TunedModel {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'tunedModelSource': ?tunedModelSource,
+    'readerProjectNumbers': ?readerProjectNumbers,
     if (name != null) 'name': name,
     if (displayName != null) 'displayName': displayName,
     if (description != null) 'description': description,
@@ -111,6 +125,8 @@ class TunedModel {
 
   /// Creates a copy with replaced values.
   TunedModel copyWith({
+    Object? tunedModelSource = unsetCopyWithValue,
+    Object? readerProjectNumbers = unsetCopyWithValue,
     Object? name = unsetCopyWithValue,
     Object? displayName = unsetCopyWithValue,
     Object? description = unsetCopyWithValue,
@@ -126,6 +142,12 @@ class TunedModel {
     Object? topK = unsetCopyWithValue,
   }) {
     return TunedModel(
+      tunedModelSource: tunedModelSource == unsetCopyWithValue
+          ? this.tunedModelSource
+          : tunedModelSource as Map<String, dynamic>?,
+      readerProjectNumbers: readerProjectNumbers == unsetCopyWithValue
+          ? this.readerProjectNumbers
+          : readerProjectNumbers as List<String>?,
       name: name == unsetCopyWithValue ? this.name : name as String?,
       displayName: displayName == unsetCopyWithValue
           ? this.displayName

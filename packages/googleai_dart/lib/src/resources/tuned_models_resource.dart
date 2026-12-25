@@ -60,7 +60,7 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
     required GenerateContentRequest request,
     Future<void>? abortTrigger,
   }) async {
-    validateNonStreamingArguments(request);
+    validateNonStreamingArguments(config, request);
     final url = requestBuilder.buildUrl(
       '/{version}/tunedModels/$tunedModel:generateContent',
     );
@@ -104,7 +104,7 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
   }) {
     return streamRequest(
       createRequest: () {
-        validateNonStreamingArguments(request);
+        validateNonStreamingArguments(config, request);
         // Build URL and headers
         final url = requestBuilder.buildUrl(
           '/{version}/tunedModels/$tunedModel:streamGenerateContent',
@@ -144,7 +144,7 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
     required String tunedModel,
     required GenerateContentBatch batch,
   }) async {
-    validateBatchFunctionArguments(batch);
+    validateBatchFunctionArguments(config, batch);
     // Auto-populate batch.model from method parameter if not set
     final effectiveBatch = batch.model == null
         ? batch.copyWith(model: 'tunedModels/$tunedModel')
