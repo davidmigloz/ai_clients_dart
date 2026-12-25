@@ -73,7 +73,7 @@ class SystemOneRequest {
           ? null
           : systemOneString(json['runner'], 'SystemOneRequest.runner'),
       state: SystemOneContent.fromJson(
-        json['state'],
+        systemOneRequired(json, 'state', 'SystemOneRequest'),
         context: 'SystemOneRequest.state',
       ),
       images: images == null

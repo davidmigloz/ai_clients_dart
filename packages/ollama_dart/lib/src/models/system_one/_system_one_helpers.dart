@@ -89,7 +89,7 @@ bool systemOneOrderedMapsEqual<V>(Map<String, V> a, Map<String, V> b) {
   for (final entry in a.entries) {
     if (!other.moveNext() ||
         entry.key != other.current.key ||
-        entry.value != other.current.value) {
+        !systemOneJsonEqual(entry.value, other.current.value)) {
       return false;
     }
   }
@@ -97,7 +97,9 @@ bool systemOneOrderedMapsEqual<V>(Map<String, V> a, Map<String, V> b) {
 }
 
 int systemOneOrderedMapHash<V>(Map<String, V> value) => Object.hashAll(
-  value.entries.map((entry) => Object.hash(entry.key, entry.value)),
+  value.entries.map(
+    (entry) => Object.hash(entry.key, systemOneJsonHash(entry.value)),
+  ),
 );
 
 Map<String, double> systemOneProbabilities(Object? value, String context) {
@@ -108,10 +110,13 @@ Map<String, double> systemOneProbabilities(Object? value, String context) {
   };
 }
 
-Map<String, String> systemOneStringMap(Object? value, String context) {
-  final json = systemOneObject(value, context);
-  return {
-    for (final entry in json.entries)
-      entry.key: systemOneString(entry.value, '$context.${entry.key}'),
-  };
+Object? systemOneRequired(
+  Map<String, dynamic> json,
+  String key,
+  String context,
+) {
+  if (!json.containsKey(key)) {
+    throw FormatException('$context.$key is required');
+  }
+  return json[key];
 }
