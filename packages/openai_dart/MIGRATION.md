@@ -15,7 +15,7 @@ use `copyWith(previousRequestId: id, reuseStoredImages: true)` to drop the
 local references. Passing `images: null` to the copy keeps the prior list.
 
 Implementers of `GeneratedImage`, `ImageEditRequest` and `ImageEditJsonRequest`
-need a nullable String getter for `encryptedEditState`. The JSON request also
+need a nullable String getter for `encryptedEditState`. Multipart requests also gain `List<ImageEditFile> additionalImages` and its copy argument. The JSON request also
 adds nullable `String? previousRequestId` and `bool? store`. `ImageResponse`
 adds `String? requestId` from the HTTP header, which participates in equality
 and is absent from body JSON. Include the new fields in copy overrides with

@@ -393,18 +393,17 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'image variation',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'image variation',
-    );
+    return _parseImageResponse(response, context: 'image variation');
   }
 
-  ImageResponse _parseImageResponse(http.Response response) {
+  ImageResponse _parseImageResponse(
+    http.Response response, {
+    String context = 'Images',
+  }) {
     final result = parsePrivateAudioResponse(
       response,
       ImageResponse.fromJson,
-      'Images',
+      context,
     );
     final requestId = response.headers.entries
         .where((entry) => entry.key.toLowerCase() == 'x-request-id')
@@ -425,14 +424,22 @@ class ImagesResource extends ResourceBase with StreamingResource {
     // GPT image models when `stream=true` — the server's streaming
     // multipart parser rejects parts with the default
     // `application/octet-stream` content-type.
-    httpRequest.files.add(
-      http.MultipartFile.fromBytes(
-        'image',
-        request.image,
-        filename: request.imageFilename,
-        contentType: _inferImageContentType(request.imageFilename),
-      ),
-    );
+    final field = request.additionalImages.isEmpty ? 'image' : 'image[]';
+    void addImage(String name, List<int> bytes) {
+      httpRequest.files.add(
+        http.MultipartFile.fromBytes(
+          field,
+          bytes,
+          filename: name,
+          contentType: _inferImageContentType(name),
+        ),
+      );
+    }
+
+    addImage(request.imageFilename, request.image);
+    for (final image in request.additionalImages) {
+      addImage(image.filename, image.bytes);
+    }
 
     // Add mask if provided
     if (request.mask != null) {

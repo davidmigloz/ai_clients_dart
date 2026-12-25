@@ -49,6 +49,39 @@ OpenAIClient _peer(void Function(http.Request) inspect, {bool stream = false}) {
 
 void main() {
   test(
+    'generation and legacy variation preserve request headers outside JSON',
+    () async {
+      final transport = MockClient(
+        (request) async => http.Response(
+          jsonEncode(_body),
+          200,
+          headers: {'X-Request-Id': request.url.pathSegments.last},
+        ),
+      );
+      final client = OpenAIClient(httpClient: transport);
+      addTearDown(() {
+        client.close();
+        transport.close();
+      });
+      final generated = await client.images.generate(
+        const ImageGenerationRequest(
+          prompt: 'test',
+          model: 'gpt-image-2.6-flare',
+        ),
+      );
+      expect(generated.requestId, 'generations');
+      expect(generated.first.encryptedEditState, _state);
+      final variation = await client.images.createVariation(
+        ImageVariationRequest(
+          image: Uint8List.fromList([0]),
+          imageFilename: 'fixture.png',
+        ),
+      );
+      expect(variation.requestId, 'variations');
+      expect(variation.toJson(), _body);
+    },
+  );
+  test(
     'save, continue by header and replay unchanged state with original image',
     () async {
       var calls = 0;
@@ -128,6 +161,55 @@ void main() {
     },
   );
   for (final stream in [false, true]) {
+    test('ordered multipart inputs, streaming=$stream', () async {
+      final extra = [
+        for (var i = 1; i <= 15; i++)
+          ImageEditFile(filename: '$i.webp', bytes: [128 + i]),
+      ];
+      final edit = ImageEditRequest(
+        image: Uint8List.fromList([255]),
+        imageFilename: 'first.png',
+        model: 'gpt-image-2.6-flare',
+        prompt: 'edit',
+        encryptedEditState: _state,
+        additionalImages: extra,
+      );
+      expect(
+        () => edit.copyWith(additionalImages: [...extra, extra.first]),
+        throwsFormatException,
+      );
+      expect(edit.copyWith(additionalImages: []), isNot(edit));
+      extra.clear();
+      expect(edit.additionalImages, hasLength(15));
+      final client = _peer((request) {
+        final body = latin1.decode(request.bodyBytes);
+        final files = body.split('name="image[]"; filename="');
+        expect(files, hasLength(17));
+        expect(files[1], startsWith('first.png"\r\n\r\nÿ\r\n'));
+        for (var i = 1; i <= 15; i++) {
+          expect(
+            files[i + 1],
+            startsWith('$i.webp"\r\n\r\n${String.fromCharCode(128 + i)}\r\n'),
+          );
+          expect(files[i].toLowerCase(), contains('content-type: image/webp'));
+        }
+        expect(
+          body,
+          contains('name="encrypted_edit_state"\r\n\r\n$_state\r\n'),
+        );
+      }, stream: stream);
+      if (stream) {
+        expect(
+          await client.images.editStream(edit).single,
+          isA<ImageEditUnknownEvent>(),
+        );
+      } else {
+        expect(
+          (await client.images.edit(edit)).first.encryptedEditState,
+          _state,
+        );
+      }
+    });
     test(
       'multipart state accompanies the binary image, streaming=$stream',
       () async {

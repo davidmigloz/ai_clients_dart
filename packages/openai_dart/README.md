@@ -888,11 +888,13 @@ Pass a stable, privacy-preserving `safetyIdentifier` of at most 128 characters o
 
 Responses image-tool calls retain `ImageGenerationCallStatus.failed`/`.generating` and optional `error.moderationDetails`, including the stage and public categories. Use supported explicit image models; `gpt-image-1` shut down October 23, 2026.
 
+When stored edits are enabled, eligible first edits on `gpt-image-2.6-sunburst`
+and edits with a previous request ID are saved by default.
 For eligible JSON edits, set `store: true`, then pass the returned
 `ImageResponse.requestId` to `ImageEditJsonRequest(previousRequestId: id,
 prompt: 'Brighten the sky')`. Omit images to reuse the saved inputs.
 The ID comes from the HTTP `x-request-id` header on buffered calls. A browser
-proxy must expose that header. Storage requires project access and IDs expire
+proxy must expose that header. Your organization needs stored-edit access. Use IDs in the same project. IDs expire
 30 days after the first saved edit. Set `store: false` to opt out. With Zero
 Data Retention, supply images on every request because storage and previous
 IDs are ignored.
@@ -900,7 +902,8 @@ IDs are ignored.
 If `GeneratedImage.encryptedEditState` is present, preserve the original
 image and state together. Send that image first and pass its state unchanged
 as `encryptedEditState` on a JSON or multipart edit. Keep the opaque state
-private. The streaming completion schema does not promise a state field.
+private. For multipart edits pass up to fifteen more `ImageEditFile` values
+in `additionalImages`. The primary image always goes first. The streaming completion schema does not promise a state field.
 
 → [Offline continuation, markup and safety-identifier example](example/image_markup_example.dart)
 
