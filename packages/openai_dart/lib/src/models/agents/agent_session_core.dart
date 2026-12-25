@@ -8,9 +8,12 @@ part of 'agent_session_models.dart';
 final class CreateAgentSessionRequest extends AgentJsonModel {
   /// Creates a validated [CreateAgentSessionRequest].
   CreateAgentSessionRequest({
+    this.accessPrograms,
+    List<AgentSessionInput>? events,
+    this.clearEvents = false,
     this.agent,
     this.agentId,
-    required this.environment,
+    this.environment,
     AgentSessionInitialInput? input,
     bool clearInput = false,
     Map<String, String>? metadata,
@@ -26,7 +29,10 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
     this.streamOptions,
     List<String>? vaultIds,
     bool clearVaultIds = false,
-  }) : stream = stream ?? (streamOptions == null ? null : true),
+  }) : events = clearEvents || events == null
+           ? null
+           : List.unmodifiable(events),
+       stream = stream ?? (streamOptions == null ? null : true),
        clearInput = clearInput,
        input = clearInput ? null : input,
        clearMetadata = clearMetadata,
@@ -49,14 +55,14 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
     validate();
   }
 
-  /// Agent configuration. With `agent_id`, supplied fields override the saved agent for this session. Without `agent_id`, `model` is required.
+  /// Agent configuration. With `agent_id`, supplied fields override the saved agent for this session. Supply a model for inline creation or use the ID and object of an edited agent.
   final AgentSessionAgentConfig? agent;
 
   /// The ID of a saved reusable agent. Omit `agent` to use its configuration unchanged.
   final String? agentId;
 
-  /// An inline execution environment or a reference to an environment template.
-  final AgentSessionEnvironment environment;
+  /// An inline execution environment or a template. Omit to use the agent default.
+  final AgentSessionEnvironment? environment;
 
   /// Initial input to submit when the session is created. A string is shorthand for a single user message. Required when `environment.type` is `none`, or when `stream` is `true` for an environment that is not `self_hosted`; optional for self-hosted and non-streaming execution environments.
   final AgentSessionInitialInput? input;
@@ -104,9 +110,20 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
   /// Sends `vault_ids: null`, rather than omitting it.
   final bool clearVaultIds;
 
+  /// Optional initial set-outcome command and message, in that order.
+  final List<AgentSessionInput>? events;
+
+  /// Sends explicit null for the initial event list.
+  final bool clearEvents;
+
+  /// Program selection for session turns. Selection does not grant access.
+  final AccessProgramsParam? accessPrograms;
+
   /// Parses [CreateAgentSessionRequest] with contextual, payload-free errors.
   factory CreateAgentSessionRequest.fromJson(Map<String, dynamic> json) {
     requireClosedAgentJson(json, const [
+      'access_programs',
+      'events',
       'agent',
       'agent_id',
       'environment',
@@ -126,6 +143,26 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
       );
     }
     return CreateAgentSessionRequest(
+      accessPrograms: optionalAgentValue(
+        json,
+        'access_programs',
+        'CreateAgentSessionRequest.accessPrograms',
+        (value, context) =>
+            AccessProgramsParam.fromJson(requireAgentObject(value, context)),
+        nullable: false,
+      ),
+      clearEvents: json.containsKey('events') && json['events'] == null,
+      events: optionalAgentValue(
+        json,
+        'events',
+        'CreateAgentSessionRequest.events',
+        (value, context) => requireAgentList(value, context)
+            .map(
+              (e) => AgentSessionInput.fromJson(requireAgentObject(e, context)),
+            )
+            .toList(),
+        nullable: true,
+      ),
       agent: optionalAgentValue(
         json,
         'agent',
@@ -142,7 +179,7 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
         requireAgentString,
         nullable: false,
       ),
-      environment: requiredAgentValue(
+      environment: optionalAgentValue(
         json,
         'environment',
         'CreateAgentSessionRequest.environment',
@@ -150,7 +187,7 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
           requireAgentObject(value, context),
         ),
         nullable: false,
-      )!,
+      ),
       input: optionalAgentValue(
         json,
         'input',
@@ -240,6 +277,7 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
       agentId: agentId,
       agent: agent,
       environment: environment,
+      events: events,
       input: input,
       stream: stream ?? false,
     );
@@ -255,7 +293,7 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
         max: 64,
       );
     }
-    environment.validate();
+    environment?.validate();
     if (input != null) {
       input!.validate();
     }
@@ -311,9 +349,14 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    'access_programs': ?accessPrograms?.toJson(),
+    if (clearEvents)
+      'events': null
+    else
+      'events': ?events?.map((e) => e.toJson()).toList(),
     if (agent != null) 'agent': agent!.toJson(),
     'agent_id': ?agentId,
-    'environment': environment.toJson(),
+    'environment': ?environment?.toJson(),
     if (clearInput)
       'input': null
     else if (input != null)
@@ -342,9 +385,12 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   CreateAgentSessionRequest copyWith({
+    Object? accessPrograms = unsetCopyWithValue,
+    Object? events = unsetCopyWithValue,
+    bool? clearEvents,
     Object? agent = unsetCopyWithValue,
     Object? agentId = unsetCopyWithValue,
-    AgentSessionEnvironment? environment,
+    Object? environment = unsetCopyWithValue,
     Object? input = unsetCopyWithValue,
     bool? clearInput,
     Object? metadata = unsetCopyWithValue,
@@ -361,6 +407,21 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
     Object? vaultIds = unsetCopyWithValue,
     bool? clearVaultIds,
   }) => CreateAgentSessionRequest(
+    accessPrograms: copyAgentValue<AccessProgramsParam>(
+      accessPrograms,
+      this.accessPrograms,
+      'CreateAgentSessionRequest.accessPrograms',
+    ),
+    clearEvents:
+        clearEvents ??
+        (identical(events, unsetCopyWithValue)
+            ? this.clearEvents
+            : events == null),
+    events: copyAgentValue<List<AgentSessionInput>>(
+      events,
+      this.events,
+      'CreateAgentSessionRequest.events',
+    ),
     agent: copyAgentValue<AgentSessionAgentConfig>(
       agent,
       this.agent,
@@ -371,7 +432,11 @@ final class CreateAgentSessionRequest extends AgentJsonModel {
       this.agentId,
       'CreateAgentSessionRequest.agentId',
     ),
-    environment: environment ?? this.environment,
+    environment: copyAgentValue<AgentSessionEnvironment>(
+      environment,
+      this.environment,
+      'environment',
+    ),
     input: copyAgentValue<AgentSessionInitialInput>(
       input,
       this.input,
@@ -831,6 +896,15 @@ final class DeletedAgentSession extends AgentJsonModel {
 final class AgentSessionAgentConfig extends AgentJsonModel {
   /// Creates a validated [AgentSessionAgentConfig].
   AgentSessionAgentConfig({
+    this.id,
+    this.name,
+    this.hasName = false,
+    Map<String, String>? metadata,
+    this.createdAt,
+    this.updatedAt,
+    this.hasNullSubagentLimit = false,
+    AgentDefaultEnvironment? defaultEnvironment,
+    bool clearDefaultEnvironment = false,
     AgentCompactionConfig? compaction,
     bool clearCompaction = false,
     this.experimental,
@@ -847,7 +921,10 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
     bool clearText = false,
     List<AgentSessionTool>? tools,
     bool clearTools = false,
-  }) : compaction = clearCompaction ? null : compaction,
+  }) : metadata = metadata == null ? null : Map.unmodifiable(metadata),
+       clearDefaultEnvironment = clearDefaultEnvironment,
+       defaultEnvironment = clearDefaultEnvironment ? null : defaultEnvironment,
+       compaction = clearCompaction ? null : compaction,
        clearCompaction = clearCompaction,
        clearInstructions = clearInstructions,
        instructions = clearInstructions ? null : instructions,
@@ -916,9 +993,54 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
   /// Sends `tools: null`, rather than omitting it.
   final bool clearTools;
 
+  /// Identifier of an edited agent returned by GET. Emits object=agent.
+  final String? id;
+
+  /// Display name retained on edited agent requests.
+  final String? name;
+
+  /// Preserves a null display name received in a saved agent.
+  final bool hasName;
+
+  /// Agent metadata. Session metadata belongs on the enclosing request.
+  final Map<String, String>? metadata;
+
+  /// Saved agent creation timestamp.
+  final int? createdAt;
+
+  /// Saved agent update timestamp.
+  final int? updatedAt;
+
+  /// Preserves the nullable limit on a returned multi-agent configuration.
+  final bool hasNullSubagentLimit;
+
+  /// Execution environment inherited by sessions unless overridden.
+  final AgentDefaultEnvironment? defaultEnvironment;
+
+  /// Sends explicit null for `default_environment`.
+  final bool clearDefaultEnvironment;
+
   /// Parses [AgentSessionAgentConfig] with contextual, payload-free errors.
   factory AgentSessionAgentConfig.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('id') != json.containsKey('object')) {
+      throw const FormatException('Expected an agent id and object together');
+    }
+    if (json.containsKey('object')) {
+      requireAgentTag(json, 'object', 'agent', 'agent');
+    }
+    final multi = json['multi_agent'];
+    final nullLimit =
+        multi is Map &&
+        multi.containsKey('max_concurrent_subagents') &&
+        multi['max_concurrent_subagents'] == null;
     requireClosedAgentJson(json, const [
+      'id',
+      'object',
+      'name',
+      'metadata',
+      'created_at',
+      'updated_at',
+      'default_environment',
       'compaction',
       'experimental',
       'instructions',
@@ -930,6 +1052,55 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
       'tools',
     ], 'AgentSessionAgentConfig');
     return AgentSessionAgentConfig(
+      id: optionalAgentValue(
+        json,
+        'id',
+        'id',
+        requireAgentString,
+        nullable: false,
+      ),
+      name: optionalAgentValue(
+        json,
+        'name',
+        'name',
+        requireAgentString,
+        nullable: true,
+      ),
+      hasName: json.containsKey('name'),
+      metadata: optionalAgentValue(
+        json,
+        'metadata',
+        'metadata',
+        requireAgentStringMap,
+        nullable: false,
+      ),
+      createdAt: optionalAgentValue(
+        json,
+        'created_at',
+        'created_at',
+        requireAgentInt,
+        nullable: false,
+      ),
+      updatedAt: optionalAgentValue(
+        json,
+        'updated_at',
+        'updated_at',
+        requireAgentInt,
+        nullable: false,
+      ),
+      hasNullSubagentLimit: nullLimit,
+      defaultEnvironment: optionalAgentValue(
+        json,
+        'default_environment',
+        'AgentSessionAgentConfig.defaultEnvironment',
+        (value, context) => AgentDefaultEnvironment.fromJson(
+          requireAgentObject(value, context),
+        ),
+        nullable: true,
+      ),
+      clearDefaultEnvironment:
+          json.containsKey('default_environment') &&
+          json['default_environment'] == null,
       compaction: optionalAgentValue(
         json,
         'compaction',
@@ -969,8 +1140,12 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
         json,
         'multi_agent',
         'AgentSessionAgentConfig.multiAgent',
-        (value, context) =>
-            AgentMultiAgentConfig.fromJson(requireAgentObject(value, context)),
+        (value, context) => AgentMultiAgentConfig.fromJson(
+          nullLimit
+              ? ({...requireAgentObject(value, context)}
+                  ..remove('max_concurrent_subagents'))
+              : requireAgentObject(value, context),
+        ),
         nullable: true,
       ),
       clearMultiAgent:
@@ -1020,6 +1195,15 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
   }
   @override
   void validate() {
+    if (id != null) validateAgentLength(id!, 'agent.id', max: 64);
+    if (name != null) validateAgentLength(name!, 'agent.name', max: 128);
+    if (metadata != null) {
+      validateAgentCount(metadata!.length, 'agent.metadata', max: 16);
+      for (final entry in metadata!.entries) {
+        validateAgentLength(entry.key, 'agent.metadata key', min: 1, max: 64);
+        validateAgentLength(entry.value, 'agent.metadata value', max: 512);
+      }
+    }
     compaction?.validate();
     experimental?.validate();
     if (tools != null) {
@@ -1075,6 +1259,15 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    if (id != null) ...{'id': id, 'object': 'agent'},
+    if (name != null || hasName) 'name': name,
+    'created_at': ?createdAt,
+    'updated_at': ?updatedAt,
+    'metadata': ?metadata,
+    if (clearDefaultEnvironment)
+      'default_environment': null
+    else
+      'default_environment': ?defaultEnvironment?.toJson(),
     if (clearCompaction)
       'compaction': null
     else if (compaction != null)
@@ -1088,7 +1281,11 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
     if (clearMultiAgent)
       'multi_agent': null
     else if (multiAgent != null)
-      'multi_agent': multiAgent!.toJson(),
+      'multi_agent': {
+        ...multiAgent!.toJson(),
+        if (hasNullSubagentLimit && multiAgent!.maxConcurrentSubagents == null)
+          'max_concurrent_subagents': null,
+      },
     if (clearReasoning)
       'reasoning': null
     else if (reasoning != null)
@@ -1106,6 +1303,15 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   AgentSessionAgentConfig copyWith({
+    Object? id = unsetCopyWithValue,
+    Object? name = unsetCopyWithValue,
+    bool? hasName,
+    Object? metadata = unsetCopyWithValue,
+    Object? createdAt = unsetCopyWithValue,
+    Object? updatedAt = unsetCopyWithValue,
+    bool? hasNullSubagentLimit,
+    Object? defaultEnvironment = unsetCopyWithValue,
+    bool? clearDefaultEnvironment,
     Object? compaction = unsetCopyWithValue,
     bool? clearCompaction,
     Object? experimental = unsetCopyWithValue,
@@ -1123,6 +1329,38 @@ final class AgentSessionAgentConfig extends AgentJsonModel {
     Object? tools = unsetCopyWithValue,
     bool? clearTools,
   }) => AgentSessionAgentConfig(
+    id: copyAgentValue<String>(id, this.id, 'agent.id'),
+    name: copyAgentValue<String>(name, this.name, 'agent.name'),
+    hasName: hasName ?? (!identical(name, unsetCopyWithValue) || this.hasName),
+    metadata: copyAgentValue<Map<String, String>>(
+      metadata,
+      this.metadata,
+      'agent.metadata',
+    ),
+    createdAt: copyAgentValue<int>(
+      createdAt,
+      this.createdAt,
+      'agent.createdAt',
+    ),
+    updatedAt: copyAgentValue<int>(
+      updatedAt,
+      this.updatedAt,
+      'agent.updatedAt',
+    ),
+    hasNullSubagentLimit:
+        hasNullSubagentLimit ??
+        (identical(multiAgent, unsetCopyWithValue) &&
+            this.hasNullSubagentLimit),
+    defaultEnvironment: copyAgentValue<AgentDefaultEnvironment>(
+      defaultEnvironment,
+      this.defaultEnvironment,
+      'AgentSessionAgentConfig.defaultEnvironment',
+    ),
+    clearDefaultEnvironment:
+        clearDefaultEnvironment ??
+        (identical(defaultEnvironment, unsetCopyWithValue)
+            ? this.clearDefaultEnvironment
+            : defaultEnvironment == null),
     compaction: copyAgentValue<AgentCompactionConfig>(
       compaction,
       this.compaction,
@@ -2282,6 +2520,9 @@ final class AgentSessionFunctionCallRequiredAction
 final class AgentSession extends AgentJsonModel {
   /// Creates a validated [AgentSession].
   AgentSession({
+    this.accessPrograms,
+    this.outcome,
+    bool hasOutcome = false,
     required this.agent,
     required this.createdAt,
     required this.environment,
@@ -2300,13 +2541,16 @@ final class AgentSession extends AgentJsonModel {
     this.expiresAfter,
     bool hasExpiresAfter = false,
     Map<String, dynamic> rawJson = const {},
-  }) : hasExpiresAfter = hasExpiresAfter || expiresAfter != null,
+  }) : hasOutcome = hasOutcome || outcome != null,
+       hasExpiresAfter = hasExpiresAfter || expiresAfter != null,
        hasPromptCacheOptions =
            hasPromptCacheOptions || promptCacheOptions != null,
        metadata = Map<String, String>.unmodifiable(metadata),
        requiredActions = List.unmodifiable(requiredActions),
        vaultIds = List.unmodifiable(vaultIds),
        rawJson = agentExtras(rawJson, const [
+         'access_programs',
+         'outcome',
          'agent',
          'created_at',
          'environment',
@@ -2384,10 +2628,36 @@ final class AgentSession extends AgentJsonModel {
   /// Detached received extras; declared fields cannot be overridden.
   final Map<String, dynamic> rawJson;
 
+  /// Evaluation criteria active on the session.
+  final AgentSessionOutcome? outcome;
+
+  /// Whether the response contains `outcome`.
+  final bool hasOutcome;
+
+  /// Program applied to this session.
+  final AccessProgramsBody? accessPrograms;
+
   /// Parses [AgentSession] with contextual, payload-free errors.
   factory AgentSession.fromJson(Map<String, dynamic> json) {
     requireAgentTag(json, 'object', 'agent.session', 'AgentSession');
     return AgentSession(
+      accessPrograms: optionalAgentValue(
+        json,
+        'access_programs',
+        'AgentSession.accessPrograms',
+        (value, context) =>
+            AccessProgramsBody.fromJson(requireAgentObject(value, context)),
+        nullable: false,
+      ),
+      outcome: optionalAgentValue(
+        json,
+        'outcome',
+        'AgentSession.outcome',
+        (value, context) =>
+            AgentSessionOutcome.fromJson(requireAgentObject(value, context)),
+        nullable: true,
+      ),
+      hasOutcome: json.containsKey('outcome'),
       agent: requiredAgentValue(
         json,
         'agent',
@@ -2514,6 +2784,8 @@ final class AgentSession extends AgentJsonModel {
       rawJson: {
         for (final entry in json.entries)
           if (!const [
+            'access_programs',
+            'outcome',
             'agent',
             'created_at',
             'environment',
@@ -2578,6 +2850,8 @@ final class AgentSession extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    'access_programs': ?accessPrograms?.toJson(),
+    if (hasOutcome) 'outcome': outcome?.toJson(),
     ...rawJson,
     'agent': agent.toJson(),
     'created_at': createdAt,
@@ -2600,6 +2874,9 @@ final class AgentSession extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   AgentSession copyWith({
+    Object? accessPrograms = unsetCopyWithValue,
+    Object? outcome = unsetCopyWithValue,
+    bool? hasOutcome,
     AgentSessionAgent? agent,
     int? createdAt,
     AgentSessionEnvironmentResource? environment,
@@ -2619,6 +2896,19 @@ final class AgentSession extends AgentJsonModel {
     bool? hasExpiresAfter,
     Map<String, dynamic>? rawJson,
   }) => AgentSession(
+    accessPrograms: copyAgentValue<AccessProgramsBody>(
+      accessPrograms,
+      this.accessPrograms,
+      'AgentSession.accessPrograms',
+    ),
+    outcome: copyAgentValue<AgentSessionOutcome>(
+      outcome,
+      this.outcome,
+      'AgentSession.outcome',
+    ),
+    hasOutcome:
+        hasOutcome ??
+        (!identical(outcome, unsetCopyWithValue) || this.hasOutcome),
     agent: agent ?? this.agent,
     createdAt: createdAt ?? this.createdAt,
     environment: environment ?? this.environment,
@@ -3023,6 +3313,54 @@ final class UnknownAgentSessionTurnItem extends AgentSessionTurnItem {
       UnknownAgentSessionTurnItem.fromJson(rawJson ?? this.rawJson);
 }
 
+/// Session access selection. A null cyber field restores the model default.
+final class AccessProgramsUpdateParam extends AgentJsonModel {
+  /// Omit both arguments to retain the current selection.
+  const AccessProgramsUpdateParam({
+    CyberAccessProgram? cyber,
+    this.clearCyber = false,
+  }) : cyber = clearCyber ? null : cyber;
+
+  /// Program requested for subsequent turns.
+  final CyberAccessProgram? cyber;
+
+  /// Send explicit null for the cyber program.
+  final bool clearCyber;
+
+  /// Reads a closed update object, retaining an explicit reset.
+  factory AccessProgramsUpdateParam.fromJson(Map<String, dynamic> json) {
+    requireClosedAgentJson(json, const ['cyber'], 'AccessProgramsUpdateParam');
+    if (json.containsKey('cyber') && json['cyber'] == null) {
+      return const AccessProgramsUpdateParam(clearCyber: true);
+    }
+    return AccessProgramsUpdateParam(
+      cyber: AccessProgramsParam.fromJson(json).cyber,
+    );
+  }
+
+  /// Copies the selection or resets it with an explicit null.
+  AccessProgramsUpdateParam copyWith({
+    Object? cyber = unsetCopyWithValue,
+    bool? clearCyber,
+  }) => AccessProgramsUpdateParam(
+    cyber: copyAgentValue<CyberAccessProgram>(
+      cyber,
+      this.cyber,
+      'AccessProgramsUpdateParam.cyber',
+    ),
+    clearCyber:
+        clearCyber ??
+        (identical(cyber, unsetCopyWithValue)
+            ? this.clearCyber
+            : cyber == null),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    if (clearCyber) 'cyber': null else 'cyber': ?cyber?.toJson(),
+  };
+}
+
 /// Fields to update on an existing session.
 ///
 /// Diagnostics redact all payloads. Collections are detached and immutable.
@@ -3032,6 +3370,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
   /// Creates a validated [UpdateAgentSessionRequest].
   UpdateAgentSessionRequest({
     this.agent,
+    AccessProgramsUpdateParam? accessPrograms,
+    this.clearAccessPrograms = false,
     Map<String, String>? metadata,
     bool clearMetadata = false,
     AgentSessionPromptCacheConfig? promptCacheOptions,
@@ -3043,7 +3383,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     List<String>? vaultIds,
     bool clearVaultIds = false,
     this.review,
-  }) : clearMetadata = clearMetadata,
+  }) : accessPrograms = clearAccessPrograms ? null : accessPrograms,
+       clearMetadata = clearMetadata,
        metadata = ownAgentValue<Map<String, String>>(
          clearMetadata ? null : metadata,
          Map<String, String>.unmodifiable,
@@ -3061,6 +3402,12 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
        ) {
     validate();
   }
+
+  /// Access selection for subsequent turns.
+  final AccessProgramsUpdateParam? accessPrograms;
+
+  /// Send a null selection to restore defaults.
+  final bool clearAccessPrograms;
 
   /// Model settings for subsequent turns. Omitted fields stay unchanged.
   final AgentSessionAgentUpdate? agent;
@@ -3103,6 +3450,7 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
   factory UpdateAgentSessionRequest.fromJson(Map<String, dynamic> json) {
     requireClosedAgentJson(json, const [
       'agent',
+      'access_programs',
       'metadata',
       'prompt_cache_options',
       'spend_control',
@@ -3111,6 +3459,16 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
       'review',
     ], 'UpdateAgentSessionRequest');
     return UpdateAgentSessionRequest(
+      accessPrograms: optionalAgentValue(
+        json,
+        'access_programs',
+        'UpdateAgentSessionRequest.accessPrograms',
+        (v, c) => AccessProgramsUpdateParam.fromJson(requireAgentObject(v, c)),
+        nullable: true,
+      ),
+      clearAccessPrograms:
+          json.containsKey('access_programs') &&
+          json['access_programs'] == null,
       agent: optionalAgentValue(
         json,
         'agent',
@@ -3232,6 +3590,10 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    if (clearAccessPrograms)
+      'access_programs': null
+    else
+      'access_programs': ?accessPrograms?.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
     if (clearMetadata) 'metadata': null else 'metadata': ?metadata,
     if (clearPromptCacheOptions)
@@ -3252,6 +3614,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   UpdateAgentSessionRequest copyWith({
+    Object? accessPrograms = unsetCopyWithValue,
+    bool? clearAccessPrograms,
     Object? agent = unsetCopyWithValue,
     Object? metadata = unsetCopyWithValue,
     bool? clearMetadata,
@@ -3265,6 +3629,16 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     bool? clearVaultIds,
     Object? review = unsetCopyWithValue,
   }) => UpdateAgentSessionRequest(
+    accessPrograms: copyAgentValue<AccessProgramsUpdateParam>(
+      accessPrograms,
+      this.accessPrograms,
+      'UpdateAgentSessionRequest.accessPrograms',
+    ),
+    clearAccessPrograms:
+        clearAccessPrograms ??
+        (identical(accessPrograms, unsetCopyWithValue)
+            ? this.clearAccessPrograms
+            : accessPrograms == null),
     agent: copyAgentValue<AgentSessionAgentUpdate>(
       agent,
       this.agent,
@@ -3572,6 +3946,7 @@ final class AgentSessionReasoningUpdate extends AgentJsonModel {
         'high',
         'xhigh',
         'max',
+        'persistent',
       ], 'AgentSessionReasoningUpdate.effort');
     }
   }

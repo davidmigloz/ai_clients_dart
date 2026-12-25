@@ -228,6 +228,7 @@ final class AgentReasoningConfig extends AgentJsonModel {
         'high',
         'xhigh',
         'max',
+        'persistent',
       ], 'AgentReasoningConfig.effort');
     }
     if (summary != null) {

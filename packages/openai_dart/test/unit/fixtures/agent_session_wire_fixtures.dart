@@ -1096,7 +1096,7 @@ final agentSessionWireFixtures = <AgentSessionWireFixture>[
     parse: (value) =>
         CreateAgentSessionRequest.fromJson(value! as Map<String, dynamic>),
     copy: (model) => (model as CreateAgentSessionRequest).copyWith(),
-    requiredKeys: ['environment'],
+    requiredKeys: [],
     nullableKeys: ['input', 'metadata', 'vault_ids'],
     writable: true,
   ),

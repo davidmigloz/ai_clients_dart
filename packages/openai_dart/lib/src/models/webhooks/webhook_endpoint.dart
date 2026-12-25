@@ -79,6 +79,12 @@ enum WebhookEventType {
   /// The `agent.session.created` project notification.
   agentSessionCreated('agent.session.created'),
 
+  /// A pending asynchronous agent function call.
+  agentSessionAsyncActionRequested('agent.session.async_action_requested'),
+
+  /// A completed agent fleet.
+  agentFleetFinished('agent.fleet.finished'),
+
   /// The `agent.session.action_required` project notification.
   agentSessionActionRequired('agent.session.action_required'),
 
@@ -135,6 +141,9 @@ enum WebhookEventType {
     'agent.environment.suspended' => WebhookEventType.agentEnvironmentSuspended,
     'agent.environment.expired' => WebhookEventType.agentEnvironmentExpired,
     'agent.session.created' => WebhookEventType.agentSessionCreated,
+    'agent.session.async_action_requested' =>
+      WebhookEventType.agentSessionAsyncActionRequested,
+    'agent.fleet.finished' => WebhookEventType.agentFleetFinished,
     'agent.session.action_required' =>
       WebhookEventType.agentSessionActionRequired,
     'agent.session.in_progress' => WebhookEventType.agentSessionInProgress,

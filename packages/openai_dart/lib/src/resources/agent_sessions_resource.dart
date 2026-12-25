@@ -23,6 +23,20 @@ import 'speech_stream_transport.dart';
 /// Cancelling observation leaves durable work running; cancellation input and
 /// session deletion are separate explicitly submitted lifecycle actions.
 class AgentSessionsResource extends ResourceBase with _AgentSessionHttp {
+  AgentOutcomeEvaluationsResource? _evaluations;
+
+  /// Read-only history scoped to a session and outcome.
+  AgentOutcomeEvaluationsResource get evaluations {
+    ensureNotClosed?.call();
+    return _evaluations ??= AgentOutcomeEvaluationsResource(
+      config: config,
+      httpClient: httpClient,
+      interceptorChain: interceptorChain,
+      requestBuilder: requestBuilder,
+      ensureNotClosed: ensureNotClosed,
+    );
+  }
+
   AgentSessionArtifactsResource? _artifacts;
 
   /// Published immutable artifacts; lifetime is independent of the environment.
@@ -246,11 +260,13 @@ class AgentSessionsResource extends ResourceBase with _AgentSessionHttp {
   /// 1–64 characters and values at most 512 characters. Keys and values must be
   /// valid Unicode. An omitted or empty map adds no metadata filters. New
   /// sessions and metadata updates may take time to appear in filtered results.
+  /// Use [fleetId] to restrict results to one fleet, as in the official SDKs.
   Future<AgentSessionList> list({
     int? limit,
     AgentListOrder? order,
     String? after,
     String? agentId,
+    String? fleetId,
     Map<String, String>? metadata,
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
@@ -267,6 +283,9 @@ class AgentSessionsResource extends ResourceBase with _AgentSessionHttp {
     }
     if (after != null) {
       validateAgentLength(after, 'Sessions list.after', max: 1048576);
+    }
+    if (fleetId != null) {
+      validateAgentLength(fleetId, 'Sessions list.fleetId', max: 1048576);
     }
     if (agentId != null) {
       validateAgentLength(agentId, 'Sessions list.agentId', max: 1048576);
@@ -306,6 +325,7 @@ class AgentSessionsResource extends ResourceBase with _AgentSessionHttp {
         if (order != null) 'order': order.value,
         'after': ?after,
         'agent_id': ?agentId,
+        'fleet_id': ?fleetId,
         for (final entry in metadata?.entries ?? <MapEntry<String, String>>[])
           'metadata[${entry.key}]': entry.value,
       },
@@ -1101,6 +1121,61 @@ String _subagentId(String id) {
   } on ArgumentError {
     throw const FormatException(
       'Agents subagentId: expected an encodable segment',
+    );
+  }
+}
+
+/// Evaluations of a desired outcome, including interrupted and failed attempts.
+class AgentOutcomeEvaluationsResource extends ResourceBase
+    with _AgentSessionHttp {
+  /// Uses the client transport and beta request policy.
+  AgentOutcomeEvaluationsResource({
+    required super.config,
+    required super.httpClient,
+    required super.interceptorChain,
+    required super.requestBuilder,
+    super.ensureNotClosed,
+  });
+
+  String _path(String sessionId, String outcomeId) =>
+      '${_sessionPath(sessionId)}/outcomes/${_opaqueTurnId(outcomeId)}/evaluations';
+
+  /// Lists an exclusive page, newest first by default.
+  Future<AgentOutcomeEvaluationList> list(
+    String sessionId,
+    String outcomeId, {
+    int? limit,
+    AgentListOrder? order,
+    String? after,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    ensureNotClosed?.call();
+    return _json(
+      'GET',
+      _path(sessionId, outcomeId),
+      AgentOutcomeEvaluationList.fromJson,
+      query: _historyQuery(limit: limit, order: order, after: after),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Retrieves an evaluation without resuming or modifying the session.
+  Future<AgentOutcomeEvaluation> retrieve(
+    String sessionId,
+    String outcomeId,
+    String evaluationId, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    ensureNotClosed?.call();
+    return _json(
+      'GET',
+      '${_path(sessionId, outcomeId)}/${_opaqueTurnId(evaluationId)}',
+      AgentOutcomeEvaluation.fromJson,
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
     );
   }
 }

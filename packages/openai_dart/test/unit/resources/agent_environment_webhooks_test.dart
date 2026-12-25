@@ -17,6 +17,53 @@ const List<WebhookEventType> _types = [
 
 void main() {
   test(
+    'signed async action is a function call, fleet delivery remains opaque',
+    () {
+      final client = OpenAIClient(
+        config: const OpenAIConfig(webhookSecret: officialWebhookTestSecret),
+        httpClient: MockClient((_) async => fail('unexpected HTTP')),
+      );
+      addTearDown(client.close);
+      final wire = {
+        'id': 'e',
+        'type': 'agent.session.async_action_requested',
+        'object': 'event',
+        'created_at': 1,
+        'data': {
+          'id': 's',
+          'requested_action': {
+            'type': 'function_call',
+            'call_id': 'private',
+            'turn_id': 't',
+            'extra': true,
+          },
+        },
+      };
+      final body = utf8.encode(jsonEncode(wire));
+      final event =
+          client.webhooks.unwrapBytes(body, _signed(body))
+              as AgentSessionAsyncActionRequestedWebhookEvent;
+      expect(event.copyWith().toJson(), wire);
+      expect(event.data.requestedAction.callId, 'private');
+      expect(event.toString(), isNot(contains('private')));
+      expect(
+        () => WebhookEvent.fromJson({
+          ...wire,
+          'data': const {
+            'id': 's',
+            'requested_action': {'type': 'function_call', 'turn_id': 't'},
+          },
+        }),
+        throwsFormatException,
+      );
+      expect(
+        WebhookEvent.fromJson({...wire, 'type': 'agent.fleet.finished'}),
+        isA<UnknownWebhookEvent>(),
+      );
+    },
+  );
+
+  test(
     'all four subscriptions survive public project create/update/read/list',
     () async {
       final requests = <http.Request>[];

@@ -157,6 +157,9 @@ final class AgentReasoningEffortParam extends AgentJsonModel {
     'max',
   );
 
+  /// Persistent reasoning until the model has completed its work.
+  static const persistent = AgentReasoningEffortParam._('persistent');
+
   /// The exact wire value.
   final String value;
 
@@ -171,6 +174,7 @@ final class AgentReasoningEffortParam extends AgentJsonModel {
       'high' => high,
       'xhigh' => xhigh,
       'max' => max,
+      'persistent' => persistent,
       _ => AgentReasoningEffortParam._(value),
     };
   }
@@ -184,6 +188,7 @@ final class AgentReasoningEffortParam extends AgentJsonModel {
     'high',
     'xhigh',
     'max',
+    'persistent',
   ].contains(value);
 
   /// Copies the exact string, including a future received value.
@@ -229,6 +234,9 @@ final class AgentReasoningEffortResource extends AgentJsonModel {
   static const AgentReasoningEffortResource max =
       AgentReasoningEffortResource._('max');
 
+  /// Persistent reasoning until the model has completed its work.
+  static const persistent = AgentReasoningEffortResource._('persistent');
+
   /// The exact wire value.
   final String value;
 
@@ -243,6 +251,7 @@ final class AgentReasoningEffortResource extends AgentJsonModel {
       'high' => high,
       'xhigh' => xhigh,
       'max' => max,
+      'persistent' => persistent,
       _ => AgentReasoningEffortResource._(value),
     };
   }
@@ -256,6 +265,7 @@ final class AgentReasoningEffortResource extends AgentJsonModel {
     'high',
     'xhigh',
     'max',
+    'persistent',
   ].contains(value);
 
   /// Copies the exact string, including a future received value.

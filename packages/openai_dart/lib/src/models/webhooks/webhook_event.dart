@@ -17,6 +17,7 @@ part 'webhook_json_helpers.dart';
 /// - [AgentEnvironmentFailedWebhookEvent]
 /// - [AgentEnvironmentSuspendedWebhookEvent]
 /// - [AgentEnvironmentExpiredWebhookEvent]
+/// - [AgentSessionAsyncActionRequestedWebhookEvent]
 /// - [AgentSessionActionRequiredWebhookEvent]
 /// - [AgentSessionCreatedWebhookEvent]
 /// - [AgentSessionFailedWebhookEvent]
@@ -86,6 +87,8 @@ sealed class WebhookEvent with _WebhookValue {
         AgentEnvironmentSuspendedWebhookEvent.fromJson(snapshot),
       'agent.environment.expired' =>
         AgentEnvironmentExpiredWebhookEvent.fromJson(snapshot),
+      'agent.session.async_action_requested' =>
+        AgentSessionAsyncActionRequestedWebhookEvent.fromJson(snapshot),
       'agent.session.action_required' =>
         AgentSessionActionRequiredWebhookEvent.fromJson(snapshot),
       'agent.session.created' => AgentSessionCreatedWebhookEvent.fromJson(
@@ -146,6 +149,7 @@ sealed class WebhookEvent with _WebhookValue {
 /// Required envelope shared by canonical Agent session/environment notifications.
 ///
 /// Its subtypes are [AgentSessionActionRequiredWebhookEvent],
+/// [AgentSessionAsyncActionRequestedWebhookEvent],
 /// [AgentSessionCreatedWebhookEvent], [AgentSessionFailedWebhookEvent],
 /// [AgentSessionIdleWebhookEvent], [AgentSessionInProgressWebhookEvent],
 /// [AgentEnvironmentReadyWebhookEvent], [AgentEnvironmentFailedWebhookEvent],
@@ -161,6 +165,117 @@ sealed class WebhookAgentSessionEnvelope extends WebhookEvent {
   int get createdAt;
   @override
   String get object => 'event';
+}
+
+/// Received notification for `agent.session.async_action_requested`.
+///
+/// Future received metadata is preserved as a finite immutable JSON snapshot.
+/// Replacing a child uses that child's complete JSON; cleared metadata is not
+/// inherited from a prior parent snapshot. Diagnostics redact payload values.
+@immutable
+class AgentSessionAsyncActionRequestedWebhookEvent
+    extends WebhookAgentSessionEnvelope {
+  /// id received from the provider.
+  @override
+  final String id;
+
+  /// created_at received from the provider.
+  @override
+  final int createdAt;
+
+  /// data received from the provider.
+  @override
+  final AgentSessionAsyncActionRequestedPayloadResource data;
+  @override
+  String get type => 'agent.session.async_action_requested';
+  @override
+  String get object => 'event';
+
+  /// Finite, deeply immutable received metadata.
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Creates AgentSessionAsyncActionRequestedWebhookEvent.
+  AgentSessionAsyncActionRequestedWebhookEvent({
+    required this.id,
+    required this.createdAt,
+    required this.data,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = _snapshotWebhookJson(
+         rawJson,
+         'AgentSessionAsyncActionRequestedWebhookEvent.rawJson',
+       ) {
+    _snapshotWebhookJson(
+      _valueJson(),
+      'AgentSessionAsyncActionRequestedWebhookEvent',
+    );
+  }
+
+  /// Parses a received AgentSessionAsyncActionRequestedWebhookEvent, without authenticating a signature.
+  factory AgentSessionAsyncActionRequestedWebhookEvent.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final snapshot = _snapshotWebhookJson(
+      json,
+      'AgentSessionAsyncActionRequestedWebhookEvent',
+    );
+    requireJsonType(
+      snapshot,
+      'agent.session.async_action_requested',
+      'AgentSessionAsyncActionRequestedWebhookEvent',
+    );
+    _requireEventObject(
+      snapshot,
+      'AgentSessionAsyncActionRequestedWebhookEvent',
+      required: true,
+    );
+    return AgentSessionAsyncActionRequestedWebhookEvent(
+      id: requireJsonString(
+        snapshot['id'],
+        'AgentSessionAsyncActionRequestedWebhookEvent.id',
+      ),
+      createdAt: requireJsonInt(
+        snapshot['created_at'],
+        'AgentSessionAsyncActionRequestedWebhookEvent.created_at',
+      ),
+      data: AgentSessionAsyncActionRequestedPayloadResource.fromJson(
+        requireJsonObject(
+          snapshot['data'],
+          'AgentSessionAsyncActionRequestedWebhookEvent.data',
+        ),
+      ),
+      rawJson: snapshot,
+    );
+  }
+  @override
+  Map<String, dynamic> _valueJson() => _mergeWebhookJson(
+    rawJson,
+    {'id', 'created_at', 'data', 'type', 'object'},
+    {
+      'id': id,
+      'created_at': createdAt,
+      'data': data.toJson(),
+      'type': type,
+      'object': object,
+    },
+  );
+
+  /// Copies fields; explicit null removes optional keys and rawJson replaces
+  /// all future metadata. Complete child replacement never retains stale keys.
+  AgentSessionAsyncActionRequestedWebhookEvent copyWith({
+    String? id,
+    int? createdAt,
+    AgentSessionAsyncActionRequestedPayloadResource? data,
+    Map<String, dynamic>? rawJson,
+  }) => AgentSessionAsyncActionRequestedWebhookEvent(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    data: data ?? this.data,
+    rawJson: rawJson ?? this.rawJson,
+  );
+  @override
+  String toString() =>
+      'AgentSessionAsyncActionRequestedWebhookEvent(id: [REDACTED], createdAt: [REDACTED], data: [REDACTED], object: $object, rawJson: ${rawJson.length} entries)';
 }
 
 /// Received notification for `agent.session.action_required`.

@@ -89,6 +89,24 @@ implement `ChatCompletion`, expose `Map<String, dynamic> additionalProperties` a
 `Object? metadata` to `copyWith`. Explicit null clears the copied metadata.
 Metadata and additional response fields now participate in value equality. Regenerate affected mocks.
 
+## Unreleased Managed Agents
+
+A session can inherit its environment. Replace `request.environment.type`
+with `request.environment?.type` and handle omission. Implementers of
+`AgentSessionsResource` also need `evaluations` and the optional `fleetId`
+list argument. Existing session constructors with explicit environments
+remain valid. Passing `copyWith(environment: null)` now removes the override.
+Use `copyWith(environment: override ?? request.environment)` to retain the
+previous fallback.
+
+Extend exhaustive `AgentSessionInput` switches for set and clear outcome.
+Handle outcome set, cleared, evaluation started, heartbeat, completed,
+failed, interrupted and percentage budget events on `AgentSessionEvent`.
+A percentage notification does not imply the budget was exhausted.
+Add the asynchronous action webhook to envelope switches and both
+`agentSessionAsyncActionRequested` and `agentFleetFinished` to project
+subscription switches. Fleet delivery still uses the unknown-event path.
+
 ## Migrating from v13.x to v14.0.0
 
 Set `openai_dart: ^14.0.0` in your pubspec. Run `dart pub get` or `flutter pub get`.

@@ -12,6 +12,21 @@ sealed class AgentSessionEvent extends AgentJsonModel {
         AgentSessionAgentOutputCommandExecutionOutputDeltaEvent.fromJson(json),
       'agent.session.created' => AgentSessionCreatedEvent.fromJson(json),
       'agent.session.expired' => AgentSessionExpiredEvent.fromJson(json),
+      'agent.session.outcome.set' => AgentSessionOutcomeSetEvent.fromJson(json),
+      'agent.session.outcome.cleared' =>
+        AgentSessionOutcomeClearedEvent.fromJson(json),
+      'agent.session.outcome.evaluation.started' =>
+        AgentSessionOutcomeEvaluationStartedEvent.fromJson(json),
+      'agent.session.outcome.evaluation.heartbeat' =>
+        AgentSessionOutcomeEvaluationHeartbeatEvent.fromJson(json),
+      'agent.session.outcome.evaluation.completed' =>
+        AgentSessionOutcomeEvaluationCompletedEvent.fromJson(json),
+      'agent.session.outcome.evaluation.failed' =>
+        AgentSessionOutcomeEvaluationFailedEvent.fromJson(json),
+      'agent.session.outcome.evaluation.interrupted' =>
+        AgentSessionOutcomeEvaluationInterruptedEvent.fromJson(json),
+      'agent.session.budget_consumed_percentage' =>
+        AgentSessionBudgetConsumedPercentageEvent.fromJson(json),
       'agent.session.budget_reached' => AgentSessionBudgetReachedEvent.fromJson(
         json,
       ),
@@ -437,6 +452,14 @@ final class UnknownAgentSessionEvent extends AgentSessionEvent {
       'agent.output.command_execution_output.delta',
       'agent.session.created',
       'agent.session.expired',
+      'agent.session.outcome.set',
+      'agent.session.outcome.cleared',
+      'agent.session.outcome.evaluation.started',
+      'agent.session.outcome.evaluation.heartbeat',
+      'agent.session.outcome.evaluation.completed',
+      'agent.session.outcome.evaluation.failed',
+      'agent.session.outcome.evaluation.interrupted',
+      'agent.session.budget_consumed_percentage',
       'agent.session.budget_reached',
       'agent.session.environment.connected',
       'agent.session.environment.disconnected',

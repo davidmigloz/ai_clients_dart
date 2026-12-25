@@ -752,6 +752,26 @@ final class AgentAutomationNewSessionTarget extends AgentAutomationTarget {
         'AgentAutomationNewSessionTarget: provide exactly one agent selection',
       );
     }
+    // Automations still use SessionAgentConfigParam, without saved-agent fields.
+    if (agent case final config?) {
+      final json = config.toJson();
+      requireClosedAgentJson(json, const [
+        'experimental',
+        'model',
+        'reasoning',
+        'text',
+        'service_tier',
+        'instructions',
+        'multi_agent',
+        'compaction',
+        'tools',
+      ], 'AgentAutomationNewSessionTarget.agent');
+      if (json['multi_agent'] case {'max_concurrent_subagents': null}) {
+        throw const FormatException(
+          'Automation concurrency must be an integer',
+        );
+      }
+    }
     agent?.validate();
     if (agentId != null) {
       validateAgentLength(
