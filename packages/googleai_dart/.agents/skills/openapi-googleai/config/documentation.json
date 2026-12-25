@@ -103,7 +103,7 @@
     "batches": "batch",
     "cachedContents": "caching",
     "tunedModels": "tunedModelGeneration",
-    "fileSearchStores": "completeApi",
+    "fileSearchStores": "fileSearchStores",
     "corpora": "completeApi"
   },
   "excluded_from_examples": [],

@@ -97,9 +97,17 @@ manifest selection, not the number of schemas with behavioral coverage.
 
 | Scope | Full warnings | Changed warnings | Explanation |
 | --- | ---: | ---: | --- |
-| main | 3 | 1 | Inherited register and download actions plus partial documentation. |
-| interactions | 16 | 16 | The 13 existing union differences plus separate image versus text annotation types on content and deltas, and partial documentation. |
+| main | 2 | 0 | Inherited register and download actions. |
+| interactions | 15 | 15 | The 13 existing union differences plus separate image versus text annotation types on content and deltas. |
 | live | 4 | 0 | Existing concise debug strings exclude nested configuration. Test serialized frames separately. |
+
+The README now mentions the excluded nested resources, including permissions.
+Both REST specs lost their baseline partial documentation warning. The tool
+still verifies only 19 of 25 discovered resources directly. The File Search
+Stores mapping now selects its own executable example. Five new informational
+type differences cover AgentTemplate's typed agent config and timestamp,
+the image reference role, task and background. The codecs handle the
+nested config object and wire strings.
 
 No new exclusions. Abstract bases and streaming helpers have no standalone
 workflow. Documents, generated files, operations and permissions have linked
