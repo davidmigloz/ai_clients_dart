@@ -8,6 +8,32 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Check Managed Agents custom tool permissions
+
+Regenerate implementations and mocks of the changed custom tool, session,
+deployment and event classes for their new optional fields. Include media
+download, processing, rejection, image size and file lookup errors in exhaustive
+`SessionErrorKind` switches. Older payloads can lack a permission decision.
+Check the decision when each new call arrives. An async session might never
+become idle. Track processed IDs across session and thread streams and reconnects.
+
+```dart
+// Before
+await runTool(call);
+
+// After
+if (call.evaluatedPermission == AgentEvaluatedPermission.allow) {
+  await runTool(call);
+}
+```
+
+For `ask`, obtain approval and send a confirmation before execution. See
+the [permission example](example/managed_tool_decisions_example.dart).
+Do not execute denied, unknown or unclassified calls. Stop on a server
+result for the same ID. Supply the correct `type` when decoding custom
+tools, custom calls and confirmation parameters. Only send `allow` or
+`deny` and omit `denyMessage` unless denying.
+
 ### Read mixed MCP results
 
 Add `MCPToolResultMixedContent` to exhaustive switches over

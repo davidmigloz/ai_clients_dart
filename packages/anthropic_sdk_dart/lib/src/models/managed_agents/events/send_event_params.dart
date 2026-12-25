@@ -238,7 +238,7 @@ class UserToolConfirmationEventParams extends EventParams {
   /// The event type, always 'user.tool_confirmation'.
   String get type => 'user.tool_confirmation';
 
-  /// The id of the tool_use or mcp_tool_use event this corresponds to.
+  /// ID of the built-in, custom or MCP tool use event being confirmed.
   final String toolUseId;
 
   /// The confirmation result: 'allow' or 'deny'.
@@ -256,6 +256,9 @@ class UserToolConfirmationEventParams extends EventParams {
 
   /// Creates a [UserToolConfirmationEventParams] from JSON.
   factory UserToolConfirmationEventParams.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'user.tool_confirmation') {
+      throw const FormatException('Expected user.tool_confirmation');
+    }
     return UserToolConfirmationEventParams(
       toolUseId: json['tool_use_id'] as String,
       result: UserToolConfirmationResult.fromJson(json['result'] as String),
@@ -264,12 +267,20 @@ class UserToolConfirmationEventParams extends EventParams {
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'tool_use_id': toolUseId,
-    'result': result.toJson(),
-    if (denyMessage != null) 'deny_message': denyMessage,
-  };
+  Map<String, dynamic> toJson() {
+    if (result == UserToolConfirmationResult.unknown ||
+        (result != UserToolConfirmationResult.deny && denyMessage != null)) {
+      throw ArgumentError(
+        'Expected allow or deny, with a message only for deny',
+      );
+    }
+    return {
+      'type': type,
+      'tool_use_id': toolUseId,
+      'result': result.toJson(),
+      if (denyMessage != null) 'deny_message': denyMessage,
+    };
+  }
 
   /// Creates a copy with replaced values.
   UserToolConfirmationEventParams copyWith({

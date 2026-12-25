@@ -129,6 +129,7 @@ export 'src/models/managed_agents/agents/update_agent_params.dart';
 export 'src/models/managed_agents/common/budget.dart';
 export 'src/models/managed_agents/common/list_order.dart';
 export 'src/models/managed_agents/common/managed_agent_actor.dart';
+export 'src/models/managed_agents/common/session_async_tools.dart';
 export 'src/models/managed_agents/config/agent_skill.dart';
 export 'src/models/managed_agents/config/agent_tool.dart';
 export 'src/models/managed_agents/config/effort_params.dart';

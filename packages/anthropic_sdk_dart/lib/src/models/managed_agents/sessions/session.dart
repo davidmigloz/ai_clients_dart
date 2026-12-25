@@ -6,6 +6,7 @@ import '../../common/equality_helpers.dart';
 import '../agents/multiagent.dart' show Advisor;
 import '../agents/multiagent_settings.dart';
 import '../common/budget.dart';
+import '../common/session_async_tools.dart';
 import '../config/agent_skill.dart';
 import '../config/agent_tool.dart';
 import '../config/execution_identity.dart';
@@ -75,6 +76,9 @@ class Session {
   /// ID of the environment defining the container configuration.
   final String environmentId;
 
+  /// Asynchronous tool configuration. Older responses can omit this field.
+  final SessionAsyncTools? asyncTools;
+
   /// Deployment ID when the session was created from a deployment reference.
   /// Null otherwise.
   final String? deploymentId;
@@ -120,6 +124,7 @@ class Session {
     required this.status,
     required this.agent,
     required this.environmentId,
+    this.asyncTools,
     this.deploymentId,
     required this.title,
     required this.metadata,
@@ -141,6 +146,7 @@ class Session {
     required this._rawStatus,
     required this.agent,
     required this.environmentId,
+    this.asyncTools,
     this.deploymentId,
     required this.title,
     required this.metadata,
@@ -163,6 +169,16 @@ class Session {
       status: SessionStatus.fromJson(json['status'] as String),
       rawStatus: json['status'] as String,
       agent: SessionAgent.fromJson(json['agent'] as Map<String, dynamic>),
+      asyncTools: !json.containsKey('async_tools')
+          ? null
+          : switch (json['async_tools']) {
+              final Map<String, dynamic> value => SessionAsyncTools.fromJson(
+                value,
+              ),
+              _ => throw const FormatException(
+                'Expected an async_tools object',
+              ),
+            },
       environmentId: json['environment_id'] as String,
       deploymentId: json['deployment_id'] as String?,
       title: json['title'] as String?,
@@ -199,6 +215,7 @@ class Session {
     'type': type,
     'status': rawStatus,
     'agent': agent.toJson(),
+    'async_tools': ?asyncTools?.toJson(),
     'environment_id': environmentId,
     if (deploymentId != null) 'deployment_id': deploymentId,
     'title': title,
@@ -221,6 +238,7 @@ class Session {
     SessionStatus? status,
     SessionAgent? agent,
     String? environmentId,
+    Object? asyncTools = unsetCopyWithValue,
     Object? deploymentId = unsetCopyWithValue,
     Object? title = unsetCopyWithValue,
     Map<String, String>? metadata,
@@ -240,6 +258,9 @@ class Session {
       status: status ?? this.status,
       rawStatus: status == null ? _rawStatus : null,
       agent: agent ?? this.agent,
+      asyncTools: identical(asyncTools, unsetCopyWithValue)
+          ? this.asyncTools
+          : asyncTools as SessionAsyncTools?,
       environmentId: environmentId ?? this.environmentId,
       deploymentId: deploymentId == unsetCopyWithValue
           ? this.deploymentId
@@ -270,6 +291,7 @@ class Session {
           status == other.status &&
           rawStatus == other.rawStatus &&
           agent == other.agent &&
+          asyncTools == other.asyncTools &&
           environmentId == other.environmentId &&
           deploymentId == other.deploymentId &&
           title == other.title &&
@@ -291,6 +313,7 @@ class Session {
     status,
     rawStatus,
     agent,
+    asyncTools,
     environmentId,
     deploymentId,
     title,

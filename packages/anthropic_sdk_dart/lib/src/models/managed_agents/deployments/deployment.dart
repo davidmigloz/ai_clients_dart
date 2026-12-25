@@ -5,6 +5,7 @@ import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../agents/multiagent.dart' show AgentReference;
 import '../common/budget.dart';
+import '../common/session_async_tools.dart';
 import 'deployment_initial_event.dart';
 import 'deployment_paused_reason.dart';
 import 'deployment_status.dart';
@@ -34,6 +35,9 @@ class Deployment {
 
   /// ID of the `environment` where sessions run.
   final String environmentId;
+
+  /// Asynchronous tool configuration. Older responses can omit this field.
+  final SessionAsyncTools? asyncTools;
 
   /// Vault IDs supplying stored credentials for sessions created from this
   /// deployment.
@@ -87,6 +91,7 @@ class Deployment {
     required this.description,
     required this.agent,
     required this.environmentId,
+    this.asyncTools,
     required this.vaultIds,
     required this.initialEvents,
     required this.resources,
@@ -107,6 +112,7 @@ class Deployment {
     required this.description,
     required this.agent,
     required this.environmentId,
+    this.asyncTools,
     required this.vaultIds,
     required this.initialEvents,
     required this.resources,
@@ -129,6 +135,16 @@ class Deployment {
       name: json['name'] as String,
       description: json['description'] as String?,
       agent: AgentReference.fromJson(json['agent'] as Map<String, dynamic>),
+      asyncTools: !json.containsKey('async_tools')
+          ? null
+          : switch (json['async_tools']) {
+              final Map<String, dynamic> value => SessionAsyncTools.fromJson(
+                value,
+              ),
+              _ => throw const FormatException(
+                'Expected an async_tools object',
+              ),
+            },
       environmentId: json['environment_id'] as String,
       vaultIds: (json['vault_ids'] as List).map((e) => e as String).toList(),
       initialEvents: (json['initial_events'] as List)
@@ -170,6 +186,7 @@ class Deployment {
     'name': name,
     'description': description,
     'agent': agent.toJson(),
+    'async_tools': ?asyncTools?.toJson(),
     'environment_id': environmentId,
     'vault_ids': vaultIds,
     'initial_events': initialEvents.map((e) => e.toJson()).toList(),
@@ -192,6 +209,7 @@ class Deployment {
     Object? description = unsetCopyWithValue,
     AgentReference? agent,
     String? environmentId,
+    Object? asyncTools = unsetCopyWithValue,
     List<String>? vaultIds,
     List<DeploymentInitialEvent>? initialEvents,
     List<SessionResourceConfig>? resources,
@@ -212,6 +230,9 @@ class Deployment {
           ? this.description
           : description as String?,
       agent: agent ?? this.agent,
+      asyncTools: identical(asyncTools, unsetCopyWithValue)
+          ? this.asyncTools
+          : asyncTools as SessionAsyncTools?,
       environmentId: environmentId ?? this.environmentId,
       vaultIds: vaultIds ?? this.vaultIds,
       initialEvents: initialEvents ?? this.initialEvents,
@@ -244,6 +265,7 @@ class Deployment {
           name == other.name &&
           description == other.description &&
           agent == other.agent &&
+          asyncTools == other.asyncTools &&
           environmentId == other.environmentId &&
           listsEqual(vaultIds, other.vaultIds) &&
           listsEqual(initialEvents, other.initialEvents) &&
@@ -265,6 +287,7 @@ class Deployment {
     name,
     description,
     agent,
+    asyncTools,
     environmentId,
     listHash(vaultIds),
     listHash(initialEvents),

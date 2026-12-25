@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../common/budget.dart';
+import '../common/session_async_tools.dart';
 import '../config/agent_skill.dart';
 import '../config/agent_tool.dart';
 import '../config/mcp_server.dart';
@@ -295,6 +296,9 @@ class CreateSessionParams {
   /// ID of the environment defining the container configuration.
   final String environmentId;
 
+  /// Asynchronous tool configuration. Older responses can omit this field.
+  final SessionAsyncToolsParams? asyncTools;
+
   /// Human-readable session title.
   final String? title;
 
@@ -320,6 +324,7 @@ class CreateSessionParams {
   const CreateSessionParams({
     required this.agent,
     required this.environmentId,
+    this.asyncTools,
     this.title,
     this.metadata,
     this.vaultIds,
@@ -332,6 +337,15 @@ class CreateSessionParams {
   factory CreateSessionParams.fromJson(Map<String, dynamic> json) {
     return CreateSessionParams(
       agent: AgentParams.fromJson(json['agent'] as Object),
+      asyncTools: !json.containsKey('async_tools')
+          ? null
+          : switch (json['async_tools']) {
+              final Map<String, dynamic> value =>
+                SessionAsyncToolsParams.fromJson(value),
+              _ => throw const FormatException(
+                'Expected an async_tools object',
+              ),
+            },
       environmentId: json['environment_id'] as String,
       title: json['title'] as String?,
       metadata: (json['metadata'] as Map<String, dynamic>?)?.map(
@@ -358,6 +372,7 @@ class CreateSessionParams {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'agent': agent.toJson(),
+    'async_tools': ?asyncTools?.toJson(),
     'environment_id': environmentId,
     if (title != null) 'title': title,
     if (metadata != null) 'metadata': metadata,
@@ -373,6 +388,7 @@ class CreateSessionParams {
   CreateSessionParams copyWith({
     AgentParams? agent,
     String? environmentId,
+    Object? asyncTools = unsetCopyWithValue,
     Object? title = unsetCopyWithValue,
     Object? metadata = unsetCopyWithValue,
     Object? vaultIds = unsetCopyWithValue,
@@ -382,6 +398,9 @@ class CreateSessionParams {
   }) {
     return CreateSessionParams(
       agent: agent ?? this.agent,
+      asyncTools: identical(asyncTools, unsetCopyWithValue)
+          ? this.asyncTools
+          : asyncTools as SessionAsyncToolsParams?,
       environmentId: environmentId ?? this.environmentId,
       title: title == unsetCopyWithValue ? this.title : title as String?,
       metadata: metadata == unsetCopyWithValue
@@ -406,6 +425,7 @@ class CreateSessionParams {
       other is CreateSessionParams &&
           runtimeType == other.runtimeType &&
           agent == other.agent &&
+          asyncTools == other.asyncTools &&
           environmentId == other.environmentId &&
           title == other.title &&
           mapsEqual(metadata, other.metadata) &&
@@ -417,6 +437,7 @@ class CreateSessionParams {
   @override
   int get hashCode => Object.hash(
     agent,
+    asyncTools,
     environmentId,
     title,
     mapHash(metadata),

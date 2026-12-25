@@ -505,20 +505,31 @@ class CustomTool extends AgentTool {
   /// JSON Schema defining the expected input parameters.
   final CustomToolInputSchema inputSchema;
 
+  /// Server policy. Consult the decision on each custom tool event before execution.
+  final PermissionPolicy? permissionPolicy;
+
   /// Creates a [CustomTool].
   const CustomTool({
     this.type = 'custom',
     required this.name,
     required this.description,
     required this.inputSchema,
+    this.permissionPolicy,
   });
 
   /// Creates a [CustomTool] from JSON.
   factory CustomTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'custom') {
+      throw const FormatException('Expected custom');
+    }
     return CustomTool(
-      type: json['type'] as String? ?? 'custom',
       name: json['name'] as String,
       description: json['description'] as String,
+      permissionPolicy: json['permission_policy'] == null
+          ? null
+          : PermissionPolicy.fromJson(
+              json['permission_policy'] as Map<String, dynamic>,
+            ),
       inputSchema: CustomToolInputSchema.fromJson(
         json['input_schema'] as Map<String, dynamic>,
       ),
@@ -531,6 +542,7 @@ class CustomTool extends AgentTool {
     'name': name,
     'description': description,
     'input_schema': inputSchema.toJson(),
+    'permission_policy': ?permissionPolicy?.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -539,12 +551,16 @@ class CustomTool extends AgentTool {
     String? name,
     String? description,
     CustomToolInputSchema? inputSchema,
+    Object? permissionPolicy = unsetCopyWithValue,
   }) {
     return CustomTool(
       type: type ?? this.type,
       name: name ?? this.name,
       description: description ?? this.description,
       inputSchema: inputSchema ?? this.inputSchema,
+      permissionPolicy: identical(permissionPolicy, unsetCopyWithValue)
+          ? this.permissionPolicy
+          : permissionPolicy as PermissionPolicy?,
     );
   }
 
@@ -556,10 +572,12 @@ class CustomTool extends AgentTool {
           type == other.type &&
           name == other.name &&
           description == other.description &&
+          permissionPolicy == other.permissionPolicy &&
           inputSchema == other.inputSchema;
 
   @override
-  int get hashCode => Object.hash(type, name, description, inputSchema);
+  int get hashCode =>
+      Object.hash(type, name, description, inputSchema, permissionPolicy);
 
   @override
   String toString() =>
@@ -589,20 +607,36 @@ class CustomToolParams extends AgentToolParams {
   /// JSON Schema defining the expected input parameters.
   final CustomToolInputSchema inputSchema;
 
+  /// Server policy. Consult the decision on each custom tool event before execution.
+  final PermissionPolicy? permissionPolicy;
+
+  /// Whether to send the policy, including an explicit null.
+  final bool hasPermissionPolicy;
+
   /// Creates a [CustomToolParams].
   const CustomToolParams({
     this.type = 'custom',
     required this.name,
     required this.description,
     required this.inputSchema,
-  });
+    this.permissionPolicy,
+    bool hasPermissionPolicy = false,
+  }) : hasPermissionPolicy = hasPermissionPolicy || permissionPolicy != null;
 
   /// Creates a [CustomToolParams] from JSON.
   factory CustomToolParams.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'custom') {
+      throw const FormatException('Expected custom');
+    }
     return CustomToolParams(
-      type: json['type'] as String? ?? 'custom',
       name: json['name'] as String,
       description: json['description'] as String,
+      hasPermissionPolicy: json.containsKey('permission_policy'),
+      permissionPolicy: json['permission_policy'] == null
+          ? null
+          : PermissionPolicy.fromJson(
+              json['permission_policy'] as Map<String, dynamic>,
+            ),
       inputSchema: CustomToolInputSchema.fromJson(
         json['input_schema'] as Map<String, dynamic>,
       ),
@@ -615,6 +649,7 @@ class CustomToolParams extends AgentToolParams {
     'name': name,
     'description': description,
     'input_schema': inputSchema.toJson(),
+    if (hasPermissionPolicy) 'permission_policy': permissionPolicy?.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -623,12 +658,23 @@ class CustomToolParams extends AgentToolParams {
     String? name,
     String? description,
     CustomToolInputSchema? inputSchema,
+    Object? permissionPolicy = unsetCopyWithValue,
+    bool? hasPermissionPolicy,
   }) {
     return CustomToolParams(
       type: type ?? this.type,
       name: name ?? this.name,
       description: description ?? this.description,
       inputSchema: inputSchema ?? this.inputSchema,
+      hasPermissionPolicy:
+          hasPermissionPolicy ??
+          (!identical(permissionPolicy, unsetCopyWithValue) ||
+              this.hasPermissionPolicy),
+      permissionPolicy: hasPermissionPolicy == false
+          ? null
+          : identical(permissionPolicy, unsetCopyWithValue)
+          ? this.permissionPolicy
+          : permissionPolicy as PermissionPolicy?,
     );
   }
 
@@ -640,10 +686,19 @@ class CustomToolParams extends AgentToolParams {
           type == other.type &&
           name == other.name &&
           description == other.description &&
+          hasPermissionPolicy == other.hasPermissionPolicy &&
+          permissionPolicy == other.permissionPolicy &&
           inputSchema == other.inputSchema;
 
   @override
-  int get hashCode => Object.hash(type, name, description, inputSchema);
+  int get hashCode => Object.hash(
+    type,
+    name,
+    description,
+    inputSchema,
+    permissionPolicy,
+    hasPermissionPolicy,
+  );
 
   @override
   String toString() =>
