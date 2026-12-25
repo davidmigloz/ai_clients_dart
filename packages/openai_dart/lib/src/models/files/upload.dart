@@ -2,7 +2,44 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
 import 'file_object.dart';
+
+/// Retention period measured from file creation.
+@immutable
+final class FileExpirationAfter {
+  /// One hour to thirty days, in whole seconds.
+  FileExpirationAfter({required this.seconds}) {
+    if (seconds < 3600 || seconds > 2592000) {
+      throw const FormatException('Invalid file expiration interval');
+    }
+  }
+
+  /// Seconds after creation.
+  final int seconds;
+
+  /// Decodes a creation-relative expiration policy.
+  factory FileExpirationAfter.fromJson(Map<String, dynamic> json) {
+    if (json['anchor'] != 'created_at' || json['seconds'] is! int) {
+      throw const FormatException('Invalid file expiration policy');
+    }
+    return FileExpirationAfter(seconds: json['seconds'] as int);
+  }
+
+  /// Serializes the fixed creation anchor.
+  Map<String, dynamic> toJson() => {'anchor': 'created_at', 'seconds': seconds};
+
+  /// Copies the policy with an optional replacement duration.
+  FileExpirationAfter copyWith({int? seconds}) =>
+      FileExpirationAfter(seconds: seconds ?? this.seconds);
+  @override
+  bool operator ==(Object other) =>
+      other is FileExpirationAfter && seconds == other.seconds;
+  @override
+  int get hashCode => seconds.hashCode;
+  @override
+  String toString() => 'FileExpirationAfter(seconds: $seconds)';
+}
 
 /// A request to create an upload.
 ///
@@ -14,7 +51,7 @@ import 'file_object.dart';
 /// final upload = await client.uploads.create(
 ///   CreateUploadRequest(
 ///     filename: 'large_file.jsonl',
-///     purpose: FilePurpose.fineTune,
+///     purpose: FilePurpose.batch,
 ///     bytes: totalBytes,
 ///     mimeType: 'text/jsonl',
 ///   ),
@@ -28,6 +65,7 @@ class CreateUploadRequest {
     required this.purpose,
     required this.bytes,
     required this.mimeType,
+    this.expiresAfter,
   });
 
   /// Creates a [CreateUploadRequest] from JSON.
@@ -37,6 +75,11 @@ class CreateUploadRequest {
       purpose: FilePurpose.fromJson(json['purpose'] as String),
       bytes: json['bytes'] as int,
       mimeType: json['mime_type'] as String,
+      expiresAfter: json.containsKey('expires_after')
+          ? FileExpirationAfter.fromJson(
+              json['expires_after'] as Map<String, dynamic>,
+            )
+          : null,
     );
   }
 
@@ -54,12 +97,16 @@ class CreateUploadRequest {
   /// Must be one of the supported types for the purpose.
   final String mimeType;
 
+  /// Retention for the completed file.
+  final FileExpirationAfter? expiresAfter;
+
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'filename': filename,
     'purpose': purpose.toJson(),
     'bytes': bytes,
     'mime_type': mimeType,
+    'expires_after': ?expiresAfter?.toJson(),
   };
 
   @override
@@ -68,10 +115,14 @@ class CreateUploadRequest {
       other is CreateUploadRequest &&
           runtimeType == other.runtimeType &&
           filename == other.filename &&
-          bytes == other.bytes;
+          bytes == other.bytes &&
+          purpose == other.purpose &&
+          mimeType == other.mimeType &&
+          expiresAfter == other.expiresAfter;
 
   @override
-  int get hashCode => Object.hash(filename, bytes);
+  int get hashCode =>
+      Object.hash(filename, bytes, purpose, mimeType, expiresAfter);
 
   @override
   String toString() => 'CreateUploadRequest(filename: $filename, $bytes bytes)';
@@ -97,9 +148,12 @@ class Upload {
 
   /// Creates an [Upload] from JSON.
   factory Upload.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'upload') {
+      throw const FormatException('Invalid upload object');
+    }
     return Upload(
       id: json['id'] as String,
-      object: json['object'] as String,
+      object: json['object'] as String? ?? 'upload',
       bytes: json['bytes'] as int,
       createdAt: json['created_at'] as int,
       filename: json['filename'] as String,
@@ -184,7 +238,7 @@ class AddUploadPartRequest {
 
   /// The chunk of bytes for this part.
   ///
-  /// Each part should be at least 5MB, except the last part.
+  /// Each part can contain up to 64 MB.
   final Uint8List data;
 
   @override
@@ -192,10 +246,10 @@ class AddUploadPartRequest {
       identical(this, other) ||
       other is AddUploadPartRequest &&
           runtimeType == other.runtimeType &&
-          data.length == other.data.length;
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => data.length.hashCode;
+  int get hashCode => Object.hashAll(data);
 
   @override
   String toString() => 'AddUploadPartRequest(${data.length} bytes)';
@@ -214,6 +268,9 @@ class UploadPart {
 
   /// Creates an [UploadPart] from JSON.
   factory UploadPart.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'upload.part') {
+      throw const FormatException('Invalid part object');
+    }
     return UploadPart(
       id: json['id'] as String,
       object: json['object'] as String,
@@ -285,10 +342,11 @@ class CompleteUploadRequest {
       identical(this, other) ||
       other is CompleteUploadRequest &&
           runtimeType == other.runtimeType &&
-          partIds.length == other.partIds.length;
+          md5 == other.md5 &&
+          listsEqual(partIds, other.partIds);
 
   @override
-  int get hashCode => partIds.length.hashCode;
+  int get hashCode => Object.hash(md5, Object.hashAll(partIds));
 
   @override
   String toString() => 'CompleteUploadRequest(${partIds.length} parts)';

@@ -88,7 +88,60 @@ final _paths =
       ),
     ];
 
+class _BrokenClose extends _Transport {
+  @override
+  void close() {
+    super.close();
+    throw StateError('broken close');
+  }
+}
+
 void main() {
+  test(
+    'A throwing dedicated close hook cannot break stream teardown',
+    () async {
+      final peer = _BrokenClose();
+      final client = OpenAIClient(
+        httpClient: _Transport(),
+        streamClientFactory: () => peer,
+      );
+      addTearDown(client.close);
+      final result = _chat(client, Completer<void>().future).drain<void>();
+      await peer.requestAt(0);
+      peer.responses.single.complete(
+        http.StreamedResponse(
+          Stream.value(utf8.encode('data: [DONE]\n\n')),
+          200,
+        ),
+      );
+      await result.timeout(_deadline);
+      expect(peer.closed, isTrue);
+    },
+  );
+
+  test(
+    'Stream factory returning the shared client does not transfer ownership',
+    () async {
+      final peer = _Transport();
+      final client = OpenAIClient(
+        config: const OpenAIConfig(),
+        httpClient: peer,
+        streamClientFactory: () => peer,
+      );
+      addTearDown(client.close);
+      final result = _chat(client, Completer<void>().future).drain<void>();
+      await peer.requestAt(0);
+      peer.responses.single.complete(
+        http.StreamedResponse(
+          Stream.value(utf8.encode('data: [DONE]\n\n')),
+          200,
+        ),
+      );
+      await result;
+      expect(peer.closed, isFalse);
+    },
+  );
+
   for (final path in _paths) {
     test(
       '${path.name} cancels before response headers and disposes a late body',

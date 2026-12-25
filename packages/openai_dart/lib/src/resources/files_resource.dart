@@ -1,16 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../errors/exceptions.dart';
 import '../models/files/files.dart';
+import '../utils/file_segment.dart';
 import '../utils/private_agent_inspection_http.dart';
 import '../utils/private_audio_http.dart';
 import 'base_resource.dart';
 
 /// Resource for file operations.
 ///
-/// Files are used to upload documents that can be used with the
-/// Assistants API, Fine-tuning, and Batch API.
+/// Files can supply documents to Responses and input to the Batch API.
 ///
 /// Access this resource through [OpenAIClient.files].
 ///
@@ -20,8 +23,8 @@ import 'base_resource.dart';
 /// // Upload a file
 /// final file = await client.files.upload(
 ///   bytes: fileBytes,
-///   filename: 'training.jsonl',
-///   purpose: FilePurpose.fineTune,
+///   filename: 'records.jsonl',
+///   purpose: FilePurpose.userData,
 /// );
 ///
 /// // List files
@@ -56,7 +59,7 @@ class FilesResource extends ResourceBase {
   ///
   /// ```dart
   /// final files = await client.files.list(
-  ///   purpose: FilePurpose.fineTune,
+  ///   purpose: FilePurpose.userData,
   /// );
   ///
   /// for (final file in files.data) {
@@ -102,9 +105,9 @@ class FilesResource extends ResourceBase {
   ///
   /// ```dart
   /// final file = await client.files.upload(
-  ///   bytes: File('training.jsonl').readAsBytesSync(),
-  ///   filename: 'training.jsonl',
-  ///   purpose: FilePurpose.fineTune,
+  ///   bytes: File('records.jsonl').readAsBytesSync(),
+  ///   filename: 'records.jsonl',
+  ///   purpose: FilePurpose.userData,
   /// );
   ///
   /// print('Uploaded: ${file.id}');
@@ -116,6 +119,7 @@ class FilesResource extends ResourceBase {
     required List<int> bytes,
     required String filename,
     required FilePurpose purpose,
+    FileExpirationAfter? expiresAfter,
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
     bool redactDiagnostics = false,
@@ -132,6 +136,11 @@ class FilesResource extends ResourceBase {
       http.MultipartFile.fromBytes('file', bytes, filename: filename),
     );
     request.fields['purpose'] = purpose.toJson();
+    if (expiresAfter != null) {
+      request.fields['expires_after[anchor]'] = 'created_at';
+      request.fields['expires_after[seconds]'] = expiresAfter.seconds
+          .toString();
+    }
     request.headers.addAll(
       privateAgentInspectionExternal(
         request,
@@ -176,7 +185,7 @@ class FilesResource extends ResourceBase {
   /// ```
   Future<FileObject> retrieve(String fileId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$fileId');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(fileId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(httpRequest);
@@ -203,7 +212,7 @@ class FilesResource extends ResourceBase {
   /// ```
   Future<DeleteFileResponse> delete(String fileId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$fileId');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(fileId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(httpRequest);
@@ -229,12 +238,110 @@ class FilesResource extends ResourceBase {
   /// print(content);
   /// ```
   Future<String> retrieveContent(String fileId) async {
+    final response = await _download(fileId);
+    final type = response.headers['content-type'] ?? '';
+    if (RegExp(r'(?:^|;)\s*charset\s*=', caseSensitive: false).hasMatch(type)) {
+      return response.body;
+    }
+    // The binary endpoint often has no charset. Prefer valid UTF-8 while
+    // retaining the previous single-byte fallback for legacy files.
+    try {
+      return utf8.decode(response.bodyBytes);
+    } on FormatException {
+      return response.body;
+    }
+  }
+
+  /// Returns the original file bytes, including non-text formats.
+  Future<Uint8List> content(
+    String fileId, {
+    Future<void>? abortTrigger,
+    Map<String, String>? additionalHeaders,
+  }) async => (await _download(
+    fileId,
+    abortTrigger: abortTrigger,
+    additionalHeaders: additionalHeaders,
+  )).bodyBytes;
+
+  Future<http.Response> _download(
+    String fileId, {
+    Future<void>? abortTrigger,
+    Map<String, String>? additionalHeaders,
+  }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$fileId/content');
-    final headers = requestBuilder.buildHeaders();
-    final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    // ErrorInterceptor handles error responses, so we can return body directly
-    final response = await interceptorChain.execute(httpRequest);
-    return response.body;
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(fileId)}/content',
+    );
+    final request = http.Request('GET', url)..followRedirects = false;
+    await checkPrivateAudioAbort(abortTrigger, 'File download');
+    final headers = privateAgentInspectionExternal(
+      request,
+      () => requestBuilder.buildMultipartHeaders(
+        additionalHeaders: additionalHeaders,
+      ),
+      redactDiagnostics: true,
+    );
+    request.headers
+      ..addAll(headers)
+      ..remove('content-type')
+      ..['Accept'] = 'application/binary';
+    final response = await interceptorChain.execute(
+      request,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
+    );
+    if (response.statusCode != 200) {
+      throw const FormatException('Unexpected file content status');
+    }
+    return response;
+  }
+
+  /// Polls until processed, deleted or failed. Returns the terminal record.
+  /// The monotonic deadline covers polling delays and in-flight reads.
+  Future<FileObject> waitForProcessing(
+    String fileId, {
+    Duration pollInterval = const Duration(seconds: 5),
+    Duration maxWait = const Duration(minutes: 30),
+  }) async {
+    if (pollInterval <= Duration.zero || maxWait <= Duration.zero) {
+      throw const FormatException('Polling durations must be positive');
+    }
+    final clock = Stopwatch()..start();
+    Never expired() => throw RequestTimeoutException(
+      message: 'File processing timed out',
+      timeout: maxWait,
+    );
+    while (true) {
+      ensureNotClosed?.call();
+      final remaining = maxWait - clock.elapsed;
+      if (remaining <= Duration.zero) expired();
+      final stop = Completer<void>();
+      final request = http.Request(
+        'GET',
+        requestBuilder.buildUrl('$_endpoint/${fileSegment(fileId)}'),
+      )..headers.addAll(requestBuilder.buildHeaders());
+      final response = await interceptorChain
+          .execute(request, abortTrigger: stop.future, redactDiagnostics: true)
+          .timeout(
+            remaining,
+            onTimeout: () {
+              stop.complete();
+              expired();
+            },
+          );
+      final file = parsePrivateAudioResponse(
+        response,
+        FileObject.fromJson,
+        'File processing',
+      );
+      if (clock.elapsed >= maxWait) expired();
+      if (file.status == FileStatus.processed ||
+          file.status == FileStatus.error ||
+          file.status == FileStatus.deleted) {
+        return file;
+      }
+      final left = maxWait - clock.elapsed;
+      await Future<void>.delayed(left < pollInterval ? left : pollInterval);
+    }
   }
 }

@@ -186,8 +186,8 @@ class LoggingInterceptor implements Interceptor {
         ..followRedirects = original.followRedirects
         ..maxRedirects = original.maxRedirects
         ..persistentConnection = original.persistentConnection;
-      if (original.body.isNotEmpty) {
-        cloned.body = original.body;
+      if (original.bodyBytes.isNotEmpty) {
+        cloned.bodyBytes = original.bodyBytes;
       }
       return cloned;
     } else if (original is http.MultipartRequest) {

@@ -620,6 +620,7 @@ class _PrivateByteOperation {
 
   Future<http.StreamedResponse> _sendRequest(http.BaseRequest request) async {
     try {
+      request.followRedirects = false;
       return await _client!.send(request);
     } catch (error) {
       if (sanitizeConnectorErrors && error is! http.RequestAbortedException) {

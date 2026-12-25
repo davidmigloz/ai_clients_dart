@@ -18,12 +18,14 @@ Future<void> main() async {
     // Create an upload
     print('=== Create Upload ===\n');
 
-    final data = utf8.encode('{"prompt": "Hello", "completion": "Hi"}\n');
+    final data = utf8.encode(
+      '{"custom_id":"task-1","method":"POST","url":"/v1/responses","body":{"model":"gpt-4.1-mini","input":"Hello"}}\n',
+    );
 
     final upload = await client.uploads.create(
       CreateUploadRequest(
-        filename: 'training-data.jsonl',
-        purpose: FilePurpose.fineTune,
+        filename: 'batch-input.jsonl',
+        purpose: FilePurpose.batch,
         bytes: data.length,
         mimeType: 'application/jsonl',
       ),

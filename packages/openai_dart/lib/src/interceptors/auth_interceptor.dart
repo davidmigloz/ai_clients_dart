@@ -79,13 +79,11 @@ class AuthInterceptor implements Interceptor {
       request = http.Request(original.method, original.url)
         ..headers.addAll(original.headers)
         ..headers.addAll(additionalHeaders)
-        ..body = original.body
-        ..encoding = original.encoding
+        ..bodyBytes = original.bodyBytes
         ..followRedirects = original.followRedirects
         ..maxRedirects = original.maxRedirects
         ..persistentConnection = original.persistentConnection;
-      // Copying an empty body can synthesize text/plain. A bodyless private
-      // operation deliberately selected no Content-Type at its boundary.
+      // Preserve bodyless private requests even when refreshing auth headers.
       if (isPrivateAudioRequest(original) &&
           !original.headers.containsKey('content-type')) {
         request.headers.remove('content-type');
