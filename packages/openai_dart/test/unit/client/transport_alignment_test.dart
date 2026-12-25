@@ -39,6 +39,30 @@ OpenAIClient _client(
 }
 
 void main() {
+  test('A failed abort trigger after success stays handled', () async {
+    final stop = Completer<void>();
+    final client = _client(MockClient((_) async => http.Response('ok', 200)));
+    await client.files.content('f', abortTrigger: stop.future);
+    stop.completeError(StateError('cancel'));
+    await Future<void>.delayed(Duration.zero);
+  });
+  test('Close during abort checks prevents dispatch', () async {
+    var calls = 0;
+    final client = _client(
+      MockClient((_) async {
+        calls++;
+        return http.Response('ok', 200);
+      }),
+    );
+    final result = client.interceptorChain.execute(
+      http.Request('GET', Uri.parse('https://api.openai.com/v1/models')),
+      abortTrigger: Completer<void>().future,
+    );
+    client.close();
+    await expectLater(result, throwsStateError);
+    expect(calls, 0);
+  });
+
   test(
     'Interrupted file bodies cannot be mistaken for successful downloads',
     () async {
@@ -83,30 +107,36 @@ void main() {
       expect(await client.files.retrieveContent('latin'), 'Ã©');
     },
   );
-  test(
-    'Cancel a stalled read even when the borrowed transport ignores abort',
-    () async {
-      final stop = Completer<void>();
-      final reading = Completer<void>();
-      final cancelled = Completer<void>();
-      final stream = StreamController<List<int>>(
-        onListen: reading.complete,
-        onCancel: cancelled.complete,
-      );
-      addTearDown(stream.close);
-      final client = _client(
-        _Peer((_) => http.StreamedResponse(stream.stream, 200)),
-      );
-      final result = client.files.content('f', abortTrigger: stop.future);
-      await reading.future;
-      stop.complete();
-      await expectLater(
-        result.timeout(const Duration(seconds: 2)),
-        throwsA(isA<AbortedException>()),
-      );
-      await cancelled.future.timeout(const Duration(seconds: 2));
-    },
-  );
+  for (final fail in [true, false]) {
+    test(
+      'Cancel a stalled read even when the borrowed transport ignores abort (failed trigger: $fail)',
+      () async {
+        final stop = Completer<void>();
+        final reading = Completer<void>();
+        final cancelled = Completer<void>();
+        final stream = StreamController<List<int>>(
+          onListen: reading.complete,
+          onCancel: cancelled.complete,
+        );
+        addTearDown(stream.close);
+        final client = _client(
+          _Peer((_) => http.StreamedResponse(stream.stream, 200)),
+        );
+        final result = client.files.content('f', abortTrigger: stop.future);
+        await reading.future;
+        if (fail) {
+          stop.completeError(StateError('cancel'));
+        } else {
+          stop.complete();
+        }
+        await expectLater(
+          result.timeout(const Duration(seconds: 2)),
+          throwsA(isA<AbortedException>()),
+        );
+        await cancelled.future.timeout(const Duration(seconds: 2));
+      },
+    );
+  }
   test(
     'Upload IDs occupy a single segment and request values preserve order',
     () async {

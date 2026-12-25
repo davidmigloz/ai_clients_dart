@@ -222,12 +222,13 @@ class InterceptorChain {
       ensureNotClosed?.call();
       final attempt = _BufferedAttempt();
       final caller = context.abortTrigger;
+      final signal = caller?.then<void>((_) {}, onError: (Object _) {});
       final deadline = timeout == null ? null : Completer<void>();
       final abort = deadline == null
-          ? caller
-          : caller == null
+          ? signal
+          : signal == null
           ? deadline.future
-          : Future.any<void>([deadline.future, caller]);
+          : Future.any<void>([deadline.future, signal]);
       if (caller != null && await _alreadyAborted(caller)) {
         throw AbortedException(
           message: 'Request aborted by user',
@@ -235,6 +236,7 @@ class InterceptorChain {
           correlationId: correlationId,
         );
       }
+      ensureNotClosed?.call();
       final request = createRequest(abort);
       final sent =
           abort == null ||
