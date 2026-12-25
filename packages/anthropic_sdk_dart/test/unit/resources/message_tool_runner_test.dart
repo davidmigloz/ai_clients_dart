@@ -42,6 +42,109 @@ void main() {
 
   tearDown(() => client.close());
 
+  for (final threaded in [true, false]) {
+    for (final automatic in [true, false]) {
+      test(
+        'join pending calls once, thread=$threaded automatic=$automatic',
+        () async {
+          httpClient
+            ..queueJsonResponse({
+              ..._reply('pause', 'pause_turn', [
+                _toolUse('old'),
+                {
+                  'type': 'fallback',
+                  'from': {'model': 'claude-opus-5-6'},
+                  'to': {'model': 'claude-sonnet-5-6'},
+                  'trigger': {'type': 'refusal', 'category': 'frontier_llm'},
+                },
+                _toolUse('keep'),
+              ]),
+              'stop_details': {
+                'type': 'pause_turn',
+                'resumption': {'type': 'available', 'token': 'tok'},
+              },
+            })
+            ..queueJsonResponse(_reply('ready', 'tool_use', []))
+            ..queueJsonResponse(MockResponses.message(text: 'done'));
+          final runs = <String>[];
+          final result = await client.messages.runTools(
+            request.copyWith(resumption: const Resumption.enabled()),
+            useThread: threaded,
+            autoResume: automatic ? AutoResume(maxResumes: 1) : null,
+            maxIterations: automatic ? 2 : 3,
+            tools: [
+              _calculator((value, call) {
+                expect(httpClient.requests, hasLength(2));
+                runs.add(call.toolUse.id);
+                return MessageToolResult.text('ok');
+              }),
+            ],
+          );
+          expect(runs, ['keep']);
+          expect(result.message.text, 'done');
+          expect(result.iterations, automatic ? 2 : 3);
+          final second = _body(httpClient.requests[1]);
+          expect(second['messages'], hasLength(threaded ? 0 : 2));
+          expect(second['resumption'], {'type': 'enabled', 'token': 'tok'});
+          final last = _body(httpClient.requests[2]);
+          expect(last['resumption'], {'type': 'enabled'});
+          expect(last['messages'], hasLength(threaded ? 1 : 3));
+          expect((last['messages'] as List).last, {
+            'role': 'user',
+            'content': [_result('keep', 'ok')],
+          });
+        },
+      );
+    }
+  }
+
+  test(
+    'stop at a declined or exhausted pause without executing calls',
+    () async {
+      httpClient.queueJsonResponse({
+        ..._reply('pause', 'pause_turn', [_toolUse('held')]),
+        'stop_details': {
+          'type': 'pause_turn',
+          'resumption': {'type': 'available', 'token': 'tok'},
+        },
+      });
+      final result = await client.messages.runTools(
+        request,
+        tools: [_calculator((_, _) => fail('pending'))],
+        autoResume: AutoResume(maxResumes: 0),
+      );
+      expect(result.message.stopDetails?.resumption?.token, 'tok');
+      expect(httpClient.requests, hasLength(1));
+    },
+  );
+
+  test('duplicate call IDs across pauses fail before any callback', () async {
+    httpClient
+      ..queueJsonResponse({
+        ..._reply('pause', 'max_tokens', [_toolUse('same')]),
+        'stop_details': {
+          'type': 'max_tokens',
+          'resumption': {'type': 'available', 'token': 'tok'},
+        },
+      })
+      ..queueJsonResponse(_reply('ready', 'tool_use', [_toolUse('same')]));
+    var runs = 0;
+    await expectLater(
+      client.messages.runTools(
+        request,
+        tools: [
+          _calculator((_, _) {
+            runs++;
+            return MessageToolResult.text('bad');
+          }),
+        ],
+        autoResume: AutoResume(maxResumes: 1),
+      ),
+      throwsFormatException,
+    );
+    expect(runs, 0);
+  });
+
   test('typed strict callbacks produce ordered results and replay', () async {
     final calls = [_toolUse('one'), _toolUse('two', input: 7)];
     httpClient

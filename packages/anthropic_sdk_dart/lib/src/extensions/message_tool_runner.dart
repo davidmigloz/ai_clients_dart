@@ -10,6 +10,7 @@ import '../models/messages/fallback_config.dart';
 import '../models/messages/input_message.dart';
 import '../models/messages/message.dart';
 import '../models/messages/message_create_request.dart';
+import '../models/messages/message_options.dart';
 import '../models/messages/message_role.dart';
 import '../models/metadata/stop_reason.dart';
 import '../models/streaming/message_stream_event.dart';
@@ -23,7 +24,7 @@ import '../resources/message_thread.dart';
 import '../resources/messages_resource.dart';
 import '../utils/request_id.dart';
 import 'message_extensions.dart';
-import 'stream_extensions.dart';
+import 'message_resumption.dart';
 
 /// A callable custom Messages tool and its typed input decoder.
 ///
@@ -229,13 +230,13 @@ final class MessageToolRunResult {
     this.compactionMessage,
   ) : history = List.unmodifiable(history);
 
-  /// Final raw reply. Inspect it for refusals or pending tool calls.
+  /// Final reply, joined when automatic continuation is enabled. Inspect it for refusals or pending tool calls.
   final Message message;
 
   /// Full replay history preceding [message].
   final List<InputMessage> history;
 
-  /// Number of assistant requests completed.
+  /// Number of assistant iterations completed, excluding automatic resumes.
   final int iterations;
 
   /// Whether another iteration was needed but the budget was exhausted.
@@ -259,7 +260,13 @@ extension MessageToolRunner on MessagesResource {
   /// the whole turn back for manual handling. For registered toolsets, an
   /// error skips later actions of that family in the same turn.
   ///
-  /// [maxIterations] caps assistant requests. A tool call in the last
+  /// [autoResume] enables bounded continuations per assistant iteration.
+  /// Its extra requests are billed separately. [onEvent] sees raw events
+  /// for each request and [onTurn] sees the joined result. Token and timeout
+  /// limits stop the run by default. Manual pause_turn continuations count
+  /// against [maxIterations].
+  ///
+  /// [maxIterations] caps assistant iterations. A tool call in the last
   /// allowed response is returned pending so a side effect cannot run without
   /// a follow-up request. [onTurn] observes each completed response.
   ///
@@ -285,6 +292,7 @@ extension MessageToolRunner on MessagesResource {
     required List<RunnableMessageTool<Object?>> tools,
     List<RunnableMessageToolset> toolsets = const [],
     int? maxIterations,
+    AutoResume? autoResume,
     bool stream = false,
     bool useThread = false,
     Future<void>? abortTrigger,
@@ -327,12 +335,13 @@ extension MessageToolRunner on MessagesResource {
       }
       registeredToolsets[toolset.family] = toolset;
     }
-    final configured = request.copyWith(
-      tools: _toolsetDefinitions(
-        _toolDefinitions(request.tools, registered),
-        registeredToolsets,
-      ),
-    );
+    final configured =
+        (autoResume == null ? request : enableResumption(request)).copyWith(
+          tools: _toolsetDefinitions(
+            _toolDefinitions(request.tools, registered),
+            registeredToolsets,
+          ),
+        );
     final activeBetas = List<String>.of(betas);
     final thread = useThread
         ? createThread(
@@ -354,7 +363,7 @@ extension MessageToolRunner on MessagesResource {
     Message? compactionMessage;
 
     Future<Message> sendStateless(MessageCreateRequest params) => streaming
-        ? _finalMessage(
+        ? observeResponse(
             createStream(
               params,
               abortTrigger: abortTrigger,
@@ -374,14 +383,40 @@ extension MessageToolRunner on MessagesResource {
 
     for (var iteration = 1; ; iteration++) {
       abort.check();
-      final message = thread == null
-          ? await sendStateless(settings.copyWith(messages: history))
-          : streaming
-          ? await _finalMessage(
-              thread.stream(messages: nextInputs, abortTrigger: abortTrigger),
-              onEvent,
+      final params = settings.copyWith(messages: history);
+      final message = autoResume == null
+          ? thread == null
+                ? await sendStateless(params)
+                : streaming
+                ? await observeResponse(
+                    thread.stream(
+                      messages: nextInputs,
+                      abortTrigger: abortTrigger,
+                    ),
+                    onEvent,
+                  )
+                : await thread.send(
+                    messages: nextInputs,
+                    abortTrigger: abortTrigger,
+                  )
+          : thread == null
+          ? await createResuming(
+              params,
+              policy: autoResume,
+              stream: streaming,
+              onEvent: onEvent,
+              abortTrigger: abortTrigger,
+              betas: activeBetas,
+              userProfileId: userProfileId,
+              workspaceId: workspaceId,
             )
-          : await thread.send(messages: nextInputs, abortTrigger: abortTrigger);
+          : await thread.sendResuming(
+              policy: autoResume,
+              messages: nextInputs,
+              stream: streaming,
+              onEvent: onEvent,
+              abortTrigger: abortTrigger,
+            );
 
       abort.check();
       if (message.role != MessageRole.assistant) {
@@ -392,11 +427,35 @@ extension MessageToolRunner on MessagesResource {
         if (abortTrigger != null) await Future<void>.value();
         abort.check();
       }
-      final calls = message.stopReason == StopReason.toolUse
-          ? message.content.whereType<ToolUseBlock>().toList()
-          : const <ToolUseBlock>[];
+      final enabled = configured.resumption?.enabled == true;
+      final carrying = settings.resumption?.token != null;
+      final calls = <ToolUseBlock>[];
+      if (message.stopReason == StopReason.toolUse) {
+        if (carrying) {
+          final trailing = history.reversed
+              .takeWhile((input) => input.role == MessageRole.assistant)
+              .toList()
+              .reversed;
+          for (final input in trailing) {
+            for (final block in input.blocks) {
+              if (block is ToolUseInputBlock) {
+                calls.add(ToolUseBlock.fromJson(block.toJson()));
+              }
+              if (block is FallbackInputBlock) calls.clear();
+            }
+          }
+        }
+        for (final block in message.content) {
+          if (block is ToolUseBlock) calls.add(block);
+          if (block is FallbackBlock &&
+              (enabled || message.incompleteContent != null)) {
+            calls.clear();
+          }
+        }
+      }
+      final paused = message.stopReason == StopReason.pauseTurn;
       final resume =
-          message.stopReason == StopReason.pauseTurn ||
+          (paused && (!enabled || autoResume == null)) ||
           message.stopReason == StopReason.compaction;
       final canContinue =
           resume ||
@@ -499,13 +558,29 @@ extension MessageToolRunner on MessagesResource {
         }
         nextInputs.add(InputMessage.userBlocks(results));
       }
-      history.addAll([reply, ...nextInputs]);
-      if (thread == null) {
-        settings = settings.copyWith(
-          fallbackCreditToken: null,
-          container: _reuseContainer(settings.container, message.container),
-        );
+      final token = paused && enabled
+          ? message.stopDetails?.resumption?.token
+          : null;
+      if (carrying || token != null) {
+        final joined = appendReply(history, reply);
+        history
+          ..clear()
+          ..addAll(joined);
+      } else {
+        history.add(reply);
       }
+      history.addAll(nextInputs);
+      settings = settings.copyWith(
+        resumption: !enabled
+            ? configured.resumption
+            : paused && token == null
+            ? const Resumption.disabled()
+            : Resumption.enabled(token: token),
+        fallbackCreditToken: null,
+        container: enabled
+            ? resumeContainer(settings.container, message.container)
+            : _reuseContainer(settings.container, message.container),
+      );
       // A paused assistant reply must finish before it can be summarized.
       if (pendingCompaction case final config? when !resume) {
         abort.check();
@@ -531,19 +606,6 @@ extension MessageToolRunner on MessagesResource {
                     const <String>[]
               : betas.expand((value) => value.split(',')))
           .map((value) => value.trim());
-}
-
-Future<Message> _finalMessage(
-  Stream<MessageStreamEvent> events,
-  void Function(MessageStreamEvent)? onEvent,
-) {
-  final observed = onEvent == null
-      ? events
-      : events.map((event) {
-          onEvent(event);
-          return event;
-        });
-  return observed.finalMessage();
 }
 
 void _validateOnDemandCompaction(
