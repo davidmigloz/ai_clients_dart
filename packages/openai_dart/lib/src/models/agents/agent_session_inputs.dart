@@ -790,7 +790,7 @@ final class AgentSessionInputMessage extends AgentJsonModel {
   );
 }
 
-/// Input submitted to an existing session.
+/// Input for a session, including supported events at creation.
 /// Private diagnostics; known variants are parsed strictly.
 sealed class AgentSessionInput extends AgentJsonModel {
   const AgentSessionInput();

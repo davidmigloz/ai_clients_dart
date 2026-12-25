@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import '../common/copy_with_sentinel.dart';
 import '../responses/config/access_programs.dart';
+import '../responses/config/cyber_access_program.dart';
 import 'agent_config.dart';
 import 'agent_enums.dart';
 import 'agent_json_helpers.dart';

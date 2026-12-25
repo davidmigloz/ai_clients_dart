@@ -3313,6 +3313,54 @@ final class UnknownAgentSessionTurnItem extends AgentSessionTurnItem {
       UnknownAgentSessionTurnItem.fromJson(rawJson ?? this.rawJson);
 }
 
+/// Session access selection. A null cyber field restores the model default.
+final class AccessProgramsUpdateParam extends AgentJsonModel {
+  /// Omit both arguments to retain the current selection.
+  const AccessProgramsUpdateParam({
+    CyberAccessProgram? cyber,
+    this.clearCyber = false,
+  }) : cyber = clearCyber ? null : cyber;
+
+  /// Program requested for subsequent turns.
+  final CyberAccessProgram? cyber;
+
+  /// Send explicit null for the cyber program.
+  final bool clearCyber;
+
+  /// Reads a closed update object, retaining an explicit reset.
+  factory AccessProgramsUpdateParam.fromJson(Map<String, dynamic> json) {
+    requireClosedAgentJson(json, const ['cyber'], 'AccessProgramsUpdateParam');
+    if (json.containsKey('cyber') && json['cyber'] == null) {
+      return const AccessProgramsUpdateParam(clearCyber: true);
+    }
+    return AccessProgramsUpdateParam(
+      cyber: AccessProgramsParam.fromJson(json).cyber,
+    );
+  }
+
+  /// Copies the selection or resets it with an explicit null.
+  AccessProgramsUpdateParam copyWith({
+    Object? cyber = unsetCopyWithValue,
+    bool? clearCyber,
+  }) => AccessProgramsUpdateParam(
+    cyber: copyAgentValue<CyberAccessProgram>(
+      cyber,
+      this.cyber,
+      'AccessProgramsUpdateParam.cyber',
+    ),
+    clearCyber:
+        clearCyber ??
+        (identical(cyber, unsetCopyWithValue)
+            ? this.clearCyber
+            : cyber == null),
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    if (clearCyber) 'cyber': null else 'cyber': ?cyber?.toJson(),
+  };
+}
+
 /// Fields to update on an existing session.
 ///
 /// Diagnostics redact all payloads. Collections are detached and immutable.
@@ -3322,6 +3370,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
   /// Creates a validated [UpdateAgentSessionRequest].
   UpdateAgentSessionRequest({
     this.agent,
+    AccessProgramsUpdateParam? accessPrograms,
+    this.clearAccessPrograms = false,
     Map<String, String>? metadata,
     bool clearMetadata = false,
     AgentSessionPromptCacheConfig? promptCacheOptions,
@@ -3333,7 +3383,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     List<String>? vaultIds,
     bool clearVaultIds = false,
     this.review,
-  }) : clearMetadata = clearMetadata,
+  }) : accessPrograms = clearAccessPrograms ? null : accessPrograms,
+       clearMetadata = clearMetadata,
        metadata = ownAgentValue<Map<String, String>>(
          clearMetadata ? null : metadata,
          Map<String, String>.unmodifiable,
@@ -3351,6 +3402,12 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
        ) {
     validate();
   }
+
+  /// Access selection for subsequent turns.
+  final AccessProgramsUpdateParam? accessPrograms;
+
+  /// Send a null selection to restore defaults.
+  final bool clearAccessPrograms;
 
   /// Model settings for subsequent turns. Omitted fields stay unchanged.
   final AgentSessionAgentUpdate? agent;
@@ -3393,6 +3450,7 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
   factory UpdateAgentSessionRequest.fromJson(Map<String, dynamic> json) {
     requireClosedAgentJson(json, const [
       'agent',
+      'access_programs',
       'metadata',
       'prompt_cache_options',
       'spend_control',
@@ -3401,6 +3459,16 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
       'review',
     ], 'UpdateAgentSessionRequest');
     return UpdateAgentSessionRequest(
+      accessPrograms: optionalAgentValue(
+        json,
+        'access_programs',
+        'UpdateAgentSessionRequest.accessPrograms',
+        (v, c) => AccessProgramsUpdateParam.fromJson(requireAgentObject(v, c)),
+        nullable: true,
+      ),
+      clearAccessPrograms:
+          json.containsKey('access_programs') &&
+          json['access_programs'] == null,
       agent: optionalAgentValue(
         json,
         'agent',
@@ -3522,6 +3590,10 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    if (clearAccessPrograms)
+      'access_programs': null
+    else
+      'access_programs': ?accessPrograms?.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
     if (clearMetadata) 'metadata': null else 'metadata': ?metadata,
     if (clearPromptCacheOptions)
@@ -3542,6 +3614,8 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   UpdateAgentSessionRequest copyWith({
+    Object? accessPrograms = unsetCopyWithValue,
+    bool? clearAccessPrograms,
     Object? agent = unsetCopyWithValue,
     Object? metadata = unsetCopyWithValue,
     bool? clearMetadata,
@@ -3555,6 +3629,16 @@ final class UpdateAgentSessionRequest extends AgentJsonModel {
     bool? clearVaultIds,
     Object? review = unsetCopyWithValue,
   }) => UpdateAgentSessionRequest(
+    accessPrograms: copyAgentValue<AccessProgramsUpdateParam>(
+      accessPrograms,
+      this.accessPrograms,
+      'UpdateAgentSessionRequest.accessPrograms',
+    ),
+    clearAccessPrograms:
+        clearAccessPrograms ??
+        (identical(accessPrograms, unsetCopyWithValue)
+            ? this.clearAccessPrograms
+            : accessPrograms == null),
     agent: copyAgentValue<AgentSessionAgentUpdate>(
       agent,
       this.agent,

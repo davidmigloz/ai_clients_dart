@@ -1580,7 +1580,8 @@ Set `defaultEnvironment` to `AgentDefaultEnvironment.none()` or pass hosted
 settings to `AgentDefaultEnvironment.hosted`. Omit the session environment to
 inherit the saved default. Supply an override on the session or its inline
 agent, never both. Use `clearDefaultEnvironment: true` to reset a saved
-default. For a one-session edit, supply the agent ID with an override
+default. Same-type overrides inherit omitted settings. An explicit environment
+variable map replaces the saved map, including hidden values. For a one-session edit, supply the agent ID with an override
 configuration. A complete edited GET value carries its own ID and object,
 so omit the separate agent ID in that form.
 
@@ -1593,7 +1594,9 @@ so omit the separate agent ID in that form.
 
 Supply a set-outcome command before the initial message. Send the message
 as input or as the second event. Keep the two forms mutually exclusive.
-Successful root turns can be evaluated until the iteration limit. Read
+Choose an iteration limit from 1 to 10. Evaluation follows successful root turns.
+Use `UpdateAgentSessionRequest(clearAccessPrograms: true)` to restore model
+defaults, or supply `AccessProgramsUpdateParam` to change later turns. Read
 `session.outcome` for remaining iterations. Use
 `client.agents.sessions.evaluations.list(sessionId, outcomeId)` and
 `retrieve(sessionId, outcomeId, evaluationId)` for the evaluation history.

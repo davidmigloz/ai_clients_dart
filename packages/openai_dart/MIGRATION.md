@@ -61,7 +61,9 @@ A session can inherit its environment. Replace `request.environment.type`
 with `request.environment?.type` and handle omission. Implementers of
 `AgentSessionsResource` also need `evaluations` and the optional `fleetId`
 list argument. Existing session constructors with explicit environments
-remain valid.
+remain valid. Passing `copyWith(environment: null)` now removes the override.
+Use `copyWith(environment: override ?? request.environment)` to retain the
+previous fallback.
 
 Extend exhaustive `AgentSessionInput` switches for set and clear outcome.
 Handle outcome set, cleared, evaluation started, heartbeat, completed,

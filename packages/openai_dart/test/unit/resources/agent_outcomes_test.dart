@@ -95,6 +95,77 @@ OpenAIClient _client(http.Response Function(http.Request) reply) {
 }
 
 void main() {
+  test('Enforce documented evaluation and input limits on writes', () {
+    final criteria = AgentOutcome.fromJson(_criteria);
+    for (final n in [0, 11]) {
+      expect(() => criteria.copyWith(maxIterations: n), throwsFormatException);
+    }
+    for (final n in [1, 10]) {
+      expect(criteria.copyWith(maxIterations: n).maxIterations, n);
+    }
+    final part = AgentSessionInputContent.inputText(text: 'ok');
+    expect(
+      AgentOutcomeInput.items(List.filled(16384, part)).content,
+      hasLength(16384),
+    );
+    expect(
+      () => AgentOutcomeInput.items(List.filled(16385, part)),
+      throwsFormatException,
+    );
+  });
+
+  test('Hosted environments can hide commands and skills independently', () {
+    for (final key in ['setup_commands', 'skills']) {
+      final json = {..._env}..[key] = null;
+      expect(AgentDefaultEnvironmentResource.fromJson(json).toJson(), json);
+    }
+    expect(
+      () => AgentDefaultEnvironmentResource.fromJson(
+        {..._env}..remove('setup_commands'),
+      ),
+      throwsFormatException,
+    );
+  });
+  test('Session updates distinguish omission and both levels of reset', () {
+    for (final value in [
+      null,
+      <String, dynamic>{},
+      {'cyber': null},
+      _access,
+    ]) {
+      final json = {'access_programs': value};
+      final update = UpdateAgentSessionRequest.fromJson(json);
+      expect(update.copyWith().toJson(), json);
+      expect(update.copyWith(accessPrograms: null).toJson(), {
+        'access_programs': null,
+      });
+    }
+    expect(UpdateAgentSessionRequest().toJson(), isEmpty);
+    expect(
+      () => AccessProgramsUpdateParam.fromJson(const {'cyber': 'unknown'}),
+      throwsFormatException,
+    );
+  });
+  test('Automation agents retain their narrower contract', () {
+    AgentAutomationNewSessionTarget parse(Map<String, dynamic> agent) =>
+        AgentAutomationNewSessionTarget.fromJson({
+          'type': 'new_session',
+          'agent': agent,
+          'environment': const {'type': 'none'},
+          'input': _message['input'],
+        });
+    expect(parse({'model': 'm'}).agent!.model, 'm');
+    for (final extra in [
+      {'name': 'updated'},
+      {'default_environment': null},
+      {
+        'multi_agent': {'max_concurrent_subagents': null},
+      },
+    ]) {
+      expect(() => parse({'model': 'm', ...extra}), throwsFormatException);
+    }
+  });
+
   test(
     'evaluation history scopes opaque IDs, pages and validates errors',
     () async {

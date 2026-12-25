@@ -35,6 +35,7 @@ final class AgentOutcomeInput extends AgentJsonModel {
   @override
   void validate() {
     if (text != null) validateAgentLength(text!, 'input', max: 1048576);
+    validateAgentCount(content?.length ?? 0, 'input', max: 16384);
     for (final item in content ?? const <AgentSessionInputContent>[]) {
       item.validate();
     }
@@ -88,7 +89,7 @@ final class AgentOutcome extends AgentJsonModel {
   /// Evaluation criteria.
   final AgentOutcomeInput input;
 
-  /// Maximum feedback iterations.
+  /// Maximum feedback iterations, from 1 to 10.
   final int maxIterations;
 
   /// Parses the writable request.
@@ -107,7 +108,7 @@ final class AgentOutcome extends AgentJsonModel {
   @override
   void validate() {
     validateAgentLength(model, 'model', max: 1048576);
-    validateAgentInt(maxIterations, 'max_iterations', min: 0, max: 4294967295);
+    validateAgentInt(maxIterations, 'max_iterations', min: 1, max: 10);
     input.validate();
   }
 
@@ -656,9 +657,9 @@ final class AgentOutcomeBudget extends AgentJsonModel {
   };
 
   /// Returns a validated copy, preserving additional data.
-  AgentOutcomeBudget copyWith({String? currency, int? limit}) {
+  AgentOutcomeBudget copyWith({int? limit}) {
     final value = AgentOutcomeBudget._(
-      currency: currency ?? this.currency,
+      currency: currency,
       limit: limit ?? this.limit,
       rawJson: rawJson,
     );

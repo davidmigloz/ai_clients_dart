@@ -173,14 +173,20 @@ final class AgentDefaultEnvironmentResource extends AgentJsonModel {
       ),
       network: nullable('network', AgentSessionNetworkPolicyResource.fromJson),
       desktop: nullable('desktop', AgentSessionDesktopResource.fromJson),
-      setupCommands: List.unmodifiable(
-        requireAgentList(json['setup_commands'], 'setup_commands').map(
-          (e) => AgentDefaultSetupCommand.fromJson(
-            requireAgentObject(e, 'command'),
+      setupCommands: requiredAgentValue(
+        json,
+        'setup_commands',
+        'setup_commands',
+        (value, context) => List<AgentDefaultSetupCommand>.unmodifiable(
+          requireAgentList(value, context).map(
+            (e) => AgentDefaultSetupCommand.fromJson(
+              requireAgentObject(e, 'command'),
+            ),
           ),
         ),
+        nullable: true,
       ),
-      skills: json.containsKey('skills')
+      skills: json['skills'] != null
           ? List.unmodifiable(
               requireAgentList(json['skills'], 'skills').map(
                 (e) =>

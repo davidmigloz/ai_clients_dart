@@ -149,6 +149,7 @@ sealed class WebhookEvent with _WebhookValue {
 /// Required envelope shared by canonical Agent session/environment notifications.
 ///
 /// Its subtypes are [AgentSessionActionRequiredWebhookEvent],
+/// [AgentSessionAsyncActionRequestedWebhookEvent],
 /// [AgentSessionCreatedWebhookEvent], [AgentSessionFailedWebhookEvent],
 /// [AgentSessionIdleWebhookEvent], [AgentSessionInProgressWebhookEvent],
 /// [AgentEnvironmentReadyWebhookEvent], [AgentEnvironmentFailedWebhookEvent],
