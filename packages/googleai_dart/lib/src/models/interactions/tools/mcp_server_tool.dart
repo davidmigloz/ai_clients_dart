@@ -2,6 +2,9 @@ part of 'tools.dart';
 
 /// A tool that allows the model to call an MCP (Model Context Protocol) server.
 class McpServerTool extends InteractionTool {
+  /// ID of the server-managed credential.
+  final String? credential;
+
   @override
   String get type => 'mcp_server';
 
@@ -23,6 +26,7 @@ class McpServerTool extends InteractionTool {
 
   /// Creates a [McpServerTool] instance.
   const McpServerTool({
+    this.credential,
     this.name,
     this.url,
     this.headers,
@@ -32,6 +36,7 @@ class McpServerTool extends InteractionTool {
 
   /// Creates a [McpServerTool] from JSON.
   factory McpServerTool.fromJson(Map<String, dynamic> json) => McpServerTool(
+    credential: json['credential'] as String?,
     name: json['name'] as String?,
     url: json['url'] as String?,
     headers: (json['headers'] as Map<String, dynamic>?)?.cast<String, String>(),
@@ -43,6 +48,7 @@ class McpServerTool extends InteractionTool {
 
   @override
   Map<String, dynamic> toJson() => {
+    'credential': ?credential,
     'type': type,
     if (name != null) 'name': name,
     if (url != null) 'url': url,
@@ -54,12 +60,16 @@ class McpServerTool extends InteractionTool {
 
   /// Creates a copy with replaced values.
   McpServerTool copyWith({
+    Object? credential = unsetCopyWithValue,
     Object? name = unsetCopyWithValue,
     Object? url = unsetCopyWithValue,
     Object? headers = unsetCopyWithValue,
     Object? allowedTools = unsetCopyWithValue,
     Object? deferLoading = unsetCopyWithValue,
   }) => McpServerTool(
+    credential: credential == unsetCopyWithValue
+        ? this.credential
+        : credential as String?,
     name: name == unsetCopyWithValue ? this.name : name as String?,
     url: url == unsetCopyWithValue ? this.url : url as String?,
     headers: headers == unsetCopyWithValue

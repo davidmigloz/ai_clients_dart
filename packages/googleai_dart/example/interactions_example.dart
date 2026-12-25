@@ -40,6 +40,8 @@ Future<void> simpleInteraction(GoogleAIClient client) async {
   final interaction = await client.interactions.create(
     model: 'gemini-4-hydrogen',
     input: const InteractionInput.text('What is the capital of France?'),
+    // Opt out of new cache writes for this request only.
+    cacheControl: InteractionCacheControl.off,
   );
 
   print('Status: ${interaction.status}');

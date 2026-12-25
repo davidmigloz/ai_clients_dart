@@ -345,7 +345,9 @@ Interaction _mergeInteractionHops(List<Interaction> hops) {
     steps: <InteractionStep>[
       ...?first.steps,
       for (final hop in hops.skip(1))
-        ...?hop.steps?.skipWhile((step) => step is UserInputStep),
+        ...?hop.steps?.skipWhile(
+          (step) => step is UserInputStep || step is SystemInputStep,
+        ),
     ],
     errors: hops.any((hop) => hop.errors != null)
         ? [for (final hop in hops) ...?hop.errors]

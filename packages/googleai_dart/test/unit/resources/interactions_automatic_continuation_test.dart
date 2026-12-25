@@ -158,6 +158,12 @@ void main() {
               : _hop(
                   'hop-2',
                   steps: [
+                    {
+                      'type': 'system_input',
+                      'content': [
+                        {'type': 'text', 'text': 'Earlier policy'},
+                      ],
+                    },
                     _userStep,
                     {'type': 'thought'},
                     _output('second.'),

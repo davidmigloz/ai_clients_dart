@@ -7,6 +7,7 @@ import '../media_resolution.dart';
 part 'annotation.dart';
 part 'audio_content.dart';
 part 'document_content.dart';
+part 'image_annotation.dart';
 part 'image_content.dart';
 part 'speech_annotation.dart';
 part 'text_content.dart';

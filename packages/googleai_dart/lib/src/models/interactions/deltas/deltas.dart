@@ -19,6 +19,7 @@ part 'google_maps_call_delta.dart';
 part 'google_maps_result_delta.dart';
 part 'google_search_call_delta.dart';
 part 'google_search_result_delta.dart';
+part 'image_annotation_delta.dart';
 part 'image_delta.dart';
 part 'mcp_server_tool_call_delta.dart';
 part 'mcp_server_tool_result_delta.dart';
@@ -43,7 +44,7 @@ part 'video_delta.dart';
 /// payloads that can stream as part of a `step.delta` event:
 /// - Content deltas: [TextDelta], [ImageDelta], [AudioDelta], [DocumentDelta],
 ///   [VideoDelta], [ThoughtSummaryDelta], [ThoughtSignatureDelta],
-///   [TextAnnotationDelta], [ArgumentsDelta].
+///   [ImageAnnotationDelta], [TextAnnotationDelta], [ArgumentsDelta].
 /// - Tool-call deltas: [CodeExecutionCallDelta], [UrlContextCallDelta],
 ///   [GoogleSearchCallDelta], [GoogleMapsCallDelta], [McpServerToolCallDelta],
 ///   [FileSearchCallDelta], [RetrievalCallDelta], [ToolSearchCallDelta].
@@ -69,6 +70,7 @@ sealed class StepDeltaData {
     final type = json['type'] as String?;
     return switch (type) {
       'text' => TextDelta.fromJson(json),
+      'image_annotation_delta' => ImageAnnotationDelta.fromJson(json),
       'image' => ImageDelta.fromJson(json),
       'audio' => AudioDelta.fromJson(json),
       'document' => DocumentDelta.fromJson(json),

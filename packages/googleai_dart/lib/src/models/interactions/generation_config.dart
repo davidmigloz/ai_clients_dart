@@ -10,6 +10,9 @@ import 'video_config.dart';
 
 /// Configuration parameters for model interactions.
 class InteractionGenerationConfig {
+  /// Stream a function call as multiple arguments_delta fragments.
+  final bool? streamFunctionCallArguments;
+
   /// Seed used in decoding for reproducibility.
   final int? seed;
 
@@ -60,6 +63,7 @@ class InteractionGenerationConfig {
 
   /// Creates an [InteractionGenerationConfig] instance.
   const InteractionGenerationConfig({
+    this.streamFunctionCallArguments,
     this.seed,
     this.temperature,
     this.topP,
@@ -80,6 +84,8 @@ class InteractionGenerationConfig {
   factory InteractionGenerationConfig.fromJson(
     Map<String, dynamic> json,
   ) => InteractionGenerationConfig(
+    streamFunctionCallArguments:
+        json['stream_function_call_arguments'] as bool?,
     seed: json['seed'] as int?,
     temperature: (json['temperature'] as num?)?.toDouble(),
     topP: (json['top_p'] as num?)?.toDouble(),
@@ -133,6 +139,7 @@ class InteractionGenerationConfig {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'stream_function_call_arguments': ?streamFunctionCallArguments,
     if (seed != null) 'seed': seed,
     'temperature': ?temperature,
     'top_p': ?topP,
@@ -158,6 +165,7 @@ class InteractionGenerationConfig {
 
   /// Creates a copy with replaced values.
   InteractionGenerationConfig copyWith({
+    Object? streamFunctionCallArguments = unsetCopyWithValue,
     Object? seed = unsetCopyWithValue,
     Object? temperature = unsetCopyWithValue,
     Object? topP = unsetCopyWithValue,
@@ -174,6 +182,10 @@ class InteractionGenerationConfig {
     Object? transcriptionConfig = unsetCopyWithValue,
   }) {
     return InteractionGenerationConfig(
+      streamFunctionCallArguments:
+          streamFunctionCallArguments == unsetCopyWithValue
+          ? this.streamFunctionCallArguments
+          : streamFunctionCallArguments as bool?,
       seed: seed == unsetCopyWithValue ? this.seed : seed as int?,
       temperature: temperature == unsetCopyWithValue
           ? this.temperature
