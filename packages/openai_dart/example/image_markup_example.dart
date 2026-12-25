@@ -24,7 +24,13 @@ Future<void> main() async {
     if (request.headers['content-type']!.startsWith('application/json')) {
       final body =
           jsonDecode(utf8.decode(request.bodyBytes)) as Map<String, dynamic>;
-      if (body['markup'] == null ||
+      if (body['previous_request_id'] == 'req_fixture' &&
+          body['store'] == false &&
+          !body.containsKey('images')) {
+        return http.Response('{"created":2,"data":[{"b64_json":"$png"}]}', 200);
+      }
+      if (body['store'] != true ||
+          body['markup'] == null ||
           body.containsKey('mask') ||
           body['safety_identifier'] != 'synthetic-user-hash') {
         throw StateError('Missing overlay or safety identifier.');
@@ -38,6 +44,7 @@ Future<void> main() async {
           'safety_identifier': 'synthetic-user-hash',
         }),
         200,
+        headers: {'x-request-id': 'req_fixture'},
       );
     }
     final body = latin1.decode(request.bodyBytes);
@@ -71,9 +78,10 @@ Future<void> main() async {
   try {
     final edited = await client.images.editJson(
       ImageEditJsonRequest(
+        store: true,
         images: const [ImageReference.file('file_original')],
         markup: const ImageReference.url('data:image/png;base64,$png'),
-        model: ImageModels.gptImage25Sunburst,
+        model: ImageModels.gptImage26Sunburst,
         prompt:
             'Follow the transparent PNG overlay while retaining the subject.',
         safetyIdentifier: 'synthetic-user-hash',
@@ -82,6 +90,16 @@ Future<void> main() async {
     if (edited.safetyIdentifier != 'synthetic-user-hash') {
       throw StateError('The effective identifier was lost.');
     }
+    final requestId = edited.requestId;
+    if (requestId == null) throw StateError('Missing request ID.');
+    final continued = await client.images.editJson(
+      ImageEditJsonRequest(
+        previousRequestId: requestId,
+        prompt: 'Brighten the sky.',
+        store: false,
+      ),
+    );
+    if (continued.data.isEmpty) throw StateError('Missing continued edit.');
     var completed = false;
     await for (final event in client.images.editStream(
       ImageEditRequest(
@@ -89,7 +107,7 @@ Future<void> main() async {
         imageFilename: 'original.png',
         markup: bytes,
         markupFilename: 'overlay.png',
-        model: ImageModels.gptImage25Sunburst,
+        model: ImageModels.gptImage26Sunburst,
         prompt: 'Follow the overlay in the first input image.',
         safetyIdentifier: 'synthetic-user-hash',
         outputFormat: ImageOutputFormat.png,
@@ -105,10 +123,10 @@ Future<void> main() async {
         completed = true;
       }
     }
-    if (!completed || requests != 2) {
+    if (!completed || requests != 3) {
       throw StateError('The offline edit flow did not finish.');
     }
-    stdout.writeln('Offline image markup: two mock edits; no API charges.');
+    stdout.writeln('Completed three mock edits offline.');
   } finally {
     client.close();
     transport.close();

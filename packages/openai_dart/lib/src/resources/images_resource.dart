@@ -106,11 +106,7 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'Images',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'Images',
-    );
+    return _parseImageResponse(response);
   }
 
   /// Streams image generation as Server-Sent Events (GPT image models only).
@@ -225,11 +221,7 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'Images',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'Images',
-    );
+    return _parseImageResponse(response);
   }
 
   /// Creates edited images using JSON payload references.
@@ -258,11 +250,7 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'Images',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'Images',
-    );
+    return _parseImageResponse(response);
   }
 
   /// Streams an image edit using a JSON payload (GPT image models only).
@@ -412,11 +400,27 @@ class ImagesResource extends ResourceBase with StreamingResource {
     );
   }
 
+  ImageResponse _parseImageResponse(http.Response response) {
+    final result = parsePrivateAudioResponse(
+      response,
+      ImageResponse.fromJson,
+      'Images',
+    );
+    final requestId = response.headers.entries
+        .where((entry) => entry.key.toLowerCase() == 'x-request-id')
+        .firstOrNull
+        ?.value;
+    return requestId == null ? result : result.copyWith(requestId: requestId);
+  }
+
   http.MultipartRequest _createEditMultipartRequest(ImageEditRequest request) {
     request.validate();
     final url = requestBuilder.buildUrl(_editEndpoint);
     final httpRequest = http.MultipartRequest('POST', url);
 
+    if (request.encryptedEditState case final state?) {
+      httpRequest.fields['encrypted_edit_state'] = state;
+    }
     // Add image file. Passing an explicit Content-Type is required for
     // GPT image models when `stream=true` — the server's streaming
     // multipart parser rejects parts with the default

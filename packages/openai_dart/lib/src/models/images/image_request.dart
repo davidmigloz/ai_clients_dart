@@ -416,6 +416,7 @@ class ImageEditRequest {
     required Uint8List image,
     required this.imageFilename,
     required this.prompt,
+    this.encryptedEditState,
     Uint8List? mask,
     this.maskFilename,
     Uint8List? markup,
@@ -447,6 +448,9 @@ class ImageEditRequest {
            : Uint8List.fromList(markup).asUnmodifiableView() {
     validate();
   }
+
+  /// Opaque state paired with the original image, sent unchanged.
+  final String? encryptedEditState;
 
   /// The image to edit.
   ///
@@ -541,6 +545,7 @@ class ImageEditRequest {
 
   /// Validates mutually exclusive overlays and the safety identifier.
   void validate() {
+    validateEncryptedEditState(encryptedEditState);
     validateImageSafetyIdentifier(safetyIdentifier);
     validateImageOutputSettings(
       format: outputFormat?.toJson(),
@@ -574,6 +579,7 @@ class ImageEditRequest {
     Uint8List? image,
     String? imageFilename,
     String? prompt,
+    Object? encryptedEditState = unsetCopyWithValue,
     Object? mask = unsetCopyWithValue,
     Object? maskFilename = unsetCopyWithValue,
     Object? markup = unsetCopyWithValue,
@@ -598,6 +604,11 @@ class ImageEditRequest {
     Object? partialImages = unsetCopyWithValue,
   }) {
     return ImageEditRequest(
+      encryptedEditState: copyImageValue<String>(
+        encryptedEditState,
+        this.encryptedEditState,
+        'ImageEditRequest.encryptedEditState',
+      ),
       image: image ?? this.image,
       imageFilename: imageFilename ?? this.imageFilename,
       prompt: prompt ?? this.prompt,
@@ -680,6 +691,7 @@ class ImageEditRequest {
           listsEqual(markup, other.markup) &&
           markupFilename == other.markupFilename &&
           prompt == other.prompt &&
+          encryptedEditState == other.encryptedEditState &&
           model == other.model &&
           n == other.n &&
           size == other.size &&
@@ -701,6 +713,7 @@ class ImageEditRequest {
 
   @override
   int get hashCode => Object.hashAll([
+    encryptedEditState,
     listHash(image),
     imageFilename,
     listHash(mask),

@@ -6,6 +6,23 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased image edits
+
+Existing callers can still pass a list of images. To reuse a saved edit,
+change `ImageEditJsonRequest(images: refs, prompt: prompt)` to
+`ImageEditJsonRequest(previousRequestId: id, prompt: prompt)`. On a copy,
+use `copyWith(previousRequestId: id, reuseStoredImages: true)` to drop the
+local references. Passing `images: null` to the copy keeps the prior list.
+
+Implementers of `GeneratedImage`, `ImageEditRequest` and `ImageEditJsonRequest`
+need a nullable String getter for `encryptedEditState`. The JSON request also
+adds nullable `String? previousRequestId` and `bool? store`. `ImageResponse`
+adds `String? requestId` from the HTTP header, which participates in equality
+and is absent from body JSON. Include the new fields in copy overrides with
+the same nullable clearing convention. For example, change
+`copyWith({List<ImageReference>? images, ...})` to include
+`bool reuseStoredImages = false` and the three optional field arguments.
+
 ## Migrating from v13.x to v14.0.0
 
 Set `openai_dart: ^14.0.0` in your pubspec. Run `dart pub get` or `flutter pub get`.
