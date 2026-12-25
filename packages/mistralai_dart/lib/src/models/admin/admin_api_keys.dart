@@ -218,7 +218,7 @@ class AdminCreatedApiKey {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
-    if (actions.delete != null || actions.rotate != null)
+    if (key == null || actions.delete != null || actions.rotate != null)
       'actions': actions.toJson(),
     'created_at': createdAt,
     'expiration_date': expirationDate,

@@ -257,13 +257,11 @@ void main() {
       () => AdminCreatedApiKey.fromJson(missingSecret),
       throwsFormatException,
     );
-    expect(
-      AdminCreatedApiKey.fromJson({
-        ...missingSecret,
-        'actions': const <String, dynamic>{},
-      }).key,
-      isNull,
-    );
+    final legacy = {...missingSecret, 'actions': const <String, dynamic>{}};
+    final restored = AdminCreatedApiKey.fromJson(legacy);
+    expect(restored.key, isNull);
+    expect(restored.toJson(), legacy);
+    expect(AdminCreatedApiKey.fromJson(restored.toJson()), restored);
     expect(key.toString(), isNot(contains('secret')));
     const summary = {
       'key_id': 'k',
