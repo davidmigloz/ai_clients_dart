@@ -72,10 +72,13 @@ export 'src/client/ollama_client.dart' show OllamaClient;
 export 'src/errors/exceptions.dart'
     show
         AbortedException,
+        AbortionStage,
         ApiException,
         AuthenticationException,
         OllamaException,
         RateLimitException,
+        RequestMetadata,
+        ResponseMetadata,
         StreamException,
         TimeoutException,
         ValidationException;
@@ -182,3 +185,14 @@ export 'src/models/web/web_fetch_response.dart' show WebFetchResponse;
 export 'src/models/web/web_search_request.dart' show WebSearchRequest;
 export 'src/models/web/web_search_response.dart' show WebSearchResponse;
 export 'src/models/web/web_search_result.dart' show WebSearchResult;
+export 'src/resources/audio_resource.dart' show AudioResource;
+export 'src/resources/balance_resource.dart' show BalanceResource;
+export 'src/resources/blobs_resource.dart' show BlobsResource;
+export 'src/resources/chat_resource.dart' show ChatResource;
+export 'src/resources/completions_resource.dart' show CompletionsResource;
+export 'src/resources/embeddings_resource.dart' show EmbeddingsResource;
+export 'src/resources/models_resource.dart' show ModelsResource;
+export 'src/resources/system_one_resource.dart' show SystemOneResource;
+export 'src/resources/usage_resource.dart' show UsageResource;
+export 'src/resources/version_resource.dart' show VersionResource;
+export 'src/resources/web_resource.dart' show WebResource;

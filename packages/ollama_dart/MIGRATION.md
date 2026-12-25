@@ -8,6 +8,15 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from v5.x (unreleased)
 
+### Diagnostics and public types
+
+A failed abort future now cancels streaming requests as well as buffered
+requests. Cancellation while awaiting response headers reports
+`AbortionStage.duringRequest`. Streamed HTTP errors preserve nested audio
+details. The public library now exports the resource classes, `AbortionStage`,
+`RequestMetadata` and `ResponseMetadata`. Use a prefixed import if those names
+conflict with other clients.
+
 ### Metadata responses
 
 `ErrorResponse` and `VersionResponse` gain `copyWith` with a nullable

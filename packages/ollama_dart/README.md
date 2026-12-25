@@ -473,7 +473,7 @@ split samples. Ollama v0.40.26 supports WAV (the default) and headerless PCM,
 24 kHz mono signed 16-bit little-endian audio. The WAV header uses maximum length
 fields while streaming. The server currently accepts only `speed: 1`,
 `streamFormat: 'audio'`, and empty instructions. Discover model-specific voice
-names through `client.models.show(...).voices`. The speech route appeared in v0.40.9 and was announced for macOS in v0.40.11. Speech models require a compatible
+names through `(await client.models.show(...)).voices`. The speech route appeared in v0.40.9 and was announced for macOS in v0.40.11. Speech models require a compatible
 Ollama installation and runner; platform/model validation stays on the server.
 
 ```dart
@@ -496,7 +496,10 @@ print(translation.text);
 ```
 
 Choose a speech-to-text model supported by your server as `speechToTextModel`.
-Transcription and translation upload WAV bytes as multipart data. Stable
+Transcription and translation upload WAV bytes as multipart data. The
+transcription route is available in v0.40.8. Ollama v0.40.26 accepts WAV
+at up to 384 kHz and two hours, with a 512 MiB limit on the entire multipart
+request including headers and form fields. Stable
 v0.40.26 supports `json`, `text`, and `verbose_json`; translation requires
 v0.40.12+. Translation defaults to English; set `toLanguage` when supported by
 the model. `createTranscriptionStream` and `createTranslationStream` parse SSE
@@ -691,7 +694,7 @@ try {
 }
 ```
 
-Omit `maxResults` to use the service default of 5; the maximum is 10. Web fetch accepts a single URL and returns its title, extracted content, and links.
+Omit `maxResults` or send zero for three results. The service caps larger requests at ten. Web fetch accepts a single URL and returns its title, extracted content, and links.
 
 → [Full example](example/web_example.dart)
 
@@ -702,11 +705,12 @@ Omit `maxResults` to use the service default of 5; the maximum is 10. Web fetch 
 <details>
 <summary><b>Handle local daemon failures, retries, and streaming issues</b></summary>
 
-`ollama_dart` throws typed exceptions so you can distinguish between API failures, timeouts, aborts, and streaming problems. Catch `ApiException` first for HTTP errors, then fall back to `OllamaException` for everything else.
+`ollama_dart` throws typed exceptions so you can distinguish between API failures, timeouts, aborts, and streaming problems. Catch `ApiException` for HTTP failures and `OllamaException` for other SDK errors. Transport failures can throw `http.ClientException` and invalid JSON can throw `FormatException`. Add `http` as a direct dependency for this example.
 
 ```dart
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
 import 'package:ollama_dart/ollama_dart.dart';
 
 Future<void> main() async {
@@ -718,6 +722,10 @@ Future<void> main() async {
     stderr.writeln('Ollama API error ${error.statusCode}: ${error.message}');
   } on OllamaException catch (error) {
     stderr.writeln('Ollama client error: $error');
+  } on http.ClientException {
+    stderr.writeln('Check the Ollama host and network connection.');
+  } on FormatException {
+    stderr.writeln('The server returned a malformed response.');
   } finally {
     client.close();
   }

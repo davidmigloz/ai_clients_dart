@@ -19,6 +19,25 @@ class _ThrowingAuth implements AuthProvider {
 }
 
 void main() {
+  test('public resources and metadata can be named through the barrel', () {
+    final client = OllamaClient();
+    addTearDown(client.close);
+    expect(client.audio, isA<AudioResource>());
+    expect(client.balance, isA<BalanceResource>());
+    expect(client.blobs, isA<BlobsResource>());
+    expect(client.chat, isA<ChatResource>());
+    expect(client.completions, isA<CompletionsResource>());
+    expect(client.embeddings, isA<EmbeddingsResource>());
+    expect(client.models, isA<ModelsResource>());
+    expect(client.systemOne, isA<SystemOneResource>());
+    expect(client.usage, isA<UsageResource>());
+    expect(client.version, isA<VersionResource>());
+    expect(client.web, isA<WebResource>());
+    const error = ApiException(statusCode: 404, message: 'missing');
+    expect(error.requestMetadata, isA<RequestMetadata?>());
+    expect(error.responseMetadata, isA<ResponseMetadata?>());
+  });
+
   for (final stream in [false, true]) {
     for (final lateError in [false, true]) {
       test(
@@ -349,7 +368,19 @@ void main() {
               : transport.sent.stream.first;
           final result = expectLater(
             client.whoami(abortTrigger: abort.future),
-            throwsA(cancel ? isA<AbortedException>() : isA<TimeoutException>()),
+            throwsA(
+              cancel
+                  ? isA<AbortedException>().having(
+                      (e) => e.stage,
+                      'stage',
+                      switch (phase) {
+                        'headers' => AbortionStage.duringRequest,
+                        'body' => AbortionStage.duringResponse,
+                        _ => AbortionStage.beforeRequest,
+                      },
+                    )
+                  : isA<TimeoutException>(),
+            ),
           );
           if (phase == 'credentials') {
             await auth.started.future;

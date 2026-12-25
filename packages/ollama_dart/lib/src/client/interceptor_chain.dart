@@ -128,6 +128,7 @@ class InterceptorChain {
     final elapsed = Stopwatch()..start();
     final result = Completer<http.Response>();
     final signal = Completer<void>();
+    var stage = AbortionStage.beforeRequest;
     StreamSubscription<List<int>>? body;
     request.followRedirects = allowRedirects(
       request,
@@ -150,9 +151,7 @@ class InterceptorChain {
               request.headers['X-Request-ID'] ??
               generateRequestId(),
           timestamp: DateTime.now(),
-          stage: body == null
-              ? AbortionStage.beforeRequest
-              : AbortionStage.duringResponse,
+          stage: stage,
           reason: cause == null ? null : transportError(cause),
         ),
       );
@@ -162,6 +161,7 @@ class InterceptorChain {
       try {
         if (result.isCompleted) return;
         ensureNotClosed?.call();
+        stage = AbortionStage.duringRequest;
         final response = await httpClient.send(
           _AbortableRequestWrapper(request, signal.future),
         );
@@ -169,6 +169,7 @@ class InterceptorChain {
           response.stream.listen(null).cancel().ignore();
           return;
         }
+        stage = AbortionStage.duringResponse;
         final bytes = BytesBuilder(copy: false);
         body = response.stream.listen(
           bytes.add,

@@ -1,12 +1,13 @@
 // ignore_for_file: avoid_print
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
 import 'package:ollama_dart/ollama_dart.dart';
 
 /// Example demonstrating version and health check with the Ollama API.
 ///
 /// This is useful for CI/CD integration and verifying server connectivity.
-void main() async {
+Future<void> main() async {
   final client = OllamaClient();
 
   try {
@@ -21,14 +22,20 @@ void main() async {
     final isHealthy = await checkServerHealth(client);
     if (isHealthy) {
       print('Ollama server is healthy and ready!');
-      exit(0);
+      exitCode = 0;
     } else {
       print('Ollama server health check failed!');
-      exit(1);
+      exitCode = 1;
     }
   } on OllamaException catch (e) {
     print('Error connecting to Ollama: ${e.message}');
-    exit(1);
+    exitCode = 1;
+  } on http.ClientException {
+    print('Check the Ollama host and network connection.');
+    exitCode = 1;
+  } on FormatException {
+    print('The server returned a malformed response.');
+    exitCode = 1;
   } finally {
     client.close();
   }

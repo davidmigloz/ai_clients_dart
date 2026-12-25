@@ -293,18 +293,19 @@ mixin StreamingResource on ResourceBase {
     controller = StreamController<T>(
       onListen: () {
         if (abortTrigger != null) {
-          unawaited(
-            abortTrigger.then((_) {
-              finish(
-                AbortedException(
-                  message: 'Request aborted by user',
-                  correlationId: requestId,
-                  timestamp: DateTime.now(),
-                  stage: AbortionStage.duringStream,
-                ),
-              );
-            }, onError: (Object _, StackTrace _) {}),
-          );
+          void abort([Object? cause]) {
+            finish(
+              AbortedException(
+                message: 'Request aborted by user',
+                correlationId: requestId,
+                timestamp: DateTime.now(),
+                stage: AbortionStage.duringStream,
+                reason: cause,
+              ),
+            );
+          }
+
+          unawaited(abortTrigger.then((_) => abort(), onError: abort));
         }
         unawaited(run());
       },
@@ -381,11 +382,15 @@ mixin StreamingResource on ResourceBase {
   OllamaException mapHttpError(http.Response response) {
     final statusCode = response.statusCode;
     var message = 'HTTP $statusCode error';
+    final details = <Object>[];
 
     try {
       final errorDetails = jsonDecode(response.body);
       if (errorDetails is Map<String, dynamic>) {
         final error = errorDetails['error'];
+        if (error is Map<String, dynamic>) {
+          details.add({...error}..remove('signin_url'));
+        }
         message = switch (error) {
           String() => error,
           Map<String, dynamic>() => error['message']?.toString() ?? message,
@@ -401,6 +406,7 @@ mixin StreamingResource on ResourceBase {
     if (statusCode == 401) {
       return AuthenticationException(
         message: message,
+        details: details,
         signinUrl: signInHint(response.body),
       );
     }
@@ -418,11 +424,16 @@ mixin StreamingResource on ResourceBase {
       return RateLimitException(
         statusCode: statusCode,
         message: message,
+        details: details,
         retryAfter: retryAfter,
       );
     }
 
-    return ApiException(statusCode: statusCode, message: message);
+    return ApiException(
+      statusCode: statusCode,
+      message: message,
+      details: details,
+    );
   }
 
   /// Logs a streaming error.

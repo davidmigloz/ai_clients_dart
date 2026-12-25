@@ -162,31 +162,110 @@ void main() {
     },
   );
 
-  for (final status in [400, 401, 429]) {
-    test('speech maps OpenAI error envelope with status $status', () async {
-      final client = clientFor(
-        MockClient(
-          (_) async => http.Response(
-            '{"error":{"message":"speech failed","type":"invalid_request_error","code":$status}}',
-            status,
+  for (final (status, type, message) in [
+    (400, 'invalid_request_error', 'audio file is empty'),
+    (401, 'authentication_error', 'sign in'),
+    (
+      404,
+      'not_found_error',
+      'model "example-model" not found, try pulling it first',
+    ),
+    (413, 'api_error', 'audio uploads are limited to 512 MB'),
+    (429, 'rate_limit_error', 'slow down'),
+  ]) {
+    test(
+      'audio preserves the HTTP $status error envelope on both transports',
+      () async {
+        final detail = {
+          'message': message,
+          'type': type,
+          'param': null,
+          'code': status == 429 ? 'limit' : null,
+        };
+        final client = clientFor(
+          MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'error': {
+                  ...detail,
+                  if (status == 401) 'signin_url': 'https://ollama.com/connect',
+                },
+              }),
+              status,
+            ),
+          ),
+        );
+        final matcher = status == 401
+            ? isA<AuthenticationException>()
+            : status == 429
+            ? isA<RateLimitException>()
+            : isA<ApiException>();
+        final expected = throwsA(
+          matcher
+              .having((e) => e.message, 'message', message)
+              .having((e) => e.statusCode, 'status', status)
+              .having((e) => e.details, 'details', [detail]),
+        );
+        await expectLater(
+          client.audio.createSpeech(request: _speech),
+          expected,
+        );
+        await expectLater(
+          client.audio.createSpeechStream(request: _speech).toList(),
+          expected,
+        );
+        final upload = TranscriptionRequest(
+          model: 'audio',
+          file: AudioFile(bytes: const [0]),
+        );
+        await expectLater(
+          client.audio.createTranscription(request: upload),
+          expected,
+        );
+        await expectLater(
+          client.audio.createTranscriptionStream(request: upload).toList(),
+          expected,
+        );
+      },
+    );
+  }
+
+  test('SSE mid-stream failure retains the compatibility error payload', () async {
+    const payload =
+        '{"error":{"message":"failed","type":"api_error","param":null,"code":null}}';
+    final client = clientFor(
+      _StreamClient(
+        (_) async => http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              'data: {"type":"transcript.text.delta","delta":"Hi"}\n\ndata: $payload\n\n',
+            ),
+          ),
+          200,
+        ),
+      ),
+    );
+    final stream = client.audio.createTranscriptionStream(
+      request: TranscriptionRequest(
+        model: 'audio',
+        file: AudioFile(bytes: const [0]),
+      ),
+    );
+    await expectLater(
+      stream,
+      emitsInOrder([
+        const TranscriptTextDelta(delta: 'Hi'),
+        emitsError(
+          isA<StreamException>().having(
+            (e) => e.partialData,
+            'raw SSE payload',
+            payload,
           ),
         ),
-      );
-      final matcher = status == 401
-          ? isA<AuthenticationException>()
-          : status == 429
-          ? isA<RateLimitException>()
-          : isA<ApiException>();
-      await expectLater(
-        client.audio.createSpeech(request: _speech),
-        throwsA(matcher.having((e) => e.message, 'message', 'speech failed')),
-      );
-      await expectLater(
-        client.audio.createSpeechStream(request: _speech).toList(),
-        throwsA(matcher.having((e) => e.message, 'message', 'speech failed')),
-      );
-    });
-  }
+        emitsDone,
+      ]),
+    );
+  });
 
   test(
     'speech streaming delivers first binary chunk before completion',

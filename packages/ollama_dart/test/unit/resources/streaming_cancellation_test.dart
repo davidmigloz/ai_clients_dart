@@ -676,12 +676,19 @@ void main() {
       abortTrigger: signal.future,
     ).toList();
     final pending = await sent;
-    signal.completeError(StateError('not an abort signal'));
-    await Future<void>.delayed(Duration.zero);
-    pending.response.complete(
-      http.StreamedResponse(Stream.value(utf8.encode('{"done":true}')), 200),
+    final check = expectLater(
+      result,
+      throwsA(
+        isA<AbortedException>().having(
+          (e) => e.stage,
+          'stage',
+          AbortionStage.duringStream,
+        ),
+      ),
     );
-    expect(await result.timeout(deadline), hasLength(1));
+    signal.completeError(StateError('failed signal'));
+    await check.timeout(deadline);
+    await (pending.request as http.Abortable).abortTrigger!.timeout(deadline);
   });
 
   test(
