@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../messages/fallback_config.dart';
+import '../sources/image_source.dart';
 import '../tools/built_in_tools.dart' show McpListedTool;
 import '../tools/tool_caller.dart';
 import '../tools/tool_change_reference.dart';
@@ -1998,8 +1999,86 @@ final class McpToolListingBlock extends ContentBlock {
       'McpToolListingBlock(serverName: $serverName, tools: ${tools.length})';
 }
 
-/// Content of an MCP tool result — either a plain string or a list of
-/// text blocks.
+/// A single text or base64 image returned by an MCP server.
+sealed class MCPResultItem {
+  const MCPResultItem();
+
+  /// Parse a nested MCP response block.
+  factory MCPResultItem.fromJson(Object? json) => switch (json) {
+    {'type': 'text', 'text': String()} when json is Map<String, dynamic> =>
+      MCPResultText(TextBlock.fromJson(json)),
+    {'type': 'image', 'source': final Map<String, dynamic> source}
+        when source['type'] == 'base64' &&
+            source['data'] is String &&
+            source['media_type'] is String =>
+      MCPResultImage(Base64ImageSource.fromJson(source)),
+    _ => throw const FormatException('Expected MCP text or a base64 image'),
+  };
+
+  /// Converts to response JSON.
+  Map<String, dynamic> toJson();
+}
+
+/// Text in a mixed MCP result.
+@immutable
+final class MCPResultText extends MCPResultItem {
+  /// Wrap a response text block, including its citations.
+  const MCPResultText(this.block);
+
+  /// Response text.
+  final TextBlock block;
+
+  @override
+  Map<String, dynamic> toJson() => block.toJson();
+  @override
+  bool operator ==(Object other) =>
+      other is MCPResultText && block == other.block;
+  @override
+  int get hashCode => block.hashCode;
+}
+
+/// Image in an MCP result. Transformations belong to request images only.
+@immutable
+final class MCPResultImage extends MCPResultItem {
+  /// Wrap the returned base64 image.
+  const MCPResultImage(this.source);
+
+  /// Image bytes and format.
+  final Base64ImageSource source;
+
+  @override
+  Map<String, dynamic> toJson() => {'type': 'image', 'source': source.toJson()};
+  @override
+  bool operator ==(Object other) =>
+      other is MCPResultImage && source == other.source;
+  @override
+  int get hashCode => source.hashCode;
+}
+
+/// MCP tool result containing images, optionally interleaved with text.
+@immutable
+final class MCPToolResultMixedContent extends MCPToolResultContent {
+  /// Preserve the order of the returned blocks.
+  MCPToolResultMixedContent(List<MCPResultItem> items)
+    : items = List.unmodifiable(items);
+
+  /// Text and images in original order.
+  final List<MCPResultItem> items;
+
+  @override
+  List<Map<String, dynamic>> toJson() => [
+    for (final item in items) item.toJson(),
+  ];
+  @override
+  bool operator ==(Object other) =>
+      other is MCPToolResultMixedContent && listsEqual(items, other.items);
+  @override
+  int get hashCode => listHash(items);
+  @override
+  String toString() => 'MCPToolResultMixedContent(${items.length} items)';
+}
+
+/// A plain string, text blocks, or mixed MCP result with images.
 sealed class MCPToolResultContent {
   const MCPToolResultContent();
 
@@ -2014,8 +2093,12 @@ sealed class MCPToolResultContent {
   factory MCPToolResultContent.fromJson(Object json) {
     if (json is String) return MCPToolResultStringContent(json);
     if (json is List) {
+      final items = json.map(MCPResultItem.fromJson).toList();
+      if (items.any((item) => item is MCPResultImage)) {
+        return MCPToolResultMixedContent(items);
+      }
       return MCPToolResultBlocksContent(
-        json.map((e) => TextBlock.fromJson(e as Map<String, dynamic>)).toList(),
+        items.cast<MCPResultText>().map((item) => item.block).toList(),
       );
     }
     throw FormatException(

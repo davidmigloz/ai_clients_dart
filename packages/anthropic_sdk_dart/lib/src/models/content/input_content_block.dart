@@ -2758,6 +2758,83 @@ class MCPToolUseInputBlock extends InputContentBlock {
       'cacheControl: $cacheControl)';
 }
 
+/// Request text or a base64 image to replay within an MCP tool result.
+sealed class MCPResultInputItem {
+  const MCPResultInputItem();
+
+  /// Parse the input fields separately from response-only citation metadata.
+  factory MCPResultInputItem.fromJson(Object? json) {
+    switch (MCPResultItem.fromJson(json)) {
+      case MCPResultText():
+        return MCPResultInputText(
+          TextInputBlock.fromJson(json! as Map<String, dynamic>),
+        );
+      case MCPResultImage(:final source):
+        final data = json! as Map<String, dynamic>;
+        if (data['cache_control'] != null) {
+          throw const FormatException('MCP images cannot have cache control');
+        }
+        final transformations = data['transformations'];
+        return MCPResultInputImage(
+          source,
+          transformations: transformations == null
+              ? null
+              : ImageTransformations.fromJson(
+                  transformations as Map<String, dynamic>,
+                ),
+        );
+    }
+  }
+
+  /// Converts to request JSON.
+  Map<String, dynamic> toJson();
+}
+
+/// Request text in an MCP result.
+@immutable
+final class MCPResultInputText extends MCPResultInputItem {
+  /// Use request citations and optional cache control.
+  const MCPResultInputText(this.block);
+
+  /// Text to send back.
+  final TextInputBlock block;
+
+  @override
+  Map<String, dynamic> toJson() => block.toJson();
+  @override
+  bool operator ==(Object other) =>
+      other is MCPResultInputText && block == other.block;
+  @override
+  int get hashCode => block.hashCode;
+}
+
+/// Request image in an MCP result. Requires mcp-client-2026-11-21.
+@immutable
+final class MCPResultInputImage extends MCPResultInputItem {
+  /// Send base64 data, optionally controlling oversized image handling.
+  const MCPResultInputImage(this.source, {this.transformations});
+
+  /// The original base64 source.
+  final Base64ImageSource source;
+
+  /// Optional input-only image policy.
+  final ImageTransformations? transformations;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'image',
+    'source': source.toJson(),
+    'transformations': ?transformations?.toJson(),
+  };
+  @override
+  bool operator ==(Object other) =>
+      other is MCPResultInputImage &&
+      source == other.source &&
+      transformations == other.transformations;
+  @override
+  int get hashCode => Object.hash(source, transformations);
+}
+
 /// MCP tool result block for input messages.
 ///
 /// Used when round-tripping a user message containing an MCP tool result.
@@ -2769,17 +2846,27 @@ class MCPToolResultInputBlock extends InputContentBlock {
   /// The content of the tool result.
   final MCPToolResultContent? content;
 
-  final List<TextInputBlock>? _textContent;
+  final List<MCPResultInputItem>? _items;
+
+  /// Request blocks in order, or null for string and absent content.
+  List<MCPResultInputItem>? get items {
+    if (_items != null) return _items;
+    final wire = content?.toJson();
+    return wire is List
+        ? List.unmodifiable(wire.map(MCPResultInputItem.fromJson))
+        : null;
+  }
 
   /// Request text blocks, including any nested cache control.
-  List<TextInputBlock>? get textContent =>
-      _textContent ??
-      switch (content) {
-        MCPToolResultBlocksContent(:final blocks) => List.unmodifiable(
-          blocks.map((block) => TextInputBlock.fromJson(block.toJson())),
-        ),
-        _ => null,
-      };
+  List<TextInputBlock>? get textContent {
+    final values = items;
+    if (values == null || values.any((item) => item is MCPResultInputImage)) {
+      return null;
+    }
+    return List.unmodifiable(
+      values.cast<MCPResultInputText>().map((item) => item.block),
+    );
+  }
 
   /// Whether this result represents an error.
   final bool? isError;
@@ -2793,7 +2880,7 @@ class MCPToolResultInputBlock extends InputContentBlock {
     this.content,
     this.isError,
     this.cacheControl,
-  }) : _textContent = null;
+  }) : _items = null;
 
   /// Creates a result from request text blocks with their input-only fields.
   MCPToolResultInputBlock.withTextContent({
@@ -2801,17 +2888,33 @@ class MCPToolResultInputBlock extends InputContentBlock {
     required List<TextInputBlock> textContent,
     this.isError,
     this.cacheControl,
-  }) : _textContent = List.unmodifiable(textContent),
+  }) : _items = List.unmodifiable(textContent.map(MCPResultInputText.new)),
        content = MCPToolResultBlocksContent(
          List.unmodifiable(
            textContent.map((block) => TextBlock.fromJson(block.toJson())),
          ),
        );
 
+  /// Build a request result from interleaved text and base64 images.
+  factory MCPToolResultInputBlock.withItems({
+    required String toolUseId,
+    required List<MCPResultInputItem> items,
+    bool? isError,
+    CacheControlEphemeral? cacheControl,
+  }) => MCPToolResultInputBlock._(
+    toolUseId: toolUseId,
+    items: List.unmodifiable(items),
+    content: MCPToolResultContent.fromJson([
+      for (final item in items) item.toJson(),
+    ]),
+    isError: isError,
+    cacheControl: cacheControl,
+  );
+
   const MCPToolResultInputBlock._({
     required this.toolUseId,
     required this.content,
-    required this._textContent,
+    required this._items,
     required this.isError,
     required this.cacheControl,
   });
@@ -2822,13 +2925,8 @@ class MCPToolResultInputBlock extends InputContentBlock {
     return MCPToolResultInputBlock._(
       toolUseId: json['tool_use_id'] as String,
       content: value == null ? null : MCPToolResultContent.fromJson(value),
-      textContent: value is List
-          ? List.unmodifiable(
-              value.map(
-                (Object? block) =>
-                    TextInputBlock.fromJson(block! as Map<String, dynamic>),
-              ),
-            )
+      items: value is List
+          ? List.unmodifiable(value.map(MCPResultInputItem.fromJson))
           : null,
       isError: json['is_error'] as bool?,
       cacheControl: json['cache_control'] != null
@@ -2843,7 +2941,7 @@ class MCPToolResultInputBlock extends InputContentBlock {
   Map<String, dynamic> toJson() => {
     'type': 'mcp_tool_result',
     'tool_use_id': toolUseId,
-    if (textContent case final blocks?)
+    if (items case final blocks?)
       'content': [for (final block in blocks) block.toJson()]
     else if (content case final value?)
       'content': value.toJson(),
@@ -2863,7 +2961,7 @@ class MCPToolResultInputBlock extends InputContentBlock {
       content: content == unsetCopyWithValue
           ? this.content
           : content as MCPToolResultContent?,
-      textContent: content == unsetCopyWithValue ? _textContent : null,
+      items: content == unsetCopyWithValue ? _items : null,
       isError: isError == unsetCopyWithValue ? this.isError : isError as bool?,
       cacheControl: cacheControl == unsetCopyWithValue
           ? this.cacheControl
@@ -2878,18 +2976,13 @@ class MCPToolResultInputBlock extends InputContentBlock {
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
           content == other.content &&
-          listsEqual(textContent, other.textContent) &&
+          listsEqual(items, other.items) &&
           isError == other.isError &&
           cacheControl == other.cacheControl;
 
   @override
-  int get hashCode => Object.hash(
-    toolUseId,
-    content,
-    listHash(textContent),
-    isError,
-    cacheControl,
-  );
+  int get hashCode =>
+      Object.hash(toolUseId, content, listHash(items), isError, cacheControl);
 
   @override
   String toString() =>

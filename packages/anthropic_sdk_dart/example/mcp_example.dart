@@ -6,8 +6,9 @@ import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 ///
 /// Set ANTHROPIC_API_KEY and MCP_SERVER_URL. Set MCP_AUTHORIZATION_TOKEN if
 /// the server requires an OAuth access token. Tool listing and pinning use the
-/// Claude API's mcp-client-2026-09-15 beta.
-Future<void> main() async {
+/// Claude API's mcp-client-2026-09-15 beta. Pass --images for a trusted
+/// chart server to enable image results on the November connector beta.
+Future<void> main(List<String> args) async {
   final url = Platform.environment['MCP_SERVER_URL'];
   if (url == null || url.isEmpty) {
     stderr.writeln('Set MCP_SERVER_URL and ANTHROPIC_API_KEY.');
@@ -16,12 +17,21 @@ Future<void> main() async {
   }
 
   final client = AnthropicClient.fromEnvironment();
-  const beta = ['mcp-client-2026-09-15'];
+  final images = args.contains('--images');
+  final beta = [
+    if (images) 'mcp-client-2026-11-21' else 'mcp-client-2026-09-15',
+  ];
   const serverName = 'remote-tools';
   final request = MessageCreateRequest(
     model: 'claude-sonnet-5-5',
     maxTokens: 512,
-    messages: [InputMessage.user('Which tools can you use?')],
+    messages: [
+      InputMessage.user(
+        images
+            ? 'Show a sample chart using the chart tool.'
+            : 'Which tools can you use?',
+      ),
+    ],
     mcpServers: [
       McpConnectorServer(
         name: serverName,
@@ -37,6 +47,13 @@ Future<void> main() async {
   try {
     final first = await client.messages.create(request, betas: beta);
     stdout.writeln(first.text);
+    for (final result in first.content.whereType<MCPToolResultBlock>()) {
+      if (result.content case MCPToolResultMixedContent(:final items)) {
+        for (final image in items.whereType<MCPResultImage>()) {
+          stdout.writeln(image.source.mediaType.value);
+        }
+      }
+    }
 
     final listings = first.content.whereType<McpToolListingBlock>();
     if (listings.isEmpty) return;

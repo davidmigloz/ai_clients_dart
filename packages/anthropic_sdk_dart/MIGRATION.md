@@ -8,6 +8,37 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Read mixed MCP results
+
+Add `MCPToolResultMixedContent` to exhaustive switches over
+`MCPToolResultContent` and update mocks of `MCPToolResultInputBlock` with
+the `items` getter. String and text-only responses keep their original types.
+Use `mcp-client-2026-11-21` alone among MCP flags when requesting images.
+
+```dart
+// Before
+if (result.content case MCPToolResultBlocksContent(:final blocks)) {
+  for (final block in blocks) print(block.text);
+}
+
+// After
+switch (result.content) {
+  case MCPToolResultStringContent(:final text):
+    print(text);
+  case MCPToolResultBlocksContent(:final blocks):
+    for (final block in blocks) print(block.text);
+  case MCPToolResultMixedContent(:final items):
+    for (final item in items) {
+      switch (item) {
+        case MCPResultImage(:final source):
+          print(source.mediaType);
+        case MCPResultText(:final block):
+          print(block.text);
+      }
+    }
+}
+```
+
 ### Handle the wait tool in exhaustive switches
 
 Add a `WaitTool` branch to switches over `BuiltInTool`. Regenerate
