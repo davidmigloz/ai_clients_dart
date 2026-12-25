@@ -5,6 +5,7 @@ import '../common/prompt_cache_breakpoint.dart' show PromptCacheBreakpointTtl;
 import '../images/image_common.dart' show ImageComplexity;
 import '../images/image_tool_error.dart';
 import '../images/svg_options.dart' show SvgOptions, SvgUsage;
+import '../responses/config/configuration_tool_update.dart';
 import '../responses/config/configuration_update_text.dart';
 import '../responses/items/item.dart' show Item;
 import '../responses/items/output_item.dart' show OutputItem;
@@ -8455,7 +8456,13 @@ final class LiveInputResponseConfigurationUpdateItemParam
       ) {
     validate();
   }
-  static const Set<String> _knownKeys = {'id', 'reasoning', 'text', 'type'};
+  static const Set<String> _knownKeys = {
+    'id',
+    'reasoning',
+    'text',
+    'tools',
+    'type',
+  };
 
   /// Complete immutable wire object; all declared fields below are typed.
   final Map<String, dynamic> rawJson;
@@ -8477,6 +8484,19 @@ final class LiveInputResponseConfigurationUpdateItemParam
   /// Distinguishes absent `reasoning` from an explicit null.
   bool get hasReasoning => rawJson.containsKey('reasoning');
 
+  /// Typed changes to the active tool set.
+  ConfigurationToolUpdate? get tools => !hasTools
+      ? null
+      : ConfigurationToolUpdate.fromJson(
+          requireLiveObject(
+            rawJson['tools'],
+            'LiveInputResponseConfigurationUpdateItemParam.tools',
+          ),
+        );
+
+  /// Whether this item changes tool availability.
+  bool get hasTools => rawJson.containsKey('tools');
+
   /// Canonical text output update with a required plain text or JSON Schema format.
   /// The original wire object, including future text metadata, stays in [rawJson].
   ConfigurationUpdateText? get text => !hasText
@@ -8495,11 +8515,22 @@ final class LiveInputResponseConfigurationUpdateItemParam
   /// Canonical `type` value.
   String get type => rawJson['type'] as String;
   @override
-  void validate() => _validateInputComponent(
-    'ResponseConfigurationUpdateItemParam',
-    rawJson,
-    'LiveInputResponseConfigurationUpdateItemParam',
-  );
+  void validate() {
+    if (hasTools) {
+      ConfigurationToolUpdate.fromJson(
+        requireLiveObject(
+          rawJson['tools'],
+          'LiveInputResponseConfigurationUpdateItemParam.tools',
+        ),
+      );
+    }
+    _validateInputComponent(
+      'ResponseConfigurationUpdateItemParam',
+      rawJson,
+      'LiveInputResponseConfigurationUpdateItemParam',
+    );
+  }
+
   @override
   Map<String, dynamic> toJson() => Map<String, dynamic>.of(rawJson);
 
@@ -8509,6 +8540,8 @@ final class LiveInputResponseConfigurationUpdateItemParam
     bool clearId = false,
     Object? reasoning = liveUnset,
     bool clearReasoning = false,
+    Object? tools = liveUnset,
+    bool clearTools = false,
     Object? text = liveUnset,
     bool clearText = false,
     Map<String, dynamic>? rawJson,
@@ -8522,12 +8555,14 @@ final class LiveInputResponseConfigurationUpdateItemParam
       {
         'id': id,
         'reasoning': reasoning,
+        'tools': tools is ConfigurationToolUpdate ? tools.toJson() : tools,
         'text': text is ConfigurationUpdateText ? text.toJson() : text,
       },
       <String>{
         if (clearId) 'id',
         if (clearReasoning) 'reasoning',
         if (clearText) 'text',
+        if (clearTools) 'tools',
       },
       'LiveInputResponseConfigurationUpdateItemParam',
     ),

@@ -1,10 +1,10 @@
 part of 'input_content.dart';
 
-/// Audio in a Responses user message, supplied by file ID or inline data URL.
+/// Audio in a Responses user message or tool result, supplied by file ID or inline data URL.
 ///
 /// Container formats may omit [format]. Raw PCM requires an explicit format.
 /// Remote audio URLs are unsupported. Use a user message with Responses create
-/// or compaction. The token-count endpoint has a different input contract.
+/// or compaction. Tool results also support token counting and beta injection.
 @immutable
 final class InputAudioContent extends InputContent {
   /// References an audio clip uploaded through the Files API.
@@ -242,6 +242,7 @@ final class InputAudioBufferReference extends InputContent {
 void validateResponsesMediaInput(
   Object? input, {
   bool allowAudio = true,
+  bool allowToolAudio = false,
   bool allowVideo = true,
   bool allowBufferReferences = false,
 }) {
@@ -273,9 +274,16 @@ void validateResponsesMediaInput(
         'type': 'function_call_output' || 'custom_tool_call_output',
         'output': final List<dynamic> output,
       }:
+        if (allowToolAudio) {
+          for (final part in output) {
+            if (part is Map<String, dynamic> && part['type'] == 'input_audio') {
+              InputAudioContent.fromJson(part);
+            }
+          }
+        }
         _validateMediaParts(
           output,
-          allowAudio: false,
+          allowAudio: allowToolAudio,
           allowVideo: false,
           allowBufferReferences: false,
         );
@@ -297,7 +305,7 @@ void _validateMediaParts(
     }
     if (part case {'type': 'input_audio'} when !allowAudio) {
       throw ArgumentError(
-        'Audio input requires a supported Responses user message',
+        'Audio input requires a supported Responses message or tool result',
       );
     }
     if (part case {

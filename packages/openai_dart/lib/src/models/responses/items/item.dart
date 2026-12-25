@@ -6,6 +6,7 @@ import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
 import '../config/computer_call_output_status.dart';
+import '../config/configuration_tool_update.dart';
 import '../config/configuration_update_reasoning.dart';
 import '../config/configuration_update_text.dart';
 import '../config/function_call_output_status.dart';
@@ -107,6 +108,8 @@ sealed class Item {
       'web_search_call' => WebSearchCallItem.fromJson(json),
       'shell_call' => ShellCallInputItem.fromJson(json),
       'shell_call_output' => ShellCallOutputInputItem.fromJson(json),
+      'apply_patch_call' ||
+      'apply_patch_call_output' => ApplyPatchItem.fromJson(json),
       'function_call_output' => FunctionCallOutputItem.fromJson(json),
       'custom_tool_call_output' => CustomToolCallOutputInputItem.fromJson(json),
       'item_reference' => ItemReference.fromJson(json),
@@ -1112,7 +1115,7 @@ class WebSearchCallItem extends Item {
       'WebSearchCallItem(type: $type, id: $id, agent: $agent, status: $status, action: $action, results: ${results == null ? 'null' : '${results!.length} items'})';
 }
 
-/// Changes reasoning and text configuration for subsequent responses in a conversation.
+/// Changes reasoning, text and tool configuration for subsequent responses in a conversation.
 ///
 /// Keep request-level reasoning stable when changing effort with this item to
 /// preserve the cached prefix. Persistence is managed by the server and currently
@@ -1131,6 +1134,9 @@ class ConfigurationUpdateItem extends Item {
   /// Text output format to use until a subsequent update replaces it.
   final ConfigurationUpdateText? text;
 
+  /// Changes the active tools from this item onward.
+  final ConfigurationToolUpdate? tools;
+
   /// Agent metadata on the beta multi-agent protocol.
   ///
   /// Retained for contextual replay. Configuration persistence is currently
@@ -1142,6 +1148,7 @@ class ConfigurationUpdateItem extends Item {
     this.id,
     this.reasoning,
     this.text,
+    this.tools,
     this.agent,
   });
 
@@ -1158,6 +1165,11 @@ class ConfigurationUpdateItem extends Item {
           ? ConfigurationUpdateReasoning.fromJson(
               requireJsonObject(json['reasoning'], '$context.reasoning'),
               context: '$context.reasoning',
+            )
+          : null,
+      tools: json.containsKey('tools')
+          ? ConfigurationToolUpdate.fromJson(
+              requireJsonObject(json['tools'], '$context.tools'),
             )
           : null,
       text: json.containsKey('text')
@@ -1182,6 +1194,7 @@ class ConfigurationUpdateItem extends Item {
     'type': type,
     if (id != null) 'id': id,
     if (reasoning != null) 'reasoning': reasoning!.toJson(),
+    'tools': ?tools?.toJson(),
     if (text != null) 'text': text!.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
   };
@@ -1191,12 +1204,16 @@ class ConfigurationUpdateItem extends Item {
     Object? id = unsetCopyWithValue,
     Object? reasoning = unsetCopyWithValue,
     Object? text = unsetCopyWithValue,
+    Object? tools = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
   }) => ConfigurationUpdateItem(
     id: id == unsetCopyWithValue ? this.id : id as String?,
     reasoning: reasoning == unsetCopyWithValue
         ? this.reasoning
         : reasoning as ConfigurationUpdateReasoning?,
+    tools: tools == unsetCopyWithValue
+        ? this.tools
+        : tools as ConfigurationToolUpdate?,
     text: text == unsetCopyWithValue
         ? this.text
         : text as ConfigurationUpdateText?,
@@ -1210,11 +1227,12 @@ class ConfigurationUpdateItem extends Item {
           runtimeType == other.runtimeType &&
           id == other.id &&
           reasoning == other.reasoning &&
+          tools == other.tools &&
           text == other.text &&
           agent == other.agent;
 
   @override
-  int get hashCode => Object.hash(id, reasoning, text, agent);
+  int get hashCode => Object.hash(id, reasoning, text, tools, agent);
 
   @override
   String toString() =>
@@ -1239,6 +1257,9 @@ class ConfigurationUpdateItemResponse extends Item {
   /// Text output format to use until a subsequent update replaces it.
   final ConfigurationUpdateText? text;
 
+  /// Changes the active tools from this item onward.
+  final ConfigurationToolUpdate? tools;
+
   /// Agent metadata on the beta multi-agent protocol.
   final AgentTag? agent;
 
@@ -1247,6 +1268,7 @@ class ConfigurationUpdateItemResponse extends Item {
     required this.id,
     this.reasoning,
     this.text,
+    this.tools,
     this.agent,
   });
 
@@ -1263,6 +1285,11 @@ class ConfigurationUpdateItemResponse extends Item {
           ? ConfigurationUpdateReasoning.fromJson(
               requireJsonObject(json['reasoning'], '$context.reasoning'),
               context: '$context.reasoning',
+            )
+          : null,
+      tools: json.containsKey('tools')
+          ? ConfigurationToolUpdate.fromJson(
+              requireJsonObject(json['tools'], '$context.tools'),
             )
           : null,
       text: json.containsKey('text')
@@ -1287,6 +1314,7 @@ class ConfigurationUpdateItemResponse extends Item {
     'type': type,
     'id': id,
     if (reasoning != null) 'reasoning': reasoning!.toJson(),
+    'tools': ?tools?.toJson(),
     if (text != null) 'text': text!.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
   };
@@ -1297,6 +1325,7 @@ class ConfigurationUpdateItemResponse extends Item {
         id: id,
         reasoning: reasoning,
         text: text,
+        tools: tools,
         agent: agent,
       );
 
@@ -1305,12 +1334,16 @@ class ConfigurationUpdateItemResponse extends Item {
     String? id,
     Object? reasoning = unsetCopyWithValue,
     Object? text = unsetCopyWithValue,
+    Object? tools = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
   }) => ConfigurationUpdateItemResponse(
     id: id ?? this.id,
     reasoning: reasoning == unsetCopyWithValue
         ? this.reasoning
         : reasoning as ConfigurationUpdateReasoning?,
+    tools: tools == unsetCopyWithValue
+        ? this.tools
+        : tools as ConfigurationToolUpdate?,
     text: text == unsetCopyWithValue
         ? this.text
         : text as ConfigurationUpdateText?,
@@ -1324,11 +1357,12 @@ class ConfigurationUpdateItemResponse extends Item {
           runtimeType == other.runtimeType &&
           id == other.id &&
           reasoning == other.reasoning &&
+          tools == other.tools &&
           text == other.text &&
           agent == other.agent;
 
   @override
-  int get hashCode => Object.hash(id, reasoning, text, agent);
+  int get hashCode => Object.hash(id, reasoning, text, tools, agent);
 
   @override
   String toString() =>
@@ -1800,13 +1834,21 @@ sealed class FunctionCallOutput {
     }
     if (json is List) {
       return FunctionCallOutputContent(
-        decodeResponsesChildren(
-          json,
-          (e) => InputContent.fromJson(e as Map<String, dynamic>),
-        ),
+        decodeResponsesChildren(json, (e) {
+          final part = requireJsonObject(e, 'output part');
+          if (part['type'] != 'input_audio') return InputContent.fromJson(part);
+          final source = part.containsKey('file_id') ? 'file_id' : 'audio_url';
+          if (part.containsKey('file_id') == part.containsKey('audio_url') ||
+              requireJsonString(part[source], source).isEmpty) {
+            throw const FormatException('Expected one tool audio source');
+          }
+          return ReturnedInputAudioContent(
+            InputAudioOutputContent.fromJson(part),
+          );
+        }),
       );
     }
-    throw FormatException('Invalid FunctionCallOutput format: $json');
+    throw const FormatException('Invalid FunctionCallOutput format');
   }
 
   /// Converts to JSON.
@@ -1878,7 +1920,10 @@ class FunctionCallOutputItem extends Item {
   final AgentTag? agent;
 
   /// The call ID this output corresponds to.
-  final String callId;
+  final String? callId;
+
+  /// Name of the function producing this result.
+  final String? name;
 
   /// The output content.
   final FunctionCallOutput output;
@@ -1899,7 +1944,8 @@ class FunctionCallOutputItem extends Item {
   const FunctionCallOutputItem({
     this.id,
     this.agent,
-    required this.callId,
+    this.callId,
+    this.name,
     required this.output,
     this.namespace,
     this.status,
@@ -1910,7 +1956,8 @@ class FunctionCallOutputItem extends Item {
   factory FunctionCallOutputItem.string({
     String? id,
     AgentTag? agent,
-    required String callId,
+    String? callId,
+    String? name,
     required String output,
     String? namespace,
     FunctionCallStatus? status,
@@ -1920,6 +1967,7 @@ class FunctionCallOutputItem extends Item {
       id: id,
       agent: agent,
       callId: callId,
+      name: name,
       output: FunctionCallOutputString(output),
       namespace: namespace,
       status: status,
@@ -1934,7 +1982,8 @@ class FunctionCallOutputItem extends Item {
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
-      callId: json['call_id'] as String,
+      callId: json['call_id'] as String?,
+      name: json['name'] as String?,
       output: FunctionCallOutput.fromJson(json['output']),
       namespace: json['namespace'] as String?,
       status: json['status'] != null
@@ -1951,7 +2000,8 @@ class FunctionCallOutputItem extends Item {
     'type': 'function_call_output',
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
-    'call_id': callId,
+    'call_id': ?callId,
+    'name': ?name,
     'output': output.toJson(),
     if (namespace != null) 'namespace': namespace,
     if (status != null) 'status': status!.toJson(),
@@ -1964,7 +2014,8 @@ class FunctionCallOutputItem extends Item {
   FunctionCallOutputItem copyWith({
     Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
-    String? callId,
+    Object? callId = unsetCopyWithValue,
+    Object? name = unsetCopyWithValue,
     FunctionCallOutput? output,
     Object? namespace = unsetCopyWithValue,
     Object? status = unsetCopyWithValue,
@@ -1973,7 +2024,8 @@ class FunctionCallOutputItem extends Item {
     return FunctionCallOutputItem(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
-      callId: callId ?? this.callId,
+      callId: callId == unsetCopyWithValue ? this.callId : callId as String?,
+      name: name == unsetCopyWithValue ? this.name : name as String?,
       output: output ?? this.output,
       namespace: identical(namespace, unsetCopyWithValue)
           ? this.namespace
@@ -1994,6 +2046,7 @@ class FunctionCallOutputItem extends Item {
           runtimeType == other.runtimeType &&
           id == other.id &&
           agent == other.agent &&
+          name == other.name &&
           callId == other.callId &&
           output == other.output &&
           namespace == other.namespace &&
@@ -2002,11 +2055,11 @@ class FunctionCallOutputItem extends Item {
 
   @override
   int get hashCode =>
-      Object.hash(id, agent, callId, output, namespace, status, caller);
+      Object.hash(id, agent, callId, name, output, namespace, status, caller);
 
   @override
   String toString() =>
-      'FunctionCallOutputItem(id: $id, agent: $agent, callId: $callId, output: $output, namespace: $namespace, status: $status, caller: $caller)';
+      'FunctionCallOutputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], namespace: $namespace, status: $status, caller: $caller)';
 }
 
 /// Reference to a previously created item.
@@ -2121,6 +2174,9 @@ class CustomToolCallOutputInputItem extends Item {
   /// The output from the custom tool call.
   final FunctionCallOutput output;
 
+  /// Status echoed by the service.
+  final FunctionCallStatus? status;
+
   /// The execution context that produced the tool call this output responds
   /// to.
   final ToolCallCaller? caller;
@@ -2131,6 +2187,7 @@ class CustomToolCallOutputInputItem extends Item {
     this.agent,
     required this.callId,
     required this.output,
+    this.status,
     this.caller,
   });
 
@@ -2140,6 +2197,7 @@ class CustomToolCallOutputInputItem extends Item {
     AgentTag? agent,
     required String callId,
     required String output,
+    FunctionCallStatus? status,
     ToolCallCaller? caller,
   }) {
     return CustomToolCallOutputInputItem(
@@ -2147,6 +2205,7 @@ class CustomToolCallOutputInputItem extends Item {
       agent: agent,
       callId: callId,
       output: FunctionCallOutputString(output),
+      status: status,
       caller: caller,
     );
   }
@@ -2160,6 +2219,9 @@ class CustomToolCallOutputInputItem extends Item {
           : null,
       callId: json['call_id'] as String,
       output: FunctionCallOutput.fromJson(json['output']),
+      status: json['status'] == null
+          ? null
+          : FunctionCallStatus.fromJson(json['status'] as String),
       caller: json['caller'] != null
           ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -2173,6 +2235,7 @@ class CustomToolCallOutputInputItem extends Item {
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
     'output': output.toJson(),
+    'status': ?status?.toJson(),
     if (caller != null) 'caller': caller!.toJson(),
   };
 
@@ -2184,15 +2247,16 @@ class CustomToolCallOutputInputItem extends Item {
           id == other.id &&
           agent == other.agent &&
           callId == other.callId &&
+          status == other.status &&
           output == other.output &&
           caller == other.caller;
 
   @override
-  int get hashCode => Object.hash(id, agent, callId, output, caller);
+  int get hashCode => Object.hash(id, agent, callId, output, status, caller);
 
   @override
   String toString() =>
-      'CustomToolCallOutputInputItem(id: $id, agent: $agent, callId: $callId, output: $output, caller: $caller)';
+      'CustomToolCallOutputInputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], caller: $caller)';
 }
 
 /// A tool search call input item.
@@ -3884,4 +3948,142 @@ class ShellCallOutputInputItem extends Item {
   @override
   String toString() =>
       'ShellCallOutputInputItem(id: $id, agent: ${agent == null ? 'null' : '[${agent!.agentName.length} chars]'}, callId: $callId, status: $status, output: ${output.length} chunks, maxOutputLength: $maxOutputLength, caller: ${caller == null ? 'null' : caller.runtimeType})';
+}
+
+/// A proposed file operation or a client-reported result. Never performs I/O.
+@immutable
+final class ApplyPatchItem extends Item {
+  const ApplyPatchItem._(this._json);
+
+  /// Returns a typed operation request, including the unified diff for writes.
+  factory ApplyPatchItem.call({
+    required String callId,
+    required String operation,
+    required String path,
+    String? diff,
+    bool inProgress = false,
+    String? id,
+    AgentTag? agent,
+    ToolCallCaller? caller,
+  }) => ApplyPatchItem.fromJson({
+    'type': 'apply_patch_call',
+    'id': ?id,
+    'agent': ?agent?.toJson(),
+    'caller': ?caller?.toJson(),
+    'call_id': callId,
+    'status': inProgress ? 'in_progress' : 'completed',
+    'operation': {'type': operation, 'path': path, 'diff': ?diff},
+  });
+
+  /// Reports a completed or failed client operation.
+  factory ApplyPatchItem.result({
+    required String callId,
+    required bool succeeded,
+    String? output,
+    String? id,
+    AgentTag? agent,
+    ToolCallCaller? caller,
+  }) => ApplyPatchItem.fromJson({
+    'type': 'apply_patch_call_output',
+    'id': ?id,
+    'agent': ?agent?.toJson(),
+    'caller': ?caller?.toJson(),
+    'call_id': callId,
+    'status': succeeded ? 'completed' : 'failed',
+    'output': ?output,
+  });
+
+  /// Parses a request or result. Returned items include a server ID.
+  factory ApplyPatchItem.fromJson(
+    Map<String, dynamic> source, {
+    bool returned = false,
+  }) {
+    const context = 'ApplyPatchItem';
+    final json = freezeFiniteJsonObject(source, context);
+    final type = requireJsonString(json['type'], '$context.type');
+    final status = requireJsonString(json['status'], '$context.status');
+    final call = requireJsonString(json['call_id'], '$context.call_id');
+    if (returned) requireJsonString(json['id'], '$context.id');
+    optionalJsonString(json, 'id', context, nullable: true);
+    if (call.isEmpty || call.length > 64) {
+      throw const FormatException('Invalid patch call ID');
+    }
+    if (type == 'apply_patch_call') {
+      if (status != 'in_progress' && status != 'completed') {
+        throw const FormatException('Invalid patch status');
+      }
+      final op = requireJsonObject(json['operation'], '$context.operation');
+      requireJsonString(op['path'], 'operation.path');
+      switch (op['type']) {
+        case 'create_file' || 'update_file':
+          requireJsonString(op['diff'], 'operation.diff');
+        case 'delete_file':
+          if (op.containsKey('diff')) {
+            throw const FormatException('Unexpected delete diff');
+          }
+        default:
+          throw const UnsupportedResponsesDiscriminator(
+            'ApplyPatchItem.operation',
+          );
+      }
+    } else {
+      requireJsonType(json, 'apply_patch_call_output', context);
+      if (status != 'failed' && status != 'completed') {
+        throw const FormatException('Invalid patch result');
+      }
+      optionalJsonString(json, 'output', context, nullable: true);
+    }
+    if (json['agent'] != null) {
+      AgentTag.fromJson(requireJsonObject(json['agent'], 'agent'));
+    }
+    if (json['caller'] != null) {
+      ToolCallCaller.fromJson(requireJsonObject(json['caller'], 'caller'));
+    }
+    return ApplyPatchItem._(json);
+  }
+  final Map<String, dynamic> _json;
+
+  /// Call or result discriminator.
+  String get type => _json['type'] as String;
+
+  /// Server-assigned item identifier.
+  String? get id => _json['id'] as String?;
+
+  /// ID shared by the call and its result.
+  String get callId => _json['call_id'] as String;
+
+  /// Status of the call or result.
+  String get status => _json['status'] as String;
+  Map<String, dynamic>? get _operation =>
+      _json['operation'] as Map<String, dynamic>?;
+
+  /// The requested create_file, update_file or delete_file operation.
+  String? get operation => _operation?['type'] as String?;
+
+  /// Untrusted path from the model. Validate it before use.
+  String? get path => _operation?['path'] as String?;
+
+  /// Proposed change on create or update.
+  String? get diff => _operation?['diff'] as String?;
+
+  /// Optional client report.
+  String? get output => _json['output'] as String?;
+
+  /// Agent on the beta multi-agent protocol.
+  AgentTag? get agent => _json['agent'] == null
+      ? null
+      : AgentTag.fromJson(requireJsonObject(_json['agent'], 'agent'));
+
+  /// Execution context.
+  ToolCallCaller? get caller => _json['caller'] == null
+      ? null
+      : ToolCallCaller.fromJson(requireJsonObject(_json['caller'], 'caller'));
+
+  @override
+  Map<String, dynamic> toJson() => _json;
+  @override
+  bool operator ==(Object other) =>
+      other is ApplyPatchItem && mapsDeepEqual(_json, other._json);
+  @override
+  int get hashCode => mapDeepHashCode(_json);
 }

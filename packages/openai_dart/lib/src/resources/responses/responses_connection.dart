@@ -325,6 +325,7 @@ class ResponsesConnection {
     final json = event.toJson();
     validateResponsesMediaInput(
       json['input'],
+      allowToolAudio: true,
       allowBufferReferences: recovery == null,
     );
     _sendFrame(json, invalidFrameKind: 'invalid_create');
@@ -457,6 +458,7 @@ class ResponsesConnection {
     final frame = event.toJson();
     validateResponsesMediaInput(
       frame['input'],
+      allowToolAudio: true,
       allowAudio: false,
       allowVideo: false,
     );

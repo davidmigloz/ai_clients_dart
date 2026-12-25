@@ -6,6 +6,7 @@ import '../common/json_helpers.dart';
 import '../images/image_common.dart';
 import '../images/image_tool_error.dart';
 import '../images/svg_options.dart';
+import '../responses/config/configuration_tool_update.dart';
 import '../responses/config/configuration_update_reasoning.dart';
 import '../responses/config/configuration_update_text.dart';
 import '../responses/config/function_call_status.dart';
@@ -15,6 +16,7 @@ import '../responses/config/tool_search_execution_type.dart';
 import '../responses/config/web_search_call_status.dart';
 import '../responses/items/item.dart'
     show
+        ApplyPatchItem,
         ConfigurationUpdateItem,
         FunctionCallOutput,
         ShellCallInputItem,
@@ -38,7 +40,7 @@ import 'conversation_message.dart';
 /// This sealed class hierarchy represents the different types of items
 /// that can be stored in a conversation, including output item types
 /// from the Responses API and conversation-specific types.
-/// [ConversationConfigurationUpdateItem] represents a stored reasoning or text update.
+/// [ConversationConfigurationUpdateItem] represents a stored reasoning, text or tool update.
 /// [ConversationShellCallItem] and [ConversationShellCallOutputItem] retain
 /// returned shell calls and results with writable input conversion helpers.
 sealed class ConversationItem {
@@ -49,6 +51,10 @@ sealed class ConversationItem {
   factory ConversationItem.fromJson(Map<String, dynamic> json) {
     final type = json['type'] as String;
     return switch (type) {
+      'apply_patch_call' ||
+      'apply_patch_call_output' => ConversationApplyPatchItem(
+        ApplyPatchItem.fromJson(json, returned: true),
+      ),
       'message' => ConversationMessageItem.fromJson(json),
       'function_call' => ConversationFunctionCallItem.fromJson(json),
       'function_call_output' => ConversationFunctionCallOutputItem.fromJson(
@@ -116,6 +122,9 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
   /// Text output format to use until a subsequent update replaces it.
   final ConfigurationUpdateText? text;
 
+  /// Changes the active tools from this item onward.
+  final ConfigurationToolUpdate? tools;
+
   /// Agent metadata on the beta multi-agent protocol.
   final AgentTag? agent;
 
@@ -124,6 +133,7 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
     required this.id,
     this.reasoning,
     this.text,
+    this.tools,
     this.agent,
   });
 
@@ -142,6 +152,11 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
           ? ConfigurationUpdateReasoning.fromJson(
               requireJsonObject(json['reasoning'], '$context.reasoning'),
               context: '$context.reasoning',
+            )
+          : null,
+      tools: json.containsKey('tools')
+          ? ConfigurationToolUpdate.fromJson(
+              requireJsonObject(json['tools'], '$context.tools'),
             )
           : null,
       text: json.containsKey('text')
@@ -166,6 +181,7 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
     'type': type,
     'id': id,
     if (reasoning != null) 'reasoning': reasoning!.toJson(),
+    'tools': ?tools?.toJson(),
     if (text != null) 'text': text!.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
   };
@@ -176,6 +192,7 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
         id: id,
         reasoning: reasoning,
         text: text,
+        tools: tools,
         agent: agent,
       );
 
@@ -184,12 +201,16 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
     String? id,
     Object? reasoning = unsetCopyWithValue,
     Object? text = unsetCopyWithValue,
+    Object? tools = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
   }) => ConversationConfigurationUpdateItem(
     id: id ?? this.id,
     reasoning: reasoning == unsetCopyWithValue
         ? this.reasoning
         : reasoning as ConfigurationUpdateReasoning?,
+    tools: tools == unsetCopyWithValue
+        ? this.tools
+        : tools as ConfigurationToolUpdate?,
     text: text == unsetCopyWithValue
         ? this.text
         : text as ConfigurationUpdateText?,
@@ -203,11 +224,12 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
           runtimeType == other.runtimeType &&
           id == other.id &&
           reasoning == other.reasoning &&
+          tools == other.tools &&
           text == other.text &&
           agent == other.agent;
 
   @override
-  int get hashCode => Object.hash(id, reasoning, text, agent);
+  int get hashCode => Object.hash(id, reasoning, text, tools, agent);
 
   @override
   String toString() =>
@@ -462,10 +484,19 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
   final String id;
 
   /// The call ID this output corresponds to.
-  final String callId;
+  final String? callId;
+
+  /// Function name when the result identifies the tool directly.
+  final String? name;
+
+  /// Namespace containing the function.
+  final String? namespace;
 
   /// The output content (can be string or list).
   final Object output;
+
+  /// Interprets plain text or multimodal results, including returned audio.
+  FunctionCallOutput get typedOutput => FunctionCallOutput.fromJson(output);
 
   /// The status of the function call.
   final FunctionCallStatus? status;
@@ -473,7 +504,9 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
   /// Creates a [ConversationFunctionCallOutputItem].
   const ConversationFunctionCallOutputItem({
     required this.id,
-    required this.callId,
+    this.callId,
+    this.name,
+    this.namespace,
     required this.output,
     this.status,
   });
@@ -484,8 +517,13 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
   ) {
     return ConversationFunctionCallOutputItem(
       id: json['id'] as String,
-      callId: json['call_id'] as String,
-      output: json['output'],
+      callId: json['call_id'] as String?,
+      name: json['name'] as String?,
+      namespace: json['namespace'] as String?,
+      output: freezeFiniteJsonObject(
+        json,
+        'ConversationFunctionCallOutputItem',
+      )['output'],
       status: json['status'] != null
           ? FunctionCallStatus.fromJson(json['status'] as String)
           : null,
@@ -496,7 +534,9 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
   Map<String, dynamic> toJson() => {
     'type': 'function_call_output',
     'id': id,
-    'call_id': callId,
+    'call_id': ?callId,
+    'name': ?name,
+    'namespace': ?namespace,
     'output': output,
     if (status != null) 'status': status!.toJson(),
   };
@@ -507,15 +547,25 @@ class ConversationFunctionCallOutputItem extends ConversationItem {
       other is ConversationFunctionCallOutputItem &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          name == other.name &&
+          namespace == other.namespace &&
           callId == other.callId &&
+          mapsDeepEqual({'value': output}, {'value': other.output}) &&
           status == other.status;
 
   @override
-  int get hashCode => Object.hash(id, callId, output, status);
+  int get hashCode => Object.hash(
+    id,
+    callId,
+    name,
+    namespace,
+    mapDeepHashCode({'value': output}),
+    status,
+  );
 
   @override
   String toString() =>
-      'ConversationFunctionCallOutputItem(id: $id, callId: $callId, output: $output, status: $status)';
+      'ConversationFunctionCallOutputItem(id: $id, callId: $callId, output: [REDACTED], status: $status)';
 }
 
 /// A reasoning item in a conversation.
@@ -2433,4 +2483,22 @@ class ConversationShellCallOutputItem extends ConversationItem {
   @override
   String toString() =>
       'ConversationShellCallOutputItem(id: $id, agent: ${agent == null ? 'null' : '[${agent!.agentName.length} chars]'}, callId: $callId, status: $status, output: ${output.length} chunks, maxOutputLength: $maxOutputLength, caller: ${caller == null ? 'null' : caller.runtimeType}, createdBy: ${createdBy == null ? 'null' : '[${createdBy!.length} chars]'})';
+}
+
+/// A patch operation or result stored in a conversation.
+@immutable
+final class ConversationApplyPatchItem extends ConversationItem {
+  /// Wraps a parsed operation or result.
+  const ConversationApplyPatchItem(this.item);
+
+  /// Typed call or result.
+  final ApplyPatchItem item;
+
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
+  @override
+  bool operator ==(Object other) =>
+      other is ConversationApplyPatchItem && other.item == item;
+  @override
+  int get hashCode => item.hashCode;
 }

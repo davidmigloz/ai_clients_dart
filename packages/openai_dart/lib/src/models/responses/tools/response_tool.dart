@@ -57,6 +57,68 @@ final class VideoReadTool extends ResponseTool {
   int get hashCode => execution.hashCode;
 }
 
+/// Allows model-generated file changes using unified diffs.
+@immutable
+final class ApplyPatchTool extends ResponseTool {
+  /// Creates the patch tool, optionally restricting invocation contexts.
+  ApplyPatchTool({
+    List<CallableToolAllowedCaller>? allowedCallers,
+    this.sendNullAllowedCallers = false,
+  }) : allowedCallers = allowedCallers == null
+           ? null
+           : List.unmodifiable(allowedCallers) {
+    if (allowedCallers != null &&
+        (sendNullAllowedCallers ||
+            allowedCallers.isEmpty ||
+            allowedCallers.contains(CallableToolAllowedCaller.unknown))) {
+      throw const FormatException('Invalid allowed callers');
+    }
+  }
+
+  /// Invocation contexts allowed to request changes.
+  final List<CallableToolAllowedCaller>? allowedCallers;
+
+  /// Preserves an explicitly null caller list.
+  final bool sendNullAllowedCallers;
+
+  /// Parses the tool and validates its caller list.
+  factory ApplyPatchTool.fromJson(Map<String, dynamic> json) {
+    requireJsonType(json, 'apply_patch', 'ApplyPatchTool');
+    final callers = json['allowed_callers'];
+    if (callers != null && callers is! List) {
+      throw const FormatException('Expected allowed callers list');
+    }
+    return ApplyPatchTool(
+      allowedCallers: (callers as List?)
+          ?.map(
+            (e) => CallableToolAllowedCaller.fromJson(
+              requireJsonString(e, 'caller'),
+            ),
+          )
+          .toList(),
+      sendNullAllowedCallers:
+          callers == null && json.containsKey('allowed_callers'),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'apply_patch',
+    if (sendNullAllowedCallers || allowedCallers != null)
+      'allowed_callers': allowedCallers?.map((e) => e.toJson()).toList(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ApplyPatchTool &&
+      listsEqual(allowedCallers, other.allowedCallers) &&
+      sendNullAllowedCallers == other.sendNullAllowedCallers;
+
+  @override
+  int get hashCode =>
+      Object.hash(listHash(allowedCallers), sendNullAllowedCallers);
+}
+
 /// Hosted UTC clock tool used by persistent reasoning.
 @immutable
 final class ClockTool extends ResponseTool {
@@ -121,6 +183,7 @@ sealed class ResponseTool {
       'mcp' => McpTool.fromJson(json),
       'namespace' => NamespaceTool.fromJson(json),
       'clock' => ClockTool.fromJson(json),
+      'apply_patch' => ApplyPatchTool.fromJson(json),
       'shell' => ShellTool.fromJson(json),
       'local_shell' => LocalShellTool.fromJson(json),
       'tool_search' => ToolSearchTool.fromJson(json),

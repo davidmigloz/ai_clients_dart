@@ -80,7 +80,11 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
     final type = requireResponsesType(json, 'OutputItem');
     try {
       return switch (type) {
+        'apply_patch_call' ||
+        'apply_patch_call_output' => ApplyPatchOutputItem.fromJson(json),
         'message' => MessageOutputItem.fromJson(json),
+        'configuration_update' => ConfigurationUpdateOutputItem.fromJson(json),
+        'function_call_output' => FunctionResultOutputItem.fromJson(json),
         'function_call' => FunctionCallOutputItemResponse.fromJson(json),
         'reasoning' => ReasoningItem.fromJson(json),
         'reasoning_deadline' ||
@@ -3785,7 +3789,7 @@ class CustomToolCallOutputItem extends OutputItem {
 
   @override
   String toString() =>
-      'CustomToolCallOutputItem(id: $id, agent: $agent, callId: $callId, output: $output, status: $status, createdBy: $createdBy, caller: $caller)';
+      'CustomToolCallOutputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], status: $status, createdBy: $createdBy, caller: $caller)';
 }
 
 /// An additional tools output item.
@@ -4262,4 +4266,96 @@ final class UnknownReasoningSummaryPart extends ReasoningSummaryPart {
 
   @override
   String toString() => 'UnknownReasoningSummaryPart(${rawJson.length} keys)';
+}
+
+/// A configuration change returned in response output or a streaming event.
+@immutable
+final class ConfigurationUpdateOutputItem extends OutputItem {
+  const ConfigurationUpdateOutputItem._(this.update, {required super.wire});
+
+  /// Stored configuration with the server-assigned ID.
+  final ConfigurationUpdateItemResponse update;
+
+  /// Parses the update while retaining unrecognized wire fields.
+  factory ConfigurationUpdateOutputItem.fromJson(Map<String, dynamic> source) {
+    final json = snapshotResponsesJson(source, 'ConfigurationUpdateOutputItem');
+    return ConfigurationUpdateOutputItem._(
+      ConfigurationUpdateItemResponse.fromJson(json),
+      wire: ResponsesWireSnapshot(json),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, update.toJson, type: 'configuration_update');
+}
+
+/// A function result in response output, separate from a model function call.
+@immutable
+final class FunctionResultOutputItem extends OutputItem {
+  const FunctionResultOutputItem._(
+    this.result,
+    this.id,
+    this.status,
+    this.createdBy, {
+    required super.wire,
+  });
+
+  /// Typed result, including text or multimodal output.
+  final FunctionCallOutputItem result;
+
+  /// Server-assigned item identifier.
+  final String id;
+
+  /// Server-reported completion status.
+  final FunctionCallOutputStatus status;
+
+  /// Actor that created this result.
+  final String? createdBy;
+
+  /// Parses the result while retaining unrecognized wire fields.
+  factory FunctionResultOutputItem.fromJson(Map<String, dynamic> source) {
+    const context = 'FunctionResultOutputItem';
+    final json = snapshotResponsesJson(source, context);
+    requireJsonType(json, 'function_call_output', context);
+    final id = requireJsonString(json['id'], '$context.id');
+    final status = FunctionCallOutputStatus.fromJson(
+      requireJsonString(json['status'], '$context.status'),
+    );
+    if (json['output'] is! List && json['output'] is! String) {
+      throw const FormatException('Expected function output');
+    }
+    return FunctionResultOutputItem._(
+      FunctionCallOutputItem.fromJson(json),
+      id,
+      status,
+      optionalJsonString(json, 'created_by', context),
+      wire: ResponsesWireSnapshot(json),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() =>
+      responsesWireJson(this, result.toJson, type: 'function_call_output');
+}
+
+/// A patch call or result returned by Responses.
+@immutable
+final class ApplyPatchOutputItem extends OutputItem {
+  const ApplyPatchOutputItem._(this.item, {required super.wire});
+
+  /// The validated call or result.
+  final ApplyPatchItem item;
+
+  /// Decodes the original item and preserves its complete wire object.
+  factory ApplyPatchOutputItem.fromJson(Map<String, dynamic> json) {
+    final item = ApplyPatchItem.fromJson(json, returned: true);
+    return ApplyPatchOutputItem._(
+      item,
+      wire: ResponsesWireSnapshot(item.toJson()),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
 }
