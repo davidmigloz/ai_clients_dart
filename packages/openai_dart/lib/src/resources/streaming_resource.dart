@@ -90,9 +90,13 @@ mixin StreamingResource on ResourceBase {
     var closed = false;
     var aborted = false;
     void closeClient() {
-      if (useDedicatedClient && !closed) {
+      if (useDedicatedClient && !identical(transport, httpClient) && !closed) {
         closed = true;
-        transport.close();
+        try {
+          transport.close();
+        } catch (_) {
+          // A broken external close hook must not mask the stream result.
+        }
       }
     }
 

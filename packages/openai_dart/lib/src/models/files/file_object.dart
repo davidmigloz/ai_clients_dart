@@ -32,6 +32,9 @@ class FileObject {
 
   /// Creates a [FileObject] from JSON.
   factory FileObject.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'file') {
+      throw const FormatException('Invalid file object');
+    }
     if (!json.containsKey('bytes')) {
       throw const FormatException('File size is required but may be null');
     }

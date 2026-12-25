@@ -430,10 +430,17 @@ void main() {
       );
 
       expect(transport.request, isA<http.Abortable>());
-      expect(
-        (transport.request! as http.Abortable).abortTrigger,
-        same(abort.future),
+      final native = (transport.request! as http.Abortable).abortTrigger!;
+      var cancelled = false;
+      unawaited(
+        native.then((_) {
+          cancelled = true;
+        }),
       );
+      await Future<void>.value();
+      expect(cancelled, isFalse);
+      abort.complete();
+      await native.timeout(const Duration(seconds: 2));
       expect(jsonDecode(transport.body!), _requestJson());
       expect(
         transport.request!.contentLength,

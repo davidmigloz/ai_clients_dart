@@ -60,18 +60,16 @@ void main() {
 
   for (final mode in ['json-hold', 'body-hold']) {
     test(
-      'candidate public JSON ignores native abort $mode (known blocker)',
+      'public JSON aborts locally and cancels any active body $mode',
       () async {
         final transport = candidate();
         final probed = _HeadersProbe(transport);
         final api = peer.openai(probed, mode: mode);
         final abort = Completer<void>();
-        var settled = false;
-        final future = api.responses
-            .create(fixtureRequest(), abortTrigger: abort.future)
-            .whenComplete(() {
-              settled = true;
-            });
+        final check = expectLater(
+          api.responses.create(fixtureRequest(), abortTrigger: abort.future),
+          throwsA(isA<AbortedException>()),
+        );
         await _records(peer, (records) => records.isNotEmpty);
         if (mode == 'body-hold') {
           await probed.headers.future.timeout(const Duration(seconds: 2));
@@ -79,34 +77,36 @@ void main() {
           expect(probed.headers.isCompleted, isFalse);
         }
         abort.complete();
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        expect(settled, isFalse);
-        expect(
-          requestRecords(await peer.command('stats')).single['reset'],
-          isFalse,
-        );
+        await check.timeout(const Duration(seconds: 2));
+        if (mode == 'body-hold') {
+          await _records(peer, (records) => records.single['reset'] == true);
+        } else {
+          // Before headers the candidate still ignores native abort.
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          expect(
+            requestRecords(await peer.command('stats')).single['reset'],
+            isFalse,
+          );
+        }
         await peer.command('release');
-        expect((await future).id, 'resp_fixture');
+
         api.close();
       },
     );
   }
 
-  test(
-    'already completed abort trigger is ignored by candidate public JSON',
-    () async {
-      final api = peer.openai(candidate());
-      expect(
-        (await api.responses.create(
-          fixtureRequest(),
-          abortTrigger: Future<void>.value(),
-        )).id,
-        'resp_fixture',
-      );
-      expect((await peer.command('stats'))['requests'], 1);
-      api.close();
-    },
-  );
+  test('already completed abort prevents candidate dispatch', () async {
+    final api = peer.openai(candidate());
+    await expectLater(
+      api.responses.create(
+        fixtureRequest(),
+        abortTrigger: Future<void>.value(),
+      ),
+      throwsA(isA<AbortedException>()),
+    );
+    expect((await peer.command('stats'))['requests'], 0);
+    api.close();
+  });
 
   for (final mode in ['json-hold', 'body-hold']) {
     test('HTTP1 baseline aborts pending public JSON $mode', () async {

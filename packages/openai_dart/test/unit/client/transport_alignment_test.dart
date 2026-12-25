@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -38,6 +39,119 @@ OpenAIClient _client(
 }
 
 void main() {
+  test(
+    'Interrupted file bodies cannot be mistaken for successful downloads',
+    () async {
+      var count = 0;
+      final client = _client(
+        _Peer((request) {
+          count++;
+          return http.StreamedResponse(
+            Stream.value([1, 2]),
+            200,
+            contentLength: 7,
+            headers: {'x-should-retry': 'false'},
+          );
+        }),
+      );
+      await expectLater(
+        client.files.content('f'),
+        throwsA(isA<ConnectionException>()),
+      );
+      expect(count, 1);
+    },
+  );
+  test(
+    'Decode UTF-8 by default and honor an explicit single-byte charset',
+    () async {
+      final client = _client(
+        MockClient(
+          (request) async => request.url.path.contains('/utf/')
+              ? http.Response.bytes(
+                  utf8.encode('hello 雪'),
+                  200,
+                  headers: {'content-type': 'application/binary'},
+                )
+              : http.Response.bytes(
+                  [195, 169],
+                  200,
+                  headers: {'content-type': 'text/plain; charset=iso-8859-1'},
+                ),
+        ),
+      );
+      expect(await client.files.retrieveContent('utf'), 'hello 雪');
+      expect(await client.files.retrieveContent('latin'), 'Ã©');
+    },
+  );
+  test(
+    'Cancel a stalled read even when the borrowed transport ignores abort',
+    () async {
+      final stop = Completer<void>();
+      final reading = Completer<void>();
+      final cancelled = Completer<void>();
+      final stream = StreamController<List<int>>(
+        onListen: reading.complete,
+        onCancel: cancelled.complete,
+      );
+      addTearDown(stream.close);
+      final client = _client(
+        _Peer((_) => http.StreamedResponse(stream.stream, 200)),
+      );
+      final result = client.files.content('f', abortTrigger: stop.future);
+      await reading.future;
+      stop.complete();
+      await expectLater(
+        result.timeout(const Duration(seconds: 2)),
+        throwsA(isA<AbortedException>()),
+      );
+      await cancelled.future.timeout(const Duration(seconds: 2));
+    },
+  );
+  test(
+    'Upload IDs occupy a single segment and request values preserve order',
+    () async {
+      final client = _client(
+        MockClient((request) async {
+          expect(request.url.pathSegments, ['v1', 'uploads', 'a/b', 'parts']);
+          return http.Response(
+            '{"object":"upload.part","id":"p","created_at":1,"upload_id":"a/b"}',
+            200,
+          );
+        }),
+      );
+      await client.uploads.addPart('a/b', data: [0]);
+      await expectLater(client.uploads.cancel('..'), throwsFormatException);
+      await expectLater(
+        client.uploads.complete('', partIds: []),
+        throwsFormatException,
+      );
+      expect(
+        AddUploadPartRequest(data: Uint8List.fromList([1])),
+        isNot(AddUploadPartRequest(data: Uint8List.fromList([2]))),
+      );
+      const one = CompleteUploadRequest(partIds: ['a', 'b']);
+      expect(one, isNot(const CompleteUploadRequest(partIds: ['b', 'a'])));
+      expect(
+        one,
+        isNot(
+          const CompleteUploadRequest(partIds: ['a', 'b'], md5: 'checksum'),
+        ),
+      );
+      expect(
+        () => Upload.fromJson(const {'object': null}),
+        throwsFormatException,
+      );
+      expect(
+        () => UploadPart.fromJson(const {'object': 'other'}),
+        throwsFormatException,
+      );
+      expect(
+        () => FileObject.fromJson(const {'object': 'other', 'bytes': null}),
+        throwsFormatException,
+      );
+    },
+  );
+
   test(
     'Buffered and streaming API calls disable automatic redirects',
     () async {

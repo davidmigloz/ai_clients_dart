@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/files/files.dart';
+import '../utils/file_segment.dart';
 import 'base_resource.dart';
 
 /// Resource for multipart upload operations.
@@ -87,8 +88,7 @@ class UploadsResource extends ResourceBase {
 
   /// Adds a part to an upload.
   ///
-  /// Parts can be added in any order. Each part must be at least 5 MB
-  /// (except the last part) and at most 64 MB.
+  /// Parts can be added in any order, up to 64 MB each and 8 GB total.
   ///
   /// ## Parameters
   ///
@@ -111,7 +111,9 @@ class UploadsResource extends ResourceBase {
   /// ```
   Future<UploadPart> addPart(String uploadId, {required List<int> data}) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$uploadId/parts');
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(uploadId)}/parts',
+    );
     final request = http.MultipartRequest('POST', url);
 
     request.files.add(
@@ -155,7 +157,9 @@ class UploadsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final request = CompleteUploadRequest(partIds: partIds, md5: md5);
-    final url = requestBuilder.buildUrl('$_endpoint/$uploadId/complete');
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(uploadId)}/complete',
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
@@ -185,7 +189,9 @@ class UploadsResource extends ResourceBase {
   /// ```
   Future<Upload> cancel(String uploadId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$uploadId/cancel');
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(uploadId)}/cancel',
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)

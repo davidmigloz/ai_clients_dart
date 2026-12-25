@@ -131,7 +131,10 @@ final class WorkloadIdentityClient extends http.BaseClient {
     final stop = Completer<void>();
     _stop = stop;
     try {
-      return await _exchange(stop).timeout(
+      return await Future.any<String>([
+        _exchange(stop),
+        stop.future.then<String>((_) => throw const FormatException()),
+      ]).timeout(
         const Duration(seconds: 5),
         onTimeout: () {
           if (!stop.isCompleted) stop.complete();
@@ -150,7 +153,8 @@ final class WorkloadIdentityClient extends http.BaseClient {
 
   Future<String> _exchange(Completer<void> stop) async {
     final assertion = await _subject?.call();
-    final mtls = _subject == null;
+    final type = _type;
+    final mtls = type == null;
     if (!mtls && (assertion == null || assertion.trim().isEmpty)) {
       throw const FormatException();
     }
@@ -169,7 +173,7 @@ final class WorkloadIdentityClient extends http.BaseClient {
               'grant_type': 'urn:ietf:params:oauth:grant-type:token-exchange',
               'subject_token_type': mtls
                   ? 'urn:openai:params:oauth:token-type:x509'
-                  : 'urn:ietf:params:oauth:token-type:${_type!._type}',
+                  : 'urn:ietf:params:oauth:token-type:${type._type}',
               'identity_provider_id': _provider,
               'service_account_id': _account,
               'client_id': ?_clientId,
@@ -183,8 +187,16 @@ final class WorkloadIdentityClient extends http.BaseClient {
       throw const FormatException();
     }
     final bytes = <int>[];
-    await for (final block in response.stream) {
+    final reader = StreamIterator(response.stream);
+    unawaited(
+      stop.future.then((_) {
+        reader.cancel().ignore();
+      }),
+    );
+    while (await reader.moveNext()) {
+      final block = reader.current;
       if (stop.isCompleted || bytes.length + block.length > 65536) {
+        reader.cancel().ignore();
         throw const FormatException();
       }
       bytes.addAll(block);
@@ -242,6 +254,22 @@ final class WorkloadIdentityClient extends http.BaseClient {
       );
     }
     final abort = request is http.Abortable ? request.abortTrigger : null;
+    if (abort != null) {
+      var stopped = false;
+      abort
+          .then(
+            (_) {
+              stopped = true;
+            },
+            onError: (Object _) {
+              stopped = true;
+            },
+          )
+          .ignore();
+      await Future<void>.value();
+      if (stopped) throw http.RequestAbortedException(uri);
+      _ensureOpen();
+    }
     final token = await Future.any<String>([
       if (abort != null)
         abort.then<String>((_) => throw http.RequestAbortedException(uri)),

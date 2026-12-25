@@ -45,10 +45,18 @@ void main() {
         httpClient: raw,
       );
       try {
-        final result = await client.interceptorChain.execute(
-          http.Request('GET', Uri.parse('$root/responses/resp_fixture')),
+        await expectLater(
+          client.interceptorChain.execute(
+            http.Request('GET', Uri.parse('$root/responses/resp_fixture')),
+          ),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.statusCode,
+              'status',
+              HttpStatus.found,
+            ),
+          ),
         );
-        expect(result.statusCode, HttpStatus.found);
         expect(bearer, 'Bearer fixture-google-token');
         await Future<void>.delayed(const Duration(milliseconds: 10));
         expect(targetRequests, 0);

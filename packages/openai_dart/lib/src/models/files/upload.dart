@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
 import 'file_object.dart';
 
 /// Retention period measured from file creation.
@@ -147,6 +148,9 @@ class Upload {
 
   /// Creates an [Upload] from JSON.
   factory Upload.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'upload') {
+      throw const FormatException('Invalid upload object');
+    }
     return Upload(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'upload',
@@ -234,7 +238,7 @@ class AddUploadPartRequest {
 
   /// The chunk of bytes for this part.
   ///
-  /// Each part should be at least 5MB, except the last part.
+  /// Each part can contain up to 64 MB.
   final Uint8List data;
 
   @override
@@ -242,10 +246,10 @@ class AddUploadPartRequest {
       identical(this, other) ||
       other is AddUploadPartRequest &&
           runtimeType == other.runtimeType &&
-          data.length == other.data.length;
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => data.length.hashCode;
+  int get hashCode => Object.hashAll(data);
 
   @override
   String toString() => 'AddUploadPartRequest(${data.length} bytes)';
@@ -264,6 +268,9 @@ class UploadPart {
 
   /// Creates an [UploadPart] from JSON.
   factory UploadPart.fromJson(Map<String, dynamic> json) {
+    if (json['object'] != 'upload.part') {
+      throw const FormatException('Invalid part object');
+    }
     return UploadPart(
       id: json['id'] as String,
       object: json['object'] as String,
@@ -335,10 +342,11 @@ class CompleteUploadRequest {
       identical(this, other) ||
       other is CompleteUploadRequest &&
           runtimeType == other.runtimeType &&
-          partIds.length == other.partIds.length;
+          md5 == other.md5 &&
+          listsEqual(partIds, other.partIds);
 
   @override
-  int get hashCode => partIds.length.hashCode;
+  int get hashCode => Object.hash(md5, Object.hashAll(partIds));
 
   @override
   String toString() => 'CompleteUploadRequest(${partIds.length} parts)';

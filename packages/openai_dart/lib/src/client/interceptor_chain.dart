@@ -200,6 +200,19 @@ class InterceptorChain {
       if (needsCorrelationIdHeader) {
         originalRequest.headers['X-Request-ID'] = correlationId;
       }
+      if (originalRequest is http.MultipartRequest &&
+          originalRequest.runtimeType == http.MultipartRequest) {
+        return http.AbortableMultipartRequest(
+            originalRequest.method,
+            originalRequest.url,
+            abortTrigger: abort,
+          )
+          ..fields.addAll(originalRequest.fields)
+          ..files.addAll(originalRequest.files)
+          ..headers.addAll(originalRequest.headers)
+          ..maxRedirects = originalRequest.maxRedirects
+          ..persistentConnection = originalRequest.persistentConnection;
+      }
       return originalRequest;
     }
 
@@ -215,16 +228,30 @@ class InterceptorChain {
           : caller == null
           ? deadline.future
           : Future.any<void>([deadline.future, caller]);
+      if (caller != null && await _alreadyAborted(caller)) {
+        throw AbortedException(
+          message: 'Request aborted by user',
+          stage: AbortionStage.beforeRequest,
+          correlationId: correlationId,
+        );
+      }
       final request = createRequest(abort);
-      final sent = abort == null || request is http.Request
+      final sent =
+          abort == null ||
+              request is http.Request ||
+              request is http.AbortableMultipartRequest
           ? request
           : _AbortableRequestWrapper(request, abort);
-      final result = privateAgentInspectionTransport(sent, () async {
+      final pending = privateAgentInspectionTransport(sent, () async {
         // Do not forward credentials or request bodies to a redirect target.
         sent.followRedirects = false;
         final streamed = await httpClient.send(sent);
         return _bufferPrivateResponse(streamed, sent, attempt);
       }, redactDiagnostics: context.redactDiagnostics);
+      // Some injected transports ignore Abortable. End the local read as
+      // well, without leaving the reader attached to a long-lived trigger.
+      final guard = caller == null ? null : _ReadGuard(caller);
+      final result = guard?.watch(pending, attempt, sent.url) ?? pending;
       try {
         if (timeout case final duration?) {
           return await result.timeout(
@@ -258,6 +285,8 @@ class InterceptorChain {
           throw IncompleteResponse(response, error, stack);
         }
         rethrow;
+      } finally {
+        guard?.release();
       }
     }
 
@@ -278,6 +307,59 @@ class InterceptorChain {
   }
 }
 
+Future<bool> _alreadyAborted(Future<void> trigger) async {
+  var stopped = false;
+  trigger
+      .then(
+        (_) {
+          stopped = true;
+        },
+        onError: (Object _) {
+          stopped = true;
+        },
+      )
+      .ignore();
+  await Future<void>.value();
+  return stopped;
+}
+
+// A long-lived trigger must not retain completed request or response data.
+final class _ReadGuard {
+  _ReadGuard(Future<void> trigger) {
+    trigger
+        .then((_) => _cancel?.call(), onError: (Object _) => _cancel?.call())
+        .ignore();
+  }
+  void Function()? _cancel;
+  void release() {
+    _cancel = null;
+  }
+
+  Future<http.Response> watch(
+    Future<http.Response> pending,
+    _BufferedAttempt attempt,
+    Uri uri,
+  ) {
+    final guarded = Completer<http.Response>();
+    _cancel = () {
+      if (guarded.isCompleted) return;
+      guarded.completeError(http.RequestAbortedException(uri));
+      attempt.cancel();
+    };
+    pending
+        .then(
+          (value) {
+            if (!guarded.isCompleted) guarded.complete(value);
+          },
+          onError: (Object error, StackTrace stack) {
+            if (!guarded.isCompleted) guarded.completeError(error, stack);
+          },
+        )
+        .ignore();
+    return guarded.future;
+  }
+}
+
 /// Cancel the read on a deadline, including an error body that never ends
 /// or a late response from an injected transport.
 final class _BufferedAttempt {
@@ -290,7 +372,10 @@ final class _BufferedAttempt {
     if (reader != null) reader.cancel().ignore();
   }
 
-  Future<http.Response> read(http.StreamedResponse incoming) async {
+  Future<http.Response> read(
+    http.StreamedResponse incoming,
+    String method,
+  ) async {
     response = incoming;
     final reader = _reader = StreamIterator(incoming.stream);
     if (_cancelled) {
@@ -303,6 +388,19 @@ final class _BufferedAttempt {
     final bytes = BytesBuilder(copy: false);
     while (await reader.moveNext()) {
       bytes.add(reader.current);
+    }
+    final length =
+        incoming.contentLength ??
+        int.tryParse(incoming.headers['content-length'] ?? '');
+    final encoding = incoming.headers['content-encoding']?.toLowerCase();
+    if (method != 'HEAD' &&
+        incoming.statusCode >= 200 &&
+        incoming.statusCode != 204 &&
+        incoming.statusCode != 304 &&
+        (encoding == null || encoding == 'identity') &&
+        length != null &&
+        bytes.length < length) {
+      throw http.ClientException('Incomplete HTTP response');
     }
     return http.Response.bytes(
       bytes.takeBytes(),
@@ -321,7 +419,7 @@ Future<http.Response> _bufferPrivateResponse(
   http.BaseRequest sentRequest,
   _BufferedAttempt attempt,
 ) async {
-  final response = await attempt.read(streamed);
+  final response = await attempt.read(streamed, sentRequest.method);
   if (!isAgentSessionSubagentRequest(sentRequest) &&
       !isAgentStoreRequest(sentRequest) &&
       !isImagesRequest(sentRequest) &&

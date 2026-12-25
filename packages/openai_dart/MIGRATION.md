@@ -16,7 +16,8 @@ Include `FileStatus.deleted` in exhaustive switches. Implementers of
 `CreateUploadRequest` need the matching getter. `FileList` adds nullable
 `firstId`, `lastId` and `hasMore`. Equality now compares the ordered
 file identifiers and pagination fields. Upload request equality also
-includes purpose, MIME type and expiration.
+includes purpose, MIME type and expiration. Part requests now compare bytes
+and completion requests compare the ordered IDs and checksum.
 
 Point `OpenAIConfig.baseUrl` at the final destination. For example, replace
 a redirecting `https://proxy.example/alias` with the trusted

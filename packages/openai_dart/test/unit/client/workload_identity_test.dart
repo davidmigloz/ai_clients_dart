@@ -23,7 +23,69 @@ const Map<String, Object> _token = {
   'issued_token_type': 'urn:ietf:params:oauth:token-type:access_token',
 };
 
+final class _StalledIssuer extends http.BaseClient {
+  final ready = Completer<void>();
+  final cancelled = Completer<void>();
+  late final body = StreamController<List<int>>(
+    onListen: ready.complete,
+    onCancel: cancelled.complete,
+  );
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      http.StreamedResponse(body.stream, 200);
+}
+
 void main() {
+  test(
+    'Pre-cancelled exchanges never request an assertion or call the issuer',
+    () async {
+      var calls = 0;
+      final transport = WorkloadIdentityClient(
+        identityProviderId: 'p',
+        serviceAccountId: 's',
+        subjectToken: () async {
+          calls++;
+          return 'jwt';
+        },
+        httpClient: MockClient((_) async {
+          calls++;
+          return _json(_token);
+        }),
+      );
+      addTearDown(transport.close);
+      await expectLater(
+        transport.send(
+          http.AbortableRequest(
+            'GET',
+            Uri.parse('${transport.baseUrl}/models'),
+            abortTrigger: Future<void>.value(),
+          ),
+        ),
+        throwsA(isA<http.RequestAbortedException>()),
+      );
+      expect(calls, 0);
+    },
+  );
+
+  test(
+    'Close detaches a stalled issuer body even on a borrowed transport',
+    () async {
+      final issuer = _StalledIssuer();
+      addTearDown(issuer.body.close);
+      final transport = WorkloadIdentityClient(
+        identityProviderId: 'p',
+        serviceAccountId: 's',
+        subjectToken: () async => 'jwt',
+        httpClient: issuer,
+      );
+      final result = transport.get(Uri.parse('${transport.baseUrl}/models'));
+      await issuer.ready.future;
+      transport.close();
+      await expectLater(result, throwsA(isA<ConnectionException>()));
+      await issuer.cancelled.future.timeout(const Duration(seconds: 2));
+    },
+  );
+
   test(
     'Concurrent REST calls share an exchange without sharing API headers with the issuer',
     () async {

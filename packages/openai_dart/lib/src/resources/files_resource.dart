@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
 import '../models/files/files.dart';
+import '../utils/file_segment.dart';
 import '../utils/private_agent_inspection_http.dart';
 import '../utils/private_audio_http.dart';
 import 'base_resource.dart';
@@ -184,7 +185,7 @@ class FilesResource extends ResourceBase {
   /// ```
   Future<FileObject> retrieve(String fileId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/${_segment(fileId)}');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(fileId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(httpRequest);
@@ -211,7 +212,7 @@ class FilesResource extends ResourceBase {
   /// ```
   Future<DeleteFileResponse> delete(String fileId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/${_segment(fileId)}');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(fileId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(httpRequest);
@@ -236,8 +237,20 @@ class FilesResource extends ResourceBase {
   /// final content = await client.files.retrieveContent('file-abc123');
   /// print(content);
   /// ```
-  Future<String> retrieveContent(String fileId) async =>
-      (await _download(fileId)).body;
+  Future<String> retrieveContent(String fileId) async {
+    final response = await _download(fileId);
+    final type = response.headers['content-type'] ?? '';
+    if (RegExp(r'(?:^|;)\s*charset\s*=', caseSensitive: false).hasMatch(type)) {
+      return response.body;
+    }
+    // The binary endpoint often has no charset. Prefer valid UTF-8 while
+    // retaining the previous single-byte fallback for legacy files.
+    try {
+      return utf8.decode(response.bodyBytes);
+    } on FormatException {
+      return response.body;
+    }
+  }
 
   /// Returns the original file bytes, including non-text formats.
   Future<Uint8List> content(
@@ -257,7 +270,7 @@ class FilesResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(
-      '$_endpoint/${_segment(fileId)}/content',
+      '$_endpoint/${fileSegment(fileId)}/content',
     );
     final request = http.Request('GET', url)..followRedirects = false;
     await checkPrivateAudioAbort(abortTrigger, 'File download');
@@ -305,7 +318,7 @@ class FilesResource extends ResourceBase {
       final stop = Completer<void>();
       final request = http.Request(
         'GET',
-        requestBuilder.buildUrl('$_endpoint/${_segment(fileId)}'),
+        requestBuilder.buildUrl('$_endpoint/${fileSegment(fileId)}'),
       )..headers.addAll(requestBuilder.buildHeaders());
       final response = await interceptorChain
           .execute(request, abortTrigger: stop.future, redactDiagnostics: true)
@@ -330,15 +343,5 @@ class FilesResource extends ResourceBase {
       final left = maxWait - clock.elapsed;
       await Future<void>.delayed(left < pollInterval ? left : pollInterval);
     }
-  }
-
-  String _segment(String id) {
-    if (id.isEmpty ||
-        id == '.' ||
-        id == '..' ||
-        Uri.decodeComponent(Uri.encodeComponent(id)) != id) {
-      throw const FormatException('Invalid file identifier');
-    }
-    return Uri.encodeComponent(id);
   }
 }
