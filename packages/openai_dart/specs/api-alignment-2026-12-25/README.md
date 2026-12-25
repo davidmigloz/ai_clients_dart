@@ -13,10 +13,10 @@ Use a detached worktree at the baseline. In the main spec config set the URL
 to the raw file below, reference_impl.ref to the Python SHA and output_dir to a
 clean absolute scratch directory. From the repository root run the package skill's
 describe, fetch, review, audit and both verify commands with that baseline.
-Keep the raw file and latest-main.json separately. From packages/openai_dart run
+Keep the raw file and latest-main.json separately. Return to packages/openai_dart on the planning branch and run with absolute paths to those inputs
 
 ```sh
-python3 specs/api-alignment-2026-12-25/inventory.py raw.json latest-main.json api.md
+python3 specs/api-alignment-2026-12-25/inventory.py "$raw" "$candidate" "$python_index"
 ```
 
 - [OpenAPI](https://raw.githubusercontent.com/openai/openai-openapi/62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4/openapi.json)
@@ -62,7 +62,7 @@ line 3848 when resolving a fileless skip. For diagnosis only, wrap
 _schema_manifest_match to return None for fileless results and rerun the
 same audit. The pinned grouped adapter reports ok, 134 resources and 137
 top-level types with no download warning. It counts zero individual methods.
-The Python API index independently identifies 390 distinct method/path
+The Python API index independently identifies 392 methods across 390 distinct method/path
 pairs, all in the spec. Check the other 47 against actual resources and
 documentation. Treat skips and unmatched entries as manual work under
 #722 and #724. Check every trace entry for a shared codec, alias, unsupported
@@ -106,10 +106,29 @@ and old webhooks where supported.
 - Videos, March 24 to September 24 2026. No direct replacement.
 - Evals and reusable prompts, June 3 to November 30 2026. Move prompts into code.
 - Self-serve fine-tuning, May 7 to December 15 2026. Job history closed.
-  Existing inference follows base model availability. Check management of
-  existing checkpoints separately.
+  Existing inference follows base model availability. Jobs, checkpoint
+  permissions, standalone graders and the out-of-spec GET /fine_tuning/model_limits
+  return 410. Existing permissions persist. See #763.
+- Image variations returned 410 from May 12 2026, notice date unknown.
+  Use image edits. The legacy Realtime sessions and transcription_sessions
+  routes point to client_secrets. No separate shutdown date inferred.
 - Audio translations, August 26 2026 to February 26 2027. Check Realtime
   translations. The January 11 2027 EU tier change announced November 18
   is specific to the affected model and service combinations.
 - GPT-Live-1 and GPT-Realtime-2, December 1 2026 to June 1 2027.
   Do not remove historical model strings or imply retirement of a whole API.
+
+## Additional SDK and event checks
+
+- #769 covers the two POST /oauth/token routes outside OpenAPI. Python
+  auth/_workload.py and Node auth/workload-identity-auth.ts use auth.openai.com.
+  Python auth/_x509.py and Node internal/auth/x509-token-exchange.ts use
+  mtls.auth.openai.com. Compare assertion acquisition, certificate binding
+  and renewal with the existing credential callback. Keep Admin management
+  distinct from runtime authentication. Never exercise live exchanges.
+- #768 owns project subscription writes. ProjectEventTypeEnum adds
+  `agent.fleet.finished` and `agent.session.async_action_requested` ahead of
+  both released SDK enums. Only the latter adds a webhook receive declaration
+  for #767. Retain the unknown-event path for fleet deliveries.
+- #767 also checks the persistent value added to both Agent reasoning effort
+  declarations. #764 owns Responses reasoning and continuation acceptance.

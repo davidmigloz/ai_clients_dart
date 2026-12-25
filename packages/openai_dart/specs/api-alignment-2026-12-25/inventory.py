@@ -52,6 +52,12 @@ def changes(left, right, path=''):
 
 
 def owner(name):
+    if name in {'AccessProgramsParam-2', 'AccessProgramsResource-2'}:
+        return 767
+    if name.startswith(('CreateChatCompletion', 'ChatCompletion')):
+        return 763
+    if name == 'TokenCountsBody':
+        return 764
     if re.search('Live|live_|/live|Realtime|/realtime', name):
         return 766
     if re.search('/agents|Agent|Outcome|Evaluation|^Session|agent_|SetupCommand|Verdict|ReasoningEffort(Param|Resource)', name):
@@ -69,6 +75,8 @@ def owner(name):
 
 def route_action(route):
     method, path = route.split()
+    if path in {'/images/variations', '/realtime/sessions', '/realtime/transcription_sessions'}:
+        return 'legacy-review'
     if path.startswith(('/threads', '/assistants', '/evals', '/videos', '/fine_tuning')):
         return 'legacy-review'
     if path.startswith('/chat/') and route != 'post /chat/completions':
@@ -90,8 +98,10 @@ def main():
     if hashlib.sha256(api).hexdigest() != '92ec67239a4a84ac5d032e2c853a5e88309a4bb2bb94d1a05a9f00b4d865fa24':
         raise ValueError('Wrong Python API index')
     sdk = api.decode()
-    python = {route: prefix + method for route, prefix, method in re.findall(
-        r'<code title="([^"]+)">(client\.[^<]+)<a [^>]+>([^<]+)</a>', sdk)}
+    python = {}
+    for route, prefix, method in re.findall(
+        r'<code title="([^"]+)">(client\.[^<]+)<a [^>]+>([^<]+)</a>', sdk):
+        python.setdefault(route, []).append(prefix + method)
     manifest = json.loads(baseline('.agents/skills/openapi-openai/config/manifest.json'))
     bindings = {}
     for key, entry in manifest['types'].items():
@@ -132,8 +142,8 @@ def main():
                 action = 'implement' if delta == 'added' else 'verify'
                 group = kind
             count[group, delta] += 1
-            writer.writerow([kind, name, delta, target, action, evidence or '-', python.get(key, '-'), ' '.join(pointers) or '-'])
-    print(count, len(python), 'Python method paths')
+            writer.writerow([kind, name, delta, target, action, evidence or '-', ','.join(python.get(key, ['-'])), ' '.join(pointers) or '-'])
+    print(count, len(python), 'Python method paths', sum(map(len, python.values())), 'methods')
 
 
 if __name__ == '__main__':

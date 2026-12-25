@@ -132,8 +132,8 @@ get	/evals/{eval_id}/runs/{run_id}/output_items	modified	763	legacy-review	evals
 get	/evals/{eval_id}/runs/{run_id}/output_items/{output_item_id}	modified	763	legacy-review	evals	client.evals.runs.output_items.retrieve	/description /x-oaiMeta/legacy
 get	/files	same	771	verify	files	client.files.list	-
 get	/files/{file_id}	same	771	verify	files	client.files.retrieve	-
-get	/files/{file_id}/content	same	771	verify	files	client.files.retrieve_content	-
-get	/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions	modified	763	legacy-review	fineTuning	client.fine_tuning.checkpoints.permissions.list	/deprecated /description /x-oaiMeta/legacy
+get	/files/{file_id}/content	same	771	verify	files	client.files.content,client.files.retrieve_content	-
+get	/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions	modified	763	legacy-review	fineTuning	client.fine_tuning.checkpoints.permissions.retrieve,client.fine_tuning.checkpoints.permissions.list	/deprecated /description /x-oaiMeta/legacy
 get	/fine_tuning/jobs	modified	763	legacy-review	fineTuning	client.fine_tuning.jobs.list	/deprecated /description /x-oaiMeta/legacy
 get	/fine_tuning/jobs/{fine_tuning_job_id}	modified	763	legacy-review	fineTuning	client.fine_tuning.jobs.retrieve	/deprecated /description /x-oaiMeta/legacy
 get	/fine_tuning/jobs/{fine_tuning_job_id}/checkpoints	modified	763	legacy-review	fineTuning	client.fine_tuning.jobs.checkpoints.list	/deprecated /description /x-oaiMeta/legacy
@@ -321,7 +321,7 @@ post	/fine_tuning/jobs/{fine_tuning_job_id}/pause	modified	763	legacy-review	fin
 post	/fine_tuning/jobs/{fine_tuning_job_id}/resume	modified	763	legacy-review	fineTuning	client.fine_tuning.jobs.resume	/deprecated /description /x-oaiMeta/legacy
 post	/images/edits	modified	765	verify	images	client.images.edit	/requestBody/content/application~1json/examples/json_with_previous_request_id /x-oaiMeta/examples/0/request/javascript
 post	/images/generations	modified	765	verify	images	client.images.generate	/x-oaiMeta/examples/0/request/javascript
-post	/images/variations	modified	765	verify	images	client.images.create_variation	/description /x-oaiMeta/examples /x-oaiMeta/legacy
+post	/images/variations	modified	765	legacy-review	images	client.images.create_variation	/description /x-oaiMeta/examples /x-oaiMeta/legacy
 post	/live/sessions	modified	766	verify	live	-	/description /x-oaiMeta/examples/0/request/curl /x-oaiMeta/examples/1/request/curl
 post	/live/sessions/{session_id}/accept	same	766	verify	live	-	-
 post	/live/sessions/{session_id}/fork	same	766	verify	live	-	-
@@ -398,8 +398,8 @@ post	/realtime/calls/{call_id}/hangup	same	766	verify	realtimeSessions	-	-
 post	/realtime/calls/{call_id}/refer	same	766	verify	realtimeSessions	-	-
 post	/realtime/calls/{call_id}/reject	same	766	verify	realtimeSessions	-	-
 post	/realtime/client_secrets	modified	766	verify	realtimeSessions	-	/description /requestBody/content/application~1json/examples /x-oaiMeta/examples
-post	/realtime/sessions	modified	766	verify	realtimeSessions	-	/description /x-oaiMeta/examples/request/curl /x-oaiMeta/examples/response /x-oaiMeta/legacy
-post	/realtime/transcription_sessions	modified	766	verify	realtimeSessions	-	/description /x-oaiMeta/examples/request/curl /x-oaiMeta/examples/response /x-oaiMeta/legacy
+post	/realtime/sessions	modified	766	legacy-review	realtimeSessions	-	/description /x-oaiMeta/examples/request/curl /x-oaiMeta/examples/response /x-oaiMeta/legacy
+post	/realtime/transcription_sessions	modified	766	legacy-review	realtimeSessions	-	/description /x-oaiMeta/examples/request/curl /x-oaiMeta/examples/response /x-oaiMeta/legacy
 post	/realtime/translations/client_secrets	same	766	verify	realtimeSessions	-	-
 post	/responses	modified	764	verify	responses	-	/requestBody/content/application~1json/example/model /x-oaiMeta/examples/0/request/csharp /x-oaiMeta/examples/0/request/curl /x-oaiMeta/examples/0/request/javascript /x-oaiMeta/examples/0/request/python /x-oaiMeta/examples/0/response /x-oaiMeta/examples/1/request/csharp /x-oaiMeta/examples/1/request/curl /x-oaiMeta/examples/1/request/javascript /x-oaiMeta/examples/1/request/python /x-oaiMeta/examples/1/response /x-oaiMeta/examples/3/request/curl /x-oaiMeta/examples/3/request/javascript /x-oaiMeta/examples/3/request/python /x-oaiMeta/examples/3/response /x-oaiMeta/examples/5/request/csharp /x-oaiMeta/examples/5/request/curl /x-oaiMeta/examples/5/request/javascript /x-oaiMeta/examples/5/request/python /x-oaiMeta/examples/5/response
 post	/responses/compact	same	764	verify	responses	-	-
@@ -450,7 +450,7 @@ responses	InferenceServiceUnavailable	same	771	verify	-	-	-
 responses	TooManyRequests	same	771	verify	-	-	-
 schemas	AccessProgramsBody	same	771	check-binding	AccessProgramsBody	-	-
 schemas	AccessProgramsParam	same	771	check-binding	AccessProgramsParam	-	-
-schemas	AccessProgramsParam-2	same	771	trace	-	-	-
+schemas	AccessProgramsParam-2	same	767	trace	-	-	-
 schemas	AccessProgramsResource	same	771	trace	-	-	-
 schemas	AccessProgramsUpdateParam	same	771	trace	-	-	-
 schemas	ActiveStatus	modified	771	trace	-	-	/properties/type/const /properties/type/enum /properties/type/x-stainless-const
@@ -1291,9 +1291,9 @@ schemas	CreateAutomationParamsOnce	same	771	check-binding	CreateAgentAutomationO
 schemas	CreateAutomationParamsPeriodic	same	771	check-binding	CreateAgentAutomationPeriodicRequest	-	-
 schemas	CreateBatchRequest	same	771	trace	-	-	-
 schemas	CreateCSAMModerationResponse	same	764	trace	-	-	-
-schemas	CreateChatCompletionRequest	modified	771	check-binding	ChatCompletionCreateRequest	-	/allOf/1/properties/max_tokens/description /allOf/1/properties/model/description /allOf/1/properties/store/default /allOf/1/properties/store/description
-schemas	CreateChatCompletionResponse	same	764	check-binding	ChatCompletion	-	-
-schemas	CreateChatCompletionStreamResponse	same	764	check-binding	ChatStreamEvent	-	-
+schemas	CreateChatCompletionRequest	modified	763	check-binding	ChatCompletionCreateRequest	-	/allOf/1/properties/max_tokens/description /allOf/1/properties/model/description /allOf/1/properties/store/default /allOf/1/properties/store/description
+schemas	CreateChatCompletionResponse	same	763	check-binding	ChatCompletion	-	-
+schemas	CreateChatCompletionStreamResponse	same	763	check-binding	ChatStreamEvent	-	-
 schemas	CreateChatSessionBody	same	771	trace	-	-	-
 schemas	CreateCompletionRequest	modified	771	trace	-	-	/properties/model/anyOf/1/x-openai-enum-deprecations /properties/model/description
 schemas	CreateCompletionResponse	same	764	trace	-	-	-
@@ -2827,7 +2827,7 @@ schemas	ThreadResource	modified	771	trace	-	-	/properties/object/const /properti
 schemas	ThreadStreamEvent	same	771	trace	-	-	-
 schemas	ToggleCertificatesRequest	same	768	trace	-	-	-
 schemas	TokenCountAccessProgramsParam	same	771	trace	-	-	-
-schemas	TokenCountsBody	modified	771	trace	skip:TokenCountsBody	-	/properties/input/anyOf/0/oneOf/1/items/$ref /properties/input/anyOf/0/oneOf/1/items/anyOf /properties/model/anyOf/0/description /properties/reasoning/anyOf/0/description
+schemas	TokenCountsBody	modified	764	trace	skip:TokenCountsBody	-	/properties/input/anyOf/0/oneOf/1/items/$ref /properties/input/anyOf/0/oneOf/1/items/anyOf /properties/model/anyOf/0/description /properties/reasoning/anyOf/0/description
 schemas	TokenCountsResource	same	771	trace	-	-	-
 schemas	TokenUsageResource	same	771	check-binding	AgentSessionTokenUsageResource	-	-
 schemas	Tool	same	764	check-binding	LiveInputTool,LiveInputToolBranch0,LiveInputToolBranch1,LiveInputToolBranch2,LiveInputToolBranch3,LiveInputToolBranch4,LiveInputToolBranch5,LiveInputToolBranch6,LiveInputToolBranch7,LiveInputToolBranch8,LiveInputToolBranch9,LiveInputToolBranch10,LiveInputToolBranch11,LiveInputToolBranch12,LiveInputToolBranch13,LiveInputToolBranch14,LiveInputToolBranch15	-	-
