@@ -135,7 +135,7 @@ final class AudioSessionsResource extends _AudioAgentResource {
 
   /// Stops an audio session server-side.
   Future<void> close({required String sessionId}) async {
-    await _send('DELETE', _session(sessionId));
+    await _send('POST', '${_session(sessionId)}/close');
   }
 }
 

@@ -15,6 +15,12 @@ import 'transcription_timestamp_granularity.dart';
 /// - [file]: the ID of a file previously uploaded to `/v1/files` (`file_id`).
 @immutable
 class TranscriptionRequest {
+  /// Predict and return the input language. Cannot be combined with [language].
+  final bool? returnLanguage;
+
+  /// Two to five candidate languages, mutually exclusive with [language].
+  final List<String>? languages;
+
   /// ID of a file previously uploaded to `/v1/files`, sent as the `file_id`
   /// form field.
   ///
@@ -87,6 +93,8 @@ class TranscriptionRequest {
 
   /// Creates a [TranscriptionRequest].
   const TranscriptionRequest({
+    this.returnLanguage,
+    this.languages,
     this.file,
     this.fileUrl,
     this.fileBytes,
@@ -110,6 +118,8 @@ class TranscriptionRequest {
   factory TranscriptionRequest.fromJson(Map<String, dynamic> json) {
     final granularities = json['timestamp_granularities'];
     return TranscriptionRequest(
+      returnLanguage: json['return_language'] as bool?,
+      languages: (json['languages'] as List?)?.cast<String>(),
       file: (json['file_id'] ?? json['file']) as String?,
       fileUrl: json['file_url'] as String?,
       model: json['model'] as String? ?? 'mistral-audio-latest',
@@ -141,6 +151,8 @@ class TranscriptionRequest {
   /// [fileBytes] and [fileName] are omitted: the binary source only exists in
   /// the multipart request body.
   Map<String, dynamic> toJson() => {
+    'return_language': ?returnLanguage,
+    'languages': ?languages,
     if (file != null) 'file': file,
     if (fileUrl != null) 'file_url': fileUrl,
     'model': model,
@@ -164,6 +176,8 @@ class TranscriptionRequest {
   /// Pass `null` to clear a nullable field. When changing audio sources,
   /// explicitly clear the previous source so exactly one remains set.
   TranscriptionRequest copyWith({
+    Object? returnLanguage = unsetCopyWithValue,
+    Object? languages = unsetCopyWithValue,
     Object? file = unsetCopyWithValue,
     Object? fileUrl = unsetCopyWithValue,
     Object? fileBytes = unsetCopyWithValue,
@@ -179,6 +193,12 @@ class TranscriptionRequest {
     Object? contextBias = unsetCopyWithValue,
     Object? diarize = unsetCopyWithValue,
   }) => TranscriptionRequest(
+    returnLanguage: returnLanguage == unsetCopyWithValue
+        ? this.returnLanguage
+        : returnLanguage as bool?,
+    languages: languages == unsetCopyWithValue
+        ? this.languages
+        : (languages as List?)?.cast<String>(),
     file: file == unsetCopyWithValue ? this.file : file as String?,
     fileUrl: fileUrl == unsetCopyWithValue ? this.fileUrl : fileUrl as String?,
     fileBytes: fileBytes == unsetCopyWithValue
@@ -219,6 +239,8 @@ class TranscriptionRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is TranscriptionRequest &&
+          returnLanguage == other.returnLanguage &&
+          valuesDeepEqual(languages, other.languages) &&
           runtimeType == other.runtimeType &&
           file == other.file &&
           fileUrl == other.fileUrl &&
@@ -240,6 +262,8 @@ class TranscriptionRequest {
 
   @override
   int get hashCode => Object.hash(
+    returnLanguage,
+    valueDeepHashCode(languages),
     file,
     fileUrl,
     listHash(fileBytes),

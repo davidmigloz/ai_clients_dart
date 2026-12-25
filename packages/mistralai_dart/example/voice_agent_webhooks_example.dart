@@ -35,6 +35,10 @@ void main() {
       print('Call $sessionId ended after $durationSeconds seconds.');
     case VoiceAgentCallFailedEvent(:final sessionId, :final error):
       print('Call $sessionId failed with code $error.');
+    case VoiceSessionUpdatedWebhook(:final sessionId):
+      print('Applied update to $sessionId');
+    case VoiceSessionUpdateFailedWebhook(:final sessionId, :final retrying):
+      print('Update failed for $sessionId (retrying: $retrying)');
     case UnknownVoiceAgentWebhookEvent():
       print('Received a new Voice Agent event type.');
   }

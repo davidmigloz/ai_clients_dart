@@ -54,6 +54,9 @@ class StreamingDelayRange {
 /// Speech recognition features available on a model.
 @immutable
 class AudioTranscriptionCapabilities {
+  /// Whether the model can choose from candidate languages.
+  final bool? multiLanguage;
+
   /// Supported transcription modes.
   final List<String>? modes;
 
@@ -77,6 +80,7 @@ class AudioTranscriptionCapabilities {
 
   /// Creates a [AudioTranscriptionCapabilities].
   const AudioTranscriptionCapabilities({
+    this.multiLanguage,
     this.modes,
     this.diarization,
     this.contextBias,
@@ -89,6 +93,7 @@ class AudioTranscriptionCapabilities {
   /// Creates a [AudioTranscriptionCapabilities] from JSON.
   factory AudioTranscriptionCapabilities.fromJson(Map<String, dynamic> json) {
     return AudioTranscriptionCapabilities(
+      multiLanguage: json['multi_language'] as bool?,
       modes: (json['modes'] as List<dynamic>?)?.cast<String>(),
       diarization: json['diarization'] as bool?,
       contextBias: json['context_bias'] as bool?,
@@ -104,6 +109,7 @@ class AudioTranscriptionCapabilities {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'multi_language': ?multiLanguage,
     if (modes != null) 'modes': modes,
     if (diarization != null) 'diarization': diarization,
     if (contextBias != null) 'context_bias': contextBias,
@@ -119,6 +125,7 @@ class AudioTranscriptionCapabilities {
 
   /// Creates a copy with replaced values.
   AudioTranscriptionCapabilities copyWith({
+    Object? multiLanguage = unsetCopyWithValue,
     Object? modes = unsetCopyWithValue,
     Object? diarization = unsetCopyWithValue,
     Object? contextBias = unsetCopyWithValue,
@@ -127,6 +134,9 @@ class AudioTranscriptionCapabilities {
     Object? languages = unsetCopyWithValue,
     Object? streamingDelaysMs = unsetCopyWithValue,
   }) => AudioTranscriptionCapabilities(
+    multiLanguage: multiLanguage == unsetCopyWithValue
+        ? this.multiLanguage
+        : multiLanguage as bool?,
     modes: modes == unsetCopyWithValue
         ? this.modes
         : modes == null
@@ -164,6 +174,7 @@ class AudioTranscriptionCapabilities {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AudioTranscriptionCapabilities &&
+          multiLanguage == other.multiLanguage &&
           listsEqual(modes, other.modes) &&
           diarization == other.diarization &&
           contextBias == other.contextBias &&
@@ -174,6 +185,7 @@ class AudioTranscriptionCapabilities {
 
   @override
   int get hashCode => Object.hash(
+    multiLanguage,
     listHash(modes),
     diarization,
     contextBias,
@@ -191,6 +203,12 @@ class AudioTranscriptionCapabilities {
 /// Speech synthesis features available on a model.
 @immutable
 class AudioSpeechCapabilities {
+  /// Whether the model accepts phoneme hints.
+  final bool? phonemeHints;
+
+  /// Whether the model supports expressiveness control.
+  final bool? expressiveness;
+
   /// Supported speech generation modes.
   final List<String>? modes;
 
@@ -202,6 +220,8 @@ class AudioSpeechCapabilities {
 
   /// Creates a [AudioSpeechCapabilities].
   const AudioSpeechCapabilities({
+    this.phonemeHints,
+    this.expressiveness,
     this.modes,
     this.instruction,
     this.responseFormats,
@@ -210,6 +230,8 @@ class AudioSpeechCapabilities {
   /// Creates a [AudioSpeechCapabilities] from JSON.
   factory AudioSpeechCapabilities.fromJson(Map<String, dynamic> json) {
     return AudioSpeechCapabilities(
+      phonemeHints: json['phoneme_hints'] as bool?,
+      expressiveness: json['expressiveness'] as bool?,
       modes: (json['modes'] as List<dynamic>?)?.cast<String>(),
       instruction: json['instruction'] as bool?,
       responseFormats: (json['response_formats'] as List<dynamic>?)
@@ -219,6 +241,8 @@ class AudioSpeechCapabilities {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'phoneme_hints': ?phonemeHints,
+    'expressiveness': ?expressiveness,
     if (modes != null) 'modes': modes,
     if (instruction != null) 'instruction': instruction,
     if (responseFormats != null) 'response_formats': responseFormats,
@@ -226,10 +250,18 @@ class AudioSpeechCapabilities {
 
   /// Creates a copy with replaced values.
   AudioSpeechCapabilities copyWith({
+    Object? phonemeHints = unsetCopyWithValue,
+    Object? expressiveness = unsetCopyWithValue,
     Object? modes = unsetCopyWithValue,
     Object? instruction = unsetCopyWithValue,
     Object? responseFormats = unsetCopyWithValue,
   }) => AudioSpeechCapabilities(
+    phonemeHints: phonemeHints == unsetCopyWithValue
+        ? this.phonemeHints
+        : phonemeHints as bool?,
+    expressiveness: expressiveness == unsetCopyWithValue
+        ? this.expressiveness
+        : expressiveness as bool?,
     modes: modes == unsetCopyWithValue
         ? this.modes
         : modes == null
@@ -249,13 +281,20 @@ class AudioSpeechCapabilities {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AudioSpeechCapabilities &&
+          phonemeHints == other.phonemeHints &&
+          expressiveness == other.expressiveness &&
           listsEqual(modes, other.modes) &&
           instruction == other.instruction &&
           listsEqual(responseFormats, other.responseFormats);
 
   @override
-  int get hashCode =>
-      Object.hash(listHash(modes), instruction, listHash(responseFormats));
+  int get hashCode => Object.hash(
+    phonemeHints,
+    expressiveness,
+    listHash(modes),
+    instruction,
+    listHash(responseFormats),
+  );
 
   @override
   String toString() =>

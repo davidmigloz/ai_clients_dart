@@ -108,7 +108,7 @@ final class UnknownToolFiller extends ToolFiller {
 
 /// A phone number or SIP address for transferring a call.
 ///
-/// [PhoneDestination], [SipDestination], or [UnknownTransferDestination].
+/// [PhoneDestination], [SipDestination], [AmazonConnectDestination], or [UnknownTransferDestination].
 @immutable
 sealed class TransferDestination {
   const TransferDestination();
@@ -118,6 +118,7 @@ sealed class TransferDestination {
       switch (json['type']) {
         'phone' => PhoneDestination.fromJson(json),
         'sip' => SipDestination.fromJson(json),
+        'amazon_connect' => const AmazonConnectDestination(),
         _ => UnknownTransferDestination(json),
       };
 
@@ -126,6 +127,24 @@ sealed class TransferDestination {
 
   /// The wire type.
   String get type;
+}
+
+/// Return the call to Amazon Connect with FINISH(ESCALATE).
+final class AmazonConnectDestination extends TransferDestination {
+  /// Creates an Amazon Connect transfer.
+  const AmazonConnectDestination();
+
+  @override
+  String get type => 'amazon_connect';
+
+  @override
+  Map<String, dynamic> toJson() => {'type': type};
+
+  @override
+  bool operator ==(Object other) => other is AmazonConnectDestination;
+
+  @override
+  int get hashCode => type.hashCode;
 }
 
 /// A future TransferDestination value.

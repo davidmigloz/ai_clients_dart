@@ -25,6 +25,8 @@ void main() {
   group('Current Voxtral HTTP contract', () {
     const transcription = TranscriptionRequest(
       model: 'voxtral-mini-transcribe-3-0',
+      languages: ['en', 'fr'],
+      returnLanguage: true,
       file: 'file-123',
       diarize: true,
       // The explicit list has precedence over the legacy segment+word flag.
@@ -71,6 +73,10 @@ void main() {
       final body = utf8.decode(request.bodyBytes);
       expect(body, contains('name="file_id"\r\n\r\nfile-123'));
       expect(body, contains('name="diarize"\r\n\r\ntrue'));
+      for (final code in ['en', 'fr']) {
+        expect(body, contains('name="languages"\r\n\r\n$code\r\n'));
+      }
+      expect(body, contains('name="return_language"\r\n\r\ntrue\r\n'));
       final timestamp = RegExp(
         'name="timestamp_granularities"\r\n\r\n([^\r]+)',
       ).allMatches(body).map((value) => value.group(1));
@@ -174,10 +180,13 @@ void main() {
       'speech serializes expressive options in JSON and SSE requests',
       () async {
         const speech = SpeechRequest(
-          model: 'voxtral-mini-tts-3-0',
+          model: 'voxtral-mini-tts-3-1',
           input: 'Welcome, Voxtral.',
-          voiceId: 'preset-pvc',
+          voiceId: 'professional-fixture',
           expressiveness: 2,
+          language: 'fr',
+          voiceLocale: 'fr-FR',
+          watermarking: true,
           phonemeHints: {
             'Voxtral': [IpaPhoneme.v, IpaPhoneme.openO],
           },
@@ -201,10 +210,13 @@ void main() {
           );
           expect(request.headers['authorization'], 'Bearer test-key');
           expect(jsonDecode(request.body), {
-            'model': 'voxtral-mini-tts-3-0',
+            'model': 'voxtral-mini-tts-3-1',
             'input': 'Welcome, Voxtral.',
-            'voice_id': 'preset-pvc',
+            'voice_id': 'professional-fixture',
             'expressiveness': 2,
+            'language': 'fr',
+            'voice_locale': 'fr-FR',
+            'watermarking': true,
             'phoneme_hints': {
               'Voxtral': ['v', 'ɔ'],
             },

@@ -7,6 +7,7 @@ import '../../models/audio/transcription_request.dart';
 import '../../models/audio/transcription_response.dart';
 import '../../models/audio/transcription_stream_event.dart';
 import '../../models/audio/transcription_timestamp_granularity.dart';
+import '../../utils/transcription_languages.dart';
 import '../base_resource.dart';
 import '../streaming_resource.dart';
 
@@ -120,6 +121,10 @@ class TranscriptionsResource extends ResourceBase with StreamingResource {
     required bool stream,
   }) {
     _validateAudioSource(request);
+    validateTranscriptionLanguages(request.language, request.languages);
+    if (request.returnLanguage == true && request.language != null) {
+      throw ArgumentError('returnLanguage cannot be combined with language.');
+    }
 
     final httpRequest =
         http.MultipartRequest('POST', requestBuilder.buildUrl(_endpoint))
@@ -151,6 +156,12 @@ class TranscriptionsResource extends ResourceBase with StreamingResource {
     final fileUrl = request.fileUrl;
     if (fileUrl != null) {
       fields['file_url'] = fileUrl;
+    }
+    for (final code in request.languages ?? const <String>[]) {
+      parts.add(http.MultipartFile.fromString('languages', code));
+    }
+    if (request.returnLanguage case final predict?) {
+      fields['return_language'] = predict.toString();
     }
     final language = request.language;
     if (language != null) {

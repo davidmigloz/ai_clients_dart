@@ -5,6 +5,9 @@ import '../common/deep_unmodifiable_json.dart';
 import '../common/equality_helpers.dart';
 
 /// A Voice Agent webhook delivery to the backend.
+///
+/// See [VoiceAgentCallWebhookEvent], [VoiceSessionUpdatedWebhook],
+/// [VoiceSessionUpdateFailedWebhook] and [UnknownVoiceAgentWebhookEvent].
 @immutable
 sealed class VoiceAgentWebhookEvent {
   const VoiceAgentWebhookEvent({required this.createdAt});
@@ -42,6 +45,21 @@ sealed class VoiceAgentWebhookEvent {
               item! as Map<String, dynamic>,
             ),
           ),
+        );
+      case 'session_updated':
+        return VoiceSessionUpdatedWebhook(
+          createdAt: createdAt,
+          sessionId: _required<String>(data, 'session_id'),
+          agentId: _required<String>(data, 'agent_id'),
+          session: _required<Map<String, dynamic>>(data, 'session'),
+        );
+      case 'session_update_failed':
+        return VoiceSessionUpdateFailedWebhook(
+          createdAt: createdAt,
+          sessionId: _required<String>(data, 'session_id'),
+          agentId: _required<String>(data, 'agent_id'),
+          error: _required<String>(data, 'error'),
+          retrying: _required<bool>(data, 'retrying'),
         );
       case 'call_failed':
         return VoiceAgentCallFailedEvent(
@@ -343,4 +361,101 @@ final class UnknownVoiceAgentWebhookEvent extends VoiceAgentWebhookEvent {
 T _required<T extends Object>(Map<String, dynamic> json, String key) {
   if (json[key] case final T value) return value;
   throw FormatException('Invalid Voice Agent webhook field "$key".');
+}
+
+/// Signed `session_updated` delivery for a live session update.
+final class VoiceSessionUpdatedWebhook extends VoiceAgentWebhookEvent {
+  /// Creates a delivery.
+  VoiceSessionUpdatedWebhook({
+    required super.createdAt,
+    required this.sessionId,
+    required this.agentId,
+    required Map<String, dynamic> session,
+  }) : session = deepUnmodifiableJson(session)! as Map<String, dynamic>;
+
+  /// The affected session.
+  final String sessionId;
+
+  /// The agent that started the session.
+  final String agentId;
+
+  /// Applied configuration, including any provider extensions.
+  final Map<String, dynamic> session;
+
+  @override
+  String get event => 'session_updated';
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'event': event,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'data': {'session_id': sessionId, 'agent_id': agentId, 'session': session},
+  };
+
+  /// Replaces supplied fields.
+  VoiceSessionUpdatedWebhook copyWith({
+    DateTime? createdAt,
+    String? sessionId,
+    String? agentId,
+    Map<String, dynamic>? session,
+  }) => VoiceSessionUpdatedWebhook(
+    createdAt: createdAt ?? this.createdAt,
+    sessionId: sessionId ?? this.sessionId,
+    agentId: agentId ?? this.agentId,
+    session: session ?? this.session,
+  );
+}
+
+/// Signed `session_update_failed` delivery for a live session update.
+final class VoiceSessionUpdateFailedWebhook extends VoiceAgentWebhookEvent {
+  /// Creates a delivery.
+  const VoiceSessionUpdateFailedWebhook({
+    required super.createdAt,
+    required this.sessionId,
+    required this.agentId,
+    required this.error,
+    required this.retrying,
+  });
+
+  /// The affected session.
+  final String sessionId;
+
+  /// The agent that started the session.
+  final String agentId;
+
+  /// Reason the update failed.
+  final String error;
+
+  /// Whether the agent will try again on the next turn.
+  final bool retrying;
+
+  @override
+  String get event => 'session_update_failed';
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'event': event,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'data': {
+      'session_id': sessionId,
+      'agent_id': agentId,
+      'error': error,
+      'retrying': retrying,
+    },
+  };
+
+  /// Replaces supplied fields.
+  VoiceSessionUpdateFailedWebhook copyWith({
+    DateTime? createdAt,
+    String? sessionId,
+    String? agentId,
+    String? error,
+    bool? retrying,
+  }) => VoiceSessionUpdateFailedWebhook(
+    createdAt: createdAt ?? this.createdAt,
+    sessionId: sessionId ?? this.sessionId,
+    agentId: agentId ?? this.agentId,
+    error: error ?? this.error,
+    retrying: retrying ?? this.retrying,
+  );
 }

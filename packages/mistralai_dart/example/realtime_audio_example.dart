@@ -4,8 +4,8 @@ import 'dart:io';
 
 import 'package:mistralai_dart/mistralai_dart.dart';
 
-const _transcriptionModel = 'voxtral-mini-transcribe-realtime-3-0';
-const _speechModel = 'voxtral-mini-tts-3-0';
+const _transcriptionModel = 'voxtral-mini-transcribe-realtime-3-1';
+const _speechModel = 'voxtral-mini-tts-3-1';
 
 /// Streams audio using Voxtral 3 realtime WebSockets.
 Future<void> main(List<String> args) async {

@@ -264,7 +264,7 @@ void main() {
               });
               return _response(_active);
             case 3:
-              _expectRequest(request, 'DELETE', path);
+              _expectRequest(request, 'POST', '$path/close');
               return http.Response('', 204);
             default:
               throw StateError('Unexpected request.');

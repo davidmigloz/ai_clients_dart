@@ -31,6 +31,7 @@ import '../resources/service_accounts/service_accounts_resource.dart';
 import '../resources/skills/skills_resource.dart';
 import '../resources/triggers/triggers_resource.dart';
 import '../resources/users/users_resource.dart';
+import '../resources/watermarking_resource.dart';
 import '../resources/webhooks/webhooks_resource.dart';
 import '../resources/workflows/workflows_resource.dart';
 import 'config.dart';
@@ -146,6 +147,9 @@ class MistralClient {
 
   /// Resource for stateless Responses and input token counts.
   late final ResponsesResource responses;
+
+  /// Detection of watermarks and Content Credentials.
+  late final WatermarkingResource watermarking;
 
   /// Resource for embeddings.
   late final EmbeddingsResource embeddings;
@@ -280,6 +284,14 @@ class MistralClient {
     );
 
     responses = ResponsesResource(
+      config: this.config,
+      httpClient: _httpClient,
+      interceptorChain: _interceptorChain,
+      requestBuilder: _requestBuilder,
+      ensureNotClosed: _ensureNotClosed,
+    );
+
+    watermarking = WatermarkingResource(
       config: this.config,
       httpClient: _httpClient,
       interceptorChain: _interceptorChain,

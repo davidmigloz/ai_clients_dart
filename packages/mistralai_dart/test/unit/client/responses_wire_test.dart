@@ -68,6 +68,7 @@ const Map<String, Object> _response = {
 };
 
 const _simpleRequest = CreateResponseRequest(
+  watermarking: true,
   model: _model,
   input: ResponseInput.text('Hello'),
 );
@@ -93,6 +94,7 @@ void main() {
           'background': false,
           'truncation': 'disabled',
           'stream': false,
+          'watermarking': true,
           'model': _model,
           'input': [
             {
@@ -142,6 +144,7 @@ void main() {
 
     final result = await client.responses.create(
       request: CreateResponseRequest(
+        watermarking: true,
         model: _model,
         stream: true,
         input: ResponseInput.items([
@@ -306,6 +309,7 @@ void main() {
           'background': false,
           'truncation': 'disabled',
           'stream': true,
+          'watermarking': true,
           'model': _model,
           'input': 'Hello',
         });

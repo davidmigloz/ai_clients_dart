@@ -353,7 +353,8 @@ final class VoiceAgentConnection {
     }
   }
 
-  /// Updates the session via the agent's room RPC and decodes its acknowledgment.
+  /// Legacy room RPC for compatible servers. Current Mistral deployments use
+  /// `client.audio.sessions.update` on your backend instead.
   ///
   /// The transport uses the room's agent participant as the destination. Any
   /// supplied [functions] are installed only when their declarations appear in

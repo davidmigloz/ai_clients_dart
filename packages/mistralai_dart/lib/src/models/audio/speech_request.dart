@@ -12,6 +12,15 @@ import 'speech_turn.dart';
 /// as the Mistral API spec allows `additionalProperties` on this type.
 @immutable
 class SpeechRequest {
+  /// Localization of a professionally cloned voice.
+  final String? voiceLocale;
+
+  /// Language to synthesize, such as en or fr.
+  final String? language;
+
+  /// Ask Mistral to mark this output. Enable separately on each hosted request.
+  final bool? watermarking;
+
   /// Text to generate speech from.
   final String input;
 
@@ -53,6 +62,9 @@ class SpeechRequest {
 
   /// Creates a [SpeechRequest].
   const SpeechRequest({
+    this.voiceLocale,
+    this.language,
+    this.watermarking,
     required this.input,
     this.model,
     this.voiceId,
@@ -70,6 +82,9 @@ class SpeechRequest {
   /// Creates a [SpeechRequest] from JSON.
   factory SpeechRequest.fromJson(Map<String, dynamic> json) {
     const knownKeys = {
+      'voice_locale',
+      'language',
+      'watermarking',
       'input',
       'model',
       'voice_id',
@@ -87,6 +102,9 @@ class SpeechRequest {
         if (!knownKeys.contains(entry.key)) entry.key: entry.value,
     };
     return SpeechRequest(
+      voiceLocale: json['voice_locale'] as String?,
+      language: json['language'] as String?,
+      watermarking: json['watermarking'] as bool?,
       input: json['input'] as String? ?? '',
       model: json['model'] as String?,
       voiceId: json['voice_id'] as String?,
@@ -117,6 +135,9 @@ class SpeechRequest {
   /// take precedence on key collision.
   Map<String, dynamic> toJson() => {
     ...?extra,
+    'voice_locale': ?voiceLocale,
+    'language': ?language,
+    'watermarking': ?watermarking,
     'input': input,
     if (model != null) 'model': model,
     if (voiceId != null) 'voice_id': voiceId,
@@ -137,6 +158,9 @@ class SpeechRequest {
 
   /// Creates a copy with replaced values.
   SpeechRequest copyWith({
+    Object? voiceLocale = unsetCopyWithValue,
+    Object? language = unsetCopyWithValue,
+    Object? watermarking = unsetCopyWithValue,
     String? input,
     Object? model = unsetCopyWithValue,
     Object? voiceId = unsetCopyWithValue,
@@ -151,6 +175,15 @@ class SpeechRequest {
     Object? extra = unsetCopyWithValue,
   }) {
     return SpeechRequest(
+      voiceLocale: voiceLocale == unsetCopyWithValue
+          ? this.voiceLocale
+          : voiceLocale as String?,
+      language: language == unsetCopyWithValue
+          ? this.language
+          : language as String?,
+      watermarking: watermarking == unsetCopyWithValue
+          ? this.watermarking
+          : watermarking as bool?,
       input: input ?? this.input,
       model: model == unsetCopyWithValue ? this.model : model as String?,
       voiceId: voiceId == unsetCopyWithValue
@@ -188,6 +221,9 @@ class SpeechRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SpeechRequest &&
+          voiceLocale == other.voiceLocale &&
+          language == other.language &&
+          watermarking == other.watermarking &&
           runtimeType == other.runtimeType &&
           input == other.input &&
           model == other.model &&
@@ -204,6 +240,9 @@ class SpeechRequest {
 
   @override
   int get hashCode => Object.hash(
+    voiceLocale,
+    language,
+    watermarking,
     input,
     model,
     voiceId,

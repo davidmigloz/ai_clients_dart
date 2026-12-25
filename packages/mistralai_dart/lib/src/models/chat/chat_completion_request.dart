@@ -16,6 +16,9 @@ import 'chat_message.dart';
 /// Request for a chat completion.
 @immutable
 class ChatCompletionRequest {
+  /// Ask Mistral to mark this output. Enable separately on each hosted request.
+  final bool? watermarking;
+
   /// The model to use for completion.
   final String model;
 
@@ -137,6 +140,7 @@ class ChatCompletionRequest {
 
   /// Creates a [ChatCompletionRequest].
   const ChatCompletionRequest({
+    this.watermarking,
     required this.model,
     required this.messages,
     this.temperature,
@@ -172,6 +176,7 @@ class ChatCompletionRequest {
   /// Creates a [ChatCompletionRequest] from JSON.
   factory ChatCompletionRequest.fromJson(Map<String, dynamic> json) =>
       ChatCompletionRequest(
+        watermarking: json['watermarking'] as bool?,
         model: json['model'] as String? ?? '',
         messages:
             (json['messages'] as List?)
@@ -230,6 +235,7 @@ class ChatCompletionRequest {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'watermarking': ?watermarking,
     'model': model,
     'messages': messages.map((e) => e.toJson()).toList(),
     if (temperature != null) 'temperature': temperature,
@@ -265,6 +271,7 @@ class ChatCompletionRequest {
 
   /// Creates a copy with replaced values.
   ChatCompletionRequest copyWith({
+    Object? watermarking = unsetCopyWithValue,
     String? model,
     List<ChatMessage>? messages,
     Object? temperature = unsetCopyWithValue,
@@ -297,6 +304,9 @@ class ChatCompletionRequest {
     Object? promptCacheKey = unsetCopyWithValue,
   }) {
     return ChatCompletionRequest(
+      watermarking: watermarking == unsetCopyWithValue
+          ? this.watermarking
+          : watermarking as bool?,
       model: model ?? this.model,
       messages: messages ?? this.messages,
       temperature: temperature == unsetCopyWithValue
@@ -378,6 +388,7 @@ class ChatCompletionRequest {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! ChatCompletionRequest) return false;
+    if (!(watermarking == other.watermarking)) return false;
     if (runtimeType != other.runtimeType) return false;
 
     // Compare lists with deep equality
@@ -417,6 +428,7 @@ class ChatCompletionRequest {
 
   @override
   int get hashCode => Object.hashAll([
+    watermarking,
     model,
     listHash(messages),
     temperature,

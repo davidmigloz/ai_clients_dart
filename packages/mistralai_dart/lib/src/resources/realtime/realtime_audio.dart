@@ -95,6 +95,7 @@ final class RealtimeTranscriptionResource {
   );
 
   static const _transcriptionTypes = {
+    'transcription.flush_done',
     'transcription.language',
     'transcription.text.delta',
     'transcription.segment',
@@ -213,6 +214,10 @@ final class RealtimeTranscriptionConnection {
   /// Sends raw audio bytes in the configured encoding and sample rate.
   void sendAudio(List<int> bytes) =>
       _wire.sendInput('input_audio.append', {'audio': base64Encode(bytes)});
+
+  /// Finalizes pending words on Voxtral 3.1 without ending the session.
+  /// Listen for `transcription.flush_done` before using the completed text.
+  void flushNow() => _wire.sendInput('input_audio.flush_now', const {});
 
   /// Flushes buffered audio without ending the session.
   void flushAudio() => _wire.sendInput('input_audio.flush', const {});

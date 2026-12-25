@@ -6,6 +6,12 @@ final class RequestedServiceTier {
   /// Use priority capacity when available, with standard capacity as fallback.
   static const auto = RequestedServiceTier._('auto');
 
+  /// Request priority capacity.
+  static const priority = RequestedServiceTier._('priority');
+
+  /// Request fast capacity on supported models.
+  static const fast = RequestedServiceTier._('fast');
+
   /// Always use standard capacity.
   static const standardOnly = RequestedServiceTier._('standard_only');
 
@@ -17,6 +23,8 @@ final class RequestedServiceTier {
   /// Parses a known wire value, or returns `null` for an unknown or absent value.
   static RequestedServiceTier? fromString(String? value) => switch (value) {
     'auto' => auto,
+    'fast' => fast,
+    'priority' => priority,
     'standard_only' => standardOnly,
     _ => null,
   };

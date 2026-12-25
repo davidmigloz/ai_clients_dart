@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../audio/ipa_phoneme.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import 'audio_agent_tools.dart';
@@ -448,8 +449,16 @@ class AudioSttConfig {
 /// The AudioTTSConfig wire payload.
 @immutable
 class AudioTtsConfig {
+  /// Pronunciation overrides for spoken words.
+  final Map<String, List<IpaPhoneme>>? phonemeHints;
+
   /// Creates a [AudioTtsConfig].
-  const AudioTtsConfig({this.expressiveness, this.model, this.voiceId});
+  const AudioTtsConfig({
+    this.phonemeHints,
+    this.expressiveness,
+    this.model,
+    this.voiceId,
+  });
 
   /// The expressiveness field.
   final double? expressiveness;
@@ -463,6 +472,12 @@ class AudioTtsConfig {
   /// Parses a [AudioTtsConfig] from JSON.
   factory AudioTtsConfig.fromJson(Map<String, dynamic> json) {
     return AudioTtsConfig(
+      phonemeHints: (json['phoneme_hints'] as Map<String, dynamic>?)?.map(
+        (term, values) => MapEntry(
+          term,
+          (values as List).cast<String>().map(IpaPhoneme.fromJson).toList(),
+        ),
+      ),
       expressiveness: json['expressiveness'] == null
           ? null
           : (json['expressiveness'] as num).toDouble(),
@@ -473,6 +488,9 @@ class AudioTtsConfig {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'phoneme_hints': ?phonemeHints?.map(
+      (term, values) => MapEntry(term, values.map((p) => p.value).toList()),
+    ),
     'expressiveness': ?expressiveness,
     'model': ?model,
     'voice_id': ?voiceId,
@@ -480,10 +498,14 @@ class AudioTtsConfig {
 
   /// Creates a copy with the given fields replaced.
   AudioTtsConfig copyWith({
+    Object? phonemeHints = unsetCopyWithValue,
     Object? expressiveness = unsetCopyWithValue,
     Object? model = unsetCopyWithValue,
     Object? voiceId = unsetCopyWithValue,
   }) => AudioTtsConfig(
+    phonemeHints: phonemeHints == unsetCopyWithValue
+        ? this.phonemeHints
+        : (phonemeHints as Map?)?.cast<String, List<IpaPhoneme>>(),
     expressiveness: expressiveness == unsetCopyWithValue
         ? this.expressiveness
         : (expressiveness as num?)?.toDouble(),
@@ -495,13 +517,19 @@ class AudioTtsConfig {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AudioTtsConfig &&
+          valuesDeepEqual(phonemeHints, other.phonemeHints) &&
           runtimeType == other.runtimeType &&
           expressiveness == other.expressiveness &&
           model == other.model &&
           voiceId == other.voiceId;
 
   @override
-  int get hashCode => Object.hashAll([expressiveness, model, voiceId]);
+  int get hashCode => Object.hashAll([
+    valueDeepHashCode(phonemeHints),
+    expressiveness,
+    model,
+    voiceId,
+  ]);
 
   @override
   String toString() =>

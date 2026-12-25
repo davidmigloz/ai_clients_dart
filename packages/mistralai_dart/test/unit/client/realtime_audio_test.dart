@@ -207,12 +207,14 @@ void main() {
       connection
         ..sendAudio([1, 2, 3])
         ..flushAudio()
+        ..flushNow()
         ..endAudio()
         ..endAudio();
       expect(() => connection.sendAudio([4]), throwsStateError);
       expect(socket.sent.skip(2), [
         {'type': 'input_audio.append', 'audio': 'AQID'},
         {'type': 'input_audio.flush'},
+        {'type': 'input_audio.flush_now'},
         {'type': 'input_audio.end'},
       ]);
 
@@ -232,6 +234,7 @@ void main() {
         ..emit('future.event', {
           'opaque': [1, 2],
         })
+        ..emit('transcription.flush_done', {})
         ..emit('transcription.done', {
           'model': _sttModel,
           'text': 'Hi',
@@ -253,12 +256,14 @@ void main() {
         'turn.end',
         'transcription.segment',
         'future.event',
+        'transcription.flush_done',
         'transcription.done',
       ]);
       expect(frames[3].data?.audioLanguage, 'en');
       expect(frames[8].data?.timeSeconds, 2.5);
       expect(frames[8].data?.endReason, 'threshold');
       expect(frames[9].data?.segment?.speakerId, 'Ava');
+      expect(frames[11].data?.isDone, isFalse);
       expect(frames[10].data, isNull);
       expect(frames[10].rawJson['opaque'], [1, 2]);
       expect(frames.last.data?.isDone, isTrue);

@@ -10,8 +10,12 @@ import 'response_tool.dart';
 /// Requests a stateless response using text or caller-supplied history.
 @immutable
 class CreateResponseRequest {
+  /// Ask Mistral to mark this output. Enable separately on each hosted request.
+  final bool? watermarking;
+
   /// Creates a [CreateResponseRequest].
   const CreateResponseRequest({
+    this.watermarking,
     required this.input,
     this.instructions,
     this.maxOutputTokens,
@@ -103,6 +107,7 @@ class CreateResponseRequest {
       throw const FormatException('CreateResponseRequest: missing model');
     }
     return CreateResponseRequest(
+      watermarking: json['watermarking'] as bool?,
       input: ResponseInput.fromJson(json['input'] as Object),
       instructions: json['instructions'] == null
           ? null
@@ -149,6 +154,7 @@ class CreateResponseRequest {
                 .toList(),
       topP: json['top_p'] == null ? null : (json['top_p'] as num).toDouble(),
       extra: additionalJsonFields(json, const {
+        'watermarking',
         'input',
         'instructions',
         'max_output_tokens',
@@ -173,6 +179,7 @@ class CreateResponseRequest {
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
     ...?extra,
+    'watermarking': ?watermarking,
     'background': background,
     'truncation': truncation,
     'input': input.toJson(),
@@ -194,6 +201,7 @@ class CreateResponseRequest {
 
   /// Creates a copy with the given fields replaced.
   CreateResponseRequest copyWith({
+    Object? watermarking = unsetCopyWithValue,
     ResponseInput? input,
     Object? instructions = unsetCopyWithValue,
     Object? maxOutputTokens = unsetCopyWithValue,
@@ -211,6 +219,9 @@ class CreateResponseRequest {
     Object? topP = unsetCopyWithValue,
     Object? extra = unsetCopyWithValue,
   }) => CreateResponseRequest(
+    watermarking: watermarking == unsetCopyWithValue
+        ? this.watermarking
+        : watermarking as bool?,
     input: input ?? this.input,
     instructions: instructions == unsetCopyWithValue
         ? this.instructions
@@ -255,6 +266,7 @@ class CreateResponseRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateResponseRequest &&
+          watermarking == other.watermarking &&
           runtimeType == other.runtimeType &&
           input == other.input &&
           instructions == other.instructions &&
@@ -275,6 +287,7 @@ class CreateResponseRequest {
 
   @override
   int get hashCode => Object.hashAll([
+    watermarking,
     input,
     instructions,
     maxOutputTokens,
