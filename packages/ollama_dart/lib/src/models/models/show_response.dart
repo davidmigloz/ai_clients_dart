@@ -33,7 +33,9 @@ class ShowResponse {
 
   /// Local per-request context limit when known without loading the model.
   ///
-  /// Zero or absence means unknown. The architecture maximum is in [modelInfo].
+  /// Zero or absence means unknown. Ollama v0.40.26 reports this on normal
+  /// local GGUF inspection with explicit context, omitting it in all-manifest
+  /// responses. The architecture maximum is in [modelInfo].
   final int? servingContextLength;
 
   /// Legacy joined license text. Prefer [licenses] when available.

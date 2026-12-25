@@ -213,7 +213,7 @@ final response = await client.chat.create(
 print('Cached prompt tokens: ${response.promptEvalCachedCount}');
 ```
 
-Model inspection also returns `details.licenses` in layer order when available. Use `details.license` as a fallback for older servers. A positive `details.servingContextLength` is the configured local limit per request. The architecture maximum in `modelInfo` can be larger.
+Model inspection also returns `details.licenses` in layer order when available. Use `details.license` as a fallback for older servers. A positive `details.servingContextLength` is the configured local limit per request. On v0.40.26, use normal `models.show` with a local GGUF model and explicit context to read this limit. All-manifest responses omit it. The architecture maximum in `modelInfo` can be larger.
 
 Native requests encode `StopSequence.string('END')` as `["END"]`, including a scalar stop in saved model parameters. Standalone JSON preserves its original shape. Ollama rejects new LoRA adapters and saved `typical_p` settings.
 

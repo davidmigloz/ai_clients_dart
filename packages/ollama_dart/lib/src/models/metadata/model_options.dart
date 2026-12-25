@@ -39,8 +39,8 @@ class ModelOptions {
   /// Typical P sampling parameter.
   ///
   /// Selects tokens based on "typicality" rather than probability.
-  /// Deprecated in Ollama v0.40.26: accepted per request with a warning, but
-  /// rejected as a saved model parameter.
+  /// Deprecated. Ollama v0.40.26 accepts it per request with a warning, but
+  /// rejects it as a saved model parameter.
   final double? typicalP;
 
   /// Number of tokens to look back for repeat penalty.

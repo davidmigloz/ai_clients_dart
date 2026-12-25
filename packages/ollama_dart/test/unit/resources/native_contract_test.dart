@@ -78,6 +78,8 @@ void main() {
             format: format,
             think: const ThinkValue.string('custom'),
             runner: 'mlx',
+            logprobs: true,
+            topLogprobs: 1,
             stream: true,
           );
           final generate = GenerateRequest(
@@ -87,6 +89,8 @@ void main() {
             format: format,
             think: const ThinkValue.string('custom'),
             runner: 'mlx',
+            logprobs: true,
+            topLogprobs: 1,
             stream: false,
           );
           final calls = <String>[];
@@ -107,14 +111,30 @@ void main() {
               expect(data.containsKey('format'), format != null);
               expect(data['format'], format?.toJson());
               expect(data['think'], 'custom');
+              expect(data['logprobs'], true);
+              expect(data['top_logprobs'], 1);
               expect(data['runner'], 'mlx');
               final path = request.url.path;
-              final stream = data['stream'] == true;
+              final stream = data['stream'] as bool;
               calls.add('$path $stream');
               String event(String value, bool done) => jsonEncode({
                 'model': 'm',
                 'created_at': '2026-12-25T00:00:00Z',
                 'done': done,
+                'logprobs': [
+                  {
+                    'token': 'x',
+                    'logprob': 0,
+                    'bytes': [120],
+                    'top_logprobs': [
+                      {
+                        'token': 'y',
+                        'logprob': -1.5,
+                        'bytes': [121],
+                      },
+                    ],
+                  },
+                ],
                 if (path == '/api/chat')
                   'message': {'role': 'assistant', 'content': value}
                 else
@@ -149,6 +169,18 @@ void main() {
           expect(jsonDecode(messages.map((e) => e.message!.content).join()), {
             'ok': true,
           });
+          final token = messages.last.logprobs!.single;
+          final alternative = token.topLogprobs!.single;
+          expect(token.bytes, [120]);
+          expect(alternative.bytes, [121]);
+          expect(token.copyWith(logprob: 0), token);
+          expect(alternative.copyWith(logprob: 0).logprob, 0.0);
+          expect(token.copyWith(logprob: -1.5).logprob, -1.5);
+          expect(alternative.copyWith(logprob: -1.5), alternative);
+          expect(token.copyWith(logprob: null).logprob, isNull);
+          expect(alternative.copyWith(logprob: null).logprob, isNull);
+          expect(token.copyWith(), token);
+          expect(alternative.copyWith(), alternative);
           expect(messages.last.doneReason, DoneReason.stop);
           expect(messages.last.evalCount, 3);
           expect(messages.last.evalDuration, 5);
@@ -169,6 +201,7 @@ void main() {
           expect(jsonDecode(tokens.map((e) => e.response).join()), {
             'ok': true,
           });
+          expect(tokens.last.logprobs!.single.toJson(), token.toJson());
           expect(tokens.last.promptEvalCachedCount, 0);
           expect(calls, [
             '/api/chat false',
@@ -220,12 +253,13 @@ void main() {
           final details = {
             'license': 'one\ntwo',
             'licenses': ['one', 'two'],
-            'serving_context_length': 4096,
+            if (data['all_manifests'] != true) 'serving_context_length': 4096,
           };
           return http.Response(
             jsonEncode(
               data['all_manifests'] == true
                   ? {
+                      'license': details['license'],
                       'manifests': [
                         {'runner': 'mlx', ...details},
                       ],
@@ -261,9 +295,13 @@ void main() {
       final variants = await client.models.showManifests(request: request);
       for (final item in [details, variants.manifests.single.details]) {
         expect(item.toJson()['licenses'], ['one', 'two']);
-        expect(item.toJson()['serving_context_length'], 4096);
+
         expect(item.license, 'one\ntwo');
       }
+      expect(details.servingContextLength, 4096);
+      expect(details.toJson()['serving_context_length'], 4096);
+      expect(variants.license, details.license);
+      expect(variants.manifests.single.details.servingContextLength, isNull);
       final create = CreateRequest(
         model: 'derived',
         from: 'm',
