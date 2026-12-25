@@ -302,16 +302,15 @@ class LibraryList {
 
   /// Creates a [LibraryList].
   ///
-  /// Nested [pagination] takes precedence over flat [total] and [hasMore].
+  /// Nested [pagination] takes precedence over flat `total` and `hasMore`.
   const LibraryList({
     this.object = 'list',
     required this.data,
-    int? total,
-    bool? hasMore,
+    this._total,
+    this._hasMore,
     this.pagination,
     this.nextPageToken,
-  }) : _total = total,
-       _hasMore = hasMore;
+  });
 
   /// Creates a [LibraryList] from JSON.
   factory LibraryList.fromJson(Map<String, dynamic> json) {
