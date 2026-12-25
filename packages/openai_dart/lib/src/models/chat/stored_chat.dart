@@ -96,6 +96,23 @@ final class StoredChatMessage {
       for (final part in parts) {
         final value = requireJsonObject(part, 'content part');
         requireJsonString(value['type'], 'content part type');
+        optionalJsonString(value, 'text', 'content part', nullable: true);
+        if (value['image_url'] case final image?) {
+          final url = requireJsonObject(image, 'image_url');
+          requireJsonString(url['url'], 'image_url.url');
+          optionalJsonString(url, 'detail', 'image_url', nullable: true);
+        }
+        if (value['input_audio'] case final audio?) {
+          final input = requireJsonObject(audio, 'input_audio');
+          requireJsonString(input['data'], 'input_audio.data');
+          requireJsonString(input['format'], 'input_audio.format');
+        }
+        if (value['file'] case final file?) {
+          final input = requireJsonObject(file, 'file');
+          for (final key in ['file_id', 'file_data', 'filename']) {
+            optionalJsonString(input, key, 'file', nullable: true);
+          }
+        }
       }
     }
     return StoredChatMessage._(

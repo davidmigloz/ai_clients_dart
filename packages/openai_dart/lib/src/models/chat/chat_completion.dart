@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/finish_reason.dart';
+import '../common/json_helpers.dart';
 import '../common/logprobs.dart';
 import '../common/usage.dart';
 import 'chat_audio.dart';
@@ -42,11 +43,43 @@ class ChatCompletion {
     this.moderation,
     this.provider,
     this.metadata,
+  }) : additionalProperties = const {};
+
+  const ChatCompletion._({
+    required this.additionalProperties,
+    this.id,
+    required this.object,
+    this.created,
+    required this.model,
+    required this.choices,
+    this.usage,
+    this.systemFingerprint,
+    this.serviceTier,
+    this.moderation,
+    this.provider,
+    this.metadata,
   });
 
   /// Creates a [ChatCompletion] from JSON.
   factory ChatCompletion.fromJson(Map<String, dynamic> json) {
-    return ChatCompletion(
+    const known = {
+      'id',
+      'object',
+      'created',
+      'model',
+      'choices',
+      'usage',
+      'system_fingerprint',
+      'service_tier',
+      'moderation',
+      'provider',
+      'metadata',
+    };
+    return ChatCompletion._(
+      additionalProperties: freezeFiniteJsonObject({
+        for (final entry in json.entries)
+          if (!known.contains(entry.key)) entry.key: entry.value,
+      }, 'ChatCompletion.additionalProperties'),
       id: json['id'] as String?,
       // FastChat omits this; GPT4All historically returned "text_completion"
       object: json['object'] as String? ?? 'chat.completion',
@@ -126,6 +159,10 @@ class ChatCompletion {
   /// [ChatCompletionCreateRequest.moderation].
   final ChatCompletionModeration? moderation;
 
+  /// Immutable response-only details, including stored request settings.
+  /// May contain sensitive data. Do not forward these fields to create.
+  final Map<String, dynamic> additionalProperties;
+
   /// Stored key-value pairs returned with the completion, when available.
   final Map<String, String>? metadata;
 
@@ -157,6 +194,7 @@ class ChatCompletion {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (id != null) 'id': id,
     'object': object,
     if (created != null) 'created': created,
@@ -183,7 +221,8 @@ class ChatCompletion {
     Object? moderation = unsetCopyWithValue,
     Object? metadata = unsetCopyWithValue,
     Object? provider = unsetCopyWithValue,
-  }) => ChatCompletion(
+  }) => ChatCompletion._(
+    additionalProperties: additionalProperties,
     id: id == unsetCopyWithValue ? this.id : id as String?,
     object: object ?? this.object,
     created: created == unsetCopyWithValue ? this.created : created as int?,
@@ -221,6 +260,7 @@ class ChatCompletion {
           systemFingerprint == other.systemFingerprint &&
           serviceTier == other.serviceTier &&
           moderation == other.moderation &&
+          mapsDeepEqual(additionalProperties, other.additionalProperties) &&
           mapsEqual(metadata, other.metadata) &&
           provider == other.provider;
 
@@ -235,6 +275,7 @@ class ChatCompletion {
     systemFingerprint,
     serviceTier,
     moderation,
+    mapDeepHashCode(additionalProperties),
     mapHash(metadata),
     provider,
   );
@@ -259,6 +300,7 @@ class ChatChoice {
     this._finishReason,
     this._finishReasonValue,
     this.logprobs,
+    this._hasLogprobs = false,
   });
 
   /// Creates a [ChatChoice] from JSON.
@@ -269,6 +311,7 @@ class ChatChoice {
         json['message'] as Map<String, dynamic>,
       ),
       finishReasonValue: json['finish_reason'] as String?,
+      hasLogprobs: json.containsKey('logprobs'),
       logprobs: json['logprobs'] != null
           ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
           : null,
@@ -298,6 +341,7 @@ class ChatChoice {
 
   /// Log probability information.
   final Logprobs? logprobs;
+  final bool _hasLogprobs;
 
   /// Whether the model wants to call tools.
   bool get hasToolCalls => message.hasToolCalls;
@@ -313,7 +357,7 @@ class ChatChoice {
     if (index != null) 'index': index,
     'message': message.toResponseJson(),
     if (finishReasonValue != null) 'finish_reason': finishReasonValue,
-    if (logprobs != null) 'logprobs': logprobs!.toJson(),
+    if (_hasLogprobs || logprobs != null) 'logprobs': logprobs?.toJson(),
   };
 
   /// Creates a copy; optional choice metadata can be explicitly cleared.
@@ -331,6 +375,7 @@ class ChatChoice {
     finishReasonValue: identical(finishReason, unsetCopyWithValue)
         ? _finishReasonValue
         : null,
+    hasLogprobs: _hasLogprobs,
     logprobs: logprobs == unsetCopyWithValue
         ? this.logprobs
         : logprobs as Logprobs?,

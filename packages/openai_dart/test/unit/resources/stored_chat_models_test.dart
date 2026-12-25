@@ -10,7 +10,19 @@ const Map<String, Object> _chat = {
   'object': 'chat.completion',
   'created': 1,
   'model': 'model',
-  'choices': <Object>[],
+  'choices': [
+    {
+      'index': 0,
+      'message': {'role': 'assistant', 'content': 'hello'},
+      'finish_reason': 'stop',
+      'logprobs': null,
+    },
+  ],
+  'request_id': 'sensitive',
+  'temperature': 0.5,
+  'seed': 17,
+  'response_format': {'type': 'text'},
+  'tool_choice': 'auto',
   'metadata': {'label': 'private'},
 };
 const Map<String, Object?> _empty = {
@@ -41,6 +53,27 @@ OpenAIClient _client(Object Function(http.Request) handler) {
 }
 
 void main() {
+  test('complete pages and known nested parts fail closed', () {
+    expect(
+      () => ModelList.fromJson(Map.of(_empty)..['object'] = 'wrong'),
+      throwsFormatException,
+    );
+    const bad = ModelList(object: 'list', data: [], firstId: 'id');
+    expect(bad.toJson, throwsStateError);
+    for (final type in ['input_audio', 'image_url']) {
+      expect(
+        () => StoredChatMessage.fromJson({
+          'id': 'm',
+          'role': 'user',
+          'content': null,
+          'content_parts': [
+            {'type': type, type: const <String, dynamic>{}},
+          ],
+        }),
+        throwsFormatException,
+      );
+    }
+  });
   test(
     'model pages preserve cursors, tie order, empty and historical lists',
     () async {
@@ -152,6 +185,21 @@ void main() {
       );
       expect(result.toJson(), page);
       final stored = await chat.retrieve('chat-1');
+      expect(stored.text, 'hello');
+      expect(stored.copyWith().toJson(), _chat);
+      expect(stored.additionalProperties['seed'], 17);
+      expect(stored.toString(), isNot(contains('sensitive')));
+      expect(
+        () =>
+            (stored.additionalProperties['response_format']
+                    as Map<String, dynamic>)
+                .clear(),
+        throwsUnsupportedError,
+      );
+      expect(
+        stored,
+        isNot(ChatCompletion.fromJson(Map.of(_chat)..['seed'] = 2)),
+      );
       expect(stored.metadata, {'label': 'private'});
       expect(stored.toString(), isNot(contains('private')));
       expect(stored, result.data.single);

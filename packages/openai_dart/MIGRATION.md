@@ -34,9 +34,9 @@ abstract class PagedCatalog implements ModelsResource {
 Implementers of `ModelList` must expose nullable `firstId`, `lastId` and
 `hasMore`. Legacy lists omit all three. Stored Chat adds `list`, `retrieve`,
 `listMessages`, `update` and `delete` to `ChatCompletionsResource`. If you
-implement `ChatCompletion`, expose `Map<String, String>? metadata` and add
+implement `ChatCompletion`, expose `Map<String, dynamic> additionalProperties` and `Map<String, String>? metadata` and add
 `Object? metadata` to `copyWith`. Explicit null clears the copied metadata.
-Metadata now participates in value equality. Regenerate affected mocks.
+Metadata and additional response fields now participate in value equality. Regenerate affected mocks.
 
 ## Migrating from v13.x to v14.0.0
 

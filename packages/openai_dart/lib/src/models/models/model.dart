@@ -162,7 +162,8 @@ class ModelList {
     if (json.containsKey('has_more') ||
         json.containsKey('first_id') ||
         json.containsKey('last_id')) {
-      if (json['has_more'] is! bool ||
+      if (json['object'] != 'list' ||
+          json['has_more'] is! bool ||
           !json.containsKey('first_id') ||
           !json.containsKey('last_id')) {
         throw const FormatException('Incomplete model page cursors');
@@ -214,15 +215,21 @@ class ModelList {
   List<Model> get embeddingModels => data.where((m) => m.isEmbedding).toList();
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'object': object,
-    if (hasMore != null) ...{
-      'first_id': firstId,
-      'last_id': lastId,
-      'has_more': hasMore,
-    },
-    'data': data.map((m) => m.toJson()).toList(),
-  };
+  Map<String, dynamic> toJson() {
+    if ((hasMore == null && (firstId != null || lastId != null)) ||
+        (hasMore != null && object != 'list')) {
+      throw StateError('Invalid model page');
+    }
+    return {
+      'object': object,
+      if (hasMore != null) ...{
+        'first_id': firstId,
+        'last_id': lastId,
+        'has_more': hasMore,
+      },
+      'data': data.map((m) => m.toJson()).toList(),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
