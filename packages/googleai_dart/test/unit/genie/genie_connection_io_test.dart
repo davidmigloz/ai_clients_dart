@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:googleai_dart/googleai_dart.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
 const _socketTimeout = Duration(seconds: 4);
@@ -73,7 +75,274 @@ class _LoopbackGenie {
   }
 }
 
+LiveInteractionsResource _live(_LoopbackGenie fixture) =>
+    LiveInteractionsResource(
+      fixture.resource(
+        config: GoogleAIConfig(
+          baseUrl: 'http://127.0.0.1:${fixture.server.port}/proxy/?key=old',
+          authProvider: const ApiKeyProvider('backend-fixture'),
+          defaultHeaders: const {'Authorization': 'stale'},
+        ),
+      ),
+    );
+
 void main() {
+  test(
+    'create, mint and revoke a scoped token without logging sensitive paths',
+    () async {
+      final token = 'auth_tokens/${'a' * 64}';
+      var count = 0;
+      final httpClient = MockClient((request) async {
+        expect(request.headers['x-goog-api-key'], 'server');
+        expect(request.followRedirects, isFalse);
+        expect(request.url.queryParameters, isEmpty);
+        count++;
+        if (count == 1) {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/v1beta/interactions');
+          expect(jsonDecode(request.body), {
+            'model': 'gemini-live-duplex-1',
+            'store': false,
+            'input_mode': 'silent',
+            'input': 'hello',
+            'generation_config': {
+              'thinking_level': 'medium',
+              'audio_config': {
+                'input_stream': 'audio/pcm;rate=16000',
+                'vad_mode': 'auto',
+                'standby_config': {'idle_timeout_seconds': 5},
+              },
+            },
+          });
+          return http.Response('{"id":"i"}', 200);
+        }
+        if (count == 2) {
+          expect(request.url.path, '/v1beta/interactions/i/auth_tokens');
+          expect(jsonDecode(request.body), {
+            'expire_time': '2027-01-01T00:00:00.000Z',
+          });
+          return http.Response(
+            jsonEncode({
+              'auth_token': token,
+              'expires_at': '2027-01-01T00:00:00Z',
+            }),
+            200,
+          );
+        }
+        expect(request.method, 'DELETE');
+        expect(request.url.path, '/v1beta/interactions/i/$token');
+        if (count == 4) throw http.ClientException('bad $token');
+        return http.Response('', 204);
+      });
+      final client = GoogleAIClient(
+        config: const GoogleAIConfig(
+          authProvider: ApiKeyProvider('server'),
+          defaultQueryParams: {'key': 'stale'},
+        ),
+        httpClient: httpClient,
+      );
+      addTearDown(httpClient.close);
+      addTearDown(client.close);
+      final live = client.interactions.live;
+      await expectLater(
+        live.create(
+          const LiveInteractionOptions(),
+          abortTrigger: Future<void>.value(),
+        ),
+        throwsA(isA<AbortedException>()),
+      );
+      expect(count, 0);
+      final id = await live.create(
+        const LiveInteractionOptions(
+          model: LiveInteractionModel.duplex,
+          seed: InteractionInput.text('hello'),
+          generationConfig: InteractionGenerationConfig(
+            thinkingLevel: InteractionThinkingLevel.medium,
+          ),
+          audioConfig: LiveInteractionAudioConfig(standbySeconds: 5),
+        ),
+      );
+      final scoped = await live.createAuthToken(
+        id,
+        expireTime: DateTime.utc(2027),
+      );
+      expect(scoped.expiresAt, DateTime.utc(2027));
+      await live.revokeAuthToken(id, scoped.authToken);
+      await expectLater(
+        live.revokeAuthToken(id, token.split('/').last),
+        throwsA(
+          isA<GenieConnectionException>().having(
+            (e) => e.toString(),
+            'diagnostics',
+            isNot(contains('a' * 64)),
+          ),
+        ),
+      );
+      await expectLater(live.revokeAuthToken(id, 'x'), throwsArgumentError);
+      expect(count, 4);
+    },
+  );
+  test(
+    'direct creation, microphone, function responses and ordered startup events',
+    () async {
+      final server = await _LoopbackGenie.start();
+      final session = await _live(server).start(
+        const LiveInteractionOptions(
+          audioConfig: LiveInteractionAudioConfig(manual: true),
+        ),
+      );
+      addTearDown(session.detach);
+      final request = await server.request.future;
+      expect(request.headers.value('x-goog-api-key'), 'backend-fixture');
+      expect(request.uri.query, isEmpty);
+      expect(await server.nextFrame(), {
+        'event_type': 'interaction.create',
+        'model': 'gemini-live-1',
+        'store': false,
+        'generation_config': {
+          'audio_config': {
+            'input_stream': 'audio/pcm;rate=16000',
+            'vad_mode': 'manual',
+          },
+        },
+      });
+      await server.send({
+        'events': [
+          {'event_type': 'interaction.created', 'interaction_id': 'new'},
+          {
+            'event_type': 'output.transcript.delta',
+            'text': 'Hi',
+            'transcript_id': 't',
+          },
+          {'event_type': 'output.audio.append', 'data': 'AA=='},
+          {'event_type': 'output.audio.stop'},
+          {'event_type': 'interaction.status_update', 'status': 'idle'},
+          {
+            'event_type': 'function_call',
+            'arguments': {'x': 1},
+          },
+          {'event_type': 'media.standby'},
+          {'event_type': 'media.active'},
+          {'event_type': 'step.start'},
+          {
+            'event_type': 'usage_update',
+            'usage': {'tokens': 2},
+          },
+          {'event_type': 'future', 'unknown': true},
+        ],
+      }, binary: true);
+      expect(
+        (await session.receive().first).type,
+        LiveInteractionEventType.interactionCreated,
+      );
+      expect(session.id, 'new');
+      session
+        ..update(systemInstruction: 'change')
+        ..activity(speaking: true)
+        ..appendAudio([0, 1])
+        ..activity(speaking: false)
+        ..stopAudio()
+        ..appendVideo([0, 1], streamId: 'v')
+        ..functionResult(callId: 'c', name: 'tool', result: {'ok': true});
+      for (final type in [
+        'interaction.update',
+        'input.audio.activity_start',
+        'input.audio.append',
+        'input.audio.activity_end',
+        'input.audio.stop',
+        'input.video.append',
+        'function_result',
+      ]) {
+        final frame = await server.nextFrame() as Map;
+        expect(frame['event_type'], type);
+        if (type == 'input.audio.append') expect(frame['data'], 'AAE=');
+        if (type == 'function_result') expect(frame['call_id'], 'c');
+      }
+      final done = session.complete();
+      expect(await server.nextFrame(), {'event_type': 'interaction.complete'});
+      await server.send({
+        'event_type': 'interaction.completed',
+        'usage': {'total': 42},
+      });
+      await done;
+      final events = await session.receive().toList();
+      expect(events.first.text, 'Hi');
+      expect(events[1].data, 'AA==');
+      expect(events[2].isIdle, isFalse);
+      expect(events[3].isIdle, isTrue);
+      expect(events[4].arguments, {'x': 1});
+      expect(events[9].json['unknown'], true);
+      expect(events.last.usage, {'total': 42});
+      expect(session.stopAudio, throwsStateError);
+    },
+  );
+  test('scoped reconnect and diagnostic redaction', () async {
+    final server = await _LoopbackGenie.start();
+    final session = await _live(server).connect(
+      'i',
+      options: const LiveInteractionOptions(),
+      authToken: _scopedToken,
+    );
+    addTearDown(session.detach);
+    final request = await server.request.future;
+    expect(request.headers.value('x-goog-api-key'), isNull);
+    expect(request.headers.value('authorization'), isNull);
+    expect(request.uri.queryParameters, {'auth_token': _scopedToken});
+    expect(await server.nextFrame(), {
+      'event_type': 'interaction.connect',
+      'id': 'i',
+    });
+    expect(
+      () => session.update(systemInstruction: 'new'),
+      throwsUnsupportedError,
+    );
+    await server.send({
+      'event_type': 'error',
+      'error': {'message': Uri.encodeComponent(_scopedToken)},
+    });
+    await server.send({'event_type': 'interaction.requires_reconnection'});
+    await (await server.socket.future).close(1000);
+    final events = await session.receive().toList();
+    expect(events.first.json['error'], {'message': '[redacted]'});
+    expect(
+      events.last.type,
+      LiveInteractionEventType.interactionRequiresReconnection,
+    );
+    expect(session.id, 'i');
+  });
+  test(
+    'Duplex updates only custom functions and waits for cancellation',
+    () async {
+      final server = await _LoopbackGenie.start();
+      final session = await _live(server).connect(
+        'i',
+        options: const LiveInteractionOptions(
+          model: LiveInteractionModel.duplex,
+        ),
+      );
+      addTearDown(session.detach);
+      await server.nextFrame();
+      expect(() => session.input([]), throwsUnsupportedError);
+      expect(session.stopAudio, throwsUnsupportedError);
+      expect(
+        () => session.update(systemInstruction: 'x'),
+        throwsUnsupportedError,
+      );
+      session.update(tools: const [FunctionTool(name: 'read')]);
+      expect((await server.nextFrame() as Map)['tools'], [
+        {'type': 'function', 'name': 'read'},
+      ]);
+      final cancel = session.cancel();
+      expect(await server.nextFrame(), {'event_type': 'interaction.cancel'});
+      await server.send({'event_type': 'interaction.cancelled'});
+      await cancel;
+      expect(
+        (await session.receive().single).type,
+        LiveInteractionEventType.interactionCancelled,
+      );
+    },
+  );
+
   test(
     'uses pinned v1beta header authentication and drains typed media and terminal events',
     () async {

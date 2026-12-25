@@ -51,6 +51,9 @@ class InteractionsResource extends ResourceBase with StreamingResource {
     ensureNotClosed: ensureNotClosed,
   );
 
+  /// Opens Live 1 and Duplex sessions on the Developer beta transport.
+  late final LiveInteractionsResource live = LiveInteractionsResource(genie);
+
   // Keep the existing revision header on beta requests for gateways that
   // use it to select the steps schema. Stable requests use that schema by
   // default.

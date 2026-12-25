@@ -28,6 +28,8 @@ export 'src/genie/genie_webrtc_peer.dart';
 export 'src/live/live_client.dart';
 export 'src/live/live_music_client.dart';
 export 'src/live/live_session.dart';
+export 'src/live_interactions/options.dart';
+export 'src/live_interactions/session.dart';
 // Models - Auth Tokens
 export 'src/models/auth/auth_token.dart';
 // Models - Batch API

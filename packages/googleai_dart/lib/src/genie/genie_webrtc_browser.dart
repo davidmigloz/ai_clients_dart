@@ -60,6 +60,15 @@ class BrowserGenieWebRtcPeer implements GenieWebRtcPeer {
       }).toJS;
   }
 
+  /// Adds caller-owned microphone audio before Live Interactions negotiation.
+  ///
+  /// Pass hasLocalAudio to connectWebRtc. The caller mutes and stops the track.
+  void addMicrophone(web.MediaStreamTrack track) {
+    if (track.kind != 'audio') throw ArgumentError('Expected an audio track.');
+    final stream = web.MediaStream()..addTrack(track);
+    _peer.addTrack(track, stream);
+  }
+
   void _onPeerState(String state) {
     if (state == 'failed' || state == 'closed') _channel?.fail();
   }

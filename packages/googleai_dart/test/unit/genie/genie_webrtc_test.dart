@@ -129,6 +129,112 @@ GenieResource _genie(http.Client transport, {GoogleAIConfig? config}) {
 
 void main() {
   test(
+    'Live Interactions exchanges a scoped offer and listens before startup',
+    () async {
+      final peer = _Peer();
+      final live = LiveInteractionsResource(
+        _genie(
+          MockClient((request) async {
+            expect(request.url.path, '/v1beta/interactions/i:webrtc');
+            expect(request.url.queryParameters, {'auth_token': _token});
+            expect(request.headers, isNot(contains('x-goog-api-key')));
+            expect(request.headers, isNot(contains('authorization')));
+            expect(jsonDecode(request.body), {'offer_sdp': peer.offer});
+            expect(request.followRedirects, isFalse);
+            peer.emit({'event_type': 'interaction.connected'});
+            return _answer('ok');
+          }),
+          config: const GoogleAIConfig(
+            authProvider: ApiKeyProvider('backend'),
+            defaultHeaders: {'Authorization': 'stale'},
+            defaultQueryParams: {'key': 'old'},
+          ),
+        ),
+      );
+      final session = await live.connectWebRtc(
+        'i',
+        authToken: _token,
+        options: const LiveInteractionOptions(),
+        peer: peer,
+        hasLocalAudio: true,
+      );
+      addTearDown(session.detach);
+      expect(peer.calls, ['channel:events', 'offer', 'answer:ok']);
+      expect(peer.sent, isEmpty);
+      expect(
+        () => session.update(systemInstruction: 'change'),
+        throwsUnsupportedError,
+      );
+      expect(() => session.appendAudio([0, 1]), throwsUnsupportedError);
+      expect(
+        () => session.appendVideo(List.filled(2000, 0)),
+        throwsArgumentError,
+      );
+      session.input(const [TextContent(text: 'hi')]);
+      await session.complete();
+      expect((await session.receive().toList()).map((e) => e.eventType), [
+        'interaction.connected',
+        'interaction.completed',
+      ]);
+      await peer.closed.future;
+      expect(peer.sent.map((e) => e['event_type']), [
+        'input',
+        'interaction.complete',
+      ]);
+    },
+  );
+  test('Live rejects invalid setup before signaling', () async {
+    final live = LiveInteractionsResource(
+      _genie(MockClient((_) async => fail('unexpected HTTP'))),
+    );
+    await expectLater(
+      live.connectWebRtc(
+        'i',
+        options: const LiveInteractionOptions(
+          audioConfig: LiveInteractionAudioConfig(manual: true),
+        ),
+      ),
+      throwsArgumentError,
+    );
+    for (final seconds in [4, 61]) {
+      expect(
+        () => LiveInteractionAudioConfig(standbySeconds: seconds).toJson(),
+        throwsRangeError,
+      );
+    }
+    for (final options in const [
+      LiveInteractionOptions(
+        model: LiveInteractionModel.duplex,
+        audioConfig: LiveInteractionAudioConfig(manual: true),
+      ),
+      LiveInteractionOptions(
+        model: LiveInteractionModel.duplex,
+        generationConfig: InteractionGenerationConfig(
+          thinkingLevel: InteractionThinkingLevel.minimal,
+        ),
+      ),
+      LiveInteractionOptions(
+        audioConfig: LiveInteractionAudioConfig(
+          manual: true,
+          startSensitivity: LiveSpeechSensitivity.high,
+        ),
+      ),
+    ]) {
+      expect(options.toJson, throwsArgumentError);
+    }
+    final stable = LiveInteractionsResource(
+      _genie(
+        MockClient((_) async => fail('unexpected HTTP')),
+        config: const GoogleAIConfig(interactionsApiVersion: ApiVersion.v1),
+      ),
+    );
+    await expectLater(
+      stable.connect('i', options: const LiveInteractionOptions()),
+      throwsUnsupportedError,
+    );
+  });
+
+  test(
     'negotiates v1beta SDP with scoped auth and uses the ordered controls',
     () async {
       final peer = _Peer();

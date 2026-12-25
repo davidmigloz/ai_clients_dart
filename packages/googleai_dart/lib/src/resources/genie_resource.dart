@@ -15,8 +15,13 @@ import '../genie/genie_webrtc_stub.dart'
     if (dart.library.js_interop) '../genie/genie_webrtc_browser.dart'
     as platform;
 import '../live/websocket_connector.dart' as ws;
+import '../live_interactions/options.dart';
+import '../live_interactions/session.dart';
 import '../models/interactions/interaction.dart';
 import 'base_resource.dart';
+import 'continuation_abort.dart';
+
+part 'live_interactions_resource.dart';
 
 /// Gemini Developer API `v1beta` operations for Genie 4.
 class GenieResource extends ResourceBase {
@@ -116,6 +121,26 @@ class GenieResource extends ResourceBase {
     String interactionId, {
     String? authToken,
     Duration timeout = const Duration(seconds: 30),
+  }) => _openSocket(
+    interactionId,
+    (transport, credential) => GenieSession.attach(
+      transport,
+      interactionId,
+      credential,
+      timeout,
+      sendConnectFrame: true,
+    ),
+    authToken: authToken,
+    timeout: timeout,
+  );
+
+  Future<T> _openSocket<T>(
+    String interactionId,
+    T Function(GenieTransport, String) attach, {
+    required Duration timeout,
+    String? authToken,
+    bool live = false,
+    bool create = false,
   }) async {
     _ensureSupported();
     _validateId(interactionId);
@@ -129,21 +154,27 @@ class GenieResource extends ResourceBase {
     }
 
     var timedOut = false;
-    Future<GenieSession> open() async {
+    Future<T> open() async {
       final credential = authToken ?? await _resolveCredential();
       if (credential == null || credential.trim().isEmpty) {
         throw const GenieConnectionException(
-          message: 'Genie requires an API key or a scoped token.',
+          message: 'Live transport requires an API key or a scoped token.',
         );
       }
       if (_isWeb && !_isScopedToken(credential)) {
         throw const GenieConnectionException(
           message:
-              'Browser Genie WebSockets require a scoped token created on your server.',
+              'Browser WebSockets require a scoped token created on your server.',
         );
       }
       if (timedOut) throw _connectionTimedOut;
-      final uri = buildWebSocketUri(config, credential);
+      final scoped = live && _isScopedToken(credential);
+      if (create && scoped) {
+        throw const GenieConnectionException(
+          message: 'Direct creation requires an API key.',
+        );
+      }
+      final uri = buildWebSocketUri(config, credential, scoped: scoped);
       final socket = await ws.connectWebSocket(
         uri,
         headers: _isWeb
@@ -153,7 +184,7 @@ class GenieResource extends ResourceBase {
                   if (!_credentialFields.contains(entry.key.toLowerCase()) &&
                       entry.key.toLowerCase() != 'api-revision')
                     entry.key: entry.value,
-                'x-goog-api-key': credential,
+                if (!scoped) 'x-goog-api-key': credential,
                 'api-revision': _apiRevision,
               },
       );
@@ -161,13 +192,7 @@ class GenieResource extends ResourceBase {
         await socket.close();
         throw _connectionTimedOut;
       }
-      return GenieSession.attach(
-        GenieSocketTransport(socket),
-        interactionId,
-        credential,
-        timeout,
-        sendConnectFrame: true,
-      );
+      return attach(GenieSocketTransport(socket), credential);
     }
 
     try {
@@ -201,6 +226,28 @@ class GenieResource extends ResourceBase {
     String? authToken,
     GenieWebRtcPeer? peer,
     Duration timeout = const Duration(seconds: 30),
+  }) => _openRtc(
+    interactionId,
+    (transport, credential) => GenieSession.attach(
+      transport,
+      interactionId,
+      credential,
+      timeout,
+      sendConnectFrame: false,
+    ),
+    authToken: authToken,
+    timeout: timeout,
+    peer: peer,
+  );
+
+  Future<T> _openRtc<T>(
+    String interactionId,
+    T Function(GenieTransport, String) attach, {
+    required Duration timeout,
+    String? authToken,
+    bool live = false,
+    GenieWebRtcPeer? peer,
+    bool hasLocalAudio = false,
   }) async {
     _ensureSupported();
     _validateId(interactionId);
@@ -219,26 +266,26 @@ class GenieResource extends ResourceBase {
       if (abort.isCompleted) throw _webRtcTimedOut;
     }
 
-    Future<GenieSession> negotiate() async {
+    Future<T> negotiate() async {
       final credential = authToken ?? await _resolveCredential();
       ensureActive();
       if (credential == null || credential.trim().isEmpty) {
         throw const GenieConnectionException(
-          message: 'Genie requires an API key or a scoped token.',
+          message: 'Live transport requires an API key or a scoped token.',
         );
       }
       if (_isWeb && !_isScopedToken(credential)) {
         throw const GenieConnectionException(
           message:
-              'Browser Genie WebRTC requires a scoped token created on your server.',
+              'Browser WebRTC requires a scoped token created on your server.',
         );
       }
 
-      final channel =
-          (rtcPeer
-                ..addReceiveOnlyTransceiver(GenieWebRtcMediaKind.audio)
-                ..addReceiveOnlyTransceiver(GenieWebRtcMediaKind.video))
-              .createDataChannel('events');
+      if (!hasLocalAudio) {
+        rtcPeer.addReceiveOnlyTransceiver(GenieWebRtcMediaKind.audio);
+      }
+      if (!live) rtcPeer.addReceiveOnlyTransceiver(GenieWebRtcMediaKind.video);
+      final channel = rtcPeer.createDataChannel('events');
       final opened = channel.opened..ignore();
       final offer = await rtcPeer.createOffer();
       ensureActive();
@@ -252,18 +299,13 @@ class GenieResource extends ResourceBase {
         credential,
         offer,
         abort,
+        scoped: live && _isScopedToken(credential),
       );
       ensureActive();
       await rtcPeer.setAnswer(answer);
       await opened;
       ensureActive();
-      return GenieSession.attach(
-        GenieRtcTransport(rtcPeer, channel),
-        interactionId,
-        credential,
-        timeout,
-        sendConnectFrame: false,
-      );
+      return attach(GenieRtcTransport(rtcPeer, channel), credential);
     }
 
     try {
@@ -293,14 +335,16 @@ class GenieResource extends ResourceBase {
     String id,
     String credential,
     String offer,
-    Completer<void> abort,
-  ) async {
+    Completer<void> abort, {
+    required bool scoped,
+  }) async {
     final url = requestBuilder.buildUrl(
       '/{version}/interactions/${Uri.encodeComponent(id)}:webrtc',
       apiVersion: ApiVersion.v1beta,
     );
     final query = Map.of(url.queryParametersAll)
       ..removeWhere((key, _) => _credentialFields.contains(key.toLowerCase()));
+    if (scoped) query['auth_token'] = [credential];
     final uri = Uri(
       scheme: url.scheme,
       host: url.host,
@@ -324,7 +368,7 @@ class GenieResource extends ResourceBase {
                 entry.key: entry.value,
             'content-type': 'application/json',
             'accept': 'application/json',
-            'x-goog-api-key': credential,
+            if (!scoped) 'x-goog-api-key': credential,
           })
           ..body = jsonEncode({'offer_sdp': offer});
 
@@ -383,7 +427,11 @@ class GenieResource extends ResourceBase {
 
   /// Builds the dedicated transport URL using auth for the current platform.
   @visibleForTesting
-  static Uri buildWebSocketUri(GoogleAIConfig config, String credential) {
+  static Uri buildWebSocketUri(
+    GoogleAIConfig config,
+    String credential, {
+    bool scoped = false,
+  }) {
     final base = Uri.parse(config.baseUrl);
     final basePath = base.path.endsWith('/')
         ? base.path.substring(0, base.path.length - 1)
@@ -392,7 +440,7 @@ class GenieResource extends ResourceBase {
       ...base.queryParametersAll,
       ...config.defaultQueryParams,
     }..removeWhere((key, _) => _credentialFields.contains(key.toLowerCase()));
-    if (_isWeb) query['auth_token'] = credential;
+    if (_isWeb || scoped) query['auth_token'] = credential;
     final secure = base.scheme != 'http' && base.scheme != 'ws';
     return Uri(
       scheme: secure ? 'wss' : 'ws',

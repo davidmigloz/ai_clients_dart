@@ -1109,6 +1109,48 @@ function after its complete call has been assembled.
 
 </details>
 
+### How do I use Live Interactions?
+
+<details>
+<summary><b>Choose a transport for Gemini Live 1 or Duplex</b></summary>
+
+Use Developer v1beta for [Live Interactions](https://aistudio.google.com/docs/live-api/live-interactions).
+The [server example](example/live_interactions_example.dart) opens a direct
+WebSocket. For browser access, run the following on your backend.
+
+```dart
+final live = client.interactions.live;
+const options = LiveInteractionOptions();
+final id = await live.create(options);
+final token = await live.createAuthToken(id);
+```
+
+Send only the ID and scoped token to the authorized client. With the same
+model and VAD settings in `options`, call
+`client.interactions.live.connect(id, options: options, authToken: token.authToken)`
+or `connectWebRtc`. Browser WebRTC uses the adapter in `genie_web.dart`.
+Pass a `BrowserGenieWebRtcPeer` with an audio element. Attach a caller-owned
+microphone track using `addMicrophone` and set `hasLocalAudio: true`.
+Stop the local track when done. Native apps supply a `GenieWebRtcPeer`.
+Audio uses RTP on WebRTC. WebSocket audio is 16 kHz PCM16 mono in and 24 kHz
+out. Use `revokeAuthToken(id, token.authToken)` on the backend to revoke access.
+
+Read `session.receive()` promptly. Wait for creation or connection before
+sending input. For Live 1 use `event.isIdle` for turn completion. After
+`interaction.requires_reconnection`, detach or wait for a clean close,
+then reconnect with the saved ID. Call `complete()` to end the interaction.
+Use `detach()` in a finally block to release the local connection. The
+session owns the peer and must be closed separately from the REST client.
+
+Prefer WebRTC for [Duplex](https://aistudio.google.com/docs/live-api/duplex).
+Duplex needs continuous audio. On WebSocket, send zero PCM during pauses
+every 100–500 ms. This time is billable. Keep playback buffers short. Use a
+silent seed at REST creation for prior history. Discrete turns, manual VAD,
+and pause frames are unavailable. Scoped tokens cannot change instructions
+or tools. On API-key sessions Duplex permits only custom function updates.
+
+</details>
+
 ### How do I use the Live API?
 
 <details>
@@ -1125,7 +1167,7 @@ Future<void> main() async {
 
   try {
     final session = await liveClient.connect(
-      model: 'gemini-3.8-live',
+      model: 'gemini-live-1',
       liveConfig: LiveConfig(generationConfig: LiveGenerationConfig.audioOnly()),
     );
 
@@ -1208,13 +1250,13 @@ checkpoint with missing input.
 <details>
 <summary><b>Set up live transcription and read interim and final text</b></summary>
 
-Use `gemini-3.5-transcribe-live` with a text response on the Gemini Developer
+Use `gemini-transcribe-live-1` with a text response on the Gemini Developer
 API `v1beta` Live endpoint. Send 16 kHz, 16-bit mono PCM audio with
 `session.sendAudio()` and listen to `session.messages` before sending audio.
 
 ```dart
 final session = await liveClient.connect(
-  model: 'gemini-3.5-transcribe-live',
+  model: 'gemini-transcribe-live-1',
   liveConfig: LiveConfig(
     generationConfig: LiveGenerationConfig.textOnly(),
     inputAudioTranscription: const AudioTranscriptionConfig(
@@ -1240,7 +1282,7 @@ Automatic activity detection can flush audio with
 `RealtimeInputConfig.manual()` and call `signalActivityStart()` and
 `signalActivityEnd()` around each audio turn.
 
-Gemini 3.5 Transcribe Live reports utterance offsets. For word-level timing and
+Gemini Transcribe Live 1 reports utterance offsets. For word-level timing and
 speaker diarization, use file transcription. Vertex AI lists the Live model in
 the `global`, `us`, and `eu` locations. Connect with the Vertex OAuth
 configuration and check option availability for your model and endpoint.
@@ -1268,53 +1310,16 @@ When the operation is done, read the completed media from `response.videos`.
 
 </details>
 
-### How do I generate and steer live music?
+### What happened to Lyria RealTime?
 
 <details>
-<summary><b>Show example</b></summary>
+<summary><b>Use a compatible gateway for historical sessions</b></summary>
 
-Use the experimental `lyria-realtime-exp` model on the Gemini Developer API
-`v1beta`. Live Music uses its own WebSocket session. Direct connections use a
-Gemini API key in the query on native and web targets. Use a server-side
-gateway to keep the key out of a web app. Vertex AI and Gemini Live ephemeral
-tokens are unavailable for this endpoint.
-
-```dart
-final music = client.createLiveMusicClient();
-try {
-  final session = await music.connect(model: 'lyria-realtime-exp');
-  session
-    ..setWeightedPrompts(const [
-      LiveMusicWeightedPrompt(text: 'Minimal piano and brushes', weight: 1),
-    ])
-    ..setMusicGenerationConfig(const LiveMusicGenerationConfig(bpm: 90))
-    ..play();
-
-  final first = await session.messages.firstWhere(
-    (message) => message.serverContent?.audioChunks?.isNotEmpty == true,
-  );
-  final chunks = first.serverContent!.audioChunks!;
-  // Buffer or write each chunk's decoded data for playback.
-} finally {
-  await music.close();
-}
-```
-
-The Lyria RealTime audio specification lists 48 kHz, 16-bit stereo PCM.
-Configure your player from each chunk's `mimeType` when it reports the format
-or sample rate. The client decodes the bytes and delivers them in order.
-Buffer and pace playback in your audio player. The runnable example writes
-headerless PCM and prints the audio formats reported by the service.
-Send `pause()`, `stop()`, and `resetContext()` to control generation. Send the
-complete configuration when updating it and reset the context after changing
-tempo or scale. Canceling the message subscription closes the session.
-Slow listeners can lose unread audio when the queue fills. Queued warnings
-and terminal errors remain available when reading resumes. A full queue of
-control messages ends the stream with an error.
-
-[Runnable PCM example](example/live_music_example.dart) ·
-[Lyria RealTime audio specifications](https://aistudio.google.com/docs/realtime-music-generation#audio-specs) ·
-[Live Music wire reference](https://aistudio.google.com/api-reference/live-music)
+[Google shut down Lyria RealTime on December 15, 2026](https://aistudio.google.com/docs/changelog).
+Hosted connections now fail locally. The deprecated client still supports
+a compatible custom gateway. Set `LIVE_MUSIC_GATEWAY` before running the
+[legacy PCM example](example/live_music_example.dart). For new hosted work,
+evaluate non-streaming Lyria 4 separately. The protocol is different.
 
 </details>
 
@@ -1529,7 +1534,8 @@ See the [example/](example/) directory for complete examples:
 | [`interactions_long_decode.dart`](example/interactions_long_decode.dart) | Opt-in automatic continuation on Gemini 4 |
 | [`live_avatar_example.dart`](example/live_avatar_example.dart) | Prebuilt Live avatar video on Vertex AI v1 |
 | [`live_example.dart`](example/live_example.dart) | Live API WebSocket sessions |
-| [`live_music_example.dart`](example/live_music_example.dart) | Lyria RealTime prompts, playback controls, and PCM output |
+| [`live_interactions_example.dart`](example/live_interactions_example.dart) | Live 1 direct creation, transcripts and completion |
+| [`live_music_example.dart`](example/live_music_example.dart) | Legacy Lyria RealTime with a compatible gateway |
 | [`live_transcription_example.dart`](example/live_transcription_example.dart) | Stream PCM audio and read interim and finalized transcripts |
 | [`models_example.dart`](example/models_example.dart) | List and inspect models |
 | [`oauth_refresh_example.dart`](example/oauth_refresh_example.dart) | OAuth token refresh during retries |
