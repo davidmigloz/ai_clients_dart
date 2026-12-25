@@ -6,10 +6,10 @@ final class RequestedServiceTier {
   /// Use priority capacity when available, with standard capacity as fallback.
   static const auto = RequestedServiceTier._('auto');
 
-  /// Request priority capacity.
+  /// Require priority capacity without standard fallback.
   static const priority = RequestedServiceTier._('priority');
 
-  /// Request fast capacity on supported models.
+  /// Require priority capacity without standard fallback on supported models.
   static const fast = RequestedServiceTier._('fast');
 
   /// Always use standard capacity.

@@ -460,7 +460,7 @@ class AudioTtsConfig {
     this.voiceId,
   });
 
-  /// The expressiveness field.
+  /// Delivery strength from 1 to 4.
   final double? expressiveness;
 
   /// The model field.

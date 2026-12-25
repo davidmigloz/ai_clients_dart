@@ -309,6 +309,7 @@ void main() {
         additionalHeaders: {'x-source': 'override'},
         options: const RealtimeSpeechOptions(
           voiceId: 'preset_fixture',
+          watermarking: true,
           responseFormat: SpeechOutputFormat.pcm,
           streamingMode: RealtimeSpeechMode.responsive,
           expressiveness: 2,
@@ -341,6 +342,7 @@ void main() {
         'type': 'session.update',
         'session': {
           'voice': 'preset_fixture',
+          'watermarking': true,
           'response_format': 'pcm',
           'streaming_mode': 'responsive',
           'expressiveness': 2,
@@ -351,6 +353,12 @@ void main() {
       });
       expect(connection.session.voiceId, 'preset_fixture');
       expect(connection.session.expressiveness, 2);
+      expect(connection.session.watermarking, isTrue);
+      await connection.updateSession(
+        const RealtimeSpeechOptions(watermarking: false),
+      );
+      expect(connection.session.watermarking, isFalse);
+      expect(connection.session.toJson()['watermarking'], isFalse);
       expect(connection.session.phonemeHints?['Voxtral'], [
         IpaPhoneme.o,
         IpaPhoneme.k,
@@ -366,6 +374,10 @@ void main() {
         ..end();
       final frames = await audio;
       expect(socket.sent.skip(1), [
+        {
+          'type': 'session.update',
+          'session': {'watermarking': false},
+        },
         {'type': 'input_text.append', 'text': 'First'},
         {'type': 'input_text.flush', 'text': ' generation.'},
         {'type': 'input_text.append', 'text': 'Second generation.'},

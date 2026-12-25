@@ -177,6 +177,44 @@ void main() {
     });
 
     test(
+      'preserves deprecated contextual speech history for legacy records',
+      () {
+        const legacy = SpeechRequest(
+          input: 'Hi',
+          voiceId: 'preset',
+          conversationHistory: [
+            SpeechTurn.user(audio: SpeechTurnAudio(data: 'YQ==')),
+            SpeechTurn.assistant(
+              text: 'Hi.',
+              audio: SpeechTurnAudio(data: 'Yg=='),
+            ),
+            SpeechTurn.user(audio: SpeechTurnAudio(data: 'Yw==')),
+          ],
+        );
+        final json = legacy.toJson();
+        expect(json, {
+          'input': 'Hi',
+          'voice_id': 'preset',
+          'conversation_history': [
+            {
+              'role': 'user',
+              'audio': {'data': 'YQ=='},
+            },
+            {
+              'role': 'assistant',
+              'audio': {'data': 'Yg=='},
+              'text': 'Hi.',
+            },
+            {
+              'role': 'user',
+              'audio': {'data': 'Yw=='},
+            },
+          ],
+        });
+        expect(SpeechRequest.fromJson(json), legacy);
+      },
+    );
+    test(
       'speech serializes expressive options in JSON and SSE requests',
       () async {
         const speech = SpeechRequest(
@@ -190,14 +228,6 @@ void main() {
           phonemeHints: {
             'Voxtral': [IpaPhoneme.v, IpaPhoneme.openO],
           },
-          conversationHistory: [
-            SpeechTurn.user(audio: SpeechTurnAudio(data: 'YQ==')),
-            SpeechTurn.assistant(
-              text: 'Hi.',
-              audio: SpeechTurnAudio(data: 'Yg=='),
-            ),
-            SpeechTurn.user(audio: SpeechTurnAudio(data: 'Yw==')),
-          ],
         );
         var calls = 0;
         final client = _mockClient((request) async {
@@ -220,21 +250,6 @@ void main() {
             'phoneme_hints': {
               'Voxtral': ['v', 'ɔ'],
             },
-            'conversation_history': [
-              {
-                'role': 'user',
-                'audio': {'data': 'YQ=='},
-              },
-              {
-                'role': 'assistant',
-                'audio': {'data': 'Yg=='},
-                'text': 'Hi.',
-              },
-              {
-                'role': 'user',
-                'audio': {'data': 'Yw=='},
-              },
-            ],
             'stream': stream,
           });
           if (!stream) return http.Response('{"audio_data":"YQ=="}', 200);

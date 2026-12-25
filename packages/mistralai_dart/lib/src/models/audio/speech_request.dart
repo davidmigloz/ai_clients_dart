@@ -45,16 +45,14 @@ class SpeechRequest {
   /// Cache key for reusing prompt processing across requests.
   final String? promptCacheKey;
 
-  /// Delivery strength for Voxtral 3 speech, between 1 and 5.
+  /// Delivery strength for Voxtral 3 speech, between 1 and 4.
   final double? expressiveness;
 
   /// Pronunciation overrides mapping a written term to IPA phonemes.
   final Map<String, List<IpaPhoneme>>? phonemeHints;
 
-  /// Prior audio turns in chronological order, ending in the user turn
-  /// that [input] answers. Requires a preset PVC [voiceId].
-  ///
-  /// Cannot be combined with [refAudio].
+  /// Legacy contextual speech history for stored requests and compatible
+  /// backends. Mistral deprecated this option and no longer supports it.
   final List<SpeechTurn>? conversationHistory;
 
   /// Additional properties not covered by the named fields.

@@ -18,6 +18,42 @@ MistralClient _client(Future<http.Response> Function(http.Request) handler) {
 
 void main() {
   test(
+    'both detectors reject redirects and redact malformed replies',
+    () async {
+      var status = 307;
+      final client = _client((request) async {
+        expect(request.followRedirects, isFalse);
+        return http.Response(
+          status == 307 ? '{"watermarked":"true"}' : 'PRIVATE',
+          status,
+        );
+      });
+      for (final check in [
+        () => client.watermarking.detectText(text: 'hi'),
+        () => client.watermarking.detectFile(bytes: [1], filename: 'a.wav'),
+      ]) {
+        status = 307;
+        await expectLater(
+          check(),
+          throwsA(
+            isA<ApiException>().having((e) => e.statusCode, 'status', 307),
+          ),
+        );
+        status = 200;
+        await expectLater(
+          check(),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.toString(),
+              'redacted',
+              isNot(contains('PRIVATE')),
+            ),
+          ),
+        );
+      }
+    },
+  );
+  test(
     'JSON text and multipart media return independent string verdicts',
     () async {
       var calls = 0;
@@ -261,6 +297,15 @@ void main() {
       start.copyWith(workerName: null).toJson(),
       isNot(contains('worker_name')),
     );
+    final connector = VoiceAgentCustomConnector.fromJson(const {
+      'type': 'connector',
+      'connector_id': 'c',
+      'timeout_ms': 3000,
+    });
+    expect(connector.timeoutMs, 3000);
+    expect(connector.copyWith().toJson()['timeout_ms'], 3000);
+    expect(connector.copyWith().hashCode, connector.hashCode);
+    expect(connector.copyWith(timeoutMs: null), isNot(connector));
     final transfer = TransferDestination.fromJson(const {
       'type': 'amazon_connect',
     });

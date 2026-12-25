@@ -341,8 +341,12 @@ class VoiceAgentDocumentLibraryTool extends VoiceAgentTool {
 /// The VoiceAgentCustomConnector wire payload.
 @immutable
 class VoiceAgentCustomConnector extends VoiceAgentTool {
+  /// Maximum tool execution time in milliseconds.
+  final int? timeoutMs;
+
   /// Creates a [VoiceAgentCustomConnector].
   const VoiceAgentCustomConnector({
+    this.timeoutMs,
     this.authorization,
     required this.connectorId,
     this.filler,
@@ -377,6 +381,7 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
       );
     }
     return VoiceAgentCustomConnector(
+      timeoutMs: json['timeout_ms'] as int?,
       authorization: json['authorization'] == null
           ? null
           : ConnectorAuth.fromJson(
@@ -396,6 +401,7 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
 
   @override
   Map<String, dynamic> toJson() => {
+    'timeout_ms': ?timeoutMs,
     'type': type,
     if (authorization != null) 'authorization': authorization!.toJson(),
     'connector_id': connectorId,
@@ -406,11 +412,15 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
 
   /// Creates a copy with the given fields replaced.
   VoiceAgentCustomConnector copyWith({
+    Object? timeoutMs = unsetCopyWithValue,
     Object? authorization = unsetCopyWithValue,
     String? connectorId,
     Object? filler = unsetCopyWithValue,
     Object? toolConfiguration = unsetCopyWithValue,
   }) => VoiceAgentCustomConnector(
+    timeoutMs: timeoutMs == unsetCopyWithValue
+        ? this.timeoutMs
+        : timeoutMs as int?,
     authorization: authorization == unsetCopyWithValue
         ? this.authorization
         : authorization as ConnectorAuth?,
@@ -425,6 +435,7 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is VoiceAgentCustomConnector &&
+          timeoutMs == other.timeoutMs &&
           runtimeType == other.runtimeType &&
           authorization == other.authorization &&
           connectorId == other.connectorId &&
@@ -432,8 +443,13 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
           toolConfiguration == other.toolConfiguration;
 
   @override
-  int get hashCode =>
-      Object.hashAll([authorization, connectorId, filler, toolConfiguration]);
+  int get hashCode => Object.hashAll([
+    timeoutMs,
+    authorization,
+    connectorId,
+    filler,
+    toolConfiguration,
+  ]);
 
   @override
   String toString() =>

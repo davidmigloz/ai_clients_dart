@@ -93,7 +93,7 @@ class ChatCompletionRequest {
   /// The number of alternative log probabilities to return per prompt token.
   final int? topPromptLogprobs;
 
-  /// Requested service tier. Omitting it uses standard capacity.
+  /// Requested service tier. Omit to use the account default.
   final RequestedServiceTier? serviceTier;
 
   /// Number of completions to generate.

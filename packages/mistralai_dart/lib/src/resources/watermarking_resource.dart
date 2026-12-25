@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../errors/exceptions.dart';
 import '../models/watermarking/detection_response.dart';
 import 'base_resource.dart';
 import 'platform_resource.dart';
@@ -55,8 +56,18 @@ class WatermarkingResource extends ResourceBase with PlatformResource {
       requestFactory: build,
       redactErrorBody: true,
     );
-    return DetectionResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    if (response.statusCode >= 300) {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: 'Unexpected redirect from the detection API.',
+      );
+    }
+    try {
+      return DetectionResponse.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+    } on FormatException {
+      throw const FormatException('Invalid detection response.');
+    }
   }
 }

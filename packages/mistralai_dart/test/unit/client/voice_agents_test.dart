@@ -261,6 +261,9 @@ void main() {
                 'instructions': null,
                 'tools': <Object>[],
                 'turn': {'allow_interruptions': false},
+                'stt': {
+                  'turn_detection': {'min_silence_ms': 300},
+                },
               });
               return _response(_active);
             case 3:
@@ -330,6 +333,9 @@ void main() {
         'instructions': null,
         'tools': <Object>[],
         'turn': {'allow_interruptions': false},
+        'stt': {
+          'turn_detection': {'min_silence_ms': 300},
+        },
       }).copyWith(tools: const <VoiceAgentTool>[]);
       expect(const UpdateAudioSessionRequest().toJson(), isEmpty);
       expect(

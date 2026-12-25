@@ -216,7 +216,7 @@ request Priority Tier. Set `MISTRAL_CHAT_MODEL` to a supported model if needed.
 <summary><b>Show example</b></summary>
 
 On Mistral Serverless, set `watermarking: true` separately on each
-`ChatCompletionRequest`, `CreateResponseRequest` or `SpeechRequest`.
+`ChatCompletionRequest`, `CreateResponseRequest` or `SpeechRequest`. Use `RealtimeSpeechOptions(watermarking: true)` on native speech sockets.
 Check text or submit the original file bytes to the detection endpoint.
 
 ```dart
@@ -971,8 +971,11 @@ creating the session.
 For runtime updates call `backend.audio.sessions.update()` over REST.
 Use `AudioSessionSttUpdate` to change turn detection. Set `workerName`
 when creating sessions for a registered worker. Amazon Connect calls
-support `AmazonConnectDestination`. Updates apply at the next
-turn boundary. The app owns the connection and calls `close()` to release
+support `AmazonConnectDestination`. Instructions and tools apply at the next
+turn boundary. Interruption and turn detection changes apply immediately.
+Configure turn detection when opening the session to enable later changes.
+Null settings leave existing values unchanged. Use an empty tool list to
+remove all tools. The app owns the connection and calls `close()` to release
 the LiveKit room and stop the server session through the backend callback.
 
 SIP calling requires Enterprise access. The Mistral account team sets up
