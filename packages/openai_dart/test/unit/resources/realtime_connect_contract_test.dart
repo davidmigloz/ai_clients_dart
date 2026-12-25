@@ -8,6 +8,173 @@ import 'package:test/test.dart';
 import 'package:web_socket/web_socket.dart' as ws;
 
 void main() {
+  test(
+    'transcription sends nested GA session update with explicit null VAD',
+    () async {
+      final client = OpenAIClient();
+      addTearDown(client.close);
+      final socket = _Socket();
+      final connection = await client.realtime.connect(
+        intent: 'transcription',
+        connector: (uri, {headers}) async {
+          expect(uri.queryParameters, {'intent': 'transcription'});
+          return socket;
+        },
+      );
+      addTearDown(connection.close);
+      connection.updateTranscriptionSession(
+        const RealtimeTranscriptionSessionCreateRequest(
+          audio: RealtimeTranscriptionSessionAudio(
+            input: RealtimeAudioConfigInput(
+              transcription: InputAudioTranscription(
+                model: 'gpt-live-transcribe',
+                languages: ['en'],
+              ),
+              clearTurnDetection: true,
+            ),
+          ),
+        ),
+        eventId: 'request',
+      );
+      expect(jsonDecode(socket.sent.single), {
+        'type': 'session.update',
+        'event_id': 'request',
+        'session': {
+          'type': 'transcription',
+          'audio': {
+            'input': {
+              'transcription': {
+                'model': 'gpt-live-transcribe',
+                'languages': ['en'],
+              },
+              'turn_detection': null,
+            },
+          },
+        },
+      });
+      expect(
+        () => connection.updateTranscriptionSession(
+          const RealtimeTranscriptionSessionCreateRequest(type: 'realtime'),
+        ),
+        throwsArgumentError,
+      );
+      for (final bad in <Map<String, dynamic>>[
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-realtime-whisper'},
+              'turn_detection': {'type': 'server_vad'},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-live-transcribe', 'delay': 'low'},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'format': {'type': 'audio/pcm', 'rate': 8000},
+            },
+          },
+        },
+        for (final vad in [
+          {'idle_timeout_ms': 4999},
+          {'idle_timeout_ms': 30001},
+          {'threshold': -0.1},
+          {'threshold': 1.1},
+        ])
+          {
+            'audio': {
+              'input': {
+                'turn_detection': {'type': 'server_vad', ...vad},
+              },
+            },
+          },
+
+        {
+          'audio': {
+            'input': {
+              'transcription': {
+                'model': 'gpt-live-transcribe',
+                'language': 'en',
+                'languages': ['en'],
+              },
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'languages': <String>[]},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-live-transcribe'},
+              'turn_detection': {'type': 'server_vad'},
+            },
+          },
+        },
+        {
+          'audio': {
+            'input': {
+              'transcription': {'model': 'gpt-live-transcribe'},
+            },
+          },
+          'include': ['item.input_audio_transcription.logprobs'],
+        },
+        {
+          'audio': {
+            'input': {'transcription': null},
+          },
+        },
+        {},
+      ]) {
+        final config = RealtimeTranscriptionSessionCreateRequest.fromJson(bad);
+        expect(
+          () => connection.updateTranscriptionSession(
+            config,
+            eventId: bad.isEmpty ? 'x' * 513 : null,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(socket.sent, hasLength(1));
+      for (final valid in const <Map<String, dynamic>>[
+        {
+          'transcription': {'model': 'gpt-realtime-whisper', 'delay': 'low'},
+          'turn_detection': null,
+        },
+        {
+          'transcription': {'model': 'gpt-live-transcribe'},
+        },
+        {
+          'format': {'type': 'audio/pcm', 'rate': 24000},
+          'turn_detection': {
+            'type': 'server_vad',
+            'threshold': 1.0,
+            'idle_timeout_ms': 5000,
+          },
+        },
+      ]) {
+        final config = RealtimeTranscriptionSessionCreateRequest.fromJson({
+          'audio': {'input': valid},
+        });
+        connection.updateTranscriptionSession(config);
+        expect((jsonDecode(socket.sent.last) as Map)['session'], {
+          'type': 'transcription',
+          'audio': {'input': valid},
+        });
+      }
+    },
+  );
+
   group('Realtime connection selectors', () {
     for (final target in [
       <String, String>{'call_id': 'call /?雪'},

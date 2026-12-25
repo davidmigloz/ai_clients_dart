@@ -1385,6 +1385,15 @@ Use beta multi-agent injection to return tool results to the owning agent. Track
 <details>
 <summary><b>How do I use the Realtime API?</b></summary>
 
+For transcription, open `client.realtime.connect(intent: 'transcription')`.
+Use `connection.updateTranscriptionSession` with a
+`RealtimeTranscriptionSessionCreateRequest`. The current WebSocket API
+requires `session.update` with `session.type` set to `transcription` and
+rejects the historical flat `transcription_session.update`. Set the model in
+`session.audio.input.transcription`. With `gpt-live-transcribe`, pass
+`clearTurnDetection: true` to `RealtimeAudioConfigInput` to send an explicit
+null `turn_detection`.
+
 Import `openai_dart_realtime.dart` for Realtime WebSocket and WebRTC sessions with audio events. Use `client.realtimeSessions` for ephemeral client secrets and WebRTC calls; your application owns capture, playback, and peer-connection setup.
 
 ```dart
@@ -1505,7 +1514,24 @@ Connect primary or sideband Live WebSockets to observe typed events and control 
 
 Set `LiveResponsesDelegationParam.responses.tools` to `LiveMCPTool` values. Use `allowedCallers` to select direct or programmatic calls and `requireApproval` to require approval by default or by tool filter. Supply MCP credentials on startup or update. Received session snapshots omit `authorization` and `headers`.
 
-Set a stable, privacy-preserving `safetyIdentifier` at session startup or SIP accept. Subscribe to `WebhookEventType.liveTransportConnected` for WebRTC activation. Verify the webhook signature, then use `LiveTransportConnectedWebhookEvent.data.sessionId` with `client.live.attach`.
+At startup, `LiveSpeechEagerness.low` gives the caller more time to speak.
+The default is medium. High can interrupt someone who pauses. Set
+`LiveInitialSessionAudioOutputParam.gainDb` between −12 and +12 dB before
+recording and encoding. The default is 0. Voice, gain and eagerness are
+fixed at startup. Set `includeInputAudio: true` on Responses delegation
+settings only when an audio-capable backend should receive the latest
+user recording alongside its transcript. It defaults to false.
+
+For GPT-Live-1.2 camera input, include audio and a video media section
+with H.264 enabled in the initial WebRTC offer. Add a sending camera track. The application owns capture and negotiation. When
+`LiveDelegationCreated.delegation.videoFrameCount` is present, collect
+`LiveDelegationVideoDelta` events by delegation and frame index. Join all
+base64 fragments in chunk index order before decoding a frame. Keep media
+private and bound incomplete buffers. Read `connection.latestUsage` for the
+latest cumulative snapshot. Video seconds overlap the audio duration and
+are charged separately. Never sum successive snapshots.
+
+Set a stable, privacy-preserving `safetyIdentifier` at session startup or SIP accept. Subscribe to `WebhookEventType.liveTransportConnected` for WebRTC activation. Verify the webhook signature, then use `LiveTransportConnectedWebhookEvent.data.sessionId` with `client.live.attach`. Activated Instant Connect tickets can carry private application metadata in `event.data.app`.
 
 For Live Responses history, `LiveInputItem` preserves GIF and SVG image calls, SVG author usage, and function output namespaces up to 128 characters. Compact Responses events preserve the applied 12-hour cache TTL and per-TTL write counts when returned.
 

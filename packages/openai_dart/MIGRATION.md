@@ -42,6 +42,21 @@ the same nullable clearing convention. For example, change
 `copyWith({List<ImageReference>? images, ...})` to include
 `bool reuseStoredImages = false` and the three optional field arguments.
 
+## Unreleased Live and Realtime
+
+Handle `LiveDelegationVideoDelta` in exhaustive Live server event switches.
+A previous `UnknownLiveServerEvent` check for `session.delegation.video.delta`
+becomes `if (event is LiveDelegationVideoDelta) collect(event)`. New fields
+and copy arguments cover speech eagerness, output gain, delegated audio,
+video frame counts, video seconds and webhook app data. Update external
+implementations of the affected Live models and connections. Older session
+snapshots may omit resolved speech eagerness.
+
+Replace a manual `connection.send({'type': 'transcription_session.update', ...})`
+with `connection.updateTranscriptionSession(config)`. Implementers of
+`RealtimeConnection` must add this method. The connection must be opened
+with transcription intent.
+
 ## Unreleased changes since 14.0.0
 
 Calls such as `client.models.list()` and existing const constructors still

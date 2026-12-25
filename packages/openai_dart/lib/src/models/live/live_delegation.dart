@@ -670,6 +670,7 @@ class LiveDelegationTextInputParam extends LiveJsonModel {
 class LiveResponsesDelegationSettingsInputParam extends LiveJsonModel {
   /// Creates LiveResponsesDelegationSettingsInputParam.
   LiveResponsesDelegationSettingsInputParam({
+    this.includeInputAudio,
     this.instructions,
     bool hasInstructions = false,
     this.maxOutputTokens,
@@ -701,7 +702,11 @@ class LiveResponsesDelegationSettingsInputParam extends LiveJsonModel {
     validate();
   }
 
+  /// Includes the latest user turn audio in Responses delegations. Requires an audio-capable model. Startup only.
+  final bool? includeInputAudio;
+
   static const _knownKeys = {
+    'include_input_audio',
     'instructions',
     'max_output_tokens',
     'model',
@@ -766,6 +771,13 @@ class LiveResponsesDelegationSettingsInputParam extends LiveJsonModel {
     Map<String, dynamic> json,
   ) {
     return LiveResponsesDelegationSettingsInputParam(
+      includeInputAudio: optionalLiveValue(
+        json,
+        'include_input_audio',
+        'LiveResponsesDelegationSettingsInputParam',
+        requireLiveBool,
+        nullable: false,
+      ),
       instructions: optionalLiveValue(
         json,
         'instructions',
@@ -863,6 +875,7 @@ class LiveResponsesDelegationSettingsInputParam extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'include_input_audio': ?includeInputAudio,
     if (hasInstructions) 'instructions': instructions,
     if (hasMaxOutputTokens) 'max_output_tokens': maxOutputTokens,
     'model': model,
@@ -877,6 +890,7 @@ class LiveResponsesDelegationSettingsInputParam extends LiveJsonModel {
   /// Copies fields; explicit null clears optional values.
   /// For nullable fields, clear flags remove the key rather than emit null.
   LiveResponsesDelegationSettingsInputParam copyWith({
+    Object? includeInputAudio = liveUnset,
     Object? instructions = liveUnset,
     bool clearInstructions = false,
     Object? maxOutputTokens = liveUnset,
@@ -894,6 +908,11 @@ class LiveResponsesDelegationSettingsInputParam extends LiveJsonModel {
     Object? tools = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveResponsesDelegationSettingsInputParam(
+    includeInputAudio: copyLiveValue<bool>(
+      includeInputAudio,
+      this.includeInputAudio,
+      'LiveResponsesDelegationSettingsInputParam.include_input_audio',
+    ),
     instructions: clearInstructions
         ? null
         : copyLiveValue<String>(
@@ -1170,6 +1189,9 @@ class LiveResponsesDelegationSettingsUpdateInputParam extends LiveJsonModel {
 
   @override
   void validate() {
+    if (rawJson.containsKey('include_input_audio')) {
+      throw const FormatException('include_input_audio is startup-only');
+    }
     if (maxOutputTokens != null) {
       if (!maxOutputTokens!.isFinite || maxOutputTokens! < 16) {
         throw const FormatException(

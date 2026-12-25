@@ -5,7 +5,7 @@ import 'live_json_helpers.dart';
 
 /// Complete Live events received on primary and trusted sideband connections.
 ///
-/// Known variants are [LiveSessionStarted], [LiveSessionUpdated], [LiveInputAudioMuted], [LiveInputAudioUnmuted], [LiveInstructionsAppended], [LiveThinkingAppended], [LiveCommentaryAppended], [LiveInputAudioAppend], [LiveOutputAudioDelta], [LiveInputTranscriptDelta], [LiveOutputTranscriptDelta], [LiveDelegationCreated], [LiveResponseEvent], [LiveSessionUsageUpdated], [LiveSessionClosed], [LiveErrorEvent], [LiveInfoEvent], [LiveTransportDTMFReceived], [LiveTransportDTMFSent], [LiveTransportRinging], [LiveTransportAnswered], [LiveTransportFailed].
+/// Known variants are [LiveSessionStarted], [LiveSessionUpdated], [LiveInputAudioMuted], [LiveInputAudioUnmuted], [LiveInstructionsAppended], [LiveThinkingAppended], [LiveCommentaryAppended], [LiveInputAudioAppend], [LiveOutputAudioDelta], [LiveInputTranscriptDelta], [LiveOutputTranscriptDelta], [LiveDelegationCreated], [LiveDelegationVideoDelta], [LiveResponseEvent], [LiveSessionUsageUpdated], [LiveSessionClosed], [LiveErrorEvent], [LiveInfoEvent], [LiveTransportDTMFReceived], [LiveTransportDTMFSent], [LiveTransportRinging], [LiveTransportAnswered], [LiveTransportFailed].
 /// Fixture variants are [LiveOutputAudioFixturePlaying] and [LiveOutputAudioFixturePlayed].
 /// Decisions variants are [LiveDecisionEvent], [LiveDecisionItemCreated], and
 /// [LiveDecisionItemDeleted]. Future event types use [UnknownLiveServerEvent];
@@ -39,6 +39,9 @@ sealed class LiveServerEvent extends LiveJsonModel {
         json,
       ),
       'session.output_transcript.delta' => LiveOutputTranscriptDelta.fromJson(
+        json,
+      ),
+      'session.delegation.video.delta' => LiveDelegationVideoDelta.fromJson(
         json,
       ),
       'session.delegation.created' => LiveDelegationCreated.fromJson(json),
@@ -107,6 +110,7 @@ const _knownServerEventTypes = <String>{
   'session.input_transcript.delta',
   'session.output_transcript.delta',
   'session.delegation.created',
+  'session.delegation.video.delta',
   'response.event',
   'decision.event',
   'decision.item.created',
@@ -1812,7 +1816,7 @@ final class LiveResponseEvent extends LiveServerEvent {
   );
 }
 
-/// Reports cumulative Live audio usage and, when available, the most recent context-window usage. Delegated Responses token usage is reported separately in response.event events.
+/// Reports cumulative Live audio and video usage and, when available, the most recent context-window usage. Delegated Responses token usage is reported separately in response.event events.
 final class LiveSessionUsageUpdated extends LiveServerEvent {
   /// Creates LiveSessionUsageUpdated with canonical received fields.
   LiveSessionUsageUpdated({
@@ -1860,7 +1864,7 @@ final class LiveSessionUsageUpdated extends LiveServerEvent {
   @override
   final String eventId;
 
-  /// The cumulative Live audio usage so far.
+  /// The cumulative Live audio and video usage so far.
   final LiveSessionUsage usage;
 
   /// Immutable finite original data; typed fields control known wire members.
@@ -1955,7 +1959,7 @@ final class LiveSessionUsageUpdated extends LiveServerEvent {
   );
 }
 
-/// Returned after the Live session finishes finalizing, with the close reason, final session snapshot, and cumulative audio usage. A connection closing without this event does not confirm successful finalization.
+/// Returned after the Live session finishes finalizing, with the close reason, final session snapshot, and cumulative audio and video usage. A connection closing without this event does not confirm successful finalization.
 final class LiveSessionClosed extends LiveServerEvent {
   /// Creates LiveSessionClosed with canonical received fields.
   LiveSessionClosed({
@@ -2003,7 +2007,7 @@ final class LiveSessionClosed extends LiveServerEvent {
   /// Canonical received field.
   final LiveSessionResourceParam session;
 
-  /// The final cumulative Live audio usage after session finalization.
+  /// The final cumulative Live audio and video usage after session finalization.
   final LiveSessionUsage usage;
 
   /// Immutable finite original data; typed fields control known wire members.
@@ -3051,10 +3055,11 @@ final class LiveSessionResumed extends LiveServerEvent {
   });
 }
 
-/// Cumulative audio duration for a Live session. Values are totals for the session, not increments to sum across usage events.
+/// Cumulative billable audio and video durations for a Live session. Values are totals for the session, not increments to sum across usage events.
 final class LiveSessionUsage extends LiveJsonModel {
   /// Creates LiveSessionUsage with canonical received fields.
   LiveSessionUsage({
+    this.videoSeconds,
     required num seconds,
     this.activeSeconds,
     this.pausedSeconds,
@@ -3068,7 +3073,15 @@ final class LiveSessionUsage extends LiveJsonModel {
     validate();
   }
 
-  static const _knownKeys = <String>{'seconds'};
+  /// Cumulative video duration, billed separately and overlapping the audio total.
+  final int? videoSeconds;
+
+  static const _knownKeys = <String>{
+    'video_seconds',
+    'seconds',
+    'active_seconds',
+    'paused_seconds',
+  };
 
   /// The cumulative Live audio duration in seconds. Do not sum this value across usage events.
   final double seconds;
@@ -3085,6 +3098,13 @@ final class LiveSessionUsage extends LiveJsonModel {
   /// Parses LiveSessionUsage; wrong or missing known fields fail safely.
   factory LiveSessionUsage.fromJson(Map<String, dynamic> json) {
     return LiveSessionUsage(
+      videoSeconds: optionalLiveValue(
+        json,
+        'video_seconds',
+        'LiveSessionUsage',
+        requireLiveInt,
+        nullable: false,
+      ),
       seconds: requireLiveNumber(json['seconds'], 'LiveSessionUsage.seconds'),
       activeSeconds: optionalLiveValue(
         json,
@@ -3106,11 +3126,15 @@ final class LiveSessionUsage extends LiveJsonModel {
 
   @override
   void validate() {
+    if ((videoSeconds ?? 0) < 0) {
+      throw const FormatException('Negative video duration');
+    }
     requireLiveNumber(seconds, 'LiveSessionUsage.seconds');
   }
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'video_seconds': ?videoSeconds,
     'seconds':
         seconds == seconds.truncateToDouble() &&
             seconds >= -9007199254740991 &&
@@ -3124,11 +3148,17 @@ final class LiveSessionUsage extends LiveJsonModel {
   /// Copies all fields. Explicit null is retained only where canonical receive permits it.
   /// Clear flags omit optional nonnull fields or remove nullable-field presence.
   LiveSessionUsage copyWith({
+    Object? videoSeconds = liveUnset,
     Object? seconds = liveUnset,
     Object? activeSeconds = liveUnset,
     Object? pausedSeconds = liveUnset,
     Object? rawJson = liveUnset,
   }) => LiveSessionUsage(
+    videoSeconds: copyLiveValue<int>(
+      videoSeconds,
+      this.videoSeconds,
+      'LiveSessionUsage.video_seconds',
+    ),
     seconds: identical(seconds, liveUnset)
         ? this.seconds
         : requireLiveNumber(seconds, 'LiveSessionUsage.seconds'),
@@ -3213,6 +3243,7 @@ final class LiveContextWindowUsage extends LiveJsonModel {
 final class LiveDelegationItem extends LiveJsonModel {
   /// Creates LiveDelegationItem with canonical received fields.
   LiveDelegationItem({
+    this.videoFrameCount,
     required this.id,
     Object? responseId = liveUnset,
     required this.target,
@@ -3230,7 +3261,16 @@ final class LiveDelegationItem extends LiveJsonModel {
     validate();
   }
 
-  static const _knownKeys = <String>{'id', 'response_id', 'target', 'type'};
+  /// Number of camera frames for this client delegation.
+  final int? videoFrameCount;
+
+  static const _knownKeys = <String>{
+    'video_frame_count',
+    'id',
+    'response_id',
+    'target',
+    'type',
+  };
 
   /// The exact delegation object discriminator.
   String get type => 'delegation';
@@ -3241,7 +3281,7 @@ final class LiveDelegationItem extends LiveJsonModel {
   /// The ID of the Responses API response associated with a Responses delegation. Omitted for client delegations.
   final String? responseId;
 
-  /// Where the Live model delegated the work: `client` for your application, or `responses` for the configured Responses backend.
+  /// The delegation target is `client`, `responses` or `decisions`.
   final String target;
 
   /// Immutable finite original data; typed fields control known wire members.
@@ -3251,6 +3291,13 @@ final class LiveDelegationItem extends LiveJsonModel {
   factory LiveDelegationItem.fromJson(Map<String, dynamic> json) {
     requireLiveType(json, 'delegation', 'LiveDelegationItem', key: 'type');
     return LiveDelegationItem(
+      videoFrameCount: optionalLiveValue(
+        json,
+        'video_frame_count',
+        'LiveDelegationItem',
+        requireLiveInt,
+        nullable: false,
+      ),
       id: requireLiveString(json['id'], 'LiveDelegationItem.id'),
       responseId: json.containsKey('response_id')
           ? requireLiveString(
@@ -3265,7 +3312,10 @@ final class LiveDelegationItem extends LiveJsonModel {
 
   @override
   void validate() {
-    if (!const <String>{'client', 'responses'}.contains(target)) {
+    if ((videoFrameCount ?? 0) < 0) {
+      throw const FormatException('Negative video frame count');
+    }
+    if (!const <String>{'client', 'responses', 'decisions'}.contains(target)) {
       throw const FormatException(
         'LiveDelegationItem.target: unsupported canonical value',
       );
@@ -3274,6 +3324,7 @@ final class LiveDelegationItem extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'video_frame_count': ?videoFrameCount,
     'type': type,
     'id': id,
     if (responseId != null) 'response_id': responseId,
@@ -3283,12 +3334,18 @@ final class LiveDelegationItem extends LiveJsonModel {
   /// Copies all fields. Explicit null is retained only where canonical receive permits it.
   /// Clear flags omit optional nonnull fields or remove nullable-field presence.
   LiveDelegationItem copyWith({
+    Object? videoFrameCount = liveUnset,
     Object? id = liveUnset,
     Object? responseId = liveUnset,
     bool clearResponseId = false,
     Object? target = liveUnset,
     Object? rawJson = liveUnset,
   }) => LiveDelegationItem(
+    videoFrameCount: copyLiveValue<int>(
+      videoFrameCount,
+      this.videoFrameCount,
+      'LiveDelegationItem.video_frame_count',
+    ),
     id: identical(id, liveUnset)
         ? this.id
         : requireLiveString(id, 'LiveDelegationItem.id'),
@@ -3893,4 +3950,162 @@ T _serverRequired<T>(Object? value, String context) {
     throw FormatException('$context: expected the declared field type');
   }
   return value;
+}
+
+/// One base64 fragment of a client delegation camera frame.
+///
+/// Group by delegation and frame, order by [chunkIndex], then decode once.
+/// A fragment on its own need not be decodable.
+final class LiveDelegationVideoDelta extends LiveServerEvent {
+  /// Creates a validated camera fragment.
+  LiveDelegationVideoDelta({
+    required this.eventId,
+    this.clientEventId,
+    required this.delegationId,
+    required this.frameIndex,
+    required this.offsetMs,
+    required this.mimeType,
+    required this.chunkIndex,
+    required this.chunkCount,
+    required this.delta,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = snapshotLiveJson(
+         rawJson,
+         'LiveDelegationVideoDelta',
+         knownKeys: _knownKeys,
+       ) {
+    validate();
+  }
+
+  static const _knownKeys = {
+    'type',
+    'event_id',
+    'client_event_id',
+    'delegation_id',
+    'frame_index',
+    'offset_ms',
+    'mime_type',
+    'chunk_index',
+    'chunk_count',
+    'delta',
+  };
+
+  @override
+  String get type => 'session.delegation.video.delta';
+  @override
+  final String eventId;
+
+  /// Optional originating client command.
+  final String? clientEventId;
+
+  /// Delegation that owns the frame.
+  final String delegationId;
+
+  /// Zero-based frame index within the delegation.
+  final int frameIndex;
+
+  /// Capture time on the media timeline in milliseconds.
+  final int offsetMs;
+
+  /// Frame encoding, normally image/jpeg or image/png.
+  final String mimeType;
+
+  /// Zero-based fragment index.
+  final int chunkIndex;
+
+  /// Expected number of fragments in this frame.
+  final int chunkCount;
+
+  /// Fragment of a base64-encoded camera frame. Treat as private.
+  final String delta;
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Decodes a camera fragment, preserving future metadata.
+  factory LiveDelegationVideoDelta.fromJson(Map<String, dynamic> json) {
+    const context = 'LiveDelegationVideoDelta';
+    requireLiveType(
+      json,
+      'session.delegation.video.delta',
+      context,
+      key: 'type',
+      required: true,
+    );
+    String text(String key) => requireLiveString(json[key], '$context.$key');
+    int integer(String key) => requireLiveInt(json[key], '$context.$key');
+    return LiveDelegationVideoDelta(
+      eventId: text('event_id'),
+      clientEventId: optionalLiveValue(
+        json,
+        'client_event_id',
+        context,
+        requireLiveString,
+        nullable: false,
+      ),
+      delegationId: text('delegation_id'),
+      frameIndex: integer('frame_index'),
+      offsetMs: integer('offset_ms'),
+      mimeType: text('mime_type'),
+      chunkIndex: integer('chunk_index'),
+      chunkCount: integer('chunk_count'),
+      delta: text('delta'),
+      rawJson: json,
+    );
+  }
+
+  @override
+  void validate() {
+    if (frameIndex < 0 ||
+        offsetMs < 0 ||
+        chunkIndex < 0 ||
+        chunkIndex >= chunkCount) {
+      throw const FormatException('Invalid camera fragment coordinates');
+    }
+  }
+
+  /// Copies a fragment. Explicit null clears the optional command ID.
+  LiveDelegationVideoDelta copyWith({
+    String? eventId,
+    Object? clientEventId = liveUnset,
+    String? delegationId,
+    int? frameIndex,
+    int? offsetMs,
+    String? mimeType,
+    int? chunkIndex,
+    int? chunkCount,
+    String? delta,
+    Map<String, dynamic>? rawJson,
+  }) => LiveDelegationVideoDelta(
+    eventId: eventId ?? this.eventId,
+    clientEventId: copyLiveValue<String>(
+      clientEventId,
+      this.clientEventId,
+      'client_event_id',
+    ),
+    delegationId: delegationId ?? this.delegationId,
+    frameIndex: frameIndex ?? this.frameIndex,
+    offsetMs: offsetMs ?? this.offsetMs,
+    mimeType: mimeType ?? this.mimeType,
+    chunkIndex: chunkIndex ?? this.chunkIndex,
+    chunkCount: chunkCount ?? this.chunkCount,
+    delta: delta ?? this.delta,
+    rawJson: rawJson ?? this.rawJson,
+  );
+
+  @override
+  Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'type': type,
+    'event_id': eventId,
+    'client_event_id': ?clientEventId,
+    'delegation_id': delegationId,
+    'frame_index': frameIndex,
+    'offset_ms': offsetMs,
+    'mime_type': mimeType,
+    'chunk_index': chunkIndex,
+    'chunk_count': chunkCount,
+    'delta': delta,
+  });
+  @override
+  String toString() =>
+      'LiveDelegationVideoDelta(frame: $frameIndex, chunk: $chunkIndex, data: [REDACTED])';
 }

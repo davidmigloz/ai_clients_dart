@@ -567,6 +567,87 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
     });
   }
 
+  /// Updates a connection opened with `intent: 'transcription'`.
+  ///
+  /// The current protocol uses a nested `session.update`. For live transcription
+  /// with `gpt-live-transcribe`, set `clearTurnDetection: true` on the audio
+  /// input to explicitly disable voice activity detection.
+  void updateTranscriptionSession(
+    RealtimeTranscriptionSessionCreateRequest config, {
+    String? eventId,
+  }) {
+    if (config.type != null && config.type != 'transcription') {
+      throw ArgumentError('Expected a transcription session');
+    }
+    if (eventId != null && eventId.runes.length > 512) {
+      throw ArgumentError('Transcription event ID exceeds 512 characters');
+    }
+    final input = config.audio?.input;
+    final speech = input?.transcription;
+    if (input?.clearTranscription == true && speech == null) {
+      throw ArgumentError('Transcription settings cannot be null');
+    }
+    if (speech?.languages?.isEmpty == true ||
+        (speech?.language != null && speech?.languages != null)) {
+      throw ArgumentError(
+        'Supply either a language or a nonempty language list',
+      );
+    }
+    if ((speech?.model == 'gpt-live-transcribe' ||
+            speech?.model == 'gpt-transcribe') &&
+        speech?.language != null) {
+      throw ArgumentError('Use languages for this transcription model');
+    }
+    if (speech?.model != null &&
+        speech?.model != 'gpt-realtime-whisper' &&
+        speech?.delay != null) {
+      throw ArgumentError('Only Realtime Whisper supports transcription delay');
+    }
+    if (speech?.model == 'gpt-realtime-whisper' &&
+        input?.turnDetection != null) {
+      throw ArgumentError('Realtime Whisper does not support VAD');
+    }
+    if (input?.format case AudioPcm(rate: final rate?) when rate != 24000) {
+      throw ArgumentError('Realtime PCM requires 24000 Hz');
+    }
+    if (input?.turnDetection case ServerVad(
+      :final idleTimeoutMs,
+      :final threshold,
+    )) {
+      if (idleTimeoutMs != null &&
+          (idleTimeoutMs < 5000 || idleTimeoutMs > 30000)) {
+        throw ArgumentError('Server VAD idle timeout must be 5000–30000 ms');
+      }
+      if (threshold != null &&
+          (!threshold.isFinite || threshold < 0 || threshold > 1)) {
+        throw ArgumentError(
+          'Server VAD threshold must be between zero and one',
+        );
+      }
+    }
+    if (speech?.model == 'gpt-realtime-whisper' && speech?.prompt != null) {
+      throw ArgumentError('Realtime Whisper does not support prompts');
+    }
+    if (config.include?.any(
+          (key) => key != 'item.input_audio_transcription.logprobs',
+        ) ==
+        true) {
+      throw ArgumentError('Unknown transcription include');
+    }
+    if (speech?.model == 'gpt-live-transcribe' &&
+        (input?.turnDetection != null ||
+            (config.include?.isNotEmpty ?? false))) {
+      throw ArgumentError(
+        'Live transcription does not support VAD or logprobs',
+      );
+    }
+    send({
+      'type': 'session.update',
+      'event_id': ?eventId,
+      'session': {...config.toJson(), 'type': 'transcription'},
+    });
+  }
+
   /// Appends audio data to the input buffer.
   ///
   /// ## Parameters

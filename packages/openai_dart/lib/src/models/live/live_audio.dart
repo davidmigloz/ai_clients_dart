@@ -293,6 +293,7 @@ class LiveCustomVoiceParam extends LiveVoice {
 class LiveInitialSessionAudioOutputParam extends LiveJsonModel {
   /// Creates LiveInitialSessionAudioOutputParam.
   LiveInitialSessionAudioOutputParam({
+    this.gainDb,
     this.voice,
     Map<String, dynamic> rawJson = const {},
   }) : rawJson = snapshotLiveJson(
@@ -303,7 +304,10 @@ class LiveInitialSessionAudioOutputParam extends LiveJsonModel {
     validate();
   }
 
-  static const _knownKeys = {'voice'};
+  /// Startup gain in dB applied before recording and encoding, from -12 to 12.
+  final num? gainDb;
+
+  static const _knownKeys = {'gain_db', 'voice'};
 
   /// The voice used for Live speech, as a built-in voice name or a custom voice object containing its ID. Defaults to `marin` and cannot change after startup.
   final LiveVoice? voice;
@@ -316,6 +320,13 @@ class LiveInitialSessionAudioOutputParam extends LiveJsonModel {
     Map<String, dynamic> json,
   ) {
     return LiveInitialSessionAudioOutputParam(
+      gainDb: optionalLiveValue(
+        json,
+        'gain_db',
+        'LiveInitialSessionAudioOutputParam',
+        requireLiveNumber,
+        nullable: false,
+      ),
       voice: optionalLiveValue(
         json,
         'voice',
@@ -329,20 +340,33 @@ class LiveInitialSessionAudioOutputParam extends LiveJsonModel {
 
   @override
   void validate() {
+    if (gainDb case final gain?
+        when !gain.isFinite || gain < -12 || gain > 12) {
+      throw const FormatException(
+        'Live audio gain must be between -12 and 12 dB',
+      );
+    }
     voice?.validate();
   }
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
+    'gain_db': ?gainDb,
     if (voice != null) 'voice': voice!.toJson(),
   });
 
   /// Copies fields; explicit null clears optional values.
   /// For nullable fields, clear flags remove the key rather than emit null.
   LiveInitialSessionAudioOutputParam copyWith({
+    Object? gainDb = liveUnset,
     Object? voice = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveInitialSessionAudioOutputParam(
+    gainDb: copyLiveValue<num>(
+      gainDb,
+      this.gainDb,
+      'LiveInitialSessionAudioOutputParam.gain_db',
+    ),
     voice: copyLiveValue<LiveVoice>(
       voice,
       this.voice,
@@ -560,7 +584,9 @@ class LiveForkAudioParam extends LiveJsonModel {
   @override
   void validate() {
     format?.validate();
-    if (rawJson.containsKey('output') || rawJson.containsKey('voice')) {
+    if (rawJson.containsKey('gain_db') ||
+        rawJson.containsKey('output') ||
+        rawJson.containsKey('voice')) {
       throw const FormatException(
         'LiveForkAudioParam: inherited voice cannot be overridden',
       );
@@ -644,11 +670,17 @@ sealed class LiveVoice extends LiveJsonModel {
     return LiveCustomVoiceParam.fromJson(requireLiveObject(json, 'LiveVoice'));
   }
 
+  /// The named Live voice `aabha`.
+  static const aabha = LiveNamedVoice('aabha');
+
   /// The named Live voice `alloy`.
   static const alloy = LiveNamedVoice('alloy');
 
   /// The named Live voice `ash`.
   static const ash = LiveNamedVoice('ash');
+
+  /// The named Live voice `bailin`.
+  static const bailin = LiveNamedVoice('bailin');
 
   /// The named Live voice `ballad`.
   static const ballad = LiveNamedVoice('ballad');
@@ -704,6 +736,9 @@ sealed class LiveVoice extends LiveJsonModel {
   /// The named Live voice `juni`.
   static const juni = LiveNamedVoice('juni');
 
+  /// The named Live voice `lino`.
+  static const lino = LiveNamedVoice('lino');
+
   /// The named Live voice `luciernaga`.
   static const luciernaga = LiveNamedVoice('luciernaga');
 
@@ -713,6 +748,9 @@ sealed class LiveVoice extends LiveJsonModel {
   /// The named Live voice `meridian`.
   static const meridian = LiveNamedVoice('meridian');
 
+  /// The named Live voice `nader`.
+  static const nader = LiveNamedVoice('nader');
+
   /// The named Live voice `nira`.
   static const nira = LiveNamedVoice('nira');
 
@@ -721,6 +759,9 @@ sealed class LiveVoice extends LiveJsonModel {
 
   /// The named Live voice `nuri`.
   static const nuri = LiveNamedVoice('nuri');
+
+  /// The named Live voice `orkun`.
+  static const orkun = LiveNamedVoice('orkun');
 
   /// The named Live voice `pearl`.
   static const pearl = LiveNamedVoice('pearl');
@@ -734,6 +775,12 @@ sealed class LiveVoice extends LiveJsonModel {
   /// The named Live voice `sage`.
   static const sage = LiveNamedVoice('sage');
 
+  /// The named Live voice `sandeul`.
+  static const sandeul = LiveNamedVoice('sandeul');
+
+  /// The named Live voice `senda`.
+  static const senda = LiveNamedVoice('senda');
+
   /// The named Live voice `shida`.
   static const shida = LiveNamedVoice('shida');
 
@@ -746,6 +793,9 @@ sealed class LiveVoice extends LiveJsonModel {
   /// The named Live voice `stone`.
   static const stone = LiveNamedVoice('stone');
 
+  /// The named Live voice `tanyang`.
+  static const tanyang = LiveNamedVoice('tanyang');
+
   /// The named Live voice `tempo`.
   static const tempo = LiveNamedVoice('tempo');
 
@@ -757,6 +807,12 @@ sealed class LiveVoice extends LiveJsonModel {
 
   /// The named Live voice `willow`.
   static const willow = LiveNamedVoice('willow');
+
+  /// The named Live voice `yaz`.
+  static const yaz = LiveNamedVoice('yaz');
+
+  /// The named Live voice `yomna`.
+  static const yomna = LiveNamedVoice('yomna');
 }
 
 /// An open Live voice name; no closed named-voice enum is imposed.
