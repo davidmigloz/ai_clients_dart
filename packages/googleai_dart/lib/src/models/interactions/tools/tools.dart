@@ -22,7 +22,7 @@ part 'url_context_tool.dart';
 /// Variants include [FunctionTool], [GoogleMapsTool], [GoogleSearchTool],
 /// [CodeExecutionTool], [UrlContextTool], [ComputerUseTool], [McpServerTool],
 /// [FileSearchTool], [RetrievalTool], and [ToolSearchTool]. A future tool
-/// search execution mode is retained as [UnknownInteractionTool].
+/// type or search execution mode is retained as [UnknownInteractionTool].
 sealed class InteractionTool {
   /// The type discriminator for this tool.
   String get type;
@@ -46,7 +46,8 @@ sealed class InteractionTool {
           when !const {null, 'server', 'client'}.contains(json['execution']) =>
         UnknownInteractionTool(json),
       'tool_search' => ToolSearchTool.fromJson(json),
-      _ => throw ArgumentError('Unknown tool type: $type'),
+      String() => UnknownInteractionTool(json),
+      _ => throw ArgumentError('Missing tool type'),
     };
   }
 

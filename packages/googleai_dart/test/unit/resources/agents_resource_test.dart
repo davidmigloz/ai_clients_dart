@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:googleai_dart/googleai_dart.dart';
 import 'package:googleai_dart/src/client/interceptor_chain.dart';
 import 'package:googleai_dart/src/client/request_builder.dart';
-import 'package:googleai_dart/src/resources/agents_resource.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';

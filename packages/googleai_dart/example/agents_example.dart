@@ -20,6 +20,12 @@ Future<void> main() async {
   final parent = Platform.environment['GOOGLE_GENAI_AGENT_PARENT'];
 
   try {
+    final templates = await client.agents.templates.list(pageSize: 10);
+    for (final template
+        in templates.agentTemplates ?? const <AgentTemplate>[]) {
+      print('Available template: ${template.id}');
+    }
+
     // 1. Create an agent with a remote environment and a couple of tools.
     final agent = await client.agents.create(
       parent: parent,
@@ -27,7 +33,7 @@ Future<void> main() async {
         baseAgent: 'antigravity-preview-09-2026',
         description: 'Research assistant with web access',
         systemInstruction: 'You are a meticulous research assistant.',
-        baseEnvironment: EnvironmentConfigOrId.config(
+        environment: EnvironmentConfigOrId.config(
           EnvironmentConfig(
             sources: [
               Source(
@@ -47,7 +53,7 @@ Future<void> main() async {
     print('Created agent: ${agent.id}');
 
     // 2. List agents.
-    final page = await client.agents.list(pageSize: 10);
+    final page = await client.agents.list(parent: parent, pageSize: 10);
     for (final a in page.agents ?? const <Agent>[]) {
       print('- ${a.id}: ${a.description}');
     }

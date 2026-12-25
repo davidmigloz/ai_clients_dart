@@ -1,5 +1,7 @@
 export 'agent_config.dart';
 export 'agents/agent.dart';
+export 'agents/agent_template.dart';
+export 'agents/list_agent_templates_response.dart';
 export 'agents/list_agents_response.dart';
 export 'allowed_tools.dart';
 export 'content/content.dart';
