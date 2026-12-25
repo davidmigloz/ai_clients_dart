@@ -227,7 +227,13 @@ class MessagesResource extends ResourceBase with StreamingResource {
       abortTrigger: abortTrigger,
     );
 
-    return decodeApiJsonResponse(response, TokenCountResponse.fromJson);
+    return decodeApiJsonResponse(
+      response,
+      (json) => TokenCountResponse.fromJson(switch (httpClient) {
+        final TokenCountAdapter adapter => adapter.adaptTokenCount(json),
+        _ => json,
+      }),
+    );
   }
 
   /// Builds the per-request beta, attribution and workspace headers.

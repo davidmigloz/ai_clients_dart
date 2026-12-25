@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -215,35 +216,45 @@ final class _MantleTransport extends _BedrockTransport {
   }
 }
 
-final class _RuntimeTransport extends _BedrockTransport {
+final class _RuntimeTransport extends _BedrockTransport
+    implements TokenCountAdapter {
   _RuntimeTransport(super.client, super.base, super.auth);
 
   @override
   Future<void> prepare(ProviderRequest request) async {
     final path = providerPath(request.uri, base).join('/');
-    final count = path == 'v1/messages/count_invoke_tokens';
+    final count =
+        path == 'v1/messages/count_invoke_tokens' ||
+        path == 'v1/messages/count_tokens';
     if (request.method != 'POST' || (!count && path != 'v1/messages')) {
       throw UnsupportedError(
-        'Use countInvokeTokens for Runtime token counting or use Bedrock Mantle for the Claude count_tokens endpoint',
+        'Bedrock Runtime supports Messages and token counting',
       );
     }
     request.headers.remove('anthropic-workspace-id');
     final body = _messageBody(request);
-    if (request.headers.containsKey('anthropic-user-profile-id') ||
-        body.containsKey('user_profile_id')) {
-      throw UnsupportedError(
-        'User profile attribution is unavailable on Bedrock Runtime',
-      );
+    final profile = request.headers.remove('anthropic-user-profile-id');
+    if (!count && profile != null) {
+      body.putIfAbsent('user_profile_id', () => profile);
+    }
+    if (count && !body.containsKey('max_tokens')) {
+      final thinking = body['thinking'];
+      final budget = thinking is Map ? thinking['budget_tokens'] : null;
+      // Python keeps a 1024 floor. Rust and Python both exceed the budget.
+      body['max_tokens'] = budget is int ? math.max(1024, budget + 1) : 1024;
     }
     final model = body.remove('model');
     final streaming = body.remove('stream') == true;
     final version = request.headers.remove('anthropic-version');
     if (version != null) body.putIfAbsent('anthropic_version', () => version);
-    if (request.headers['anthropic-beta'] case final betas?) {
-      body.putIfAbsent(
-        'anthropic_beta',
-        () => betas.split(',').map((value) => value.trim()).toList(),
-      );
+    if (request.headers.remove('anthropic-beta') case final betas?) {
+      final combined = <String>{
+        if (body['anthropic_beta'] case final List<Object?> existing)
+          ...existing.cast<String>(),
+        for (final value in betas.split(','))
+          if (value.trim().isNotEmpty) value.trim(),
+      };
+      if (combined.isNotEmpty) body['anthropic_beta'] = combined.toList();
     }
 
     final original = request.uri;
@@ -280,6 +291,13 @@ final class _RuntimeTransport extends _BedrockTransport {
     }
     await auth.apply(request);
   }
+
+  @override
+  Map<String, dynamic> adaptTokenCount(Map<String, dynamic> response) => {
+    ...response,
+    if (response.containsKey('inputTokens'))
+      'input_tokens': response['inputTokens'],
+  };
 
   @override
   http.StreamedResponse adaptResponse(
