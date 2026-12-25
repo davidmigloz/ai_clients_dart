@@ -32,16 +32,18 @@ sealed class AgentConfig {
 
 /// Configuration for dynamic agents.
 class DynamicAgentConfig extends AgentConfig {
+  final String _type;
+
   @override
-  final String type;
+  String get type => _type;
 
   /// Additional properties for the dynamic agent.
   final Map<String, dynamic>? additionalProperties;
 
   /// Creates a [DynamicAgentConfig] instance.
-  const DynamicAgentConfig({this.additionalProperties}) : type = 'dynamic';
+  const DynamicAgentConfig({this.additionalProperties}) : _type = 'dynamic';
 
-  const DynamicAgentConfig._(this.type, this.additionalProperties);
+  const DynamicAgentConfig._(this._type, this.additionalProperties);
 
   /// Creates a [DynamicAgentConfig] from JSON.
   factory DynamicAgentConfig.fromJson(Map<String, dynamic> json) {

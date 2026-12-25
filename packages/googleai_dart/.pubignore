@@ -1,3 +1,4 @@
 .agents/
 .claude/
 specs/
+lib/src/resources/corpora_resource.dart.bak

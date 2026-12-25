@@ -65,3 +65,5 @@ Plan has no public API impact. New sealed cases or enum values may require a maj
 Reuse November custom operation and tuning decisions for the three main adapter omissions. GAOS workspace transfers use resumable upload and raw bytes for UploadEnvironmentFileRequest/Response and HttpBody. RunTriggerRequest, RotateSigningSecretRequest and PingWebhookRequest are resource-level bodies. Check ThoughtSummaryContent against step dispatch rather than relying on adapter selection.
 
 #757 also covers Cloud-only POST {model}:computeTokens (Python models.py, distinct from countTokens), and Developer-only cacheControl (JS _models_converters.ts). #760 must account for SDK media.active and media.standby alongside guide-only usage_update. Use Python _gaos/types/interactions/standbyconfig.py for the 5–60 second idle_timeout_seconds range. Test the raw event channel even when a guide omits an SDK event.
+
+See the [delivery record](delivery.md) for finalized mappings, dispositions, verification and migration guidance.

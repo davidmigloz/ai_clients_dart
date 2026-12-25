@@ -17,7 +17,7 @@ Note: Google lists several Vertex AI products and features (e.g. Vertex AI Platf
 - [interactions_speech_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/interactions_speech_example.dart): Two-speaker WAV using Gemini Developer API v1beta.
 - [interactions_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/interactions_example.dart) (~1.2k tokens): Stable Interactions, streaming, state and function calls.
 - [interactions_long_decode.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/interactions_long_decode.dart): Opt-in automatic continuation for foreground Gemini 4 interactions.
-- [agents_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/agents_example.dart): Create and reuse a managed agent on Gemini Developer API v1beta.
+- [agents_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/agents_example.dart): List templates and create and reuse a managed agent on Gemini Developer API v1beta.
 - [triggers_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/triggers_example.dart): Schedule managed-agent interactions, run a trigger, and inspect executions.
 - [webhooks_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/webhooks_example.dart): Subscribe to Gemini webhook events and verify static signatures.
 - [generate_content.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/generate_content.dart) (~194 tokens): Basic text generation.
@@ -32,6 +32,7 @@ Note: Google lists several Vertex AI products and features (e.g. Vertex AI Platf
 - [embeddings_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/embeddings_example.dart) (~490 tokens): Text embeddings.
 - [files_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/files_example.dart) (~1.5k tokens): File uploads for prompts.
 - [environment_config_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/environment_config_example.dart): Configure or fork a hosted managed environment on the Gemini Developer API v1beta.
+- [environments_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/environments_example.dart): Manage execution environments.
 - [environment_files_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/environment_files_example.dart): List and download managed environment workspace files on the Gemini Developer API v1beta.
 - [genie_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/genie_example.dart): Genie 4 creation, live JPEG frames, and completion.
 - [register_cloud_storage_files.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/register_cloud_storage_files.dart): Register Cloud Storage files with Gemini Files and OAuth.

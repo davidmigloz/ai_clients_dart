@@ -435,6 +435,10 @@ void main() {
       expect(config, isA<DynamicAgentConfig>());
       final dynamicConfig = config as DynamicAgentConfig;
       expect(dynamicConfig.additionalProperties, {'custom_field': 'value'});
+      expect(dynamicConfig.copyWith().toJson(), json);
+      expect(dynamicConfig.copyWith(additionalProperties: null).toJson(), {
+        'type': 'some_future_agent',
+      });
     });
   });
 }

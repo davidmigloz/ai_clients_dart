@@ -47,7 +47,7 @@ import 'retry_wrapper.dart';
 /// - [batches] - Batch operation management
 /// - [corpora] - Corpus management for semantic retrieval
 /// - [fileSearchStores] - File search store management for file-based retrieval
-/// - [interactions] - Server-side state management for conversations (experimental)
+/// - [interactions] - Model and agent conversations, including Live Interactions
 /// - [agents] - Reusable agent definitions for interactions (experimental)
 /// - [environments] - Execution environments for agents (experimental)
 /// - [triggers] - Scheduled triggers that run agent interactions (experimental)
@@ -420,7 +420,7 @@ class GoogleAIClient {
   /// This is a convenience method that works with any operation name, regardless
   /// of which resource it belongs to. For resource-specific operation methods,
   /// use the operations sub-resource on the parent resource (e.g.,
-  /// `models.operations(model: ...).get()` or `tunedModels.operations(parent: ...).get()`).
+  /// `models.operations(model: ...).get()` or `tunedModels.operations(tunedModel: ...).get()`).
   ///
   /// The [name] is the operation resource name (e.g., "operations/abc123",
   /// "tunedModels/my-model/operations/abc123").
@@ -429,7 +429,7 @@ class GoogleAIClient {
   Future<Operation> getOperation({required String name}) async {
     _ensureNotClosed();
 
-    final url = _requestBuilder.buildUrl('/v1beta/$name');
+    final url = _requestBuilder.buildOperationUrl(name);
 
     final headers = _requestBuilder.buildHeaders();
 

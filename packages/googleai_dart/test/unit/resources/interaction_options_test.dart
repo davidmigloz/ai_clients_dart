@@ -139,8 +139,19 @@ void main() {
       final params = CreateModelInteractionParams.fromJson({
         'model': 'm',
         'cache_control': 'off',
+        'stream': false,
       });
       expect(params.toJson()['cache_control'], {'mode': 'off'});
+      expect(params.cacheControl!.copyWith().mode, 'off');
+      expect(params.toJson()['stream'], isFalse);
+      expect(
+        const CreateModelInteractionParams(model: 'm').toJson(),
+        isNot(contains('stream')),
+      );
+      expect(
+        () => params.cacheControl!.copyWith(mode: 'unknown'),
+        throwsFormatException,
+      );
       expect(
         () => InteractionCacheControl.fromJson('on'),
         throwsFormatException,

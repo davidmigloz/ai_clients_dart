@@ -223,6 +223,11 @@ Vertex AI setup requirements:
 
 ## Usage
 
+### How do I control cache writes and image editing?
+
+<details>
+<summary><b>Use GenerateContent on the Developer API</b></summary>
+
 On the Developer API, set `GenerateContentRequest.cacheControl` to
 `RequestCacheControl.off` to disable new cache writes while retaining reads.
 Google schedules this policy to take effect on January 12, 2027.
@@ -232,6 +237,11 @@ for automatic processing. On supported image models, `ImageConfig` accepts
 Pair a transparent background with PNG or omit the MIME type. Set
 `ImageMetadata(referenceType: ImageReferenceType.mask)` on the mask part
 and `ImageReferenceType.baseImage` on the source image for masked editing.
+
+[Image generation example](example/image_generation_example.dart) ·
+[GenerateContent example](example/generate_content.dart)
+
+</details>
 
 ### How do I continue or stream a Gemini interaction?
 
@@ -1512,6 +1522,7 @@ See the [example/](example/) directory for complete examples:
 | [`documents_example.dart`](example/documents_example.dart) | Document management within corpora |
 | [`embeddings_example.dart`](example/embeddings_example.dart) | Text embeddings |
 | [`environment_config_example.dart`](example/environment_config_example.dart) | Configure or fork a managed Gemini Developer environment |
+| [`environments_example.dart`](example/environments_example.dart) | Create and manage execution environments |
 | [`environment_files_example.dart`](example/environment_files_example.dart) | List and download managed environment workspace files |
 | [`error_handling_example.dart`](example/error_handling_example.dart) | Exception handling patterns |
 | [`example.dart`](example/example.dart) | Stable Interactions quickstart |
