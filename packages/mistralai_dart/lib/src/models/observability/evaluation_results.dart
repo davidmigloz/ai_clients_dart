@@ -3116,11 +3116,11 @@ class DatasetQuery {
 class ActiveRecordProgress {
   /// Creates a [ActiveRecordProgress].
   const ActiveRecordProgress({
-    required this.completedGenerations,
-    required this.failedGenerations,
-    required this.runningGenerations,
+    this.completedGenerations = 0,
+    this.failedGenerations = 0,
+    this.runningGenerations = 0,
     required this.inputRecordId,
-    required this.totalGenerations,
+    this.totalGenerations = 1,
   });
 
   /// Completed generations.
@@ -3140,37 +3140,17 @@ class ActiveRecordProgress {
 
   /// Decodes a complete API payload.
   factory ActiveRecordProgress.fromJson(Map<String, dynamic> json) {
-    if (json['completed_generations'] == null) {
-      throw const FormatException(
-        'ActiveRecordProgress: missing completed_generations',
-      );
-    }
-    if (json['failed_generations'] == null) {
-      throw const FormatException(
-        'ActiveRecordProgress: missing failed_generations',
-      );
-    }
-    if (json['running_generations'] == null) {
-      throw const FormatException(
-        'ActiveRecordProgress: missing running_generations',
-      );
-    }
     if (json['input_record_id'] == null) {
       throw const FormatException(
         'ActiveRecordProgress: missing input_record_id',
       );
     }
-    if (json['total_generations'] == null) {
-      throw const FormatException(
-        'ActiveRecordProgress: missing total_generations',
-      );
-    }
     return ActiveRecordProgress(
-      completedGenerations: json['completed_generations'] as int,
-      failedGenerations: json['failed_generations'] as int,
-      runningGenerations: json['running_generations'] as int,
+      completedGenerations: json['completed_generations'] as int? ?? 0,
+      failedGenerations: json['failed_generations'] as int? ?? 0,
+      runningGenerations: json['running_generations'] as int? ?? 0,
       inputRecordId: json['input_record_id'] as String,
-      totalGenerations: json['total_generations'] as int,
+      totalGenerations: json['total_generations'] as int? ?? 1,
     );
   }
 
@@ -3227,9 +3207,9 @@ class ActiveRecordProgress {
 class RunProgressSnapshot {
   /// Creates a [RunProgressSnapshot].
   const RunProgressSnapshot({
-    required this.completedGenerations,
-    required this.failedGenerations,
-    required this.runningGenerations,
+    this.completedGenerations = 0,
+    this.failedGenerations = 0,
+    this.runningGenerations = 0,
     this.totalGenerations,
     this.activeRecords,
     this.activeRecordsTotal,
@@ -3255,25 +3235,10 @@ class RunProgressSnapshot {
 
   /// Decodes a complete API payload.
   factory RunProgressSnapshot.fromJson(Map<String, dynamic> json) {
-    if (json['completed_generations'] == null) {
-      throw const FormatException(
-        'RunProgressSnapshot: missing completed_generations',
-      );
-    }
-    if (json['failed_generations'] == null) {
-      throw const FormatException(
-        'RunProgressSnapshot: missing failed_generations',
-      );
-    }
-    if (json['running_generations'] == null) {
-      throw const FormatException(
-        'RunProgressSnapshot: missing running_generations',
-      );
-    }
     return RunProgressSnapshot(
-      completedGenerations: json['completed_generations'] as int,
-      failedGenerations: json['failed_generations'] as int,
-      runningGenerations: json['running_generations'] as int,
+      completedGenerations: json['completed_generations'] as int? ?? 0,
+      failedGenerations: json['failed_generations'] as int? ?? 0,
+      runningGenerations: json['running_generations'] as int? ?? 0,
       totalGenerations: json['total_generations'] == null
           ? null
           : json['total_generations'] as int,

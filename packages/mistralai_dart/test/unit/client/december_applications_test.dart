@@ -425,6 +425,18 @@ void main() {
         }).split!.key,
         'eval',
       );
+      final sparse = RunProgressSnapshot.fromJson(const {
+        'active_records': [
+          {'input_record_id': 'r'},
+        ],
+      });
+      expect(sparse.completedGenerations, 0);
+      expect(sparse.totalGenerations, isNull);
+      expect(
+        sparse.activeRecords!.single,
+        const ActiveRecordProgress(inputRecordId: 'r'),
+      );
+      expect(sparse.activeRecords!.single.totalGenerations, 1);
       expect(ScoreOperator.fromJson('in'), ScoreOperator.isIn);
     },
   );
