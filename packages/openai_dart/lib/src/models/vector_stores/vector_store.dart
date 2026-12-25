@@ -23,6 +23,8 @@ class VectorStore {
     this.expiresAt,
     this.lastActiveAt,
     required this.metadata,
+    this.metadataWasNull = false,
+    this.expiresAtWasNull = false,
   });
 
   /// Creates a [VectorStore] from JSON.
@@ -47,6 +49,9 @@ class VectorStore {
           : null,
       expiresAt: json['expires_at'] as int?,
       lastActiveAt: json['last_active_at'] as int?,
+      metadataWasNull: json.containsKey('metadata') && json['metadata'] == null,
+      expiresAtWasNull:
+          json.containsKey('expires_at') && json['expires_at'] == null,
       metadata:
           (json['metadata'] as Map<String, dynamic>?)?.cast<String, String>() ??
           {},
@@ -86,6 +91,12 @@ class VectorStore {
   /// Custom metadata.
   final Map<String, String> metadata;
 
+  /// The server returned null metadata. [metadata] remains an empty map.
+  final bool metadataWasNull;
+
+  /// The optional expiration timestamp was explicitly null.
+  final bool expiresAtWasNull;
+
   /// Whether the vector store is ready for use.
   bool get isReady => status == VectorStoreStatus.completed;
 
@@ -94,14 +105,14 @@ class VectorStore {
     'id': id,
     'object': object,
     'created_at': createdAt,
-    if (name != null) 'name': name,
+    'name': name,
     'usage_bytes': usageBytes,
     'file_counts': fileCounts.toJson(),
     'status': status.toJson(),
     if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-    if (expiresAt != null) 'expires_at': expiresAt,
-    if (lastActiveAt != null) 'last_active_at': lastActiveAt,
-    'metadata': metadata,
+    if (expiresAt != null || expiresAtWasNull) 'expires_at': expiresAt,
+    'last_active_at': lastActiveAt,
+    'metadata': metadataWasNull && metadata.isEmpty ? null : metadata,
   };
 
   @override
@@ -189,6 +200,7 @@ class CreateVectorStoreRequest {
     this.expiresAfter,
     this.chunkingStrategy,
     this.metadata,
+    this.sendNullMetadata = false,
   });
 
   /// Creates a [CreateVectorStoreRequest] from JSON.
@@ -218,6 +230,8 @@ class CreateVectorStoreRequest {
               json['chunking_strategy'] as Map<String, dynamic>,
             )
           : null,
+      sendNullMetadata:
+          json.containsKey('metadata') && json['metadata'] == null,
       metadata: (json['metadata'] as Map<String, dynamic>?)
           ?.cast<String, String>(),
     );
@@ -241,6 +255,9 @@ class CreateVectorStoreRequest {
   /// Custom metadata.
   final Map<String, String>? metadata;
 
+  /// Whether to send null for omitted metadata.
+  final bool sendNullMetadata;
+
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     if (fileIds case final ids?)
@@ -254,7 +271,8 @@ class CreateVectorStoreRequest {
     if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
     if (chunkingStrategy != null)
       'chunking_strategy': vectorChunking(chunkingStrategy!),
-    if (metadata != null) 'metadata': metadata,
+    if (metadata != null || sendNullMetadata)
+      'metadata': vectorAttributes(metadata),
   };
 
   @override
@@ -331,7 +349,7 @@ class ModifyVectorStoreRequest {
       if (clearExpiresAfter) 'expires_after': null,
       if (name != null) 'name': name,
       if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-      if (metadata != null) 'metadata': metadata,
+      if (metadata != null) 'metadata': vectorAttributes(metadata),
     };
   }
 
@@ -451,10 +469,10 @@ class VectorStoreFileCounts {
       identical(this, other) ||
       other is VectorStoreFileCounts &&
           runtimeType == other.runtimeType &&
-          total == other.total;
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => total.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'VectorStoreFileCounts(completed: $completed/$total)';

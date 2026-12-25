@@ -1050,7 +1050,7 @@ Use `client.vectorStores` for direct semantic search or provide the store
 ID to the Responses file search tool. For existing file IDs, call
 `fileBatches.create` with a `CreateVectorStoreFileBatchRequest`. Use
 `.files(...)` on the request constructor to configure files individually.
-Pass up to 2,000 files per batch. Poll with an abort trigger and inspect
+Pass up to 2,000 files per batch. Bound the wait with `abortTrigger: Future<void>.delayed(const Duration(minutes: 5))`. The client checks server polling hints unless you pass `pollInterval`. Inspect
 `fileCounts.failed` even after a terminal status.
 
 ```dart

@@ -75,6 +75,180 @@ OpenAIClient _client(Object Function(http.Request) reply) {
 
 void main() {
   test(
+    'Legacy SDK batch payload and HTTP request ID remain available',
+    () async {
+      final payload = Map<String, dynamic>.of(_batch)
+        ..['object'] = 'vector_store.files_batch'
+        ..['future'] = {'ok': true};
+      final batches = _client(
+        (_) => http.Response(
+          jsonEncode(payload),
+          200,
+          headers: {'x-request-id': 'request'},
+        ),
+      ).vectorStores.fileBatches;
+      for (final batch in [
+        await batches.retrieve('s', 'b'),
+        await batches.create(
+          's',
+          CreateVectorStoreFileBatchRequest(fileIds: const ['f']),
+        ),
+        await batches.cancel('s', 'b'),
+        await batches.poll('s', 'b'),
+      ]) {
+        expect(batch.object, 'vector_store.files_batch');
+        expect(batch.toJson(), payload);
+        expect(batch.requestId, 'request');
+      }
+    },
+  );
+  test(
+    'Rejects bad page, invalid metadata and private response diagnostics',
+    () async {
+      final stores = _client(
+        (_) => http.Response('private-document', 200),
+      ).vectorStores;
+      await expectLater(stores.list(order: 'foo'), throwsArgumentError);
+      await expectLater(stores.files.list('s', limit: 101), throwsRangeError);
+      await expectLater(
+        stores.files.list('s', filter: 'bad'),
+        throwsFormatException,
+      );
+      await expectLater(
+        stores.files.content('s', 'f'),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.toString(),
+            'diagnostics',
+            isNot(contains('private-document')),
+          ),
+        ),
+      );
+      expect(
+        () => CreateVectorStoreRequest(
+          metadata: {for (var i = 0; i < 17; i++) 'k$i': 'x'},
+        ).toJson(),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'Nullable store metadata, file attributes and timestamps survive decoding',
+    () {
+      final data = {
+        'object': 'vector_store',
+        'id': 's',
+        'name': 'name',
+        'created_at': 1,
+        'usage_bytes': 0,
+        'status': 'completed',
+        'file_counts': _batch['file_counts'],
+        'last_active_at': null,
+        'expires_at': null,
+        'metadata': null,
+      };
+      final store = VectorStore.fromJson(data);
+      expect(store.metadata, isEmpty);
+      expect(store.toJson(), data);
+      final file = Map<String, dynamic>.of(_file)..['attributes'] = null;
+      expect(VectorStoreFile.fromJson(file).toJson(), file);
+      expect(
+        CreateVectorStoreRequest.fromJson(const {'metadata': null}).toJson(),
+        {'metadata': null},
+      );
+      expect(
+        CreateVectorStoreFileRequest.fromJson(const {
+          'file_id': 'f',
+          'attributes': null,
+        }).toJson(),
+        {'file_id': 'f', 'attributes': null},
+      );
+    },
+  );
+  test(
+    'Rejects unknown chunking properties in shared and individual batch forms',
+    () {
+      for (final strategy in [
+        {'type': 'auto', 'static': <String, Object>{}},
+        {
+          'type': 'static',
+          'static': {
+            'max_chunk_size_tokens': 200,
+            'chunk_overlap_tokens': 10,
+            'extra': true,
+          },
+        },
+      ]) {
+        expect(
+          () => CreateVectorStoreFileBatchRequest.fromJson({
+            'file_ids': const ['f'],
+            'chunking_strategy': strategy,
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => CreateVectorStoreFileBatchRequest.fromJson({
+            'files': [
+              {'file_id': 'f', 'chunking_strategy': strategy},
+            ],
+          }),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+  for (final batch in [false, true]) {
+    for (final custom in [false, true]) {
+      test(
+        'Polling respects server delays and zero overrides batch=$batch custom=$custom',
+        () async {
+          var count = 0;
+          final stop = Completer<void>();
+          final stores = _client((r) {
+            count++;
+            expect(r.headers['x-stainless-poll-helper'], 'true');
+            expect(
+              r.headers['x-stainless-custom-poll-interval'],
+              custom ? '0' : null,
+            );
+            if (count == 1 && !custom) {
+              Timer(const Duration(milliseconds: 1100), stop.complete);
+            }
+            return http.Response(
+              jsonEncode({
+                ...batch ? _batch : _file,
+                'status': count == 1 ? 'in_progress' : 'completed',
+              }),
+              200,
+              headers: {'OpenAI-Poll-After-Ms': '30000'},
+            );
+          }).vectorStores;
+          final delay = custom ? Duration.zero : null;
+          final result = batch
+              ? stores.fileBatches.poll(
+                  's',
+                  'b',
+                  pollInterval: delay,
+                  abortTrigger: stop.future,
+                )
+              : stores.files.poll(
+                  's',
+                  'f',
+                  pollInterval: delay,
+                  abortTrigger: stop.future,
+                );
+          await expectLater(
+            result.timeout(const Duration(seconds: 4)),
+            custom ? completes : throwsA(isA<AbortedException>()),
+          );
+          expect(count, custom ? 2 : 1);
+        },
+      );
+    }
+  }
+
+  test(
     'Top-level search shares the original client and protects opaque segments',
     () async {
       final values = ['winter'];

@@ -18,6 +18,8 @@ Future<T> _send<T>(
   T Function(Map<String, dynamic>) decode, {
   Map<String, dynamic>? body,
   Map<String, String>? query,
+  void Function(String?)? onPollHint,
+  Duration? customInterval,
   Future<void>? abortTrigger,
 }) async {
   resource.ensureNotClosed?.call();
@@ -31,23 +33,49 @@ Future<T> _send<T>(
             betaFeature: 'assistants=v2',
           ),
         );
+  if (onPollHint != null) {
+    req.headers['X-Stainless-Poll-Helper'] = 'true';
+    if (customInterval != null) {
+      req.headers['X-Stainless-Custom-Poll-Interval'] = customInterval
+          .inMilliseconds
+          .toString();
+    }
+  }
   if (body != null) req.body = jsonEncode(body);
   final response = await resource.interceptorChain.execute(
     req,
+    redactDiagnostics: true,
     abortTrigger: abortTrigger,
   );
-  return decode(
-    jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-  );
+  onPollHint?.call(response.headers['openai-poll-after-ms']);
+  try {
+    final json =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    if (T == VectorStoreFileBatch) {
+      return VectorStoreFileBatch.fromJson(
+            json,
+            requestId: response.headers['x-request-id'],
+          )
+          as T;
+    }
+    return decode(json);
+  } on Object {
+    throw const FormatException('Invalid vector store response');
+  }
 }
 
 Future<T> _poll<T>(
-  Future<T> Function() get,
+  ResourceBase resource,
+  String path,
+  T Function(Map<String, dynamic>) decode,
   VectorStoreFileStatus Function(T) status,
-  Duration interval,
+  Duration? interval,
   Future<void>? abortTrigger,
 ) async {
-  if (interval.isNegative) throw ArgumentError.value(interval, 'pollInterval');
+  if (interval != null &&
+      (interval.isNegative || interval.inMilliseconds > 2147483647)) {
+    throw ArgumentError.value(interval, 'pollInterval');
+  }
   var cancelled = false;
   void Function()? interrupt;
   void stop() {
@@ -58,11 +86,26 @@ Future<T> _poll<T>(
   abortTrigger?.then((_) => stop(), onError: (Object _) => stop()).ignore();
   await Future<void>.value();
   while (!cancelled) {
-    final value = await get();
+    var wait = interval ?? const Duration(seconds: 5);
+    final value = await _send(
+      resource,
+      'GET',
+      path,
+      decode,
+      abortTrigger: abortTrigger,
+      customInterval: interval,
+      onPollHint: (hint) {
+        if (interval != null || hint == null) return;
+        final ms = int.tryParse(hint);
+        if (ms != null && ms >= 0 && ms <= 2147483647) {
+          wait = Duration(milliseconds: ms);
+        }
+      },
+    );
     if (status(value) != VectorStoreFileStatus.inProgress) return value;
     if (cancelled) break;
     final next = Completer<void>();
-    final timer = Timer(interval, next.complete);
+    final timer = Timer(wait, next.complete);
     interrupt = () {
       if (!next.isCompleted) next.complete();
     };
@@ -111,7 +154,6 @@ class VectorStoresResource extends ResourceBase {
   });
 
   static const _endpoint = '/vector_stores';
-  static const _betaFeature = 'assistants=v2';
 
   VectorStoreFilesResource? _files;
 
@@ -151,18 +193,16 @@ class VectorStoresResource extends ResourceBase {
   );
 
   /// Creates a new vector store.
-  Future<VectorStore> create(CreateVectorStoreRequest request) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(_endpoint);
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
-    final response = await interceptorChain.execute(httpRequest);
-    return VectorStore.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    );
-  }
+  Future<VectorStore> create(CreateVectorStoreRequest request) =>
+      Future.sync(() {
+        return _send(
+          this,
+          'POST',
+          _endpoint,
+          VectorStore.fromJson,
+          body: request.toJson(),
+        );
+      });
 
   /// Lists vector stores.
   Future<VectorStoreList> list({
@@ -170,66 +210,57 @@ class VectorStoresResource extends ResourceBase {
     String? order,
     String? after,
     String? before,
-  }) async {
-    ensureNotClosed?.call();
+  }) => Future.sync(() {
+    if (limit != null && (limit < 1 || limit > 100)) {
+      throw RangeError.range(limit, 1, 100, 'limit');
+    }
+    if (order != null && order != 'asc' && order != 'desc') {
+      throw ArgumentError.value(order, 'order');
+    }
     final queryParams = <String, String>{};
     if (limit != null) queryParams['limit'] = limit.toString();
     if (order != null) queryParams['order'] = order;
     if (after != null) queryParams['after'] = after;
     if (before != null) queryParams['before'] = before;
 
-    final url = requestBuilder.buildUrl(
+    return _send(
+      this,
+      'GET',
       _endpoint,
-      queryParams: queryParams.isNotEmpty ? queryParams : null,
+      VectorStoreList.fromJson,
+      query: queryParams,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return VectorStoreList.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    );
-  }
+  });
 
   /// Retrieves a vector store by ID.
-  Future<VectorStore> retrieve(String vectorStoreId) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(_store(vectorStoreId));
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return VectorStore.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    );
-  }
+  Future<VectorStore> retrieve(String vectorStoreId) => Future.sync(() {
+    return _send(this, 'GET', _store(vectorStoreId), VectorStore.fromJson);
+  });
 
   /// Modifies a vector store.
   Future<VectorStore> update(
     String vectorStoreId,
     ModifyVectorStoreRequest request,
-  ) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(_store(vectorStoreId));
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
-    final response = await interceptorChain.execute(httpRequest);
-    return VectorStore.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+  ) => Future.sync(() {
+    return _send(
+      this,
+      'POST',
+      _store(vectorStoreId),
+      VectorStore.fromJson,
+      body: request.toJson(),
     );
-  }
+  });
 
   /// Deletes a vector store.
-  Future<DeleteVectorStoreResponse> delete(String vectorStoreId) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(_store(vectorStoreId));
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return DeleteVectorStoreResponse.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    );
-  }
+  Future<DeleteVectorStoreResponse> delete(String vectorStoreId) =>
+      Future.sync(() {
+        return _send(
+          this,
+          'DELETE',
+          _store(vectorStoreId),
+          DeleteVectorStoreResponse.fromJson,
+        );
+      });
 }
 
 /// Resource for Vector Store Files operations.
@@ -243,26 +274,21 @@ class VectorStoreFilesResource extends ResourceBase {
     super.ensureNotClosed,
   });
 
-  static const _betaFeature = 'assistants=v2';
-
   String _endpoint(String vectorStoreId) => '${_store(vectorStoreId)}/files';
 
   /// Creates a vector store file.
   Future<VectorStoreFile> create(
     String vectorStoreId,
     CreateVectorStoreFileRequest request,
-  ) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(_endpoint(vectorStoreId));
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
-    final response = await interceptorChain.execute(httpRequest);
-    return VectorStoreFile.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+  ) => Future.sync(() {
+    return _send(
+      this,
+      'POST',
+      _endpoint(vectorStoreId),
+      VectorStoreFile.fromJson,
+      body: request.toJson(),
     );
-  }
+  });
 
   /// Lists files in a vector store.
   Future<VectorStoreFileList> list(
@@ -272,26 +298,30 @@ class VectorStoreFilesResource extends ResourceBase {
     String? after,
     String? before,
     String? filter,
-  }) async {
-    ensureNotClosed?.call();
+  }) => Future.sync(() {
+    if (limit != null && (limit < 1 || limit > 100)) {
+      throw RangeError.range(limit, 1, 100, 'limit');
+    }
+    if (order != null && order != 'asc' && order != 'desc') {
+      throw ArgumentError.value(order, 'order');
+    }
     final queryParams = <String, String>{};
     if (limit != null) queryParams['limit'] = limit.toString();
     if (order != null) queryParams['order'] = order;
     if (after != null) queryParams['after'] = after;
     if (before != null) queryParams['before'] = before;
-    if (filter != null) queryParams['filter'] = filter;
+    if (filter != null) {
+      queryParams['filter'] = VectorStoreFileStatus.fromJson(filter).toJson();
+    }
 
-    final url = requestBuilder.buildUrl(
+    return _send(
+      this,
+      'GET',
       _endpoint(vectorStoreId),
-      queryParams: queryParams.isNotEmpty ? queryParams : null,
+      VectorStoreFileList.fromJson,
+      query: queryParams,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return VectorStoreFileList.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    );
-  }
+  });
 
   /// Retrieves a vector store file.
   Future<VectorStoreFile> retrieve(
@@ -335,13 +365,16 @@ class VectorStoreFilesResource extends ResourceBase {
   );
 
   /// Waits for any terminal file status. Inspect the result for failures.
+  /// [pollInterval] overrides server hints and the five-second fallback.
   Future<VectorStoreFile> poll(
     String vectorStoreId,
     String fileId, {
-    Duration pollInterval = const Duration(seconds: 1),
+    Duration? pollInterval,
     Future<void>? abortTrigger,
   }) => _poll(
-    () => retrieve(vectorStoreId, fileId, abortTrigger: abortTrigger),
+    this,
+    '${_endpoint(vectorStoreId)}/${fileSegment(fileId)}',
+    VectorStoreFile.fromJson,
     (file) => file.status,
     pollInterval,
     abortTrigger,
@@ -351,18 +384,14 @@ class VectorStoreFilesResource extends ResourceBase {
   Future<DeleteVectorStoreFileResponse> delete(
     String vectorStoreId,
     String fileId,
-  ) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(
+  ) => Future.sync(() {
+    return _send(
+      this,
+      'DELETE',
       '${_endpoint(vectorStoreId)}/${fileSegment(fileId)}',
+      DeleteVectorStoreFileResponse.fromJson,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return DeleteVectorStoreFileResponse.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    );
-  }
+  });
 }
 
 /// File batch operations for a vector store.
@@ -453,13 +482,16 @@ class VectorStoreFileBatchesResource extends ResourceBase {
   }
 
   /// Waits for any terminal batch status. Inspect counts for partial failures.
+  /// [pollInterval] overrides server hints and the five-second fallback.
   Future<VectorStoreFileBatch> poll(
     String vectorStoreId,
     String batchId, {
-    Duration pollInterval = const Duration(seconds: 1),
+    Duration? pollInterval,
     Future<void>? abortTrigger,
   }) => _poll(
-    () => retrieve(vectorStoreId, batchId, abortTrigger: abortTrigger),
+    this,
+    _batch(vectorStoreId, batchId),
+    VectorStoreFileBatch.fromJson,
     (batch) => batch.status,
     pollInterval,
     abortTrigger,

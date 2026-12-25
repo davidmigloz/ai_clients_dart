@@ -33,6 +33,25 @@ void _keys(Map<String, dynamic> json, Set<String> names) {
   _check(names.containsAll(json.keys), 'request keys');
 }
 
+void _chunk(Map<String, dynamic> j) {
+  if (!j.containsKey('chunking_strategy')) return;
+  final shape = requireJsonObject(j['chunking_strategy'], 'chunking_strategy');
+  if (shape['type'] == 'auto') {
+    _keys(shape, {'type'});
+    return;
+  }
+  _check(shape['type'] == 'static', 'chunking type');
+  _keys(shape, {'type', 'static'});
+  final sizes = requireJsonObject(shape['static'], 'static');
+  _keys(sizes, {'max_chunk_size_tokens', 'chunk_overlap_tokens'});
+  _check(
+    sizes['max_chunk_size_tokens'] is int &&
+        sizes['chunk_overlap_tokens'] is int,
+    'static chunk size',
+  );
+  vectorChunking(ChunkingStrategy.fromJson(shape));
+}
+
 void _filter(Map<String, dynamic> json) {
   final type = json['type'];
   if (type == 'and' || type == 'or') {
@@ -328,16 +347,15 @@ final class CreateVectorStoreFileBatchRequest extends _VectorValue {
       } else {
         final file = requireJsonObject(value, 'file');
         _keys(file, {'file_id', 'chunking_strategy', 'attributes'});
-        CreateVectorStoreFileRequest.fromJson(file).toJson();
+        _check(
+          file['file_id'] is String && (file['file_id'] as String).isNotEmpty,
+          'file_id',
+        );
+        vectorAttributes(file['attributes']);
+        _chunk(file);
       }
     }
-    if (j.containsKey('chunking_strategy')) {
-      vectorChunking(
-        ChunkingStrategy.fromJson(
-          requireJsonObject(j['chunking_strategy'], 'chunking_strategy'),
-        ),
-      );
-    }
+    _chunk(j);
     attributes = vectorAttributes(j['attributes']);
   }
 
@@ -363,9 +381,12 @@ final class CreateVectorStoreFileBatchRequest extends _VectorValue {
 /// Progress and terminal counts for a file ingestion batch.
 final class VectorStoreFileBatch extends _VectorValue {
   /// Reads a file batch.
-  VectorStoreFileBatch.fromJson(super.json) : super() {
+  VectorStoreFileBatch.fromJson(super.json, {this.requestId}) : super() {
     _check(
-      _json['object'] == 'vector_store.file_batch' &&
+      const {
+            'vector_store.file_batch',
+            'vector_store.files_batch',
+          }.contains(_json['object']) &&
           _json['id'] is String &&
           _json['vector_store_id'] is String &&
           _json['created_at'] is int,
@@ -378,6 +399,12 @@ final class VectorStoreFileBatch extends _VectorValue {
       requireJsonObject(_json['file_counts'], 'file_counts'),
     );
   }
+
+  /// The original singular or legacy plural batch tag.
+  String get object => _json['object'] as String;
+
+  /// The HTTP request ID, when supplied. Excluded from the JSON body.
+  final String? requestId;
 
   /// Batch ID.
   String get id => _json['id'] as String;

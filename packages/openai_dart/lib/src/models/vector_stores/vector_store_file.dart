@@ -21,6 +21,7 @@ class VectorStoreFile {
     this.hasOtherChunking = false,
     this.chunkingStrategy,
     this.attributes,
+    this.sendNullAttributes = false,
   });
 
   /// Creates a [VectorStoreFile] from JSON.
@@ -40,6 +41,8 @@ class VectorStoreFile {
               json['last_error'] as Map<String, dynamic>,
             )
           : null,
+      sendNullAttributes:
+          json.containsKey('attributes') && json['attributes'] == null,
       attributes: vectorAttributes(json['attributes']),
       hasOtherChunking: (json['chunking_strategy'] as Map?)?['type'] == 'other',
       chunkingStrategy:
@@ -82,6 +85,9 @@ class VectorStoreFile {
   /// File attributes for filtering and search.
   final Map<String, Object>? attributes;
 
+  /// Whether null attributes are explicit on the wire.
+  final bool sendNullAttributes;
+
   /// Whether the file is ready.
   bool get isReady => status == VectorStoreFileStatus.completed;
 
@@ -97,7 +103,7 @@ class VectorStoreFile {
     'vector_store_id': vectorStoreId,
     'status': status.toJson(),
     'last_error': lastError?.toJson(),
-    'attributes': ?attributes,
+    if (sendNullAttributes || attributes != null) 'attributes': attributes,
     if (hasOtherChunking)
       'chunking_strategy': {'type': 'other'}
     else if (chunkingStrategy != null)
@@ -186,6 +192,7 @@ class CreateVectorStoreFileRequest {
     required this.fileId,
     this.chunkingStrategy,
     this.attributes,
+    this.sendNullAttributes = false,
   });
 
   /// Creates a [CreateVectorStoreFileRequest] from JSON.
@@ -196,6 +203,8 @@ class CreateVectorStoreFileRequest {
     }
     return CreateVectorStoreFileRequest(
       fileId: json['file_id'] as String,
+      sendNullAttributes:
+          json.containsKey('attributes') && json['attributes'] == null,
       attributes: vectorAttributes(json['attributes']),
       chunkingStrategy: json['chunking_strategy'] != null
           ? ChunkingStrategy.fromJson(
@@ -214,12 +223,16 @@ class CreateVectorStoreFileRequest {
   /// File attributes for filtering and search.
   final Map<String, Object>? attributes;
 
+  /// Whether null attributes are explicit on the wire.
+  final bool sendNullAttributes;
+
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'file_id': fileId.isNotEmpty
         ? fileId
         : throw const FormatException('Empty file ID'),
-    'attributes': ?vectorAttributes(attributes),
+    if (sendNullAttributes || attributes != null)
+      'attributes': vectorAttributes(attributes),
     if (chunkingStrategy != null)
       'chunking_strategy': vectorChunking(chunkingStrategy!),
   };
