@@ -35,6 +35,9 @@ Future<void> main() async {
         signingSecret: secret,
       );
       stdout.writeln('Received ${event.id}');
+      if (event.data case WebhookExternalResourceEventData(:final event)) {
+        stdout.writeln(event.value);
+      }
       request.response.statusCode = HttpStatus.noContent;
     } on FormatException {
       request.response.statusCode = HttpStatus.badRequest;

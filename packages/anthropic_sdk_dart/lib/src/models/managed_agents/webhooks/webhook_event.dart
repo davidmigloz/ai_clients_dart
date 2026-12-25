@@ -10,6 +10,33 @@ import '../../organization/organization_webhook.dart';
 
 part 'user_profile_events.dart';
 
+enum _EventKeys {
+  legacy,
+  named,
+  both;
+
+  factory _EventKeys.read(Map<String, dynamic> json, String key) =>
+      !json.containsKey(key)
+      ? legacy
+      : json.containsKey('id')
+      ? both
+      : named;
+  Map<String, dynamic> encode(String key, String id) => {
+    if (this != named) 'id': id,
+    if (this != legacy) key: id,
+  };
+}
+
+String _resourceId(Map<String, dynamic> json, String key) {
+  final id = json.containsKey(key) ? json[key] : json['id'];
+  if (id is! String ||
+      id.isEmpty ||
+      (json.containsKey('id') && json['id'] != id)) {
+    throw FormatException('Missing or inconsistent webhook identifier ($key)');
+  }
+  return id;
+}
+
 /// A webhook event delivered to a configured endpoint (Beta).
 ///
 /// Verify and parse an inbound delivery with [WebhookEvent.unwrap]. The
@@ -38,8 +65,10 @@ class WebhookEvent {
 
   /// Creates a [WebhookEvent] from JSON.
   factory WebhookEvent.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'event') {
+      throw const FormatException('Expected webhook envelope type event');
+    }
     return WebhookEvent(
-      type: json['type'] as String? ?? 'event',
       id: json['id'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       data: WebhookEventData.fromJson(json['data'] as Map<String, dynamic>),
@@ -170,6 +199,7 @@ class WebhookEvent {
 /// - [WebhookMemoryStoreArchivedEventData] — `memory_store.archived`.
 /// - [WebhookMemoryStoreCreatedEventData] — `memory_store.created`.
 /// - [WebhookMemoryStoreDeletedEventData] — `memory_store.deleted`.
+/// - [WebhookExternalResourceEventData] — key or storage failure and recovery.
 /// - [WebhookUserProfileEventData] — user-profile enforcement and program events.
 /// - [UnknownWebhookEventData] — unrecognized event-data type, for forward
 ///   compatibility.
@@ -181,7 +211,10 @@ sealed class WebhookEventData {
   /// Dispatches on the `type` discriminator; unrecognized values fall back to
   /// [UnknownWebhookEventData].
   factory WebhookEventData.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
+    final type = json['type'];
+    if (type is! String || type.trim().isEmpty) {
+      throw const FormatException('Expected a webhook data type');
+    }
     return switch (type) {
       'session.archived' => WebhookSessionArchivedEventData.fromJson(json),
       'session.budget_reached' => WebhookSessionBudgetReachedEventData.fromJson(
@@ -268,6 +301,12 @@ sealed class WebhookEventData {
       'memory_store.deleted' => WebhookMemoryStoreDeletedEventData.fromJson(
         json,
       ),
+      'external_key.failed' ||
+      'external_key.recovered' ||
+      'external_storage.failed' ||
+      'external_storage.recovered' => WebhookExternalResourceEventData.fromJson(
+        json,
+      ),
       'user_profile.enforcement_action_opened' ||
       'user_profile.enforcement_action_resolved' ||
       'user_profile.program_status_updated' =>
@@ -289,6 +328,11 @@ class WebhookSessionArchivedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -300,12 +344,23 @@ class WebhookSessionArchivedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionArchivedEventData] from JSON.
   factory WebhookSessionArchivedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookSessionArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.archived') {
+      throw const FormatException('Expected session.archived webhook data');
+    }
+    return WebhookSessionArchivedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -314,7 +369,7 @@ class WebhookSessionArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -325,7 +380,8 @@ class WebhookSessionArchivedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionArchivedEventData(
+    return WebhookSessionArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -360,6 +416,11 @@ class WebhookSessionBudgetReachedEventData extends WebhookEventData {
   /// ID of the session that triggered the event.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -371,14 +432,27 @@ class WebhookSessionBudgetReachedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionBudgetReachedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionBudgetReachedEventData] from JSON.
   factory WebhookSessionBudgetReachedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionBudgetReachedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.budget_reached') {
+      throw const FormatException(
+        'Expected session.budget_reached webhook data',
+      );
+    }
+    return WebhookSessionBudgetReachedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -387,7 +461,7 @@ class WebhookSessionBudgetReachedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -398,7 +472,8 @@ class WebhookSessionBudgetReachedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionBudgetReachedEventData(
+    return WebhookSessionBudgetReachedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -432,6 +507,11 @@ class WebhookSessionCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -443,12 +523,23 @@ class WebhookSessionCreatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionCreatedEventData] from JSON.
   factory WebhookSessionCreatedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookSessionCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.created') {
+      throw const FormatException('Expected session.created webhook data');
+    }
+    return WebhookSessionCreatedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -457,7 +548,7 @@ class WebhookSessionCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -468,7 +559,8 @@ class WebhookSessionCreatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionCreatedEventData(
+    return WebhookSessionCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -502,6 +594,11 @@ class WebhookSessionUpdatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -513,19 +610,23 @@ class WebhookSessionUpdatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionUpdatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionUpdatedEventData] from JSON.
   factory WebhookSessionUpdatedEventData.fromJson(Map<String, dynamic> json) {
-    final type = json['type'];
-    if (type != 'session.updated') {
-      throw FormatException(
-        'WebhookSessionUpdatedEventData: expected type "session.updated", '
-        'got "$type"',
-      );
+    if (json['type'] != 'session.updated') {
+      throw const FormatException('Expected session.updated webhook data');
     }
-    return WebhookSessionUpdatedEventData(
-      id: json['id'] as String,
+    return WebhookSessionUpdatedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -534,7 +635,7 @@ class WebhookSessionUpdatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -545,7 +646,8 @@ class WebhookSessionUpdatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionUpdatedEventData(
+    return WebhookSessionUpdatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -579,6 +681,11 @@ class WebhookSessionDeletedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -590,12 +697,23 @@ class WebhookSessionDeletedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionDeletedEventData] from JSON.
   factory WebhookSessionDeletedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookSessionDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.deleted') {
+      throw const FormatException('Expected session.deleted webhook data');
+    }
+    return WebhookSessionDeletedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -604,7 +722,7 @@ class WebhookSessionDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -615,7 +733,8 @@ class WebhookSessionDeletedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionDeletedEventData(
+    return WebhookSessionDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -649,6 +768,11 @@ class WebhookSessionIdledEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -660,12 +784,23 @@ class WebhookSessionIdledEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionIdledEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionIdledEventData] from JSON.
   factory WebhookSessionIdledEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookSessionIdledEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.idled') {
+      throw const FormatException('Expected session.idled webhook data');
+    }
+    return WebhookSessionIdledEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -674,7 +809,7 @@ class WebhookSessionIdledEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -685,7 +820,8 @@ class WebhookSessionIdledEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionIdledEventData(
+    return WebhookSessionIdledEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -719,6 +855,11 @@ class WebhookSessionOutcomeEvaluationEndedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -730,14 +871,27 @@ class WebhookSessionOutcomeEvaluationEndedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionOutcomeEvaluationEndedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionOutcomeEvaluationEndedEventData] from JSON.
   factory WebhookSessionOutcomeEvaluationEndedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionOutcomeEvaluationEndedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.outcome_evaluation_ended') {
+      throw const FormatException(
+        'Expected session.outcome_evaluation_ended webhook data',
+      );
+    }
+    return WebhookSessionOutcomeEvaluationEndedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -746,7 +900,7 @@ class WebhookSessionOutcomeEvaluationEndedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -757,7 +911,8 @@ class WebhookSessionOutcomeEvaluationEndedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionOutcomeEvaluationEndedEventData(
+    return WebhookSessionOutcomeEvaluationEndedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -791,6 +946,11 @@ class WebhookSessionPendingEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -802,12 +962,23 @@ class WebhookSessionPendingEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionPendingEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionPendingEventData] from JSON.
   factory WebhookSessionPendingEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookSessionPendingEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.pending') {
+      throw const FormatException('Expected session.pending webhook data');
+    }
+    return WebhookSessionPendingEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -816,7 +987,7 @@ class WebhookSessionPendingEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -827,7 +998,8 @@ class WebhookSessionPendingEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionPendingEventData(
+    return WebhookSessionPendingEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -861,6 +1033,11 @@ class WebhookSessionRequiresActionEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -872,14 +1049,27 @@ class WebhookSessionRequiresActionEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionRequiresActionEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionRequiresActionEventData] from JSON.
   factory WebhookSessionRequiresActionEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionRequiresActionEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.requires_action') {
+      throw const FormatException(
+        'Expected session.requires_action webhook data',
+      );
+    }
+    return WebhookSessionRequiresActionEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -888,7 +1078,7 @@ class WebhookSessionRequiresActionEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -899,7 +1089,8 @@ class WebhookSessionRequiresActionEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionRequiresActionEventData(
+    return WebhookSessionRequiresActionEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -933,6 +1124,11 @@ class WebhookSessionRunningEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -944,12 +1140,23 @@ class WebhookSessionRunningEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionRunningEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionRunningEventData] from JSON.
   factory WebhookSessionRunningEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookSessionRunningEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.running') {
+      throw const FormatException('Expected session.running webhook data');
+    }
+    return WebhookSessionRunningEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -958,7 +1165,7 @@ class WebhookSessionRunningEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -969,7 +1176,8 @@ class WebhookSessionRunningEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionRunningEventData(
+    return WebhookSessionRunningEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1003,6 +1211,11 @@ class WebhookSessionStatusIdledEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1014,14 +1227,25 @@ class WebhookSessionStatusIdledEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionStatusIdledEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionStatusIdledEventData] from JSON.
   factory WebhookSessionStatusIdledEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionStatusIdledEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.status_idled') {
+      throw const FormatException('Expected session.status_idled webhook data');
+    }
+    return WebhookSessionStatusIdledEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1030,7 +1254,7 @@ class WebhookSessionStatusIdledEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1041,7 +1265,8 @@ class WebhookSessionStatusIdledEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionStatusIdledEventData(
+    return WebhookSessionStatusIdledEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1075,6 +1300,11 @@ class WebhookSessionStatusRescheduledEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1086,14 +1316,27 @@ class WebhookSessionStatusRescheduledEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionStatusRescheduledEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionStatusRescheduledEventData] from JSON.
   factory WebhookSessionStatusRescheduledEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionStatusRescheduledEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.status_rescheduled') {
+      throw const FormatException(
+        'Expected session.status_rescheduled webhook data',
+      );
+    }
+    return WebhookSessionStatusRescheduledEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1102,7 +1345,7 @@ class WebhookSessionStatusRescheduledEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1113,7 +1356,8 @@ class WebhookSessionStatusRescheduledEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionStatusRescheduledEventData(
+    return WebhookSessionStatusRescheduledEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1147,6 +1391,11 @@ class WebhookSessionStatusRunStartedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1158,14 +1407,27 @@ class WebhookSessionStatusRunStartedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionStatusRunStartedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionStatusRunStartedEventData] from JSON.
   factory WebhookSessionStatusRunStartedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionStatusRunStartedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.status_run_started') {
+      throw const FormatException(
+        'Expected session.status_run_started webhook data',
+      );
+    }
+    return WebhookSessionStatusRunStartedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1174,7 +1436,7 @@ class WebhookSessionStatusRunStartedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1185,7 +1447,8 @@ class WebhookSessionStatusRunStartedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionStatusRunStartedEventData(
+    return WebhookSessionStatusRunStartedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1219,6 +1482,11 @@ class WebhookSessionStatusTerminatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1230,14 +1498,27 @@ class WebhookSessionStatusTerminatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionStatusTerminatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookSessionStatusTerminatedEventData] from JSON.
   factory WebhookSessionStatusTerminatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionStatusTerminatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.status_terminated') {
+      throw const FormatException(
+        'Expected session.status_terminated webhook data',
+      );
+    }
+    return WebhookSessionStatusTerminatedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1246,7 +1527,7 @@ class WebhookSessionStatusTerminatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1257,7 +1538,8 @@ class WebhookSessionStatusTerminatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookSessionStatusTerminatedEventData(
+    return WebhookSessionStatusTerminatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1291,6 +1573,11 @@ class WebhookSessionThreadCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1306,14 +1593,28 @@ class WebhookSessionThreadCreatedEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.sessionThreadId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionThreadCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.sessionThreadId,
   });
 
   /// Creates a [WebhookSessionThreadCreatedEventData] from JSON.
   factory WebhookSessionThreadCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionThreadCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.thread_created') {
+      throw const FormatException(
+        'Expected session.thread_created webhook data',
+      );
+    }
+    return WebhookSessionThreadCreatedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       sessionThreadId: json['session_thread_id'] as String,
@@ -1323,7 +1624,7 @@ class WebhookSessionThreadCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'session_thread_id': sessionThreadId,
@@ -1336,7 +1637,8 @@ class WebhookSessionThreadCreatedEventData extends WebhookEventData {
     String? workspaceId,
     String? sessionThreadId,
   }) {
-    return WebhookSessionThreadCreatedEventData(
+    return WebhookSessionThreadCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1373,6 +1675,11 @@ class WebhookSessionThreadIdledEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1388,14 +1695,26 @@ class WebhookSessionThreadIdledEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.sessionThreadId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionThreadIdledEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.sessionThreadId,
   });
 
   /// Creates a [WebhookSessionThreadIdledEventData] from JSON.
   factory WebhookSessionThreadIdledEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionThreadIdledEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.thread_idled') {
+      throw const FormatException('Expected session.thread_idled webhook data');
+    }
+    return WebhookSessionThreadIdledEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       sessionThreadId: json['session_thread_id'] as String,
@@ -1405,7 +1724,7 @@ class WebhookSessionThreadIdledEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'session_thread_id': sessionThreadId,
@@ -1418,7 +1737,8 @@ class WebhookSessionThreadIdledEventData extends WebhookEventData {
     String? workspaceId,
     String? sessionThreadId,
   }) {
-    return WebhookSessionThreadIdledEventData(
+    return WebhookSessionThreadIdledEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1455,6 +1775,11 @@ class WebhookSessionThreadTerminatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get sessionId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1470,14 +1795,28 @@ class WebhookSessionThreadTerminatedEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.sessionThreadId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookSessionThreadTerminatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.sessionThreadId,
   });
 
   /// Creates a [WebhookSessionThreadTerminatedEventData] from JSON.
   factory WebhookSessionThreadTerminatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookSessionThreadTerminatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'session.thread_terminated') {
+      throw const FormatException(
+        'Expected session.thread_terminated webhook data',
+      );
+    }
+    return WebhookSessionThreadTerminatedEventData._(
+      _EventKeys.read(json, 'session_id'),
+      id: _resourceId(json, 'session_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       sessionThreadId: json['session_thread_id'] as String,
@@ -1487,7 +1826,7 @@ class WebhookSessionThreadTerminatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('session_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'session_thread_id': sessionThreadId,
@@ -1500,7 +1839,8 @@ class WebhookSessionThreadTerminatedEventData extends WebhookEventData {
     String? workspaceId,
     String? sessionThreadId,
   }) {
-    return WebhookSessionThreadTerminatedEventData(
+    return WebhookSessionThreadTerminatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1537,6 +1877,11 @@ class WebhookVaultCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1548,12 +1893,23 @@ class WebhookVaultCreatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookVaultCreatedEventData] from JSON.
   factory WebhookVaultCreatedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookVaultCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault.created') {
+      throw const FormatException('Expected vault.created webhook data');
+    }
+    return WebhookVaultCreatedEventData._(
+      _EventKeys.read(json, 'vault_id'),
+      id: _resourceId(json, 'vault_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1562,7 +1918,7 @@ class WebhookVaultCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1573,7 +1929,8 @@ class WebhookVaultCreatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookVaultCreatedEventData(
+    return WebhookVaultCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1607,6 +1964,11 @@ class WebhookVaultArchivedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1618,12 +1980,23 @@ class WebhookVaultArchivedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookVaultArchivedEventData] from JSON.
   factory WebhookVaultArchivedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookVaultArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault.archived') {
+      throw const FormatException('Expected vault.archived webhook data');
+    }
+    return WebhookVaultArchivedEventData._(
+      _EventKeys.read(json, 'vault_id'),
+      id: _resourceId(json, 'vault_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1632,7 +2005,7 @@ class WebhookVaultArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1643,7 +2016,8 @@ class WebhookVaultArchivedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookVaultArchivedEventData(
+    return WebhookVaultArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1677,6 +2051,11 @@ class WebhookVaultDeletedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1688,12 +2067,23 @@ class WebhookVaultDeletedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookVaultDeletedEventData] from JSON.
   factory WebhookVaultDeletedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookVaultDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault.deleted') {
+      throw const FormatException('Expected vault.deleted webhook data');
+    }
+    return WebhookVaultDeletedEventData._(
+      _EventKeys.read(json, 'vault_id'),
+      id: _resourceId(json, 'vault_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -1702,7 +2092,7 @@ class WebhookVaultDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -1713,7 +2103,8 @@ class WebhookVaultDeletedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookVaultDeletedEventData(
+    return WebhookVaultDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1747,6 +2138,11 @@ class WebhookVaultCredentialCreatedEventData extends WebhookEventData {
   /// ID of the credential this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultCredentialId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1762,14 +2158,28 @@ class WebhookVaultCredentialCreatedEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.vaultId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultCredentialCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.vaultId,
   });
 
   /// Creates a [WebhookVaultCredentialCreatedEventData] from JSON.
   factory WebhookVaultCredentialCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookVaultCredentialCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault_credential.created') {
+      throw const FormatException(
+        'Expected vault_credential.created webhook data',
+      );
+    }
+    return WebhookVaultCredentialCreatedEventData._(
+      _EventKeys.read(json, 'vault_credential_id'),
+      id: _resourceId(json, 'vault_credential_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       vaultId: json['vault_id'] as String,
@@ -1779,7 +2189,7 @@ class WebhookVaultCredentialCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_credential_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'vault_id': vaultId,
@@ -1792,7 +2202,8 @@ class WebhookVaultCredentialCreatedEventData extends WebhookEventData {
     String? workspaceId,
     String? vaultId,
   }) {
-    return WebhookVaultCredentialCreatedEventData(
+    return WebhookVaultCredentialCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1828,6 +2239,11 @@ class WebhookVaultCredentialArchivedEventData extends WebhookEventData {
   /// ID of the credential this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultCredentialId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1843,14 +2259,28 @@ class WebhookVaultCredentialArchivedEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.vaultId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultCredentialArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.vaultId,
   });
 
   /// Creates a [WebhookVaultCredentialArchivedEventData] from JSON.
   factory WebhookVaultCredentialArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookVaultCredentialArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault_credential.archived') {
+      throw const FormatException(
+        'Expected vault_credential.archived webhook data',
+      );
+    }
+    return WebhookVaultCredentialArchivedEventData._(
+      _EventKeys.read(json, 'vault_credential_id'),
+      id: _resourceId(json, 'vault_credential_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       vaultId: json['vault_id'] as String,
@@ -1860,7 +2290,7 @@ class WebhookVaultCredentialArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_credential_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'vault_id': vaultId,
@@ -1873,7 +2303,8 @@ class WebhookVaultCredentialArchivedEventData extends WebhookEventData {
     String? workspaceId,
     String? vaultId,
   }) {
-    return WebhookVaultCredentialArchivedEventData(
+    return WebhookVaultCredentialArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1909,6 +2340,11 @@ class WebhookVaultCredentialDeletedEventData extends WebhookEventData {
   /// ID of the credential this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultCredentialId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -1924,14 +2360,28 @@ class WebhookVaultCredentialDeletedEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.vaultId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultCredentialDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.vaultId,
   });
 
   /// Creates a [WebhookVaultCredentialDeletedEventData] from JSON.
   factory WebhookVaultCredentialDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookVaultCredentialDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault_credential.deleted') {
+      throw const FormatException(
+        'Expected vault_credential.deleted webhook data',
+      );
+    }
+    return WebhookVaultCredentialDeletedEventData._(
+      _EventKeys.read(json, 'vault_credential_id'),
+      id: _resourceId(json, 'vault_credential_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       vaultId: json['vault_id'] as String,
@@ -1941,7 +2391,7 @@ class WebhookVaultCredentialDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_credential_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'vault_id': vaultId,
@@ -1954,7 +2404,8 @@ class WebhookVaultCredentialDeletedEventData extends WebhookEventData {
     String? workspaceId,
     String? vaultId,
   }) {
-    return WebhookVaultCredentialDeletedEventData(
+    return WebhookVaultCredentialDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -1990,6 +2441,11 @@ class WebhookVaultCredentialRefreshFailedEventData extends WebhookEventData {
   /// ID of the credential this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get vaultCredentialId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2005,14 +2461,28 @@ class WebhookVaultCredentialRefreshFailedEventData extends WebhookEventData {
     required this.organizationId,
     required this.workspaceId,
     required this.vaultId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookVaultCredentialRefreshFailedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
+    required this.vaultId,
   });
 
   /// Creates a [WebhookVaultCredentialRefreshFailedEventData] from JSON.
   factory WebhookVaultCredentialRefreshFailedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookVaultCredentialRefreshFailedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'vault_credential.refresh_failed') {
+      throw const FormatException(
+        'Expected vault_credential.refresh_failed webhook data',
+      );
+    }
+    return WebhookVaultCredentialRefreshFailedEventData._(
+      _EventKeys.read(json, 'vault_credential_id'),
+      id: _resourceId(json, 'vault_credential_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
       vaultId: json['vault_id'] as String,
@@ -2022,7 +2492,7 @@ class WebhookVaultCredentialRefreshFailedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('vault_credential_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
     'vault_id': vaultId,
@@ -2035,7 +2505,8 @@ class WebhookVaultCredentialRefreshFailedEventData extends WebhookEventData {
     String? workspaceId,
     String? vaultId,
   }) {
-    return WebhookVaultCredentialRefreshFailedEventData(
+    return WebhookVaultCredentialRefreshFailedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2071,6 +2542,11 @@ class WebhookAgentCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get agentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2082,12 +2558,23 @@ class WebhookAgentCreatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookAgentCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookAgentCreatedEventData] from JSON.
   factory WebhookAgentCreatedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookAgentCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'agent.created') {
+      throw const FormatException('Expected agent.created webhook data');
+    }
+    return WebhookAgentCreatedEventData._(
+      _EventKeys.read(json, 'agent_id'),
+      id: _resourceId(json, 'agent_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2096,7 +2583,7 @@ class WebhookAgentCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('agent_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2107,7 +2594,8 @@ class WebhookAgentCreatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookAgentCreatedEventData(
+    return WebhookAgentCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2141,6 +2629,11 @@ class WebhookAgentUpdatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get agentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2152,12 +2645,23 @@ class WebhookAgentUpdatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookAgentUpdatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookAgentUpdatedEventData] from JSON.
   factory WebhookAgentUpdatedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookAgentUpdatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'agent.updated') {
+      throw const FormatException('Expected agent.updated webhook data');
+    }
+    return WebhookAgentUpdatedEventData._(
+      _EventKeys.read(json, 'agent_id'),
+      id: _resourceId(json, 'agent_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2166,7 +2670,7 @@ class WebhookAgentUpdatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('agent_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2177,7 +2681,8 @@ class WebhookAgentUpdatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookAgentUpdatedEventData(
+    return WebhookAgentUpdatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2211,6 +2716,11 @@ class WebhookAgentDeletedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get agentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2222,12 +2732,23 @@ class WebhookAgentDeletedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookAgentDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookAgentDeletedEventData] from JSON.
   factory WebhookAgentDeletedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookAgentDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'agent.deleted') {
+      throw const FormatException('Expected agent.deleted webhook data');
+    }
+    return WebhookAgentDeletedEventData._(
+      _EventKeys.read(json, 'agent_id'),
+      id: _resourceId(json, 'agent_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2236,7 +2757,7 @@ class WebhookAgentDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('agent_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2247,7 +2768,8 @@ class WebhookAgentDeletedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookAgentDeletedEventData(
+    return WebhookAgentDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2281,6 +2803,11 @@ class WebhookAgentArchivedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get agentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2292,12 +2819,23 @@ class WebhookAgentArchivedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookAgentArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookAgentArchivedEventData] from JSON.
   factory WebhookAgentArchivedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookAgentArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'agent.archived') {
+      throw const FormatException('Expected agent.archived webhook data');
+    }
+    return WebhookAgentArchivedEventData._(
+      _EventKeys.read(json, 'agent_id'),
+      id: _resourceId(json, 'agent_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2306,7 +2844,7 @@ class WebhookAgentArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('agent_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2317,7 +2855,8 @@ class WebhookAgentArchivedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookAgentArchivedEventData(
+    return WebhookAgentArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2351,6 +2890,11 @@ class WebhookDeploymentCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2362,14 +2906,25 @@ class WebhookDeploymentCreatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentCreatedEventData] from JSON.
   factory WebhookDeploymentCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment.created') {
+      throw const FormatException('Expected deployment.created webhook data');
+    }
+    return WebhookDeploymentCreatedEventData._(
+      _EventKeys.read(json, 'deployment_id'),
+      id: _resourceId(json, 'deployment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2378,7 +2933,7 @@ class WebhookDeploymentCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2389,7 +2944,8 @@ class WebhookDeploymentCreatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentCreatedEventData(
+    return WebhookDeploymentCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2423,6 +2979,11 @@ class WebhookDeploymentUpdatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2434,14 +2995,25 @@ class WebhookDeploymentUpdatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentUpdatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentUpdatedEventData] from JSON.
   factory WebhookDeploymentUpdatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentUpdatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment.updated') {
+      throw const FormatException('Expected deployment.updated webhook data');
+    }
+    return WebhookDeploymentUpdatedEventData._(
+      _EventKeys.read(json, 'deployment_id'),
+      id: _resourceId(json, 'deployment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2450,7 +3022,7 @@ class WebhookDeploymentUpdatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2461,7 +3033,8 @@ class WebhookDeploymentUpdatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentUpdatedEventData(
+    return WebhookDeploymentUpdatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2495,6 +3068,11 @@ class WebhookDeploymentDeletedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2506,14 +3084,25 @@ class WebhookDeploymentDeletedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentDeletedEventData] from JSON.
   factory WebhookDeploymentDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment.deleted') {
+      throw const FormatException('Expected deployment.deleted webhook data');
+    }
+    return WebhookDeploymentDeletedEventData._(
+      _EventKeys.read(json, 'deployment_id'),
+      id: _resourceId(json, 'deployment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2522,7 +3111,7 @@ class WebhookDeploymentDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2533,7 +3122,8 @@ class WebhookDeploymentDeletedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentDeletedEventData(
+    return WebhookDeploymentDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2567,6 +3157,11 @@ class WebhookDeploymentArchivedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2578,14 +3173,25 @@ class WebhookDeploymentArchivedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentArchivedEventData] from JSON.
   factory WebhookDeploymentArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment.archived') {
+      throw const FormatException('Expected deployment.archived webhook data');
+    }
+    return WebhookDeploymentArchivedEventData._(
+      _EventKeys.read(json, 'deployment_id'),
+      id: _resourceId(json, 'deployment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2594,7 +3200,7 @@ class WebhookDeploymentArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2605,7 +3211,8 @@ class WebhookDeploymentArchivedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentArchivedEventData(
+    return WebhookDeploymentArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2639,6 +3246,11 @@ class WebhookDeploymentPausedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2650,12 +3262,23 @@ class WebhookDeploymentPausedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentPausedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentPausedEventData] from JSON.
   factory WebhookDeploymentPausedEventData.fromJson(Map<String, dynamic> json) {
-    return WebhookDeploymentPausedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment.paused') {
+      throw const FormatException('Expected deployment.paused webhook data');
+    }
+    return WebhookDeploymentPausedEventData._(
+      _EventKeys.read(json, 'deployment_id'),
+      id: _resourceId(json, 'deployment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2664,7 +3287,7 @@ class WebhookDeploymentPausedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2675,7 +3298,8 @@ class WebhookDeploymentPausedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentPausedEventData(
+    return WebhookDeploymentPausedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2709,6 +3333,11 @@ class WebhookDeploymentUnpausedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2720,14 +3349,25 @@ class WebhookDeploymentUnpausedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentUnpausedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentUnpausedEventData] from JSON.
   factory WebhookDeploymentUnpausedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentUnpausedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment.unpaused') {
+      throw const FormatException('Expected deployment.unpaused webhook data');
+    }
+    return WebhookDeploymentUnpausedEventData._(
+      _EventKeys.read(json, 'deployment_id'),
+      id: _resourceId(json, 'deployment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2736,7 +3376,7 @@ class WebhookDeploymentUnpausedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2747,7 +3387,8 @@ class WebhookDeploymentUnpausedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentUnpausedEventData(
+    return WebhookDeploymentUnpausedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2781,6 +3422,11 @@ class WebhookDeploymentRunStartedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentRunId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2792,14 +3438,27 @@ class WebhookDeploymentRunStartedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentRunStartedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentRunStartedEventData] from JSON.
   factory WebhookDeploymentRunStartedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentRunStartedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment_run.started') {
+      throw const FormatException(
+        'Expected deployment_run.started webhook data',
+      );
+    }
+    return WebhookDeploymentRunStartedEventData._(
+      _EventKeys.read(json, 'deployment_run_id'),
+      id: _resourceId(json, 'deployment_run_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2808,7 +3467,7 @@ class WebhookDeploymentRunStartedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_run_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2819,7 +3478,8 @@ class WebhookDeploymentRunStartedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentRunStartedEventData(
+    return WebhookDeploymentRunStartedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2853,6 +3513,11 @@ class WebhookDeploymentRunSucceededEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentRunId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2864,14 +3529,27 @@ class WebhookDeploymentRunSucceededEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentRunSucceededEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentRunSucceededEventData] from JSON.
   factory WebhookDeploymentRunSucceededEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentRunSucceededEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment_run.succeeded') {
+      throw const FormatException(
+        'Expected deployment_run.succeeded webhook data',
+      );
+    }
+    return WebhookDeploymentRunSucceededEventData._(
+      _EventKeys.read(json, 'deployment_run_id'),
+      id: _resourceId(json, 'deployment_run_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2880,7 +3558,7 @@ class WebhookDeploymentRunSucceededEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_run_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2891,7 +3569,8 @@ class WebhookDeploymentRunSucceededEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentRunSucceededEventData(
+    return WebhookDeploymentRunSucceededEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2925,6 +3604,11 @@ class WebhookDeploymentRunFailedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get deploymentRunId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -2936,14 +3620,27 @@ class WebhookDeploymentRunFailedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookDeploymentRunFailedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookDeploymentRunFailedEventData] from JSON.
   factory WebhookDeploymentRunFailedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookDeploymentRunFailedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'deployment_run.failed') {
+      throw const FormatException(
+        'Expected deployment_run.failed webhook data',
+      );
+    }
+    return WebhookDeploymentRunFailedEventData._(
+      _EventKeys.read(json, 'deployment_run_id'),
+      id: _resourceId(json, 'deployment_run_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -2952,7 +3649,7 @@ class WebhookDeploymentRunFailedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('deployment_run_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -2963,7 +3660,8 @@ class WebhookDeploymentRunFailedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookDeploymentRunFailedEventData(
+    return WebhookDeploymentRunFailedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -2997,6 +3695,11 @@ class WebhookEnvironmentArchivedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get environmentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3008,14 +3711,25 @@ class WebhookEnvironmentArchivedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookEnvironmentArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookEnvironmentArchivedEventData] from JSON.
   factory WebhookEnvironmentArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookEnvironmentArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'environment.archived') {
+      throw const FormatException('Expected environment.archived webhook data');
+    }
+    return WebhookEnvironmentArchivedEventData._(
+      _EventKeys.read(json, 'environment_id'),
+      id: _resourceId(json, 'environment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3024,7 +3738,7 @@ class WebhookEnvironmentArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('environment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3035,7 +3749,8 @@ class WebhookEnvironmentArchivedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookEnvironmentArchivedEventData(
+    return WebhookEnvironmentArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3069,6 +3784,11 @@ class WebhookEnvironmentCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get environmentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3080,14 +3800,25 @@ class WebhookEnvironmentCreatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookEnvironmentCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookEnvironmentCreatedEventData] from JSON.
   factory WebhookEnvironmentCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookEnvironmentCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'environment.created') {
+      throw const FormatException('Expected environment.created webhook data');
+    }
+    return WebhookEnvironmentCreatedEventData._(
+      _EventKeys.read(json, 'environment_id'),
+      id: _resourceId(json, 'environment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3096,7 +3827,7 @@ class WebhookEnvironmentCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('environment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3107,7 +3838,8 @@ class WebhookEnvironmentCreatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookEnvironmentCreatedEventData(
+    return WebhookEnvironmentCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3141,6 +3873,11 @@ class WebhookEnvironmentDeletedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get environmentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3152,14 +3889,25 @@ class WebhookEnvironmentDeletedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookEnvironmentDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookEnvironmentDeletedEventData] from JSON.
   factory WebhookEnvironmentDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookEnvironmentDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'environment.deleted') {
+      throw const FormatException('Expected environment.deleted webhook data');
+    }
+    return WebhookEnvironmentDeletedEventData._(
+      _EventKeys.read(json, 'environment_id'),
+      id: _resourceId(json, 'environment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3168,7 +3916,7 @@ class WebhookEnvironmentDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('environment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3179,7 +3927,8 @@ class WebhookEnvironmentDeletedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookEnvironmentDeletedEventData(
+    return WebhookEnvironmentDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3213,6 +3962,11 @@ class WebhookEnvironmentUpdatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get environmentId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3224,14 +3978,25 @@ class WebhookEnvironmentUpdatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookEnvironmentUpdatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookEnvironmentUpdatedEventData] from JSON.
   factory WebhookEnvironmentUpdatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookEnvironmentUpdatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'environment.updated') {
+      throw const FormatException('Expected environment.updated webhook data');
+    }
+    return WebhookEnvironmentUpdatedEventData._(
+      _EventKeys.read(json, 'environment_id'),
+      id: _resourceId(json, 'environment_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3240,7 +4005,7 @@ class WebhookEnvironmentUpdatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('environment_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3251,7 +4016,8 @@ class WebhookEnvironmentUpdatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookEnvironmentUpdatedEventData(
+    return WebhookEnvironmentUpdatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3285,6 +4051,11 @@ class WebhookMemoryStoreArchivedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get memoryStoreId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3296,14 +4067,27 @@ class WebhookMemoryStoreArchivedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookMemoryStoreArchivedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookMemoryStoreArchivedEventData] from JSON.
   factory WebhookMemoryStoreArchivedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookMemoryStoreArchivedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'memory_store.archived') {
+      throw const FormatException(
+        'Expected memory_store.archived webhook data',
+      );
+    }
+    return WebhookMemoryStoreArchivedEventData._(
+      _EventKeys.read(json, 'memory_store_id'),
+      id: _resourceId(json, 'memory_store_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3312,7 +4096,7 @@ class WebhookMemoryStoreArchivedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('memory_store_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3323,7 +4107,8 @@ class WebhookMemoryStoreArchivedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookMemoryStoreArchivedEventData(
+    return WebhookMemoryStoreArchivedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3357,6 +4142,11 @@ class WebhookMemoryStoreCreatedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get memoryStoreId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3368,14 +4158,25 @@ class WebhookMemoryStoreCreatedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookMemoryStoreCreatedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookMemoryStoreCreatedEventData] from JSON.
   factory WebhookMemoryStoreCreatedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookMemoryStoreCreatedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'memory_store.created') {
+      throw const FormatException('Expected memory_store.created webhook data');
+    }
+    return WebhookMemoryStoreCreatedEventData._(
+      _EventKeys.read(json, 'memory_store_id'),
+      id: _resourceId(json, 'memory_store_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3384,7 +4185,7 @@ class WebhookMemoryStoreCreatedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('memory_store_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3395,7 +4196,8 @@ class WebhookMemoryStoreCreatedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookMemoryStoreCreatedEventData(
+    return WebhookMemoryStoreCreatedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3429,6 +4231,11 @@ class WebhookMemoryStoreDeletedEventData extends WebhookEventData {
   /// ID of the resource this event concerns.
   final String id;
 
+  /// ID of the affected resource, falling back to the historical `id`.
+  String get memoryStoreId => id;
+
+  final _EventKeys _keys;
+
   /// ID of the organization that owns the resource.
   final String organizationId;
 
@@ -3440,14 +4247,25 @@ class WebhookMemoryStoreDeletedEventData extends WebhookEventData {
     required this.id,
     required this.organizationId,
     required this.workspaceId,
+  }) : _keys = _EventKeys.legacy;
+
+  const WebhookMemoryStoreDeletedEventData._(
+    this._keys, {
+    required this.id,
+    required this.organizationId,
+    required this.workspaceId,
   });
 
   /// Creates a [WebhookMemoryStoreDeletedEventData] from JSON.
   factory WebhookMemoryStoreDeletedEventData.fromJson(
     Map<String, dynamic> json,
   ) {
-    return WebhookMemoryStoreDeletedEventData(
-      id: json['id'] as String,
+    if (json['type'] != 'memory_store.deleted') {
+      throw const FormatException('Expected memory_store.deleted webhook data');
+    }
+    return WebhookMemoryStoreDeletedEventData._(
+      _EventKeys.read(json, 'memory_store_id'),
+      id: _resourceId(json, 'memory_store_id'),
       organizationId: json['organization_id'] as String,
       workspaceId: json['workspace_id'] as String,
     );
@@ -3456,7 +4274,7 @@ class WebhookMemoryStoreDeletedEventData extends WebhookEventData {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'id': id,
+    ..._keys.encode('memory_store_id', id),
     'organization_id': organizationId,
     'workspace_id': workspaceId,
   };
@@ -3467,7 +4285,8 @@ class WebhookMemoryStoreDeletedEventData extends WebhookEventData {
     String? organizationId,
     String? workspaceId,
   }) {
-    return WebhookMemoryStoreDeletedEventData(
+    return WebhookMemoryStoreDeletedEventData._(
+      _keys,
       id: id ?? this.id,
       organizationId: organizationId ?? this.organizationId,
       workspaceId: workspaceId ?? this.workspaceId,
@@ -3490,6 +4309,80 @@ class WebhookMemoryStoreDeletedEventData extends WebhookEventData {
   String toString() =>
       'WebhookMemoryStoreDeletedEventData(id: $id, organizationId: $organizationId, '
       'workspaceId: $workspaceId)';
+}
+
+/// Organization webhook for an external key or storage failure or recovery.
+@immutable
+final class WebhookExternalResourceEventData extends WebhookEventData {
+  const WebhookExternalResourceEventData._(
+    this.event,
+    this.id,
+    this.organizationId,
+    this._keys,
+  );
+
+  /// Reads a key or storage event, including historical ID-only examples.
+  factory WebhookExternalResourceEventData.fromJson(Map<String, dynamic> json) {
+    final event = OrganizationWebhookEventType.values.firstWhere(
+      (event) =>
+          event.value == json['type'] && event.value.startsWith('external_'),
+      orElse: () =>
+          throw const FormatException('Expected an external resource event'),
+    );
+    final key = _key(event);
+    return WebhookExternalResourceEventData._(
+      event,
+      _resourceId(json, key),
+      requiredOrganizationField<String>(
+        json,
+        'organization_id',
+        'WebhookExternalResourceEventData',
+      ),
+      _EventKeys.read(json, key),
+    );
+  }
+
+  /// The typed event name.
+  final OrganizationWebhookEventType event;
+
+  /// Wire discriminator.
+  String get type => event.value;
+
+  /// Affected resource ID, distinct from the event's delivery ID.
+  final String id;
+
+  /// Organization that owns the resource.
+  final String organizationId;
+
+  /// ID of the key for a key event.
+  String? get externalKeyId => _key(event) == 'external_key_id' ? id : null;
+
+  /// ID of the storage resource for a storage event.
+  String? get externalStorageId =>
+      _key(event) == 'external_storage_id' ? id : null;
+
+  final _EventKeys _keys;
+  static String _key(OrganizationWebhookEventType event) =>
+      event.value.startsWith('external_key.')
+      ? 'external_key_id'
+      : 'external_storage_id';
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    ..._keys.encode(_key(event), id),
+    'organization_id': organizationId,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WebhookExternalResourceEventData &&
+      event == other.event &&
+      id == other.id &&
+      organizationId == other.organizationId;
+
+  @override
+  int get hashCode => Object.hash(event, id, organizationId);
 }
 
 /// Unrecognized webhook event-data type — preserves raw JSON for forward
@@ -3516,5 +4409,5 @@ class UnknownWebhookEventData extends WebhookEventData {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownWebhookEventData(rawJson: $rawJson)';
+  String toString() => 'UnknownWebhookEventData(fields: ${rawJson.length})';
 }

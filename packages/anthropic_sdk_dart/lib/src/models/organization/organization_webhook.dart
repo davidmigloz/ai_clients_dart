@@ -13,7 +13,19 @@ enum OrganizationWebhookEventType {
   enforcementActionResolved('user_profile.enforcement_action_resolved'),
 
   /// The program status of a user profile changed.
-  programStatusUpdated('user_profile.program_status_updated');
+  programStatusUpdated('user_profile.program_status_updated'),
+
+  /// A customer-managed key stopped working.
+  externalKeyFailed('external_key.failed'),
+
+  /// A customer-managed key works again.
+  externalKeyRecovered('external_key.recovered'),
+
+  /// Customer-owned storage failed a check.
+  externalStorageFailed('external_storage.failed'),
+
+  /// Customer-owned storage passed a check after a failure.
+  externalStorageRecovered('external_storage.recovered');
 
   const OrganizationWebhookEventType(this.value);
 

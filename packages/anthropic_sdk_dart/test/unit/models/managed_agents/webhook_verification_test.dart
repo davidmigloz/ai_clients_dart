@@ -116,9 +116,12 @@ void main() {
       for (final type in OrganizationWebhookEventType.values) {
         final data = <String, String>{
           'type': type.value,
-          'id': 'upro_fixture',
+          'id': type.value.startsWith('external_')
+              ? 'external_fixture'
+              : 'upro_fixture',
           'organization_id': 'org_fixture',
-          if (type != OrganizationWebhookEventType.programStatusUpdated)
+          if (type.value.startsWith('user_profile.') &&
+              type != OrganizationWebhookEventType.programStatusUpdated)
             'enforcement_action_id': 'enf_fixture',
         };
         final parsed = WebhookEvent.parseUnverified(
@@ -129,7 +132,19 @@ void main() {
             'data': data,
           }),
         );
-        expect((parsed.data as WebhookUserProfileEventData).event, type);
+        if (type.value.startsWith('external_')) {
+          expect((parsed.data as WebhookExternalResourceEventData).event, type);
+          expect(
+            () => WebhookUserProfileEventData.fromJson(data),
+            throwsFormatException,
+          );
+        } else {
+          expect((parsed.data as WebhookUserProfileEventData).event, type);
+          expect(
+            () => WebhookExternalResourceEventData.fromJson(data),
+            throwsFormatException,
+          );
+        }
         expect(parsed.data.toJson(), data);
       }
       const future = {

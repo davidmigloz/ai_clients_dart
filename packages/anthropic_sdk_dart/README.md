@@ -92,7 +92,7 @@ Future<void> main() async {
 - Customer-managed encryption keys and validation through the Admin API
 - Usage and cost analytics with actor, workspace, and organization dimensions (beta)
 - Claude Enterprise activity reports for users, projects, skills, connectors, plugins, and artifacts
-- Organization webhook endpoint management and signed event verification (beta)
+- Organization webhook management, signed delivery verification and key and storage events (beta)
 - Organization OpenTelemetry destination setup, test spans, and workspace selection (beta)
 - Claude Tag Slack settings, inheritance and access bundle attachments for Claude Enterprise (beta)
 - Claude Enterprise plugins, version archives, installation settings and marketplace validation (beta)
@@ -1519,21 +1519,31 @@ Claude Tag active-user counts when the organization reports them.
 
 Use `client.organization.webhooks` with an Admin API key, an `org:admin`
 OAuth token, or a personal or service-account key without workspace scope.
-Anthropic must enable organization webhooks for your account. They require
-a default workspace and are unavailable with HIPAA readiness or
-customer-managed encryption on that workspace. At the November 11, 2026
-audit cutoff, Anthropic documented enforcement opened and resolved
-subscriptions and listed delivery as pending. The pinned SDK types also
-include `program_status_updated` without a documented delivery guarantee.
+An OAuth token scoped to a non-default workspace cannot manage endpoints
+or read them. An Admin API key supports all operations. For other accepted
+credentials, list and get require the developer or admin organization role.
+Writes and signing secret rotation require the admin role.
+
+Organization webhooks are a Claude API beta. They are enabled for
+organizations with customer-managed encryption key access and unavailable
+with HIPAA readiness. Other organizations can request access from Anthropic.
+Subscribe to `external_key.failed`, `external_key.recovered`,
+`external_storage.failed` or `external_storage.recovered` to monitor
+customer-managed keys and customer-owned storage. Handle these as
+`WebhookExternalResourceEventData` and inspect `externalKeyId` or
+`externalStorageId`. At the December 25, 2026 cutoff, Anthropic accepts
+profile enforcement subscriptions but does not deliver those events.
+The SDK also accepts `program_status_updated` without a delivery guarantee.
 
 Register a receiver with a public DNS name over HTTPS on port 443 using
-`create`. Endpoint writes require an admin or owner role. Store its signing secret when
+`create`. Endpoint writes require admin access. Store its signing secret when
 Anthropic returns it. `regenerateSigningSecret` replaces the credential and
 invalidates the previous one immediately. The resource adds the required beta
 header to each request.
 
 Verify the untouched UTF-8 request body before using the event. Use the event
-ID to deduplicate deliveries.
+ID to deduplicate deliveries. The resource-specific ID in `event.data`
+identifies the affected object. Older payloads can supply it as `data.id`.
 
 ```dart
 final event = WebhookEvent.unwrap(

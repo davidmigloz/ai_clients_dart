@@ -24,6 +24,40 @@ final id = (await client.messages.batches.deleteBatch(batchId)).id;
 final id = (await client.messages.batches.deleteBatch(batchId)).messageBatchId;
 ```
 
+### Handle external key and storage webhooks
+
+Add `WebhookExternalResourceEventData` to exhaustive event switches.
+`OrganizationWebhookEventType` now includes `externalKeyFailed`,
+`externalKeyRecovered`, `externalStorageFailed` and `externalStorageRecovered`.
+Use an explicit subscription list if you previously passed all enum values.
+For custom event implementations, provide the new resource ID getter.
+The outer delivery ID is unchanged. Supply the envelope type `event` and
+the correct data type in fixtures. Missing or mismatched discriminators
+now fail parsing. Unknown nonempty data types still round-trip.
+
+```dart
+// Before
+if (data case WebhookSessionUpdatedEventData(:final id)) {
+  print(id);
+}
+
+// After
+switch (data) {
+  case WebhookSessionUpdatedEventData(:final sessionId):
+    print(sessionId);
+  case WebhookExternalResourceEventData(:final event):
+    print(event.value);
+  default:
+    break;
+}
+```
+
+The service never emitted `session.archived`, `session.created`,
+`session.idled`, `session.pending` or `session.running`. Dart retains those
+decoders for historical fixtures. Use `session.status_terminated`,
+`session.status_idled` and `session.status_run_started` for current status
+changes. There is no direct replacement for the created or pending events.
+
 ### Update request overrides and thinking display switches
 
 Handle `ThinkingDisplayMode.titles` in exhaustive switches. Regenerate mocks
