@@ -241,11 +241,11 @@ void main() {
           options: const LiveInteractionOptions(),
         );
         if (!delayed) {
-          provider.key.complete(const ApiKeyCredentials('fixture'));
-          await peer.started.future;
+          provider.key.complete(const ApiKeyCredentials(_token));
+          await peer.started.future.timeout(_deadline);
         }
         client.close();
-        if (delayed) provider.key.complete(const ApiKeyCredentials('fixture'));
+        if (delayed) provider.key.complete(const ApiKeyCredentials(_token));
         peer.permit.complete();
         await expectLater(opening, throwsA(isA<GenieConnectionException>()));
         await peer.closed.future;
