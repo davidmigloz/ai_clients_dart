@@ -154,7 +154,7 @@ void main() {
             text: '{',
             stopReason: 'schema_enforcement_failed',
           ),
-          'stop_details': {'type': 'schema_enforcement_failed'},
+          'stop_details': null,
         });
       final client = AnthropicClient(httpClient: http);
       addTearDown(client.close);
@@ -174,4 +174,80 @@ void main() {
       expect(result.message.text, '{');
     },
   );
+
+  test('copy cannot turn a refusal into a same-model continuation', () {
+    expect(
+      () => const RefusalStopDetails().copyWith(
+        resumption: StopResumption.fromJson(available),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  for (final reason in [
+    'schema_enforcement_failed',
+    'max_tokens',
+    'end_turn',
+  ]) {
+    test('open strict tool at $reason', () async {
+      final events = MockResponses.streamingEvents();
+      events[4] = {
+        'type': 'message_delta',
+        'delta': {'stop_reason': reason, 'stop_details': null},
+        'usage': {'output_tokens': 9},
+      };
+      events.insertAll(4, [
+        {
+          'type': 'content_block_start',
+          'index': 1,
+          'content_block': {
+            'type': 'tool_use',
+            'id': 'toolu_x',
+            'name': 'weather',
+            'input': <String, dynamic>{},
+          },
+        },
+        {
+          'type': 'content_block_delta',
+          'index': 1,
+          'delta': {'type': 'input_json_delta', 'partial_json': '{"city":'},
+        },
+      ]);
+      final http = MockHttpClient()
+        ..queueStreamingResponse(events)
+        ..queueStreamingResponse(events);
+      final client = AnthropicClient(httpClient: http);
+      addTearDown(client.close);
+      final result = client.messages
+          .parseStream(
+            request,
+            output: StructuredOutput<int>(
+              schema: {
+                'type': 'object',
+                'properties': <String, dynamic>{},
+                'additionalProperties': false,
+              },
+              decode: (_) => fail('Unexpected decode'),
+            ),
+          )
+          .finalParsedMessage();
+      if (reason == 'end_turn') {
+        await expectLater(result, throwsStateError);
+        return;
+      }
+      final parsed = await result;
+      expect(parsed.parsedOutput, isNull);
+      expect(parsed.message.stopReasonValue, reason);
+      expect(parsed.message.content.single, isA<TextBlock>());
+      if (reason == 'schema_enforcement_failed') {
+        final thread = client.messages.createThread(request);
+        await thread.stream().drain<void>();
+        expect(thread.previousMessageId, isNull);
+        expect(
+          thread.messages.where((m) => m.role == MessageRole.assistant),
+          isEmpty,
+        );
+      }
+    });
+  }
 }

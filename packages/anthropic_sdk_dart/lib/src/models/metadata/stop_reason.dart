@@ -289,8 +289,9 @@ class RefusalStopDetails extends StopDetails {
   @override
   final String? recommendedModel;
 
+  final StopResumption? _resumption;
   @override
-  final StopResumption? resumption;
+  StopResumption? get resumption => _resumption;
 
   /// Original policy category, including future values.
   String? get categoryValue => _rawCategory ?? category?.value;
@@ -305,11 +306,28 @@ class RefusalStopDetails extends StopDetails {
     this.fallbackCreditToken,
     this.fallbackHasPrefillClaim,
     this.recommendedModel,
-    this.resumption,
-    String? rawCategory,
-    bool beta = false,
+  }) : _rawCategory = null,
+       _beta = false,
+       _resumption = null,
+       super._();
+
+  RefusalStopDetails._({
+    required this.type,
+    required this.category,
+    required this.explanation,
+    required this.fallbackCreditToken,
+    required this.fallbackHasPrefillClaim,
+    required this.recommendedModel,
+    required StopResumption? resumption,
+    required String? rawCategory,
+    required bool beta,
   }) : _rawCategory = category == RefusalCategory.unknown ? rawCategory : null,
        _beta = beta || resumption != null,
+       _resumption = resumption?.token == null
+           ? resumption
+           : (throw const FormatException(
+               'Cannot resume refusal on same model',
+             )),
        super._();
 
   /// Creates a [RefusalStopDetails] from JSON.
@@ -320,10 +338,7 @@ class RefusalStopDetails extends StopDetails {
     final status = json['resumption'] == null
         ? null
         : StopResumption.fromJson(json['resumption'] as Map<String, dynamic>);
-    if (status?.token != null) {
-      throw const FormatException('Cannot resume refusal on same model');
-    }
-    return RefusalStopDetails(
+    return RefusalStopDetails._(
       rawCategory: json['category'] as String?,
       beta: json.containsKey('resumption'),
       resumption: status,
@@ -363,7 +378,7 @@ class RefusalStopDetails extends StopDetails {
     Object? fallbackHasPrefillClaim = unsetCopyWithValue,
     Object? recommendedModel = unsetCopyWithValue,
   }) {
-    return RefusalStopDetails(
+    return RefusalStopDetails._(
       type: type ?? this.type,
       beta: _beta,
       resumption: identical(resumption, unsetCopyWithValue)

@@ -142,6 +142,15 @@ class MessageStreamAccumulator {
             'Message stream received message_stop before message_start',
           );
         }
+        // Strict tool calls may be cut short without a block stop. Never
+        // decode their partial input or expose them as executable calls.
+        if ((_stopReason == StopReason.schemaEnforcementFailed ||
+                _stopReason == StopReason.maxTokens) &&
+            _blocks.isNotEmpty &&
+            !_blocks.last.stopped &&
+            _blocks.last.initialBlock is ToolUseBlock) {
+          _blocks.removeLast();
+        }
         _receivedStop = true;
       case PingEvent():
       case UnknownMessageStreamEvent():
