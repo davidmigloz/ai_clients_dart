@@ -143,6 +143,38 @@ void main() {
     },
   );
 
+  test(
+    'GA preserves underscore reasons and legacy opt-in keeps hyphens',
+    () async {
+      final gaClient = AnthropicClient(httpClient: transport);
+      addTearDown(gaClient.close);
+      for (final legacy in [false, true]) {
+        final reason = legacy ? 'credential-exposure' : 'credential_exposure';
+        transport.json({
+          ..._pluginJson,
+          'content_scan': {
+            'status': 'completed',
+            'assessment': 'fail',
+            'reason': reason,
+          },
+        });
+        final item = await gaClient.organization.plugins.retrieve(
+          _plugin,
+          betas: [if (legacy) 'ce-plugins-2026-09-01'],
+        );
+        expect(item.contentScan?.reason, reason);
+        expect(
+          transport.lastRequest.headers['anthropic-beta'],
+          legacy ? 'ce-plugins-2026-09-01' : null,
+        );
+        expect(
+          transport.lastRequest.headers['anthropic-version'],
+          '2026-10-21',
+        );
+      }
+    },
+  );
+
   void sent(
     String method,
     String path, {
@@ -155,10 +187,7 @@ void main() {
     expect(request.url.queryParameters, query);
     expect(request.headers['x-api-key'], 'fixture-admin-key');
     expect(request.headers['anthropic-version'], '2026-10-21');
-    expect(
-      request.headers['anthropic-beta'],
-      'caller-beta,ce-plugins-2026-09-01',
-    );
+    expect(request.headers['anthropic-beta'], 'caller-beta');
     expect(request.headers['anthropic-workspace-id'], isNull);
     expect(request.followRedirects, isFalse);
     if (body != null) {

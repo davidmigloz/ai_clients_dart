@@ -24,7 +24,7 @@ Future<void> main() async {
       );
       for (final destination in destinations.data) {
         stdout.writeln('${destination.id} ${destination.state.type}');
-        if (destination.deliveryHealth.lastError case final lastError?) {
+        if (destination.deliveryHealth.traces.lastError case final lastError?) {
           stdout.writeln('  Latest delivery error: $lastError');
         }
       }

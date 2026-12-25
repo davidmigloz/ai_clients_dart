@@ -10,9 +10,8 @@ import 'organization_transport.dart';
 
 const _plugins = '/plugins';
 const _marketplaces = '/plugin_marketplaces';
-const _pluginsBeta = 'ce-plugins-2026-09-01';
 
-/// Inventories and manages Claude Enterprise plugins (beta).
+/// Inventories and manages Claude Enterprise plugins.
 ///
 /// Use a Claude Enterprise organization without HIPAA readiness. Read access
 /// requires `read:plugins`, `read:org_audit`, or `read:compliance_org_data`.
@@ -85,7 +84,6 @@ final class OrganizationPluginsResource {
     files: _pluginFiles(files),
     fields: {'marketplace_id': ?marketplaceId, 'release_notes': ?releaseNotes},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -101,7 +99,6 @@ final class OrganizationPluginsResource {
     OrganizationPlugin.fromJson,
     query: {'organization_id': ?organizationId},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -119,7 +116,6 @@ final class OrganizationPluginsResource {
       'served_version_id': _explicitVersion(servedVersionId, 'servedVersionId'),
     },
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -133,7 +129,6 @@ final class OrganizationPluginsResource {
     _plugin(pluginId),
     DeletedOrganizationPlugin.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -179,7 +174,6 @@ final class OrganizationPluginVersionsResource {
     files: _pluginFiles(files),
     fields: {'release_notes': ?releaseNotes},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -215,7 +209,6 @@ final class OrganizationPluginVersionsResource {
     OrganizationPluginVersion.fromJson,
     query: {'organization_id': ?organizationId},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -235,7 +228,6 @@ final class OrganizationPluginVersionsResource {
     query: {'organization_id': ?organizationId},
     accept: 'application/binary',
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -284,7 +276,6 @@ final class OrganizationPluginInstallationSettingsResource {
     OrganizationPluginInstallationSetting.fromJson,
     body: {'installation_preference': preference.value},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -299,7 +290,6 @@ final class OrganizationPluginInstallationSettingsResource {
     _setting(pluginId, target),
     DeletedOrganizationPluginInstallationSetting.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -318,7 +308,7 @@ final class OrganizationPluginInstallationSettingsResource {
   static final _rbacGroupId = RegExp(r'^rbac_group_[a-zA-Z0-9_-]+');
 }
 
-/// Reads, validates and configures Claude Enterprise plugin marketplaces (beta).
+/// Reads, validates and configures Claude Enterprise plugin marketplaces.
 final class OrganizationPluginMarketplacesResource {
   /// Creates the marketplace resource on the organization transport.
   const OrganizationPluginMarketplacesResource(this._transport);
@@ -358,7 +348,6 @@ final class OrganizationPluginMarketplacesResource {
     OrganizationPluginMarketplace.fromJson,
     query: {'organization_id': ?organizationId},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -374,7 +363,6 @@ final class OrganizationPluginMarketplacesResource {
     OrganizationPluginMarketplace.fromJson,
     body: {'default_installation_preference': defaultPreference.value},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -393,7 +381,6 @@ final class OrganizationPluginMarketplacesResource {
     sanitizeResponseDiagnostics: _redactValidationDiagnostics,
     body: {'repository_url': repositoryUrl, 'ref': ?ref},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -408,7 +395,6 @@ final class OrganizationPluginMarketplacesResource {
     sanitizeResponseDiagnostics: _redactValidationDiagnostics,
     files: [_file('archive', archive)],
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _pluginsBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -482,7 +468,6 @@ Future<OrganizationCursorPage<T>> _pluginList<T>(
     'organization_id': ?organizationId,
   },
   beta: betas.isEmpty ? null : betas.join(','),
-  requiredBeta: _pluginsBeta,
   abortTrigger: abortTrigger,
 );
 

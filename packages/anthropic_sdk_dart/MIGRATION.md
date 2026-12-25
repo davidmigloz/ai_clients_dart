@@ -8,6 +8,27 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Update plugin scan checks and telemetry credentials
+
+Plugins, marketplaces and telemetry destinations now use the generally
+available endpoints by default. The scan reason keeps the spelling that
+the service returns. Check both spellings when processing older responses.
+
+```dart
+// Before
+final exposed = plugin.contentScan?.reason == 'credential-exposure';
+
+// After
+final exposed = plugin.contentScan?.reason?.replaceAll('-', '_') ==
+    'credential_exposure';
+```
+
+For legacy behavior pass `betas: const ['ce-plugins-2026-09-01']` on
+plugin requests or `betas: const ['telemetry-destinations-2026-08-11']`
+on telemetry requests. Read `destination.deliveryHealth.traces.lastError`.
+The original flat getters also work with both formats. Replace Console keys
+in write workflows with admin service account tokens scoped to `org:admin`.
+
 ### Choose the Bedrock counting endpoint explicitly
 
 Runtime now accepts `messages.countTokens` and sends it to AWS CountTokens.

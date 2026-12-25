@@ -126,6 +126,72 @@ void main() {
     );
   });
 
+  test(
+    'GA trace diagnostics redact credentials in getters and serialized pages',
+    () async {
+      final nested = {
+        ...destination(null),
+        'delivery_health': {
+          'traces': {
+            'last_success_at': createdAt,
+            'last_error': 'failed $adminKey',
+            'last_error_at': createdAt,
+          },
+        },
+      };
+      transport.queueJsonResponse({
+        'data': [nested],
+        'next_page': null,
+      });
+      final result = (await resource.list()).data.single;
+      expect(
+        result.deliveryHealth.traces.lastError,
+        result.deliveryHealth.lastError,
+      );
+      expect(result.deliveryHealth.lastError, startsWith('failed '));
+      expect(
+        result.deliveryHealth.traces.lastSuccessAt,
+        DateTime.parse(createdAt),
+      );
+      expect(result.deliveryHealth.lastErrorAt, DateTime.parse(createdAt));
+      expect(result.toJson()['delivery_health'], contains('traces'));
+      expect(jsonEncode(result.toJson()), isNot(contains(adminKey)));
+      expect(transport.lastRequest!.headers['anthropic-beta'], isNull);
+    },
+  );
+  test(
+    'GA trace diagnostics also redact submitted collector headers',
+    () async {
+      transport.queueJsonResponse({
+        ...destination(null),
+        'delivery_health': {
+          'traces': {
+            'last_success_at': null,
+            'last_error': 'failed $collectorToken',
+            'last_error_at': null,
+          },
+        },
+      });
+      final result = await create();
+      expect(result.deliveryHealth.traces.lastError, startsWith('failed '));
+      expect(jsonEncode(result.toJson()), isNot(contains(collectorToken)));
+    },
+  );
+  test('missing trace health is not interpreted as healthy', () {
+    for (final data in [
+      {'traces': null},
+      {
+        'traces': {'last_error': null},
+      },
+      <String, dynamic>{},
+    ]) {
+      expect(
+        () => TelemetryDeliveryHealth.fromJson(data),
+        throwsFormatException,
+      );
+    }
+  });
+
   test('create result cannot expose a submitted collector token', () async {
     transport.queueJsonResponse(
       destination('delivery failed: $collectorToken'),
@@ -238,10 +304,7 @@ void main() {
       expect(request.url.path, '/v1/organizations/telemetry_destinations');
       expect(request.headers['anthropic-workspace-id'], isNull);
       expect(request.headers['x-api-key'], isNull);
-      expect(
-        request.headers['anthropic-beta'],
-        'telemetry-destinations-2026-08-11',
-      );
+      expect(request.headers['anthropic-beta'], isNull);
       expect(request.headers['authorization'], startsWith('AWS4-HMAC-SHA256 '));
       expect(
         request.headers['authorization'],

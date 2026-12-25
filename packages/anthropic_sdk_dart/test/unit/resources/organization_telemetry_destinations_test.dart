@@ -60,7 +60,7 @@ void main() {
     addTearDown(client.close);
   });
 
-  test('keeps configured and explicit betas with the required gate', () async {
+  test('preserves configured and per-call legacy opt-in', () async {
     final betaClient = AnthropicClient(
       config: const AnthropicConfig(
         authProvider: ApiKeyProvider('fixture-admin-key'),
@@ -113,10 +113,7 @@ void main() {
       '/admin/v1/organizations/telemetry_destinations$suffix',
     );
     expect(request.url.queryParametersAll, query);
-    expect(
-      request.headers['anthropic-beta'],
-      'telemetry-destinations-2026-08-11',
-    );
+    expect(request.headers['anthropic-beta'], isNull);
     expect(request.headers['anthropic-version'], '2026-10-21');
     expect(request.headers['x-api-key'], 'fixture-admin-key');
     expect(request.headers['anthropic-workspace-id'], isNull);
