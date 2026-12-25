@@ -6,6 +6,8 @@ import '../models/beta/config/container.dart';
 import '../models/messages/input_message.dart';
 import '../models/messages/message.dart';
 import '../models/messages/message_create_request.dart';
+import '../models/messages/message_options.dart';
+import '../models/messages/message_role.dart';
 import '../models/messages/message_thread_param.dart';
 import '../models/metadata/stop_reason.dart';
 import '../models/streaming/message_stream_accumulator.dart';
@@ -90,12 +92,20 @@ final class MessageThread {
   final bool _replayOnThreadError;
   List<InputMessage> _history;
   final List<InputMessage> _staged;
+  bool _originalInputs = true;
+  int _pausedStart = 0;
   _ThreadTurn? _activeTurn;
   _ThreadTurn? _interruptedTurn;
   String? _previousMessageId;
   Message? _lastMessage;
   ContainerParam? _container;
   bool _hasCompletedTurn = false;
+  String? _pendingToken;
+  bool _disableOnEmpty = false;
+
+  /// Same-model continuation token available for an empty send or stream.
+  /// Never log this value. New user input starts a new turn.
+  String? get nextToken => _staged.isEmpty ? _pendingToken : null;
 
   /// Completed response ID available for a continuation, if any.
   String? get previousMessageId => _previousMessageId;
@@ -111,28 +121,44 @@ final class MessageThread {
   MessageCreateRequest get params =>
       _turnSettings.copyWith(messages: messages, container: _container);
 
-  MessageCreateRequest get _turnSettings => _hasCompletedTurn
-      ? _request.copyWith(fallbackCreditToken: null)
-      : _request;
+  MessageCreateRequest get _turnSettings {
+    if (!_hasCompletedTurn && _originalInputs) return _request;
+    return _request.copyWith(
+      fallbackCreditToken: _hasCompletedTurn
+          ? null
+          : _request.fallbackCreditToken,
+      resumption: _request.resumption?.token == null
+          ? _request.resumption
+          : const Resumption.enabled(),
+    );
+  }
 
   /// Adds messages to the next turn without making a request.
   void append(Iterable<InputMessage> messages) {
     _ensureIdle();
-    _staged.addAll(messages);
+    final additions = messages.toList();
+    if (additions.isNotEmpty) _originalInputs = false;
+    _staged.addAll(additions);
   }
 
   /// Copies the conversation into a handle that starts a new server thread.
   MessageThread fork() {
     _ensureIdle();
     return MessageThread._(
-      resource: _resource,
-      request: _turnSettings.copyWith(messages: _staged, container: _container),
-      betas: _betas,
-      userProfileId: _userProfileId,
-      workspaceId: _workspaceId,
-      replayOnThreadError: _replayOnThreadError,
-      history: _history,
-    );
+        resource: _resource,
+        request: _turnSettings.copyWith(
+          messages: _staged,
+          container: _container,
+        ),
+        betas: _betas,
+        userProfileId: _userProfileId,
+        workspaceId: _workspaceId,
+        replayOnThreadError: _replayOnThreadError,
+        history: _history,
+      )
+      .._pausedStart = _pausedStart
+      .._pendingToken = nextToken
+      .._disableOnEmpty = _disableOnEmpty && _staged.isEmpty;
   }
 
   /// Sends a turn and records the response.
@@ -282,8 +308,26 @@ final class MessageThread {
     _ensureIdle();
     final interrupted = _interruptedTurn;
     final turn = messages.isEmpty && _staged.isEmpty && interrupted != null
-        ? _ThreadTurn(interrupted.history, interrupted.inputs, null)
-        : _ThreadTurn(_history, [..._staged, ...messages], _previousMessageId);
+        ? _ThreadTurn(
+            interrupted.history,
+            interrupted.inputs,
+            null,
+            interrupted.token,
+            interrupted.start,
+            disable: interrupted.disable,
+          )
+        : _ThreadTurn(
+            _history,
+            [..._staged, ...messages],
+            _previousMessageId,
+            messages.isEmpty
+                ? nextToken ?? _turnSettings.resumption?.token
+                : null,
+            messages.isEmpty && nextToken != null
+                ? _pausedStart
+                : _history.length,
+            disable: _disableOnEmpty && messages.isEmpty && _staged.isEmpty,
+          );
     _activeTurn = turn;
     return turn;
   }
@@ -294,8 +338,17 @@ final class MessageThread {
 
   MessageCreateRequest _turnRequest(_ThreadTurn turn, {bool replay = false}) {
     final previousId = turn.previousMessageId;
+    final settings = _turnSettings.copyWith(
+      resumption: switch (turn) {
+        _ThreadTurn(disable: true) => const Resumption.disabled(),
+        _ThreadTurn(:final token?) => Resumption.enabled(token: token),
+        _ when _request.resumption?.enabled == true =>
+          const Resumption.enabled(),
+        _ => _request.resumption,
+      },
+    );
     if (previousId != null && !replay) {
-      return _turnSettings.copyWith(
+      return settings.copyWith(
         messages: turn.inputs,
         system: null,
         tools: null,
@@ -303,12 +356,19 @@ final class MessageThread {
         container: _container,
       );
     }
-    return _turnSettings.copyWith(
-      messages: [
-        for (final message in turn.history)
-          InputMessage.fromJson(_withoutCacheControl(message.toJson())),
-        ...turn.inputs,
-      ],
+    // Cache markers on earlier turns have expired. Keep the paused turn
+    // unchanged because the token is bound to the request that produced it.
+    final stripBefore = turn.token == null ? turn.history.length : turn.start;
+    final history = [
+      for (final message in turn.history.take(stripBefore))
+        InputMessage.fromJson(_withoutCacheControl(message.toJson())),
+      ...turn.history.skip(stripBefore),
+      ...turn.inputs,
+    ];
+    return settings.copyWith(
+      messages: turn.token == null
+          ? history
+          : _joinAssistant(history, omitEmpty: true),
       thread: const MessageThreadParam.create(),
       container: _container,
     );
@@ -337,14 +397,26 @@ final class MessageThread {
       (iteration) => iteration.type == 'fallback_message',
     );
     final input = _replayInput(turn, reply);
-    _history = [...turn.history, ...turn.inputs, input];
+    _store(turn, input);
+    _pausedStart = turn.start;
+    _pendingToken = _request.resumption?.enabled == true
+        ? reply.stopDetails?.resumption?.token
+        : null;
+    _disableOnEmpty =
+        _request.resumption?.enabled == true &&
+        reply.stopReason == StopReason.pauseTurn &&
+        _pendingToken == null;
+    _originalInputs = false;
     _staged.clear();
     _interruptedTurn = null;
     _lastMessage = reply;
     if (reply.container case final returned?) {
       _container = switch (_container) {
+        ContainerParamId() when _request.resumption?.enabled == true =>
+          ContainerParam.id(returned.id),
         null => ContainerParam.id(returned.id),
-        ContainerParamConfig(:final params) when params.id == null =>
+        ContainerParamConfig(:final params)
+            when params.id == null || _request.resumption?.enabled == true =>
           ContainerParam.config(params.copyWith(id: returned.id)),
         _ => _container,
       };
@@ -366,8 +438,13 @@ final class MessageThread {
         // Keep the original stream error and discard the unreplayable reply.
       }
     }
-    _history = [...turn.history, ...turn.inputs, ?partial];
+    _store(turn, partial);
     _markInterrupted(turn);
+  }
+
+  void _store(_ThreadTurn turn, InputMessage? input) {
+    final history = [...turn.history, ...turn.inputs, ?input];
+    _history = turn.token == null ? history : _joinAssistant(history);
   }
 
   InputMessage _replayInput(_ThreadTurn turn, Message reply) {
@@ -381,19 +458,54 @@ final class MessageThread {
 
   void _markInterrupted(_ThreadTurn turn) {
     _previousMessageId = null;
+    _pendingToken = null;
+    _disableOnEmpty = false;
     _interruptedTurn = turn;
+    _originalInputs = false;
     _staged.clear();
   }
 
   void _dropRejectedTurn(_ThreadTurn turn) {
+    _pendingToken = null;
+    _disableOnEmpty = false;
     _history = turn.history;
     _interruptedTurn = null;
     _previousMessageId = null;
   }
 }
 
+// A token is bound to the complete blocks of one assistant turn.
+List<InputMessage> _joinAssistant(
+  List<InputMessage> history, {
+  bool omitEmpty = false,
+}) {
+  var start = history.length;
+  while (start > 0 && history[start - 1].role == MessageRole.assistant) {
+    start--;
+  }
+  if (start == history.length) return history;
+  final joined = InputMessage.assistantBlocks([
+    for (final message in history.skip(start))
+      if (message.content != const TextMessageContent('')) ...message.blocks,
+  ]);
+  return [
+    ...history.take(start),
+    if (!omitEmpty || joined.blocks.isNotEmpty) joined,
+  ];
+}
+
 class _ThreadTurn {
-  const _ThreadTurn(this.history, this.inputs, this.previousMessageId);
+  const _ThreadTurn(
+    this.history,
+    this.inputs,
+    this.previousMessageId,
+    this.token,
+    this.start, {
+    required this.disable,
+  });
+  final String? token;
+  final bool disable;
+  final int start;
 
   final List<InputMessage> history;
   final List<InputMessage> inputs;

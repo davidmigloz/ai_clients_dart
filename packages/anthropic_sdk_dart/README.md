@@ -66,7 +66,7 @@ Future<void> main() async {
 - SSE streaming with cancelation, token counting, and typed structured output
 - Adaptive and extended thinking controls, with `outputTokensDetails` reasoning-token breakdown, typed `thinking`/`redacted_thinking` input blocks, `Message.toInputMessage()` for multi-turn replay, `display: updates` progress updates, and preserved-thinking block-binding controls with `inputTransformations` reporting (beta)
 - Prompt-cache diagnostics on the Claude API report where the cache prefix diverged between turns
-- Server-held Messages threads, context editing, threshold compaction, and signed on-demand compaction (beta)
+- Resumable server-held Messages threads, context editing, threshold compaction, and signed on-demand compaction (beta)
 - Resumable Messages, server timeouts, thinking titles and linked billing (beta)
 - Server-side fallback: automatically re-run refused requests on another model via the `fallbacks` chain (or Anthropic's `FallbacksParam.defaultMode()` recommendations), or retry manually with the refusal `fallback_credit_token` — including best-effort redemption mode and per-response `fallback_credit` usage outcomes (beta)
 
@@ -751,6 +751,10 @@ latest usable response ID. The handle keeps routing and beta headers and
 reuses the response container. Set `replayOnThreadError: true` to replay the
 full history once when the API identifies an unusable continuation ID.
 Replay resends earlier messages. The default surfaces the error to the caller.
+With `Resumption.enabled()`, check `thread.nextToken != null` and call
+`send()` or `stream()` without new input to resume once. Each call returns
+the new output. The handle joins complete blocks in local history and keeps
+the token for an expired thread replay. New input starts a fresh turn.
 After a stream ends early, call `send()` with no new messages to retry that turn.
 
 [Runnable thread example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_threads_example.dart) · [Runnable thread helper](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_thread_helper_example.dart) · [Claude message threads guide](https://platform.claude.com/docs/en/build-with-claude/message-threads)
