@@ -124,9 +124,9 @@ the _test.dart suffix.
 | FIM #stream | fim.createStream, JSON stream=true, SSE | client/fim_wire | #751 |
 | Conversations #stream, append and restart | conversations.startStream, appendStream and restartStream, JSON stream=true, SSE | resources/conversations/conversations_resource and client/streaming_cancellation | #751 |
 | Transcriptions #stream | audio.transcriptions.createStream, repeated multipart fields with stream=true, SSE | resources/audio/voxtral_http | #751 |
-| Connectors #idOrName and #id | connectors.get accepts either reference, update and delete require ID, no stream field | resources/connectors/connectors_alignment | #752 |
+| Connectors #idOrName and #id | connectors.get accepts either reference, update and delete require ID, no stream field | resources/connectors/connectors_resource and resources/connectors/connectors_alignment | #752 |
 | WS /v1/audio/transcriptions/realtime | Native bearer or short-lived browser session subprotocol. Add language candidates and input_audio.flush_now → transcription.flush_done without closing | client/realtime_audio and realtime_audio_loopback | #751 |
-| WS /v1/audio/speech/realtime | Native bearer only, language, expressiveness and phoneme hints on session.update | client/realtime_audio | #751, #628 |
+| WS /v1/audio/speech/realtime | Native bearer only, language, voice_locale, expressiveness and phoneme hints on session.update | client/realtime_audio | #751, #628 |
 | LiveKit room | Room credentials and function RPCs. Keep legacy session.updated reads separate from HTTP session PATCH | client/voice_agents | #751 |
 | Signed Voice webhook POST to application | Verify call_started, call_ended and call_failed. Add session_updated and session_update_failed with configuration and retry state | client/voice_agent_webhooks | #751 |
 | POST /v1/audio/workers/registration-token | Python extra/voice_agents/worker.py requires a supplied control plane. Block hosted support pending endpoint and entitlement | no hosted fixture | #627 |
