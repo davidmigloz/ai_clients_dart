@@ -465,6 +465,9 @@ class CompactionCapability {
 /// Model capability information.
 @immutable
 class ModelCapabilities {
+  /// Asynchronous tool support. Historical payloads can omit this field.
+  final CapabilitySupport? asyncTools;
+
   /// Whether the model supports the Batch API.
   final CapabilitySupport batch;
 
@@ -507,6 +510,7 @@ class ModelCapabilities {
 
   /// Creates a [ModelCapabilities].
   const ModelCapabilities({
+    this.asyncTools,
     required this.batch,
     required this.citations,
     required this.codeExecution,
@@ -523,6 +527,11 @@ class ModelCapabilities {
   /// Creates a [ModelCapabilities] from JSON.
   factory ModelCapabilities.fromJson(Map<String, dynamic> json) {
     return ModelCapabilities(
+      asyncTools: json['async_tools'] == null
+          ? null
+          : CapabilitySupport.fromJson(
+              json['async_tools'] as Map<String, dynamic>,
+            ),
       batch: CapabilitySupport.fromJson(json['batch'] as Map<String, dynamic>),
       citations: CapabilitySupport.fromJson(
         json['citations'] as Map<String, dynamic>,
@@ -561,6 +570,7 @@ class ModelCapabilities {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'async_tools': ?asyncTools?.toJson(),
     'batch': batch.toJson(),
     'citations': citations.toJson(),
     'code_execution': codeExecution.toJson(),
@@ -576,6 +586,7 @@ class ModelCapabilities {
 
   /// Creates a copy with replaced values.
   ModelCapabilities copyWith({
+    Object? asyncTools = unsetCopyWithValue,
     CapabilitySupport? batch,
     CapabilitySupport? citations,
     CapabilitySupport? codeExecution,
@@ -588,6 +599,9 @@ class ModelCapabilities {
     Object? serverTools = unsetCopyWithValue,
     Object? compaction = unsetCopyWithValue,
   }) => ModelCapabilities(
+    asyncTools: identical(asyncTools, unsetCopyWithValue)
+        ? this.asyncTools
+        : asyncTools as CapabilitySupport?,
     batch: batch ?? this.batch,
     citations: citations ?? this.citations,
     codeExecution: codeExecution ?? this.codeExecution,
@@ -610,6 +624,7 @@ class ModelCapabilities {
       identical(this, other) ||
       other is ModelCapabilities &&
           runtimeType == other.runtimeType &&
+          asyncTools == other.asyncTools &&
           batch == other.batch &&
           citations == other.citations &&
           codeExecution == other.codeExecution &&
@@ -624,6 +639,7 @@ class ModelCapabilities {
 
   @override
   int get hashCode => Object.hash(
+    asyncTools,
     batch,
     citations,
     codeExecution,
@@ -639,7 +655,7 @@ class ModelCapabilities {
 
   @override
   String toString() =>
-      'ModelCapabilities(batch: $batch, citations: $citations, '
+      'ModelCapabilities(asyncTools: $asyncTools, batch: $batch, citations: $citations, '
       'codeExecution: $codeExecution, '
       'contextManagement: $contextManagement, effort: $effort, '
       'imageInput: $imageInput, pdfInput: $pdfInput, '

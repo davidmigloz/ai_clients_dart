@@ -62,6 +62,7 @@ sealed class ToolDefinition {
         type.startsWith('web_search_') ||
         type.startsWith('web_fetch_') ||
         type.startsWith('memory_') ||
+        type.startsWith('wait_') ||
         type.startsWith('tool_search_tool_') ||
         type.startsWith('computer_') ||
         type.startsWith('browser_toolset_') ||

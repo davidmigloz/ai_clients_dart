@@ -91,6 +91,7 @@ sealed class InputContentBlock {
     required String toolUseId,
     List<ToolResultContent>? content,
     bool? isError,
+    ToolResultStatus? status,
     CacheControlEphemeral? cacheControl,
     String? toolsetName,
   }) = ToolResultInputBlock;
@@ -100,6 +101,7 @@ sealed class InputContentBlock {
     required String toolUseId,
     required String text,
     bool? isError,
+    ToolResultStatus? status,
     CacheControlEphemeral? cacheControl,
     String? toolsetName,
   }) = ToolResultInputBlock.text;
@@ -1272,6 +1274,29 @@ class UnknownToolResultContent extends ToolResultContent {
   String toString() => 'UnknownToolResultContent(raw: ${raw.length} entries)';
 }
 
+/// State of a custom tool call reported to Claude.
+enum ToolResultStatus {
+  /// Work continues. Send a later result with the same tool use ID.
+  running,
+
+  /// Work finished successfully.
+  completed,
+
+  /// Work finished with an error.
+  failed;
+
+  /// Parse a request status.
+  static ToolResultStatus fromJson(String value) => switch (value) {
+    'running' => running,
+    'completed' => completed,
+    'failed' => failed,
+    _ => throw const FormatException('Unknown tool result status'),
+  };
+
+  /// Wire spelling of the status.
+  String toJson() => name;
+}
+
 /// Tool result block for user messages.
 @immutable
 class ToolResultInputBlock extends InputContentBlock {
@@ -1283,6 +1308,10 @@ class ToolResultInputBlock extends InputContentBlock {
 
   /// Whether this result represents an error.
   final bool? isError;
+
+  /// Running leaves a direct custom tool call open. Other statuses end it.
+  /// Omit [isError] when supplying a status, including when it is false.
+  final ToolResultStatus? status;
 
   /// Cache control for this block.
   final CacheControlEphemeral? cacheControl;
@@ -1296,6 +1325,7 @@ class ToolResultInputBlock extends InputContentBlock {
     required this.toolUseId,
     this.content,
     this.isError,
+    this.status,
     this.cacheControl,
     this.toolsetName,
   });
@@ -1305,6 +1335,7 @@ class ToolResultInputBlock extends InputContentBlock {
     required String toolUseId,
     required String text,
     bool? isError,
+    ToolResultStatus? status,
     CacheControlEphemeral? cacheControl,
     String? toolsetName,
   }) {
@@ -1312,6 +1343,7 @@ class ToolResultInputBlock extends InputContentBlock {
       toolUseId: toolUseId,
       content: [ToolResultContent.text(text)],
       isError: isError,
+      status: status,
       cacheControl: cacheControl,
       toolsetName: toolsetName,
     );
@@ -1322,7 +1354,17 @@ class ToolResultInputBlock extends InputContentBlock {
   /// [json]'s `content` may be a list of content blocks or a plain string;
   /// a string is normalized to a single [ToolResultContent.text] block.
   factory ToolResultInputBlock.fromJson(Map<String, dynamic> json) {
-    return ToolResultInputBlock(
+    if (json.containsKey('status') &&
+        (json.containsKey('is_error') || json['status'] is! String)) {
+      throw const FormatException('Expected status without is_error');
+    }
+    if (json['is_error'] != null && json['is_error'] is! bool) {
+      throw const FormatException('Expected a boolean is_error');
+    }
+    final result = ToolResultInputBlock(
+      status: json['status'] == null
+          ? null
+          : ToolResultStatus.fromJson(json['status'] as String),
       toolUseId: json['tool_use_id'] as String,
       content: _parseContent(json['content']),
       isError: json['is_error'] as bool?,
@@ -1333,22 +1375,49 @@ class ToolResultInputBlock extends InputContentBlock {
           : null,
       toolsetName: json['toolset_name'] as String?,
     );
+    if (result._invalidStatus case final error?) throw FormatException(error);
+    return result;
+  }
+
+  String? get _invalidStatus {
+    if (status == null) return null;
+    if (isError != null) return 'status and isError cannot be combined';
+    if (status == ToolResultStatus.running &&
+        (toolsetName != null ||
+            (content?.any((item) => item is ToolResultToolReferenceContent) ??
+                false))) {
+      return 'Only direct custom tool calls without tool references can be running';
+    }
+    if (status == ToolResultStatus.failed &&
+        (content == null ||
+            content!.isEmpty ||
+            content!.any(
+              (item) => item is! ToolResultTextContent || item.text.isEmpty,
+            ))) {
+      return 'A failed tool result requires nonempty text';
+    }
+    return null;
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'tool_result',
-    'tool_use_id': toolUseId,
-    if (content != null) 'content': content!.map((e) => e.toJson()).toList(),
-    if (isError != null) 'is_error': isError,
-    if (cacheControl != null) 'cache_control': cacheControl!.toJson(),
-    if (toolsetName != null) 'toolset_name': toolsetName,
-  };
+  Map<String, dynamic> toJson() {
+    if (_invalidStatus case final error?) throw ArgumentError(error);
+    return {
+      'status': ?status?.name,
+      'type': 'tool_result',
+      'tool_use_id': toolUseId,
+      if (content != null) 'content': content!.map((e) => e.toJson()).toList(),
+      if (isError != null) 'is_error': isError,
+      if (cacheControl != null) 'cache_control': cacheControl!.toJson(),
+      if (toolsetName != null) 'toolset_name': toolsetName,
+    };
+  }
 
   /// Creates a copy with replaced values.
   ToolResultInputBlock copyWith({
     String? toolUseId,
     Object? content = unsetCopyWithValue,
+    Object? status = unsetCopyWithValue,
     Object? isError = unsetCopyWithValue,
     Object? cacheControl = unsetCopyWithValue,
     Object? toolsetName = unsetCopyWithValue,
@@ -1358,6 +1427,9 @@ class ToolResultInputBlock extends InputContentBlock {
       content: content == unsetCopyWithValue
           ? this.content
           : copyWithList<ToolResultContent>(content),
+      status: identical(status, unsetCopyWithValue)
+          ? this.status
+          : status as ToolResultStatus?,
       isError: isError == unsetCopyWithValue ? this.isError : isError as bool?,
       cacheControl: cacheControl == unsetCopyWithValue
           ? this.cacheControl
@@ -1375,6 +1447,7 @@ class ToolResultInputBlock extends InputContentBlock {
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
           listsEqual(content, other.content) &&
+          status == other.status &&
           isError == other.isError &&
           toolsetName == other.toolsetName &&
           cacheControl == other.cacheControl;
@@ -1384,6 +1457,7 @@ class ToolResultInputBlock extends InputContentBlock {
     toolUseId,
     listHash(content),
     isError,
+    status,
     cacheControl,
     toolsetName,
   );

@@ -254,6 +254,9 @@ final class MessageToolRunResult {
 extension MessageToolRunner on MessagesResource {
   /// Runs a Messages loop with registered custom [tools] and [toolsets].
   ///
+  /// Use Messages directly for asynchronous tools. The runner rejects the
+  /// built-in wait declaration before invoking any callback or making a request.
+  ///
   /// Tool definitions are added to the supplied request. Other definitions,
   /// routing options and beta headers are preserved. Tool callbacks run in
   /// response order after a complete `tool_use` turn. An unregistered custom
@@ -312,6 +315,12 @@ extension MessageToolRunner on MessagesResource {
         'maxIterations',
         'Must be positive',
       );
+    }
+    if (request.tools?.whereType<BuiltInToolDefinition>().any(
+          (definition) => definition.tool is WaitTool,
+        ) ??
+        false) {
+      throw ArgumentError('Use Messages directly for async tools');
     }
     if (request.thread != null || request.compaction != null) {
       throw ArgumentError('runTools manages thread and compaction parameters');

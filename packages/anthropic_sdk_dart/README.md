@@ -72,6 +72,7 @@ Future<void> main() async {
 
 ### Tools and multimodal
 
+- Async custom tools with running results, wait calls and late output
 - Custom tool calling with strict schemas, tool choice controls and inline changes (beta)
 - Mid-conversation tool changes: add or remove tools between turns with `tool_addition`/`tool_removal` blocks while preserving the prompt cache (beta)
 - Computer-use and browser-use toolsets (`computer_toolset_20260801` / `browser_toolset_20260801` with per-member configs and `browser_state` results), web search, code execution, advisor, and the beta Messages MCP connector with tool listing and pinning
@@ -497,6 +498,43 @@ the original compaction and task-budget beta headers when replaying a signed
 block.
 
 [Runnable inline tool example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/inline_tools_example.dart) · [Tool changes guide](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)
+
+</details>
+
+### How do I return a slow tool result later?
+
+<details>
+<summary><b>Show example</b></summary>
+
+Check `model.capabilities?.asyncTools?.supported` on a current model.
+Use Messages directly. Add the wait tool on the first request and keep it
+and the custom tool defined throughout the history. No beta header is needed.
+
+```dart
+final tools = [
+  ToolDefinition.custom(buildTool),
+  ToolDefinition.builtIn(BuiltInTool.wait(maxWaitSeconds: 60)),
+];
+final running = InputContentBlock.toolResultText(
+  toolUseId: call.id,
+  text: 'Build 42 is running.',
+  status: ToolResultStatus.running,
+);
+```
+
+Only direct custom calls can run asynchronously. Answer all calls together.
+After another assistant reply, send a completed or failed result with the
+original ID, even if Claude ended its turn. Use nonempty text for failures.
+Omit `isError` when using `status`. Answer each wait separately in that
+same user message. Only hold a lone wait with work pending. Enforce the
+shorter of the advertised limit and the requested timeout in your app.
+
+On a beta thread declare wait at creation and omit tools on continuation.
+Use the top-level declaration, not an inline definition. The synchronous
+runner rejects wait. Batches report unsupported items as errors. Bedrock
+Runtime supports InvokeModel outside GovCloud, excluding Converse.
+
+[Offline example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/async_tools_example.dart) · [Async tool guide](https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools)
 
 </details>
 
@@ -1779,6 +1817,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`auto_resume_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/auto_resume_example.dart) | Bound automatic continuations and inspect joined usage (beta) |
 | [`structured_output_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart) | Typed JSON output with buffered or streamed responses |
 | [`tool_calling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart) | Tool calling with schemas |
+| [`async_tools_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/async_tools_example.dart) | Offline running, wait and completed tool results |
 | [`message_tool_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_tool_runner_example.dart) | Bounded typed custom tool loop with optional streaming and threads |
 | [`message_toolset_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_toolset_runner_example.dart) | Typed browser actions with a stub executor |
 | [`web_search_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/web_search_example.dart) | Web search tool |

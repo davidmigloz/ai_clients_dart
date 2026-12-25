@@ -106,6 +106,13 @@ class UserLocation {
 sealed class BuiltInTool {
   const BuiltInTool();
 
+  /// Declare the client-side wait tool for asynchronous custom calls.
+  /// The application enforces the wait duration and supplies its result.
+  factory BuiltInTool.wait({
+    int? maxWaitSeconds,
+    CacheControlEphemeral? cacheControl,
+  }) = WaitTool;
+
   /// Creates a bash tool.
   factory BuiltInTool.bash({
     CacheControlEphemeral? cacheControl,
@@ -300,6 +307,7 @@ sealed class BuiltInTool {
       'web_fetch_20260209' => WebFetchTool.fromJson(json),
       'web_fetch_20260309' => WebFetchTool.fromJson(json),
       'web_fetch_20260318' => WebFetchTool.fromJson(json),
+      'wait_20261101' => WaitTool.fromJson(json),
       'memory_20250818' => MemoryTool.fromJson(json),
       'tool_search_tool_bm25' => ToolSearchToolBm25.fromJson(json),
       'tool_search_tool_bm25_20251119' => ToolSearchToolBm25.fromJson(json),
@@ -1861,4 +1869,78 @@ class BrowserToolset extends BuiltInTool {
   String toString() =>
       'BrowserToolset(type: $type, configs: $configs, '
       'cacheControl: $cacheControl)';
+}
+
+/// Client-side wait declaration. A wait is itself a tool call and must
+/// receive a result even when no work is pending.
+@immutable
+final class WaitTool extends BuiltInTool {
+  /// Advertise a wait limit of 1–86400 seconds, enforced by the application.
+  WaitTool({this.maxWaitSeconds, this.cacheControl}) {
+    if (maxWaitSeconds case final seconds?
+        when seconds < 1 || seconds > 86400) {
+      throw RangeError.range(seconds, 1, 86400, 'maxWaitSeconds');
+    }
+  }
+
+  /// Parse the fixed version and tool name.
+  factory WaitTool.fromJson(Map<String, dynamic> json) {
+    final seconds = json['max_wait_seconds'];
+    if (json['name'] != 'wait' ||
+        json['type'] != 'wait_20261101' ||
+        (json.containsKey('max_wait_seconds') &&
+            (seconds is! int || seconds < 1 || seconds > 86400))) {
+      throw const FormatException('Invalid wait declaration');
+    }
+    return WaitTool(
+      maxWaitSeconds: seconds as int?,
+      cacheControl: json['cache_control'] == null
+          ? null
+          : CacheControlEphemeral.fromJson(
+              json['cache_control'] as Map<String, dynamic>,
+            ),
+    );
+  }
+
+  /// Versioned wait declaration.
+  String get type => 'wait_20261101';
+
+  /// Name used in tool calls.
+  String get name => 'wait';
+
+  /// Maximum advertised waiting time for one call.
+  final int? maxWaitSeconds;
+
+  /// Optional prompt cache breakpoint.
+  final CacheControlEphemeral? cacheControl;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'name': name,
+    'max_wait_seconds': ?maxWaitSeconds,
+    'cache_control': ?cacheControl?.toJson(),
+  };
+
+  /// Update or clear either optional field.
+  WaitTool copyWith({
+    Object? maxWaitSeconds = unsetCopyWithValue,
+    Object? cacheControl = unsetCopyWithValue,
+  }) => WaitTool(
+    maxWaitSeconds: identical(maxWaitSeconds, unsetCopyWithValue)
+        ? this.maxWaitSeconds
+        : maxWaitSeconds as int?,
+    cacheControl: identical(cacheControl, unsetCopyWithValue)
+        ? this.cacheControl
+        : cacheControl as CacheControlEphemeral?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is WaitTool &&
+      maxWaitSeconds == other.maxWaitSeconds &&
+      cacheControl == other.cacheControl;
+
+  @override
+  int get hashCode => Object.hash(maxWaitSeconds, cacheControl);
 }
