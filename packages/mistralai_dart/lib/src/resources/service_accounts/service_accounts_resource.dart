@@ -18,10 +18,11 @@ class ServiceAccountsResource extends ResourceBase with PlatformResource {
 
   String _account(String id) => '$_path/${Uri.encodeComponent(id)}';
 
-  /// Lists service accounts with optional workspace, name and paging filters.
+  /// Lists service or agent accounts. Defaults to offset 0 and limit 100.
   Future<ServiceAccountList> list({
     String? workspaceId,
     bool? includeDeleted,
+    String? kind,
     String? query,
     ServiceAccountSortOrder? order,
     int? offset,
@@ -32,11 +33,12 @@ class ServiceAccountsResource extends ResourceBase with PlatformResource {
     (json) => ServiceAccountList.fromJson(json! as Map<String, dynamic>),
     query: {
       'workspace_id': ?workspaceId,
+      'kind': ?kind,
       'include_deleted': ?includeDeleted?.toString(),
       'q': ?query,
       'order': ?order?.value,
-      'offset': ?offset?.toString(),
-      'limit': ?limit?.toString(),
+      'offset': (offset ?? 0).toString(),
+      'limit': (limit ?? 100).toString(),
     },
   );
 
@@ -58,7 +60,23 @@ class ServiceAccountsResource extends ResourceBase with PlatformResource {
         (json) => ServiceAccount.fromJson(json! as Map<String, dynamic>),
       );
 
-  /// Updates a service account's description.
+  /// Suspends a service account.
+  Future<ServiceAccount> suspend({required String serviceAccountId}) =>
+      requestPlatform(
+        'POST',
+        '${_account(serviceAccountId)}/suspend',
+        (json) => ServiceAccount.fromJson(json! as Map<String, dynamic>),
+      );
+
+  /// Resumes a suspended service account.
+  Future<ServiceAccount> resume({required String serviceAccountId}) =>
+      requestPlatform(
+        'POST',
+        '${_account(serviceAccountId)}/resume',
+        (json) => ServiceAccount.fromJson(json! as Map<String, dynamic>),
+      );
+
+  /// Updates a service account's roles or description.
   Future<ServiceAccount> update({
     required String serviceAccountId,
     required UpdateServiceAccountRequest request,

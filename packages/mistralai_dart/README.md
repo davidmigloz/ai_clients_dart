@@ -1280,6 +1280,22 @@ Use `CreateConnectorRequest(protocol: 'http', ...)` and `UpdateConnectorRequest(
 
 Use `createCredentials` to create credentials at user or workspace scope, and `updateCredentials` to create or update them at any supported scope. Use `getAuthUrl` for delegated OAuth with the supported method and an optional credential name and title.
 
+For direct HTTP requests, bind the gateway to a connector and pass decoded
+path segments. Use `sendMcp` to supply your own MCP protocol messages. Both
+methods return streamed responses. Read or cancel the response stream.
+Gateway failures throw `ConnectorGatewayException`. Check the status of
+upstream responses yourself. Avoid logging sensitive diagnostics.
+
+```dart
+final gateway = client.connectors.gateway(
+  connectorIdOrName: 'projects',
+  credentialsName: 'workspace',
+);
+final response = await gateway.send('GET', pathSegments: ['issues']);
+print(response.statusCode);
+await response.stream.drain<void>();
+```
+
 Mistral soft-deprecated direct `callTool` calls. Configure credentials through `client.connectors` and pass a connector in the model request's `tools` list. [Beta Connectors API](https://docs.mistral.ai/api/endpoint/beta/connectors)
 
 ```dart
@@ -1550,6 +1566,8 @@ authenticated dashboard customer. The client sends the configured public
 API key in the `x-api-key` header.
 
 ```dart
+final limits = await client.billing.getMySpendingLimits();
+print(limits.blocked.api?.reason);
 final budget = await client.billing.getBudget();
 final plan = await client.billing.getSubscription();
 print('${plan.planName}: ${budget.apiBudget.usagePercentage}% API usage');
@@ -1631,6 +1649,23 @@ synchronization endpoints.
 
 <details>
 <summary><b>Show example</b></summary>
+
+Use the Admin spending resource (`admin.spending`) for organization caps, seat budgets, spending limits,
+exemptions and usage by key or user. A cap applies to charges above included
+usage. A spending limit applies to a subject for a specified window.
+
+```dart
+final limits = await admin.spending.listLimits(scope: 'workspace');
+for (final limit in limits.limits) {
+  final spend = await admin.spending.getSpend(limitId: limit.id);
+  print('${spend.used} ${spend.currency}');
+}
+```
+
+Use `admin.users.createSingle` for one profile. Pass `nextCursor` from
+`admin.users.list` as `cursor` on the next call until absent. Totals can
+be null. Workspace keys can permanently revoke themselves through
+`client.apiKeys.selfRevoke()`. Avoid using that client after revocation.
 
 Use `admin.usage` to read monthly usage and pricing, query grouped usage, and
 manage spend limits. Use Admin audit logs to filter activity by actor, event,

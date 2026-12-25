@@ -340,7 +340,12 @@ class AdminGroupUsersRequest {
   }
 
   /// Serializes this model.
-  Map<String, dynamic> toJson() => {'user_uuids': userUuids};
+  Map<String, dynamic> toJson() {
+    if (userUuids.length > 1000) {
+      throw ArgumentError('Assign up to 1000 users at a time.');
+    }
+    return {'user_uuids': userUuids};
+  }
 
   /// Creates a copy with the given fields replaced.
   AdminGroupUsersRequest copyWith({List<String>? userUuids}) =>

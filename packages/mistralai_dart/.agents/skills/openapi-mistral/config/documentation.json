@@ -44,6 +44,7 @@
     "admin_api_keys": "admin_usage",
     "admin_audit_logs": "admin_usage",
     "admin_usage": "admin_usage",
+    "admin_spending": "admin_usage",
     "admin_vibe_analytics": "admin_usage",
     "projects": "observability",
     "evaluations": "observability",

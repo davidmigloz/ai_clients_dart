@@ -215,8 +215,12 @@ class CreateAdminWorkspaceRequest {
 /// Administrative created workspace.
 @immutable
 class AdminCreatedWorkspace {
+  /// Display name of the first role. Prefer [rawRoles].
+  final String? role;
+
   /// Creates a [AdminCreatedWorkspace].
   const AdminCreatedWorkspace({
+    this.role,
     required this.description,
     this.groupsCount,
     required this.icon,
@@ -283,6 +287,7 @@ class AdminCreatedWorkspace {
       throw const FormatException('AdminCreatedWorkspace: missing uuid');
     }
     return AdminCreatedWorkspace(
+      role: json['role'] as String?,
       description: json['description'] == null
           ? null
           : json['description'] as String,
@@ -310,6 +315,7 @@ class AdminCreatedWorkspace {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'role': ?role,
     'description': description,
     'groups_count': ?groupsCount,
     'icon': icon,
@@ -324,6 +330,7 @@ class AdminCreatedWorkspace {
 
   /// Creates a copy with the given fields replaced.
   AdminCreatedWorkspace copyWith({
+    Object? role = unsetCopyWithValue,
     Object? description = unsetCopyWithValue,
     Object? groupsCount = unsetCopyWithValue,
     Object? icon = unsetCopyWithValue,
@@ -335,6 +342,7 @@ class AdminCreatedWorkspace {
     Object? spendLimit = unsetCopyWithValue,
     String? uuid,
   }) => AdminCreatedWorkspace(
+    role: role == unsetCopyWithValue ? this.role : role as String?,
     description: description == unsetCopyWithValue
         ? this.description
         : description as String?,
@@ -359,6 +367,7 @@ class AdminCreatedWorkspace {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminCreatedWorkspace &&
+          role == other.role &&
           runtimeType == other.runtimeType &&
           description == other.description &&
           groupsCount == other.groupsCount &&
@@ -373,6 +382,7 @@ class AdminCreatedWorkspace {
 
   @override
   int get hashCode => Object.hashAll([
+    role,
     description,
     groupsCount,
     icon,

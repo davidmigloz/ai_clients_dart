@@ -8,6 +8,9 @@ import 'outbound_authentication_type.dart';
 /// A configured authentication entry for a connector.
 @immutable
 class AuthenticationConfiguration {
+  /// Whether this connection needs renewed authorization for updated scopes.
+  final bool? scopesOutdated;
+
   /// The name of the credential configuration.
   final String name;
 
@@ -28,6 +31,7 @@ class AuthenticationConfiguration {
 
   /// Creates an [AuthenticationConfiguration].
   const AuthenticationConfiguration({
+    this.scopesOutdated,
     this.creatorId,
     required this.name,
     required this.authenticationType,
@@ -40,6 +44,7 @@ class AuthenticationConfiguration {
   /// Creates an [AuthenticationConfiguration] from JSON.
   factory AuthenticationConfiguration.fromJson(Map<String, dynamic> json) =>
       AuthenticationConfiguration(
+        scopesOutdated: json['scopes_outdated'] as bool?,
         creatorId: json['creator_id'] as String?,
         name: json['name'] as String? ?? '',
         authenticationType: OutboundAuthenticationType.fromJson(
@@ -55,6 +60,7 @@ class AuthenticationConfiguration {
 
   /// Converts this object to JSON.
   Map<String, dynamic> toJson() => {
+    'scopes_outdated': ?scopesOutdated,
     if (creatorId != null) 'creator_id': creatorId,
     'name': name,
     'authentication_type': authenticationType.toJson(),
@@ -71,6 +77,7 @@ class AuthenticationConfiguration {
   ///
   /// Pass `null` for nullable fields to clear them explicitly; omit to keep.
   AuthenticationConfiguration copyWith({
+    Object? scopesOutdated = unsetCopyWithValue,
     Object? creatorId = unsetCopyWithValue,
     String? name,
     OutboundAuthenticationType? authenticationType,
@@ -79,6 +86,9 @@ class AuthenticationConfiguration {
     bool? isDefault,
     Object? title = unsetCopyWithValue,
   }) => AuthenticationConfiguration(
+    scopesOutdated: scopesOutdated == unsetCopyWithValue
+        ? this.scopesOutdated
+        : scopesOutdated as bool?,
     creatorId: creatorId == unsetCopyWithValue
         ? this.creatorId
         : creatorId as String?,
@@ -96,6 +106,7 @@ class AuthenticationConfiguration {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AuthenticationConfiguration &&
+          scopesOutdated == other.scopesOutdated &&
           creatorId == other.creatorId &&
           runtimeType == other.runtimeType &&
           name == other.name &&
@@ -107,6 +118,7 @@ class AuthenticationConfiguration {
 
   @override
   int get hashCode => Object.hashAll([
+    scopesOutdated,
     name,
     authenticationType,
     scope,

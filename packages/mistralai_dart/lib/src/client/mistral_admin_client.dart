@@ -6,6 +6,7 @@ import '../resources/admin/admin_audit_logs_resource.dart';
 import '../resources/admin/admin_groups_resource.dart';
 import '../resources/admin/admin_roles_resource.dart';
 import '../resources/admin/admin_scim_resource.dart';
+import '../resources/admin/admin_spending_resource.dart';
 import '../resources/admin/admin_transport.dart';
 import '../resources/admin/admin_usage_resource.dart';
 import '../resources/admin/admin_users_resource.dart';
@@ -35,6 +36,9 @@ class MistralAdminClient {
        );
 
   final AdminTransport _transport;
+
+  /// Spending limits, exemptions, usage, seat budgets and monthly cap.
+  late final AdminSpendingResource spending = AdminSpendingResource(_transport);
 
   /// Organization users, invitations, and subscriptions.
   late final AdminUsersResource users = AdminUsersResource(_transport);

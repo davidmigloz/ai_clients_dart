@@ -6,7 +6,9 @@ import 'package:mistralai_dart/mistralai_dart.dart';
 Future<void> main(List<String> args) async {
   if (args.contains('--help')) {
     stdout
-      ..writeln('Usage: dart run example/admin_usage_example.dart [--vibe]')
+      ..writeln(
+        'Usage: dart run example/admin_usage_example.dart [--vibe] [--spending]',
+      )
       ..writeln('Set MISTRAL_ADMIN_API_KEY to an organization Admin key.');
     return;
   }
@@ -28,6 +30,16 @@ Future<void> main(List<String> args) async {
       ..writeln('Requests per second: ${limits.requestsPerSecond}')
       ..writeln('Audit events returned: ${auditLogs.length}')
       ..writeln('Workspace keys returned: ${keyPage.keys.length}');
+
+    if (args.contains('--spending')) {
+      final page = await admin.spending.listLimits(pageSize: 10);
+      stdout.writeln('Organization spending limits: ${page.total}');
+      for (final limit in page.limits) {
+        stdout.writeln(
+          '${limit.scope} ${limit.period} ${limit.currency} ${limit.used}',
+        );
+      }
+    }
 
     if (args.contains('--vibe')) {
       final end = DateTime.now().toUtc();

@@ -1,14 +1,33 @@
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
-
 import '../common/equality_helpers.dart';
 
 /// A workspace-scoped service account.
 @immutable
 class ServiceAccount {
+  /// Suspension timestamp, absent for active accounts.
+  final String? suspendedAt;
+
+  /// Assigned workspace roles.
+  final List<String>? roleIds;
+
+  /// User or service account that owns this account.
+  final String? ownerId;
+
+  /// Type of the owning principal.
+  final String? ownerType;
+
+  /// Service or agent account kind.
+  final String? kind;
+
   /// Creates a [ServiceAccount].
   const ServiceAccount({
+    this.suspendedAt,
+    this.roleIds,
+    this.ownerId,
+    this.ownerType,
+    this.kind,
     required this.createdAt,
     required this.customerId,
     required this.deletedAt,
@@ -77,6 +96,11 @@ class ServiceAccount {
       throw const FormatException('ServiceAccount: missing workspace_id');
     }
     return ServiceAccount(
+      suspendedAt: json['suspended_at'] as String?,
+      roleIds: (json['role_ids'] as List?)?.cast<String>(),
+      ownerId: json['owner_id'] as String?,
+      ownerType: json['owner_type'] as String?,
+      kind: json['kind'] as String?,
       createdAt: json['created_at'] as String,
       customerId: json['customer_id'] as String,
       deletedAt: json['deleted_at'] == null
@@ -95,6 +119,11 @@ class ServiceAccount {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    if (kind != null || suspendedAt != null) 'suspended_at': suspendedAt,
+    'role_ids': ?roleIds,
+    if (kind != null || ownerId != null) 'owner_id': ownerId,
+    if (kind != null || ownerType != null) 'owner_type': ownerType,
+    'kind': ?kind,
     'created_at': createdAt,
     'customer_id': customerId,
     'deleted_at': deletedAt,
@@ -108,6 +137,11 @@ class ServiceAccount {
 
   /// Creates a copy with the given fields replaced.
   ServiceAccount copyWith({
+    Object? suspendedAt = unsetCopyWithValue,
+    Object? roleIds = unsetCopyWithValue,
+    Object? ownerId = unsetCopyWithValue,
+    Object? ownerType = unsetCopyWithValue,
+    Object? kind = unsetCopyWithValue,
     String? createdAt,
     String? customerId,
     Object? deletedAt = unsetCopyWithValue,
@@ -118,6 +152,17 @@ class ServiceAccount {
     String? updatedAt,
     String? workspaceId,
   }) => ServiceAccount(
+    suspendedAt: suspendedAt == unsetCopyWithValue
+        ? this.suspendedAt
+        : suspendedAt as String?,
+    roleIds: roleIds == unsetCopyWithValue
+        ? this.roleIds
+        : (roleIds as List?)?.cast<String>(),
+    ownerId: ownerId == unsetCopyWithValue ? this.ownerId : ownerId as String?,
+    ownerType: ownerType == unsetCopyWithValue
+        ? this.ownerType
+        : ownerType as String?,
+    kind: kind == unsetCopyWithValue ? this.kind : kind as String?,
     createdAt: createdAt ?? this.createdAt,
     customerId: customerId ?? this.customerId,
     deletedAt: deletedAt == unsetCopyWithValue
@@ -137,6 +182,11 @@ class ServiceAccount {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ServiceAccount &&
+          suspendedAt == other.suspendedAt &&
+          valuesDeepEqual(roleIds, other.roleIds) &&
+          ownerId == other.ownerId &&
+          ownerType == other.ownerType &&
+          kind == other.kind &&
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           customerId == other.customerId &&
@@ -150,6 +200,11 @@ class ServiceAccount {
 
   @override
   int get hashCode => Object.hashAll([
+    suspendedAt,
+    valueDeepHashCode(roleIds),
+    ownerId,
+    ownerType,
+    kind,
     createdAt,
     customerId,
     deletedAt,
@@ -291,12 +346,17 @@ class CreateServiceAccountRequest {
   }
 
   /// Serializes this model.
-  Map<String, dynamic> toJson() => {
-    'description': ?description,
-    'name': name,
-    'role_ids': ?roleIds,
-    'workspace_id': workspaceId,
-  };
+  Map<String, dynamic> toJson() {
+    if ((roleIds?.length ?? 0) > 20) {
+      throw ArgumentError('Supply at most twenty role IDs.');
+    }
+    return {
+      'description': ?description,
+      'name': name,
+      'role_ids': ?roleIds,
+      'workspace_id': workspaceId,
+    };
+  }
 
   /// Creates a copy with the given fields replaced.
   CreateServiceAccountRequest copyWith({
@@ -599,7 +659,12 @@ class SetServiceAccountRolesRequest {
   }
 
   /// Serializes this model.
-  Map<String, dynamic> toJson() => {'role_ids': roleIds};
+  Map<String, dynamic> toJson() {
+    if (roleIds.isEmpty || roleIds.length > 20) {
+      throw ArgumentError('Supply one to twenty role IDs.');
+    }
+    return {'role_ids': roleIds};
+  }
 
   /// Creates a copy with the given fields replaced.
   SetServiceAccountRolesRequest copyWith({List<String>? roleIds}) =>

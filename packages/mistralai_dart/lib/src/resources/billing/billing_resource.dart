@@ -1,4 +1,5 @@
 import '../../models/billing/billing.dart';
+import '../../models/billing/spending_limits.dart';
 import '../base_resource.dart';
 import '../platform_resource.dart';
 
@@ -21,6 +22,14 @@ class BillingResource extends ResourceBase with PlatformResource {
     'GET',
     '/v1/billing/budget',
     (json) => BillingBudget.fromJson(json! as Map<String, dynamic>),
+    authInApiKeyHeader: true,
+  );
+
+  /// Lists the caller's effective limits and blocking reasons.
+  Future<MySpendingLimits> getMySpendingLimits() => requestPlatform(
+    'GET',
+    '/v1/billing/spending-limits/me',
+    (json) => MySpendingLimits.fromJson(json! as Map<String, dynamic>),
     authInApiKeyHeader: true,
   );
 
