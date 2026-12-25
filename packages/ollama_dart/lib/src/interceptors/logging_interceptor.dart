@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
+import '../utils/http_diagnostics.dart';
 import '../utils/request_id.dart';
 import 'interceptor.dart';
 
@@ -40,7 +41,7 @@ class LoggingInterceptor implements Interceptor {
     // Always derive a request ID for log/error correlation. Only add it to the
     // outgoing request when enabled; a caller-supplied header is preserved.
     final requestId =
-        context.request.headers['X-Request-ID'] ?? generateRequestId();
+        visibleRequestId(context.request, redactionList) ?? generateRequestId();
 
     final request = sendRequestIdHeader
         ? _ensureRequestId(context.request, requestId)
@@ -51,7 +52,7 @@ class LoggingInterceptor implements Interceptor {
       ..['correlationId'] = requestId;
 
     // Log request
-    if (_logger.level <= logLevel) {
+    if (logLevel <= Level.INFO) {
       _logRequest(request, requestId);
     }
 
@@ -61,7 +62,7 @@ class LoggingInterceptor implements Interceptor {
       );
 
       // Log response
-      if (_logger.level <= logLevel) {
+      if (logLevel <= Level.INFO) {
         final duration = DateTime.now().difference(startTime);
         _logResponse(response, requestId, duration);
       }
@@ -69,7 +70,7 @@ class LoggingInterceptor implements Interceptor {
       return response;
     } catch (e) {
       // Log error
-      if (_logger.level <= logLevel) {
+      if (logLevel <= Level.WARNING) {
         final duration = DateTime.now().difference(startTime);
         _logError(e, requestId, duration);
       }
@@ -105,9 +106,9 @@ class LoggingInterceptor implements Interceptor {
 
   /// Logs request details.
   void _logRequest(http.BaseRequest request, String requestId) {
-    final redactedHeaders = _redactHeaders(request.headers);
+    final redactedHeaders = diagnosticHeaders(request.headers, redactionList);
     _logger.info(
-      '[$requestId] --> ${request.method} ${request.url}\n'
+      '[$requestId] --> ${request.method} ${diagnosticUrl(request.url)}\n'
       '[$requestId] Headers: $redactedHeaders',
     );
   }
@@ -126,18 +127,7 @@ class LoggingInterceptor implements Interceptor {
   /// Logs error details.
   void _logError(Object error, String requestId, Duration duration) {
     _logger.warning(
-      '[$requestId] <-- ERROR (${duration.inMilliseconds}ms): $error',
+      '[$requestId] <-- ERROR (${duration.inMilliseconds}ms): ${error.runtimeType}',
     );
-  }
-
-  /// Redacts sensitive headers.
-  Map<String, String> _redactHeaders(Map<String, String> headers) {
-    return headers.map((key, value) {
-      final lowerKey = key.toLowerCase();
-      if (redactionList.any((r) => lowerKey.contains(r.toLowerCase()))) {
-        return MapEntry(key, '[REDACTED]');
-      }
-      return MapEntry(key, value);
-    });
   }
 }

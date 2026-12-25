@@ -44,6 +44,7 @@ void main() {
     expect(response.copyWith(links: null).toJson(), {
       'title': 'Dart',
       'content': 'Language',
+      'links': null,
     });
     expect(response.toString(), contains('links: [dart.dev]'));
   });

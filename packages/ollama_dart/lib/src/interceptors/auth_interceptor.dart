@@ -1,6 +1,10 @@
+import 'dart:async' hide TimeoutException;
+
 import 'package:http/http.dart' as http;
 
 import '../auth/auth_provider.dart';
+import '../errors/exceptions.dart';
+import '../utils/request_id.dart';
 import 'interceptor.dart';
 
 /// Interceptor that adds authentication credentials to requests.
@@ -12,14 +16,43 @@ class AuthInterceptor implements Interceptor {
   final AuthProvider authProvider;
 
   /// Creates an [AuthInterceptor].
-  const AuthInterceptor({required this.authProvider});
+  const AuthInterceptor({
+    required this.authProvider,
+    this.timeout = const Duration(minutes: 5),
+  });
+
+  /// Maximum credential wait before transport starts.
+  final Duration timeout;
 
   @override
   Future<http.Response> intercept(
     RequestContext context,
     InterceptorNext next,
   ) async {
-    final credentials = await authProvider.getCredentials();
+    if (context.request.headers.containsKey('Authorization')) {
+      return next(context);
+    }
+    Never abort([Object? cause]) => throw AbortedException(
+      message: 'Request aborted during authentication',
+      stage: AbortionStage.beforeRequest,
+      correlationId: generateRequestId(),
+      timestamp: DateTime.now(),
+      reason: cause,
+    );
+    final elapsed = Stopwatch()..start();
+    final credentials =
+        await Future.any<AuthCredentials>([
+          if (context.abortTrigger case final trigger?)
+            trigger.then<AuthCredentials>((_) => abort(), onError: abort),
+          Future<AuthCredentials>.sync(authProvider.getCredentials),
+        ]).timeout(
+          timeout,
+          onTimeout: () => throw TimeoutException(
+            message: 'Timed out waiting for credentials',
+            timeout: timeout,
+            elapsed: elapsed.elapsed,
+          ),
+        );
 
     // Clone the request to add auth headers
     final request = _cloneRequest(context.request, credentials);

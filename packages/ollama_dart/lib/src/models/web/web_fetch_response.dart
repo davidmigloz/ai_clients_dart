@@ -30,7 +30,7 @@ class WebFetchResponse {
   Map<String, dynamic> toJson() => {
     if (title != null) 'title': title,
     if (content != null) 'content': content,
-    if (links != null) 'links': links,
+    'links': links,
   };
 
   /// Creates a copy with replaced values.

@@ -23,7 +23,7 @@ class WebSearchResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    if (results != null) 'results': results!.map((e) => e.toJson()).toList(),
+    'results': results?.map((e) => e.toJson()).toList(),
   };
 
   /// Creates a copy with replaced values.

@@ -1,7 +1,11 @@
+import 'dart:async' hide TimeoutException;
+import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
 import '../interceptors/interceptor.dart';
+import '../utils/http_diagnostics.dart';
 import '../utils/request_id.dart';
 import 'retry_wrapper.dart';
 
@@ -78,42 +82,9 @@ class InterceptorChain {
         }
 
         // Transport execution function
-        Future<http.Response> executeTransport() async {
-          final requestToSend = createRequest();
-          if (context.abortTrigger != null) {
-            // Wrap request to enable http client's native abort support
-            final abortableRequest = _AbortableRequestWrapper(
-              requestToSend,
-              context.abortTrigger,
-            );
-
-            // Track stage for accurate abort reporting
-            var stage = AbortionStage.beforeRequest;
-
-            try {
-              final streamedResponse = await httpClient.send(abortableRequest);
-              // If we get here, request was sent successfully
-              stage = AbortionStage.duringResponse;
-              return await http.Response.fromStream(streamedResponse);
-            } on http.RequestAbortedException catch (e) {
-              // Convert http package's abort exception to our AbortedException
-              final correlationId =
-                  context.metadata['correlationId'] as String? ??
-                  context.request.headers['X-Request-ID'] ??
-                  generateRequestId();
-              throw AbortedException(
-                message: 'Request aborted by user',
-                correlationId: correlationId,
-                timestamp: DateTime.now(),
-                stage: stage,
-                reason: e,
-              );
-            }
-          } else {
-            // No abort trigger - normal execution
-            final streamedResponse = await httpClient.send(requestToSend);
-            return http.Response.fromStream(streamedResponse);
-          }
+        Future<http.Response> executeTransport() {
+          ensureNotClosed?.call();
+          return _sendAttempt(context, createRequest());
         }
 
         // Execute with or without retry wrapper
@@ -144,6 +115,118 @@ class InterceptorChain {
 
       return interceptor.intercept(context, next);
     };
+  }
+
+  // Bound both headers and body. A custom client may ignore native abort, so
+  // also release its subscription locally, including a late response.
+  Future<http.Response> _sendAttempt(
+    RequestContext context,
+    http.BaseRequest request,
+  ) async {
+    final config = retryWrapper?.config;
+    final timeout = config?.timeout ?? const Duration(minutes: 5);
+    final elapsed = Stopwatch()..start();
+    final result = Completer<http.Response>();
+    final signal = Completer<void>();
+    StreamSubscription<List<int>>? body;
+    request.followRedirects = allowRedirects(
+      request,
+      config?.redactionList ?? const [],
+    );
+
+    void fail(Object error, [StackTrace? trace]) {
+      if (result.isCompleted) return;
+      result.completeError(transportError(error), trace);
+      signal.complete();
+      body?.cancel().ignore();
+    }
+
+    void abort([Object? cause]) {
+      fail(
+        AbortedException(
+          message: 'Request aborted by user',
+          correlationId:
+              context.metadata['correlationId'] as String? ??
+              request.headers['X-Request-ID'] ??
+              generateRequestId(),
+          timestamp: DateTime.now(),
+          stage: body == null
+              ? AbortionStage.beforeRequest
+              : AbortionStage.duringResponse,
+          reason: cause == null ? null : transportError(cause),
+        ),
+      );
+    }
+
+    Future<void> send() async {
+      try {
+        if (result.isCompleted) return;
+        ensureNotClosed?.call();
+        final response = await httpClient.send(
+          _AbortableRequestWrapper(request, signal.future),
+        );
+        if (result.isCompleted) {
+          response.stream.listen(null).cancel().ignore();
+          return;
+        }
+        final bytes = BytesBuilder(copy: false);
+        body = response.stream.listen(
+          bytes.add,
+          onError: (Object error, StackTrace trace) {
+            if (error is http.RequestAbortedException) {
+              abort(error);
+            } else {
+              fail(error, trace);
+            }
+          },
+          onDone: () {
+            if (result.isCompleted) return;
+            try {
+              result.complete(
+                http.Response.bytes(
+                  bytes.takeBytes(),
+                  response.statusCode,
+                  headers: response.headers,
+                  request: response.request,
+                  isRedirect: response.isRedirect,
+                  persistentConnection: response.persistentConnection,
+                  reasonPhrase: response.reasonPhrase,
+                ),
+              );
+            } catch (error, trace) {
+              fail(error, trace);
+            }
+          },
+        );
+      } on http.RequestAbortedException catch (error) {
+        abort(error);
+      } catch (error, trace) {
+        fail(error, trace);
+      }
+    }
+
+    final timer = Timer(
+      timeout,
+      () => fail(
+        TimeoutException(
+          message: 'Timed out waiting for response',
+          timeout: timeout,
+          elapsed: elapsed.elapsed,
+        ),
+      ),
+    );
+    if (context.abortTrigger case final trigger?) {
+      unawaited(trigger.then((_) => abort(), onError: abort));
+      scheduleMicrotask(send);
+    } else {
+      unawaited(send());
+    }
+    try {
+      return await result.future;
+    } finally {
+      timer.cancel();
+      elapsed.stop();
+    }
   }
 }
 

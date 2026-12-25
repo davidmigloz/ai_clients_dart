@@ -139,8 +139,13 @@ class ApiException extends OllamaException {
 /// Thrown when the API returns a 401 status code, typically indicating
 /// an invalid or expired API key.
 class AuthenticationException extends ApiException {
+  /// Sign-in URL supplied by the server, if present. Treat it as untrusted
+  /// input and validate the origin before offering it to a user.
+  final String? signinUrl;
+
   /// Creates an [AuthenticationException].
   const AuthenticationException({
+    this.signinUrl,
     required super.message,
     super.details,
     super.stackTrace,

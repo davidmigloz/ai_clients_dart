@@ -91,6 +91,7 @@ export 'src/models/account/usage_metrics.dart';
 export 'src/models/account/usage_response.dart';
 export 'src/models/account/usage_selectors.dart';
 export 'src/models/account/usage_summary.dart';
+export 'src/models/account/user_response.dart';
 // Audio Models
 export 'src/models/audio/audio_file.dart';
 export 'src/models/audio/audio_text_request.dart';
