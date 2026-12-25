@@ -375,7 +375,7 @@ class ChatChoice {
     finishReasonValue: identical(finishReason, unsetCopyWithValue)
         ? _finishReasonValue
         : null,
-    hasLogprobs: _hasLogprobs,
+    hasLogprobs: identical(logprobs, unsetCopyWithValue) && _hasLogprobs,
     logprobs: logprobs == unsetCopyWithValue
         ? this.logprobs
         : logprobs as Logprobs?,
