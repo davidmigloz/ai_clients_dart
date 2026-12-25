@@ -905,7 +905,24 @@ Pass a stable, privacy-preserving `safetyIdentifier` of at most 128 characters o
 
 Responses image-tool calls retain `ImageGenerationCallStatus.failed`/`.generating` and optional `error.moderationDetails`, including the stage and public categories. Use supported explicit image models; `gpt-image-1` shut down October 23, 2026.
 
-→ [Offline markup and safety-identifier example](example/image_markup_example.dart)
+When stored edits are enabled, eligible first edits on `gpt-image-2.6-sunburst`
+and edits with a previous request ID are saved by default.
+For eligible JSON edits, set `store: true`, then pass the returned
+`ImageResponse.requestId` to `ImageEditJsonRequest(previousRequestId: id,
+prompt: 'Brighten the sky')`. Omit images to reuse the saved inputs.
+The ID comes from the HTTP `x-request-id` header on buffered calls. A browser
+proxy must expose that header. Your organization needs stored-edit access. Use IDs in the same project. IDs expire
+30 days after the first saved edit. Set `store: false` to opt out. With Zero
+Data Retention, supply images on every request because storage and previous
+IDs are ignored.
+
+If `GeneratedImage.encryptedEditState` is present, preserve the original
+image and state together. Send that image first and pass its state unchanged
+as `encryptedEditState` on a JSON or multipart edit. Keep the opaque state
+private. For multipart edits pass up to fifteen more `ImageEditFile` values
+in `additionalImages`. The primary image always goes first. The streaming completion schema does not promise a state field.
+
+→ [Offline continuation, markup and safety-identifier example](example/image_markup_example.dart)
 
 </details>
 
@@ -2082,7 +2099,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | --- | --- |
 | [images_example.dart](example/images_example.dart) | GPT Image generation |
 | [image_model_selection_example.dart](example/image_model_selection_example.dart) | Local generation/multipart/JSON-edit model contracts without API calls |
-| [image_markup_example.dart](example/image_markup_example.dart) | **Offline.** PNG/reference overlays, safety identifiers and completed edit events |
+| [image_markup_example.dart](example/image_markup_example.dart) | **Offline.** Stored edit continuation, PNG overlays, safety identifiers and completed events |
 | [audio_example.dart](example/audio_example.dart) | Text-to-speech and transcription |
 | [speech_streaming_example.dart](example/speech_streaming_example.dart) | **Offline.** buffered/byte/SSE speech, voice references and usage |
 | [existing_audio_example.dart](example/existing_audio_example.dart) | **Offline.** modern file fields, verbose/raw translation, open/custom Chat voices and AAC |

@@ -106,11 +106,7 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'Images',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'Images',
-    );
+    return _parseImageResponse(response);
   }
 
   /// Streams image generation as Server-Sent Events (GPT image models only).
@@ -225,11 +221,7 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'Images',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'Images',
-    );
+    return _parseImageResponse(response);
   }
 
   /// Creates edited images using JSON payload references.
@@ -258,11 +250,7 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'Images',
     );
-    return parsePrivateAudioResponse(
-      response,
-      ImageResponse.fromJson,
-      'Images',
-    );
+    return _parseImageResponse(response);
   }
 
   /// Streams an image edit using a JSON payload (GPT image models only).
@@ -405,11 +393,23 @@ class ImagesResource extends ResourceBase with StreamingResource {
       interceptorChain: interceptorChain,
       context: 'image variation',
     );
-    return parsePrivateAudioResponse(
+    return _parseImageResponse(response, context: 'image variation');
+  }
+
+  ImageResponse _parseImageResponse(
+    http.Response response, {
+    String context = 'Images',
+  }) {
+    final result = parsePrivateAudioResponse(
       response,
       ImageResponse.fromJson,
-      'image variation',
+      context,
     );
+    final requestId = response.headers.entries
+        .where((entry) => entry.key.toLowerCase() == 'x-request-id')
+        .firstOrNull
+        ?.value;
+    return requestId == null ? result : result.copyWith(requestId: requestId);
   }
 
   http.MultipartRequest _createEditMultipartRequest(ImageEditRequest request) {
@@ -417,18 +417,29 @@ class ImagesResource extends ResourceBase with StreamingResource {
     final url = requestBuilder.buildUrl(_editEndpoint);
     final httpRequest = http.MultipartRequest('POST', url);
 
+    if (request.encryptedEditState case final state?) {
+      httpRequest.fields['encrypted_edit_state'] = state;
+    }
     // Add image file. Passing an explicit Content-Type is required for
     // GPT image models when `stream=true` — the server's streaming
     // multipart parser rejects parts with the default
     // `application/octet-stream` content-type.
-    httpRequest.files.add(
-      http.MultipartFile.fromBytes(
-        'image',
-        request.image,
-        filename: request.imageFilename,
-        contentType: _inferImageContentType(request.imageFilename),
-      ),
-    );
+    final field = request.additionalImages.isEmpty ? 'image' : 'image[]';
+    void addImage(String name, List<int> bytes) {
+      httpRequest.files.add(
+        http.MultipartFile.fromBytes(
+          field,
+          bytes,
+          filename: name,
+          contentType: _inferImageContentType(name),
+        ),
+      );
+    }
+
+    addImage(request.imageFilename, request.image);
+    for (final image in request.additionalImages) {
+      addImage(image.filename, image.bytes);
+    }
 
     // Add mask if provided
     if (request.mask != null) {

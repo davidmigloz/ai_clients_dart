@@ -116,3 +116,12 @@ T? copyImageValue<T>(Object? value, T? current, String context) {
 /// Stable private diagnostic summary.
 String imageIdentifierSummary(String? value) =>
     value == null ? 'null' : '[REDACTED]';
+
+/// Checks opaque edit state without logging its contents.
+void validateEncryptedEditState(String? state) {
+  if (state != null && state.runes.length > 33555456) {
+    throw const FormatException(
+      'encrypted_edit_state exceeds the maximum length',
+    );
+  }
+}

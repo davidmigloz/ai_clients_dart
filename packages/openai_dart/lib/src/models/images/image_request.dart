@@ -392,7 +392,29 @@ class ImageGenerationRequest {
       'partialImages: $partialImages)';
 }
 
-/// A request to edit an existing image via multipart upload.
+/// A supplementary image supplied after the primary multipart input.
+@immutable
+final class ImageEditFile {
+  /// Owns a read-only copy of [bytes]. The file extension determines the media type.
+  ImageEditFile({required this.filename, required List<int> bytes})
+    : bytes = Uint8List.fromList(bytes).asUnmodifiableView();
+
+  /// File name with a PNG, JPEG or WebP extension.
+  final String filename;
+
+  /// Original image data.
+  final Uint8List bytes;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ImageEditFile &&
+      filename == other.filename &&
+      listsEqual(bytes, other.bytes);
+  @override
+  int get hashCode => Object.hash(filename, listHash(bytes));
+}
+
+/// A request to edit one to sixteen images via multipart upload.
 ///
 /// Creates edits or extensions of an existing image using a prompt. For
 /// GPT image models (e.g. `gpt-image-2.5-sunburst`), supports image inputs,
@@ -415,7 +437,9 @@ class ImageEditRequest {
   ImageEditRequest({
     required Uint8List image,
     required this.imageFilename,
+    List<ImageEditFile> additionalImages = const [],
     required this.prompt,
+    this.encryptedEditState,
     Uint8List? mask,
     this.maskFilename,
     Uint8List? markup,
@@ -438,7 +462,8 @@ class ImageEditRequest {
     this.moderation,
     this.stream,
     this.partialImages,
-  }) : image = Uint8List.fromList(image).asUnmodifiableView(),
+  }) : additionalImages = List.unmodifiable(additionalImages),
+       image = Uint8List.fromList(image).asUnmodifiableView(),
        mask = mask == null
            ? null
            : Uint8List.fromList(mask).asUnmodifiableView(),
@@ -447,6 +472,12 @@ class ImageEditRequest {
            : Uint8List.fromList(markup).asUnmodifiableView() {
     validate();
   }
+
+  /// Opaque state paired with the original image, sent unchanged.
+  final String? encryptedEditState;
+
+  /// Up to fifteen additional images, in order after the primary [image].
+  final List<ImageEditFile> additionalImages;
 
   /// The image to edit.
   ///
@@ -541,6 +572,10 @@ class ImageEditRequest {
 
   /// Validates mutually exclusive overlays and the safety identifier.
   void validate() {
+    if (additionalImages.length > 15) {
+      throw const FormatException('Image edits accept at most 16 input images');
+    }
+    validateEncryptedEditState(encryptedEditState);
     validateImageSafetyIdentifier(safetyIdentifier);
     validateImageOutputSettings(
       format: outputFormat?.toJson(),
@@ -572,8 +607,10 @@ class ImageEditRequest {
   /// unchanged unless explicitly overridden.
   ImageEditRequest copyWith({
     Uint8List? image,
+    List<ImageEditFile>? additionalImages,
     String? imageFilename,
     String? prompt,
+    Object? encryptedEditState = unsetCopyWithValue,
     Object? mask = unsetCopyWithValue,
     Object? maskFilename = unsetCopyWithValue,
     Object? markup = unsetCopyWithValue,
@@ -598,7 +635,13 @@ class ImageEditRequest {
     Object? partialImages = unsetCopyWithValue,
   }) {
     return ImageEditRequest(
+      encryptedEditState: copyImageValue<String>(
+        encryptedEditState,
+        this.encryptedEditState,
+        'ImageEditRequest.encryptedEditState',
+      ),
       image: image ?? this.image,
+      additionalImages: additionalImages ?? this.additionalImages,
       imageFilename: imageFilename ?? this.imageFilename,
       prompt: prompt ?? this.prompt,
       mask: mask == unsetCopyWithValue ? this.mask : mask as Uint8List?,
@@ -674,12 +717,14 @@ class ImageEditRequest {
       other is ImageEditRequest &&
           runtimeType == other.runtimeType &&
           listsEqual(image, other.image) &&
+          listsEqual(additionalImages, other.additionalImages) &&
           imageFilename == other.imageFilename &&
           listsEqual(mask, other.mask) &&
           maskFilename == other.maskFilename &&
           listsEqual(markup, other.markup) &&
           markupFilename == other.markupFilename &&
           prompt == other.prompt &&
+          encryptedEditState == other.encryptedEditState &&
           model == other.model &&
           n == other.n &&
           size == other.size &&
@@ -701,7 +746,9 @@ class ImageEditRequest {
 
   @override
   int get hashCode => Object.hashAll([
+    encryptedEditState,
     listHash(image),
+    listHash(additionalImages),
     imageFilename,
     listHash(mask),
     maskFilename,

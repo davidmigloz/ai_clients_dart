@@ -32,6 +32,7 @@ class ImageResponse {
   /// Creates an [ImageResponse].
   ImageResponse({
     required this.created,
+    this.requestId,
     required List<GeneratedImage> data,
     this.hasData = true,
     this.background,
@@ -93,6 +94,10 @@ class ImageResponse {
             ),
     );
   }
+
+  /// HTTP x-request-id, if exposed. Use this to continue a saved JSON edit.
+  /// This transport metadata is absent from the JSON body.
+  final String? requestId;
 
   /// The Unix timestamp when the images were created.
   final int created;
@@ -158,6 +163,7 @@ class ImageResponse {
   /// Copies the response; explicit null clears nullable fields locally.
   ImageResponse copyWith({
     int? created,
+    Object? requestId = unsetCopyWithValue,
     List<GeneratedImage>? data,
     bool? hasData,
     Object? safetyIdentifier = unsetCopyWithValue,
@@ -169,6 +175,11 @@ class ImageResponse {
     Object? usage = unsetCopyWithValue,
     Object? svgUsage = unsetCopyWithValue,
   }) => ImageResponse(
+    requestId: copyImageValue<String>(
+      requestId,
+      this.requestId,
+      'ImageResponse.requestId',
+    ),
     created: created ?? this.created,
     data: data ?? this.data,
     hasData: hasData ?? (!(data == null) || this.hasData),
@@ -211,6 +222,7 @@ class ImageResponse {
       identical(this, other) ||
       other is ImageResponse &&
           runtimeType == other.runtimeType &&
+          requestId == other.requestId &&
           created == other.created &&
           model == other.model &&
           safetyIdentifier == other.safetyIdentifier &&
@@ -225,6 +237,7 @@ class ImageResponse {
 
   @override
   int get hashCode => Object.hash(
+    requestId,
     created,
     model,
     safetyIdentifier,
@@ -251,13 +264,23 @@ class ImageResponse {
 @immutable
 class GeneratedImage {
   /// Creates a [GeneratedImage].
-  const GeneratedImage({this.url, this.b64Json, this.revisedPrompt});
+  const GeneratedImage({
+    this.encryptedEditState,
+    this.url,
+    this.b64Json,
+    this.revisedPrompt,
+  });
 
   /// Creates a [GeneratedImage] from JSON.
   factory GeneratedImage.fromJson(Map<String, dynamic> json) {
     return GeneratedImage(
       url: json['url'] as String?,
       b64Json: json['b64_json'] as String?,
+      encryptedEditState: optionalJsonString(
+        json,
+        'encrypted_edit_state',
+        'GeneratedImage',
+      ),
       revisedPrompt: json['revised_prompt'] as String?,
     );
   }
@@ -276,6 +299,9 @@ class GeneratedImage {
   /// The prompt used after server-side revision (DALL-E 3 only).
   final String? revisedPrompt;
 
+  /// Opaque state to send unchanged with this image on a later edit.
+  final String? encryptedEditState;
+
   /// Whether this image has a URL.
   bool get hasUrl => url != null;
 
@@ -286,6 +312,7 @@ class GeneratedImage {
   Map<String, dynamic> toJson() => {
     if (url != null) 'url': url,
     if (b64Json != null) 'b64_json': b64Json,
+    'encrypted_edit_state': ?encryptedEditState,
     if (revisedPrompt != null) 'revised_prompt': revisedPrompt,
   };
 
@@ -296,10 +323,12 @@ class GeneratedImage {
           runtimeType == other.runtimeType &&
           url == other.url &&
           b64Json == other.b64Json &&
+          encryptedEditState == other.encryptedEditState &&
           revisedPrompt == other.revisedPrompt;
 
   @override
-  int get hashCode => Object.hash(url, b64Json, revisedPrompt);
+  int get hashCode =>
+      Object.hash(url, b64Json, revisedPrompt, encryptedEditState);
 
   @override
   String toString() {

@@ -105,7 +105,10 @@ class ImageReference {
 class ImageEditJsonRequest {
   /// Captures and validates a detached list of image references.
   ImageEditJsonRequest({
-    required List<ImageReference> images,
+    List<ImageReference>? images,
+    this.previousRequestId,
+    this.store,
+    this.encryptedEditState,
     required this.prompt,
     this.mask,
     this.markup,
@@ -126,11 +129,25 @@ class ImageEditJsonRequest {
     this.background,
     this.stream,
     this.partialImages,
-  }) : images = List<ImageReference>.unmodifiable(images) {
+  }) : images = List<ImageReference>.unmodifiable(images ?? const []) {
+    if (images != null && images.isEmpty) {
+      throw const FormatException(
+        'Omit images rather than supplying an empty list',
+      );
+    }
     validate();
   }
 
-  /// Input image references (one through sixteen).
+  /// A saved edit's x-request-id in this project. Ignored with Zero Data Retention.
+  final String? previousRequestId;
+
+  /// Save an eligible JSON edit for later continuation. Omit for service policy.
+  final bool? store;
+
+  /// Opaque state returned alongside the first image, sent unchanged.
+  final String? encryptedEditState;
+
+  /// Input image references. Empty only when reusing the saved edit's inputs.
   final List<ImageReference> images;
 
   /// The edit prompt, one through 32,000 Unicode code points.
@@ -196,19 +213,34 @@ class ImageEditJsonRequest {
 
   /// Parses known fields without coercion.
   factory ImageEditJsonRequest.fromJson(Map<String, dynamic> json) {
-    final input = json['images'];
+    final input = json.containsKey('images')
+        ? json['images']
+        : const <Object?>[];
     if (input is! List) {
       throw const FormatException(
         'ImageEditJsonRequest.images: expected an array',
       );
     }
     return ImageEditJsonRequest(
-      images: [
-        for (final value in input)
-          ImageReference.fromJson(
-            requireJsonObject(value, 'ImageEditJsonRequest.images'),
-          ),
-      ],
+      previousRequestId: optionalJsonString(
+        json,
+        'previous_request_id',
+        'ImageEditJsonRequest',
+      ),
+      store: optionalJsonBool(json, 'store', 'ImageEditJsonRequest'),
+      encryptedEditState: optionalJsonString(
+        json,
+        'encrypted_edit_state',
+        'ImageEditJsonRequest',
+      ),
+      images: !json.containsKey('images')
+          ? null
+          : [
+              for (final value in input)
+                ImageReference.fromJson(
+                  requireJsonObject(value, 'ImageEditJsonRequest.images'),
+                ),
+            ],
       prompt: requireJsonString(json['prompt'], 'ImageEditJsonRequest.prompt'),
       mask: json.containsKey('mask')
           ? ImageReference.fromJson(
@@ -322,7 +354,15 @@ class ImageEditJsonRequest {
         'ImageEditJsonRequest: mask and markup are mutually exclusive',
       );
     }
-    if (images.isEmpty || images.length > 16) {
+    validateEncryptedEditState(encryptedEditState);
+    if (previousRequestId case final id?) {
+      if (id.isEmpty || id.runes.length > 128) {
+        throw const FormatException(
+          'previous_request_id must have 1–128 characters',
+        );
+      }
+    }
+    if ((images.isEmpty && previousRequestId == null) || images.length > 16) {
       throw const FormatException(
         'ImageEditJsonRequest.images: expected 1-16 images',
       );
@@ -348,7 +388,11 @@ class ImageEditJsonRequest {
   Map<String, dynamic> toJson() {
     validate();
     return {
-      'images': images.map((image) => image.toJson()).toList(),
+      'previous_request_id': ?previousRequestId,
+      'store': ?store,
+      'encrypted_edit_state': ?encryptedEditState,
+      if (images.isNotEmpty)
+        'images': images.map((image) => image.toJson()).toList(),
       'prompt': prompt,
       if (mask != null) 'mask': mask!.toJson(),
       if (markup != null) 'markup': markup!.toJson(),
@@ -372,9 +416,14 @@ class ImageEditJsonRequest {
     };
   }
 
-  /// Copies all fields; null omits optional values locally.
+  /// Copies the edit. Set [reuseStoredImages] to omit the local references.
+  /// Otherwise a null [images] argument keeps the existing references.
   ImageEditJsonRequest copyWith({
     List<ImageReference>? images,
+    bool reuseStoredImages = false,
+    Object? previousRequestId = unsetCopyWithValue,
+    Object? encryptedEditState = unsetCopyWithValue,
+    Object? store = unsetCopyWithValue,
     String? prompt,
     Object? mask = unsetCopyWithValue,
     Object? markup = unsetCopyWithValue,
@@ -396,7 +445,26 @@ class ImageEditJsonRequest {
     Object? stream = unsetCopyWithValue,
     Object? partialImages = unsetCopyWithValue,
   }) => ImageEditJsonRequest(
-    images: images ?? this.images,
+    images: reuseStoredImages
+        ? (images == null
+              ? null
+              : throw ArgumentError('Cannot both supply and reuse images'))
+        : images ?? (this.images.isEmpty ? null : this.images),
+    previousRequestId: copyImageValue<String>(
+      previousRequestId,
+      this.previousRequestId,
+      'ImageEditJsonRequest.previousRequestId',
+    ),
+    encryptedEditState: copyImageValue<String>(
+      encryptedEditState,
+      this.encryptedEditState,
+      'ImageEditJsonRequest.encryptedEditState',
+    ),
+    store: copyImageValue<bool>(
+      store,
+      this.store,
+      'ImageEditJsonRequest.store',
+    ),
     prompt: prompt ?? this.prompt,
     mask: copyImageValue<ImageReference>(
       mask,
