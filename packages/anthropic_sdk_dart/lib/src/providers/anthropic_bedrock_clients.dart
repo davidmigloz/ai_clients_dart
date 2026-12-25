@@ -10,6 +10,7 @@ import '../errors/response_error.dart';
 import '../models/messages/message_create_request.dart';
 import '../models/tokens/token_count.dart';
 import '../resources/base_resource.dart';
+import '../resources/bedrock/bedrock_agents_resource.dart';
 import '../resources/bedrock/bedrock_memory_stores.dart';
 import '../resources/bedrock/bedrock_transport.dart';
 import '../resources/message_request_validation.dart';
@@ -149,6 +150,9 @@ final class AnthropicBedrockAgentsClient {
   AnthropicBedrockAgentsClient._(this._client);
   final _ControlClient _client;
   late final _transport = BedrockTransport(_client);
+
+  /// Saved agent definitions and versions.
+  late final agents = BedrockAgentsResource(_transport);
 
   /// Stores, memories and change history.
   late final memoryStores = BedrockMemoryStoresResource(_transport);

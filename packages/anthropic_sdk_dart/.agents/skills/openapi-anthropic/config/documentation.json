@@ -16,6 +16,7 @@
     "streaming_resource"
   ],
   "resource_to_example": {
+    "bedrockAgents": "bedrock_agents",
     "bedrockMemoryStores": "bedrock_memory",
     "bedrockMemories": "bedrock_memory",
     "bedrockMemoryVersions": "bedrock_memory",
