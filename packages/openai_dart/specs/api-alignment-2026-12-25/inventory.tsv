@@ -132,7 +132,7 @@ get	/evals/{eval_id}/runs/{run_id}/output_items	modified	763	legacy-review	evals
 get	/evals/{eval_id}/runs/{run_id}/output_items/{output_item_id}	modified	763	legacy-review	evals	client.evals.runs.output_items.retrieve	/description /x-oaiMeta/legacy
 get	/files	same	771	verify	files	client.files.list	-
 get	/files/{file_id}	same	771	verify	files	client.files.retrieve	-
-get	/files/{file_id}/content	same	771	verify	files	client.files.content,client.files.retrieve_content	-
+get	/files/{file_id}/content	same	769	extend-binary	files	client.files.content,client.files.retrieve_content	-
 get	/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions	modified	763	legacy-review	fineTuning	client.fine_tuning.checkpoints.permissions.retrieve,client.fine_tuning.checkpoints.permissions.list	/deprecated /description /x-oaiMeta/legacy
 get	/fine_tuning/jobs	modified	763	legacy-review	fineTuning	client.fine_tuning.jobs.list	/deprecated /description /x-oaiMeta/legacy
 get	/fine_tuning/jobs/{fine_tuning_job_id}	modified	763	legacy-review	fineTuning	client.fine_tuning.jobs.retrieve	/deprecated /description /x-oaiMeta/legacy
@@ -286,9 +286,9 @@ post	/agents/sessions/{session_id}/events	same	767	verify	agents	client.beta.age
 post	/agents/{agent_id}	same	767	verify	agents	client.beta.agents.update	-
 post	/assistants	modified	763	legacy-review	beta.assistants	client.beta.assistants.create	/description /x-oaiMeta/examples/0/title /x-oaiMeta/examples/1/title /x-oaiMeta/legacy
 post	/assistants/{assistant_id}	modified	763	legacy-review	beta.assistants	client.beta.assistants.update	/description /x-oaiMeta/legacy
-post	/audio/speech	modified	771	verify	audio	client.audio.speech.create	/x-oaiMeta/examples/0/title /x-oaiMeta/examples/1/title /x-oaiMeta/legacy
+post	/audio/speech	modified	771	legacy-review	audio	client.audio.speech.create	/x-oaiMeta/examples/0/title /x-oaiMeta/examples/1/title /x-oaiMeta/legacy
 post	/audio/transcriptions	modified	771	verify	audio	client.audio.transcriptions.create	/description /x-oaiMeta/examples/1/request/javascript /x-oaiMeta/examples/1/title /x-oaiMeta/examples/3/request/curl /x-oaiMeta/examples/3/request/javascript /x-oaiMeta/examples/3/request/python /x-oaiMeta/examples/4/request/csharp /x-oaiMeta/examples/4/request/javascript /x-oaiMeta/examples/4/title /x-oaiMeta/examples/5/request/csharp /x-oaiMeta/examples/5/request/javascript /x-oaiMeta/examples/5/request/python /x-oaiMeta/examples/5/title
-post	/audio/translations	modified	771	verify	audio	client.audio.translations.create	/description /x-oaiMeta/examples/request/csharp /x-oaiMeta/legacy
+post	/audio/translations	modified	771	legacy-review	audio	client.audio.translations.create	/description /x-oaiMeta/examples/request/csharp /x-oaiMeta/legacy
 post	/audio/voice_consents	same	771	verify	audio	client.audio.voice_consents.create	-
 post	/audio/voice_consents/{consent_id}	same	771	verify	audio	client.audio.voice_consents.update	-
 post	/audio/voices	same	771	verify	audio	client.audio.voices.create	-
@@ -298,7 +298,7 @@ post	/chat/completions	modified	763	verify	chat	client.chat.completions.create	/
 post	/chat/completions/{completion_id}	modified	763	implement	gap under chat	client.chat.completions.update	/description
 post	/chatkit/sessions	same	763	verify	chatkit	client.beta.chatkit.sessions.create	-
 post	/chatkit/sessions/{session_id}/cancel	same	763	verify	chatkit	client.beta.chatkit.sessions.cancel	-
-post	/completions	modified	771	verify	completions	client.completions.create	/deprecated /description /x-oaiMeta/examples/0/title /x-oaiMeta/examples/1/title
+post	/completions	modified	763	legacy-review	completions	client.completions.create	/deprecated /description /x-oaiMeta/examples/0/title /x-oaiMeta/examples/1/title
 post	/containers	same	771	verify	containers	client.containers.create	-
 post	/containers/{container_id}/files	same	771	verify	containers	client.containers.files.create	-
 post	/content_provenance_checks	same	771	verify	contentProvenanceChecks	client.content_provenance_checks.create	-

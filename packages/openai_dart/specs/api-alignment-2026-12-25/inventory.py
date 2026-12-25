@@ -52,6 +52,10 @@ def changes(left, right, path=''):
 
 
 def owner(name):
+    if name == '/files/{file_id}/content':
+        return 769
+    if name == '/completions':
+        return 763
     if name in {'AccessProgramsParam-2', 'AccessProgramsResource-2'}:
         return 767
     if name.startswith(('CreateChatCompletion', 'ChatCompletion')):
@@ -75,7 +79,9 @@ def owner(name):
 
 def route_action(route):
     method, path = route.split()
-    if path in {'/images/variations', '/realtime/sessions', '/realtime/transcription_sessions'}:
+    if path == '/files/{file_id}/content':
+        return 'extend-binary'
+    if path in {'/audio/speech', '/audio/translations', '/completions', '/images/variations', '/realtime/sessions', '/realtime/transcription_sessions'}:
         return 'legacy-review'
     if path.startswith(('/threads', '/assistants', '/evals', '/videos', '/fine_tuning')):
         return 'legacy-review'

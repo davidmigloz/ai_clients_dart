@@ -132,3 +132,7 @@ and old webhooks where supported.
   for #767. Retain the unknown-event path for fleet deliveries.
 - #767 also checks the persistent value added to both Agent reasoning effort
   declarations. #764 owns Responses reasoning and continuation acceptance.
+- #769 checks binary file download and media headers separately from the
+  existing text retrieveContent. #763 reviews legacy Completions and the
+  September 28 base model shutdown. #771 checks speech and audio translation
+  guidance. A legacy marker by itself does not imply a service shutdown.
