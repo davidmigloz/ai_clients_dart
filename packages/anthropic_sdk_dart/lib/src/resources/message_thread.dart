@@ -72,10 +72,11 @@ extension MessageThreadResource on MessagesResource {
 void enableRunnerResumption(MessageThread thread) {
   thread._ensureIdle();
   if (thread._request.resumption != null) return;
-  thread._request = snapshotRequest(
-    thread._request.copyWith(resumption: const Resumption.enabled()),
-  );
-  thread._history = thread._history.map(snapshotInput).toList();
+  thread
+    .._request = snapshotRequest(
+      thread._request.copyWith(resumption: const Resumption.enabled()),
+    )
+    .._history = thread._history.map(snapshotInput).toList();
 }
 
 /// Local state for a server-held Messages conversation (beta).
