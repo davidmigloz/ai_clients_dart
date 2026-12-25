@@ -135,10 +135,15 @@ class MessagesResource extends ResourceBase with StreamingResource {
         workspaceId: workspaceId,
       ),
     );
+    applyMessageOptions(headers, body);
     validateMessageRequestVersion(headers['anthropic-version'], body);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
+    withRequestDiagnosticCredentials(
+      httpRequest,
+      messageDiagnosticTokens(body),
+    );
     return interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
   }
 
@@ -170,8 +175,10 @@ class MessagesResource extends ResourceBase with StreamingResource {
         userProfileId: userProfileId,
         workspaceId: workspaceId,
       ),
-      validateHeaders: (headers) =>
-          validateMessageRequestVersion(headers['anthropic-version'], body),
+      validateHeaders: (headers) {
+        applyMessageOptions(headers, body);
+        validateMessageRequestVersion(headers['anthropic-version'], body);
+      },
       abortTrigger: abortTrigger,
       decodeEvent: (event, metadata) =>
           MessageStreamEvent.fromJson(event, responseMetadata: metadata),
@@ -205,10 +212,15 @@ class MessagesResource extends ResourceBase with StreamingResource {
       ),
     );
     final body = request.toJson();
+    applyMessageOptions(headers, body, countTokens: true);
     validateMessageRequestVersion(headers['anthropic-version'], body);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
+    withRequestDiagnosticCredentials(
+      httpRequest,
+      messageDiagnosticTokens(body),
+    );
 
     final response = await interceptorChain.execute(
       httpRequest,

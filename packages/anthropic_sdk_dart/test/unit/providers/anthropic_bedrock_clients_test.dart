@@ -305,8 +305,11 @@ void main() {
         }),
       );
       addTearDown(client.close);
-      expect((await client.messages.create(_request())).id, 'msg_fixture');
-      expect((await client.countInvokeTokens(_request())).inputTokens, 7);
+      final resumable = _request().copyWith(
+        resumption: const Resumption.enabled(),
+      );
+      expect((await client.messages.create(resumable)).id, 'msg_fixture');
+      expect((await client.countInvokeTokens(resumable)).inputTokens, 7);
       expect(requests.map((r) => r.url.pathSegments), [
         ['proxy', 'model', _arn, 'invoke'],
         ['proxy', 'model', _arn, 'count-tokens'],
@@ -330,7 +333,14 @@ void main() {
         inferBody,
         containsPair('anthropic_version', 'bedrock-2023-05-31'),
       );
-      expect(inferBody, containsPair('anthropic_beta', ['beta-a', 'beta-b']));
+      expect(
+        inferBody,
+        containsPair('anthropic_beta', [
+          'beta-a',
+          'beta-b',
+          'resumption-2026-10-08',
+        ]),
+      );
       expect(inferBody, containsPair('max_tokens', 50));
       expect(inferBody, isNot(contains('model')));
       expect(inferBody, isNot(contains('stream')));

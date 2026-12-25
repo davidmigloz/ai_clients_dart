@@ -101,3 +101,83 @@ Never _reject(String field, String advice) {
         'configure apiVersion: AnthropicConfig.legacyApiVersion.',
   );
 }
+
+/// Add selectors only for explicitly requested beta fields, preserving
+/// effective caller headers. Batch items share the same header.
+void applyMessageOptions(
+  Map<String, String> headers,
+  Map<String, dynamic> body, {
+  bool countTokens = false,
+}) {
+  final required = <String>{};
+  void inspect(Map<String, dynamic> params, {bool batch = false}) {
+    if (params['server_timeout_minutes'] case final int minutes
+        when minutes < 15 || minutes > 60) {
+      throw const ValidationException(
+        fieldErrors: {
+          'server_timeout_minutes': ['Expected 15 to 60'],
+        },
+        message: 'server_timeout_minutes must be between 15 and 60',
+      );
+    }
+    if (params.containsKey('resumption') ||
+        params.containsKey('server_timeout_minutes')) {
+      required.add('resumption-2026-10-08');
+    }
+    if (params['thinking'] case {'display': 'titles'}) {
+      required.add('thinking-display-titles-2026-12-01');
+    }
+    if (params.containsKey('billing_policy')) {
+      required.add('user-profiles-billing-2026-10-01');
+      // Batches report unsupported customer billing on individual items.
+      if (params['billing_policy'] case {
+        'bill_to': 'user_profile',
+      } when !batch && !countTokens) {
+        if (!headers.entries.any(
+          (e) =>
+              e.key.toLowerCase() == 'anthropic-user-profile-id' &&
+              e.value.trim().isNotEmpty,
+        )) {
+          throw const ValidationException(
+            fieldErrors: {
+              'userProfileId': ['Required for linked billing'],
+            },
+            message: 'Customer billing requires a user profile ID',
+          );
+        }
+      }
+    }
+  }
+
+  if (body['requests'] case final List<Object?> requests) {
+    for (final item in requests) {
+      if (item case {'params': final Map<String, dynamic> params}) {
+        inspect(params, batch: true);
+      }
+    }
+  } else {
+    inspect(body);
+  }
+  if (required.isNotEmpty) {
+    headers['anthropic-beta'] = {
+      for (final flag
+          in headers['anthropic-beta']?.split(',') ?? const <String>[])
+        if (flag.trim().isNotEmpty) flag.trim(),
+      ...required,
+    }.join(',');
+  }
+}
+
+/// Opaque tokens that services may echo in response diagnostics.
+Set<String> messageDiagnosticTokens(Map<String, dynamic> body) => {
+  if (body['resumption'] case {
+    'token': final String token,
+  } when token.isNotEmpty)
+    token,
+  if (body['requests'] case final List<Object?> requests)
+    for (final item in requests)
+      if (item case {
+        'params': {'resumption': {'token': final String token}},
+      } when token.isNotEmpty)
+        token,
+};

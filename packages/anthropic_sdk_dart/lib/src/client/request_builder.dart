@@ -90,6 +90,7 @@ class RequestBuilder {
     return switch (lower) {
       'anthropic-version' ||
       'anthropic-workspace-id' ||
+      'anthropic-user-profile-id' ||
       'anthropic-beta' => lower,
       _ => key,
     };

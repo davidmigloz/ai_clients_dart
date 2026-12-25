@@ -8,6 +8,21 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Update request overrides and thinking display switches
+
+Handle `ThinkingDisplayMode.titles` in exhaustive switches. Regenerate mocks
+for `MessageCreateRequest` and `TokenCountRequest`. Implementations must add
+nullable `resumption` and `billingPolicy` fields and the corresponding
+`copyWith` parameters. Creation requests also have `serverTimeoutMinutes`.
+
+```dart
+// Before
+final request = MessageCreateRequest(model: model, messages: history, maxTokens: 1024);
+
+// After, to opt into resumable output
+final resumable = request.copyWith(resumption: const Resumption.enabled());
+```
+
 ### Handle stops beyond refusals
 
 The beta API can return stop details for any stop reason. Message, delta

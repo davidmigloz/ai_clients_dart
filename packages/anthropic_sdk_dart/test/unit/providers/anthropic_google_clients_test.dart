@@ -17,6 +17,37 @@ const _proxyHeaders = {
 };
 
 void main() {
+  test('Vertex keeps resumption after messages for prompt caching', () async {
+    final requests = <http.Request>[];
+    final client = AnthropicVertexClient(
+      projectId: _project,
+      region: 'us-east5',
+      accessToken: _token,
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('count-tokens:rawPredict')) {
+          return _json('{"input_tokens":3}');
+        }
+        return _stream();
+      }),
+    );
+    addTearDown(client.close);
+    final request = _request().copyWith(resumption: const Resumption.enabled());
+    await client.messages.createStream(request).drain<void>();
+    await client.messages.countTokens(
+      TokenCountRequest.fromMessageCreateRequest(request),
+    );
+    expect(requests, hasLength(2));
+    for (final req in requests) {
+      expect(req.headers['anthropic-beta'], 'resumption-2026-10-08');
+      expect(req.body.indexOf('"messages"'), greaterThanOrEqualTo(0));
+      expect(
+        req.body.indexOf('"resumption"'),
+        greaterThan(req.body.indexOf('"messages"')),
+      );
+    }
+  });
+
   test(
     'Google native user profile malformed success does not echo OAuth',
     () async {
