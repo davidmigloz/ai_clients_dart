@@ -57,7 +57,7 @@ class MessageStreamAccumulator {
   Usage? _usage;
   StopReason? _stopReason;
   String? _stopReasonValue;
-  RefusalStopDetails? _stopDetails;
+  StopDetails? _stopDetails;
   String? _stopSequence;
   Container? _container;
   Diagnostics? _diagnostics;
@@ -225,9 +225,7 @@ class MessageStreamAccumulator {
   /// The stop reason from the `message_delta` event.
   StopReason? get stopReason => _stopReason;
 
-  /// Structured refusal details, only populated when
-  /// [stopReason] is [StopReason.refusal].
-  RefusalStopDetails? get stopDetails => _stopDetails;
+  StopDetails? get stopDetails => _stopDetails;
 
   /// The stop sequence from the `message_delta` event.
   String? get stopSequence => _stopSequence;
