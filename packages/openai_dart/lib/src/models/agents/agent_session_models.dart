@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import '../common/copy_with_sentinel.dart';
+import '../responses/config/access_programs.dart';
 import 'agent_config.dart';
 import 'agent_enums.dart';
 import 'agent_json_helpers.dart';
@@ -18,6 +19,8 @@ part 'agent_session_initial_items.dart';
 part 'agent_session_history.dart';
 part 'agent_session_items.dart';
 part 'agent_session_mcp_approvals.dart';
+part 'agent_defaults.dart';
+part 'agent_outcomes.dart';
 part 'agent_session_options.dart';
 part 'agent_session_tools.dart';
 part 'agent_session_tools_stores.dart';

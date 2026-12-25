@@ -2,6 +2,7 @@ import '../common/copy_with_sentinel.dart';
 import 'agent_config.dart';
 import 'agent_enums.dart';
 import 'agent_json_helpers.dart';
+import 'agent_session_models.dart';
 import 'agent_settings.dart';
 import 'agent_tools.dart';
 
@@ -138,6 +139,8 @@ final class AgentList extends AgentJsonModel {
 final class Agent extends AgentJsonModel {
   /// Creates a validated [Agent].
   Agent({
+    this.defaultEnvironment,
+    bool hasDefaultEnvironment = false,
     this.compaction,
     this.experimental,
     required this.createdAt,
@@ -153,9 +156,12 @@ final class Agent extends AgentJsonModel {
     required List<AgentToolResource> tools,
     required this.updatedAt,
     Map<String, dynamic> rawJson = const {},
-  }) : metadata = Map<String, String>.unmodifiable(metadata),
+  }) : hasDefaultEnvironment =
+           hasDefaultEnvironment || defaultEnvironment != null,
+       metadata = Map<String, String>.unmodifiable(metadata),
        tools = List.unmodifiable(tools),
        rawJson = agentExtras(rawJson, const [
+         'default_environment',
          'compaction',
          'experimental',
          'created_at',
@@ -223,10 +229,26 @@ final class Agent extends AgentJsonModel {
   /// Detached received extras; declared fields cannot be overridden.
   final Map<String, dynamic> rawJson;
 
+  /// Execution environment inherited by sessions unless overridden.
+  final AgentDefaultEnvironmentResource? defaultEnvironment;
+
+  /// Whether the response contains `default_environment`.
+  final bool hasDefaultEnvironment;
+
   /// Parses [Agent] with contextual, payload-free errors.
   factory Agent.fromJson(Map<String, dynamic> json) {
     requireAgentTag(json, 'object', 'agent', 'Agent');
     return Agent(
+      defaultEnvironment: optionalAgentValue(
+        json,
+        'default_environment',
+        'Agent.defaultEnvironment',
+        (value, context) => AgentDefaultEnvironmentResource.fromJson(
+          requireAgentObject(value, context),
+        ),
+        nullable: true,
+      ),
+      hasDefaultEnvironment: json.containsKey('default_environment'),
       compaction: optionalAgentValue(
         json,
         'compaction',
@@ -339,6 +361,7 @@ final class Agent extends AgentJsonModel {
       rawJson: {
         for (final entry in json.entries)
           if (!const [
+            'default_environment',
             'compaction',
             'experimental',
             'created_at',
@@ -391,6 +414,8 @@ final class Agent extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    if (hasDefaultEnvironment)
+      'default_environment': defaultEnvironment?.toJson(),
     ...rawJson,
     if (compaction != null) 'compaction': compaction!.toJson(),
     if (experimental != null) 'experimental': experimental!.toJson(),
@@ -411,6 +436,8 @@ final class Agent extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   Agent copyWith({
+    Object? defaultEnvironment = unsetCopyWithValue,
+    bool? hasDefaultEnvironment,
     Object? compaction = unsetCopyWithValue,
     Object? experimental = unsetCopyWithValue,
     int? createdAt,
@@ -427,6 +454,15 @@ final class Agent extends AgentJsonModel {
     int? updatedAt,
     Map<String, dynamic>? rawJson,
   }) => Agent(
+    defaultEnvironment: copyAgentValue<AgentDefaultEnvironmentResource>(
+      defaultEnvironment,
+      this.defaultEnvironment,
+      'Agent.defaultEnvironment',
+    ),
+    hasDefaultEnvironment:
+        hasDefaultEnvironment ??
+        (!identical(defaultEnvironment, unsetCopyWithValue) ||
+            this.hasDefaultEnvironment),
     compaction: copyAgentValue<AgentCompaction>(
       compaction,
       this.compaction,
@@ -465,6 +501,8 @@ final class Agent extends AgentJsonModel {
 final class CreateAgentRequest extends AgentJsonModel {
   /// Creates a validated [CreateAgentRequest].
   CreateAgentRequest({
+    AgentDefaultEnvironment? defaultEnvironment,
+    bool clearDefaultEnvironment = false,
     AgentCompactionConfig? compaction,
     bool clearCompaction = false,
     this.experimental,
@@ -485,7 +523,9 @@ final class CreateAgentRequest extends AgentJsonModel {
     bool clearText = false,
     List<AgentTool>? tools,
     bool clearTools = false,
-  }) : compaction = clearCompaction ? null : compaction,
+  }) : clearDefaultEnvironment = clearDefaultEnvironment,
+       defaultEnvironment = clearDefaultEnvironment ? null : defaultEnvironment,
+       compaction = clearCompaction ? null : compaction,
        clearCompaction = clearCompaction,
        clearInstructions = clearInstructions,
        instructions = clearInstructions ? null : instructions,
@@ -574,9 +614,16 @@ final class CreateAgentRequest extends AgentJsonModel {
   /// Sends `tools: null`, rather than omitting it.
   final bool clearTools;
 
+  /// Execution environment inherited by sessions unless overridden.
+  final AgentDefaultEnvironment? defaultEnvironment;
+
+  /// Sends explicit null for `default_environment`.
+  final bool clearDefaultEnvironment;
+
   /// Parses [CreateAgentRequest] with contextual, payload-free errors.
   factory CreateAgentRequest.fromJson(Map<String, dynamic> json) {
     requireClosedAgentJson(json, const [
+      'default_environment',
       'compaction',
       'experimental',
       'instructions',
@@ -590,6 +637,18 @@ final class CreateAgentRequest extends AgentJsonModel {
       'tools',
     ], 'CreateAgentRequest');
     return CreateAgentRequest(
+      defaultEnvironment: optionalAgentValue(
+        json,
+        'default_environment',
+        'CreateAgentRequest.defaultEnvironment',
+        (value, context) => AgentDefaultEnvironment.fromJson(
+          requireAgentObject(value, context),
+        ),
+        nullable: true,
+      ),
+      clearDefaultEnvironment:
+          json.containsKey('default_environment') &&
+          json['default_environment'] == null,
       compaction: optionalAgentValue(
         json,
         'compaction',
@@ -775,6 +834,10 @@ final class CreateAgentRequest extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    if (clearDefaultEnvironment)
+      'default_environment': null
+    else
+      'default_environment': ?defaultEnvironment?.toJson(),
     if (clearCompaction)
       'compaction': null
     else if (compaction != null)
@@ -808,6 +871,8 @@ final class CreateAgentRequest extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   CreateAgentRequest copyWith({
+    Object? defaultEnvironment = unsetCopyWithValue,
+    bool? clearDefaultEnvironment,
     Object? compaction = unsetCopyWithValue,
     bool? clearCompaction,
     Object? experimental = unsetCopyWithValue,
@@ -829,6 +894,16 @@ final class CreateAgentRequest extends AgentJsonModel {
     Object? tools = unsetCopyWithValue,
     bool? clearTools,
   }) => CreateAgentRequest(
+    defaultEnvironment: copyAgentValue<AgentDefaultEnvironment>(
+      defaultEnvironment,
+      this.defaultEnvironment,
+      'CreateAgentRequest.defaultEnvironment',
+    ),
+    clearDefaultEnvironment:
+        clearDefaultEnvironment ??
+        (identical(defaultEnvironment, unsetCopyWithValue)
+            ? this.clearDefaultEnvironment
+            : defaultEnvironment == null),
     compaction: copyAgentValue<AgentCompactionConfig>(
       compaction,
       this.compaction,
@@ -1168,6 +1243,8 @@ final class AgentErrorResponse extends AgentJsonModel {
 final class UpdateAgentRequest extends AgentJsonModel {
   /// Creates a validated [UpdateAgentRequest].
   UpdateAgentRequest({
+    AgentDefaultEnvironment? defaultEnvironment,
+    bool clearDefaultEnvironment = false,
     AgentCompactionConfig? compaction,
     bool clearCompaction = false,
     this.experimental,
@@ -1188,7 +1265,9 @@ final class UpdateAgentRequest extends AgentJsonModel {
     bool clearText = false,
     List<AgentTool>? tools,
     bool clearTools = false,
-  }) : compaction = clearCompaction ? null : compaction,
+  }) : clearDefaultEnvironment = clearDefaultEnvironment,
+       defaultEnvironment = clearDefaultEnvironment ? null : defaultEnvironment,
+       compaction = clearCompaction ? null : compaction,
        clearCompaction = clearCompaction,
        clearInstructions = clearInstructions,
        instructions = clearInstructions ? null : instructions,
@@ -1277,9 +1356,16 @@ final class UpdateAgentRequest extends AgentJsonModel {
   /// Sends `tools: null`, rather than omitting it.
   final bool clearTools;
 
+  /// Execution environment inherited by sessions unless overridden.
+  final AgentDefaultEnvironment? defaultEnvironment;
+
+  /// Sends explicit null for `default_environment`.
+  final bool clearDefaultEnvironment;
+
   /// Parses [UpdateAgentRequest] with contextual, payload-free errors.
   factory UpdateAgentRequest.fromJson(Map<String, dynamic> json) {
     requireClosedAgentJson(json, const [
+      'default_environment',
       'compaction',
       'experimental',
       'instructions',
@@ -1293,6 +1379,18 @@ final class UpdateAgentRequest extends AgentJsonModel {
       'tools',
     ], 'UpdateAgentRequest');
     return UpdateAgentRequest(
+      defaultEnvironment: optionalAgentValue(
+        json,
+        'default_environment',
+        'UpdateAgentRequest.defaultEnvironment',
+        (value, context) => AgentDefaultEnvironment.fromJson(
+          requireAgentObject(value, context),
+        ),
+        nullable: true,
+      ),
+      clearDefaultEnvironment:
+          json.containsKey('default_environment') &&
+          json['default_environment'] == null,
       compaction: optionalAgentValue(
         json,
         'compaction',
@@ -1480,6 +1578,10 @@ final class UpdateAgentRequest extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    if (clearDefaultEnvironment)
+      'default_environment': null
+    else
+      'default_environment': ?defaultEnvironment?.toJson(),
     if (clearCompaction)
       'compaction': null
     else if (compaction != null)
@@ -1513,6 +1615,8 @@ final class UpdateAgentRequest extends AgentJsonModel {
 
   /// Copies values; omitted arguments retain their values and null presence.
   UpdateAgentRequest copyWith({
+    Object? defaultEnvironment = unsetCopyWithValue,
+    bool? clearDefaultEnvironment,
     Object? compaction = unsetCopyWithValue,
     bool? clearCompaction,
     Object? experimental = unsetCopyWithValue,
@@ -1534,6 +1638,16 @@ final class UpdateAgentRequest extends AgentJsonModel {
     Object? tools = unsetCopyWithValue,
     bool? clearTools,
   }) => UpdateAgentRequest(
+    defaultEnvironment: copyAgentValue<AgentDefaultEnvironment>(
+      defaultEnvironment,
+      this.defaultEnvironment,
+      'UpdateAgentRequest.defaultEnvironment',
+    ),
+    clearDefaultEnvironment:
+        clearDefaultEnvironment ??
+        (identical(defaultEnvironment, unsetCopyWithValue)
+            ? this.clearDefaultEnvironment
+            : defaultEnvironment == null),
     compaction: copyAgentValue<AgentCompactionConfig>(
       compaction,
       this.compaction,

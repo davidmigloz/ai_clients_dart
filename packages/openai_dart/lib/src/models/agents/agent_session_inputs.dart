@@ -798,6 +798,11 @@ sealed class AgentSessionInput extends AgentJsonModel {
   /// Parses a known contract or detached future received value.
   factory AgentSessionInput.fromJson(Map<String, dynamic> json) {
     return switch (requireAgentString(json['type'], 'AgentSessionInput.type')) {
+      'agent.session.input.set_outcome' => AgentSessionSetOutcomeInput.fromJson(
+        json,
+      ),
+      'agent.session.input.clear_outcome' =>
+        AgentSessionClearOutcomeInput.fromJson(json),
       'agent.session.input.cancel' => AgentSessionCancelInput.fromJson(json),
       'agent.session.input.computer_use_approval_request_result' =>
         AgentSessionApprovalResultInput.fromJson(json),
@@ -815,6 +820,14 @@ sealed class AgentSessionInput extends AgentJsonModel {
   String get type;
   @override
   Map<String, dynamic> toJson();
+
+  /// Sets evaluation criteria.
+  const factory AgentSessionInput.setOutcome({required AgentOutcome outcome}) =
+      AgentSessionSetOutcomeInput;
+
+  /// Removes evaluation criteria.
+  const factory AgentSessionInput.clearOutcome() =
+      AgentSessionClearOutcomeInput;
 
   /// Builds the `agent.session.input.cancel` contract.
   factory AgentSessionInput.cancel() = AgentSessionCancelInput;
@@ -859,6 +872,8 @@ final class UnknownAgentSessionInput extends AgentSessionInput {
       'UnknownAgentSessionInput.type',
     );
     if (const [
+      'agent.session.input.set_outcome',
+      'agent.session.input.clear_outcome',
       'agent.session.input.cancel',
       'agent.session.input.computer_use_approval_request_result',
       'agent.session.input.mcp_approval_request_result',

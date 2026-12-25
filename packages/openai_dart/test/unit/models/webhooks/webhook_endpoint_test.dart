@@ -1178,6 +1178,8 @@ void main() {
       'agent.environment.suspended',
       'agent.environment.expired',
       'agent.session.created',
+      'agent.session.async_action_requested',
+      'agent.fleet.finished',
       'agent.session.action_required',
       'agent.session.in_progress',
       'agent.session.idle',
@@ -1188,10 +1190,10 @@ void main() {
       'live.transport.connected',
     ];
     test(
-      'contains all 30 canonical choices including the connected transport',
+      'contains all 32 canonical choices including the connected transport',
       () {
         expect(WebhookEventType.values.map((value) => value.value), expected);
-        expect(WebhookEventType.values.length, 30);
+        expect(WebhookEventType.values.length, 32);
       },
     );
     for (final wire in expected) {

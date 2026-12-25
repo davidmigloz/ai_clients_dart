@@ -4,18 +4,42 @@ part of 'agent_session_models.dart';
 void _validateAgentSessionCreation({
   required String? agentId,
   required AgentSessionAgentConfig? agent,
-  required AgentSessionEnvironment environment,
+  required AgentSessionEnvironment? environment,
+  required List<AgentSessionInput>? events,
   required AgentSessionInitialInput? input,
   required bool stream,
 }) {
-  if (agentId == null && agent?.model == null) {
+  if (agentId != null && agent?.id != null) {
+    throw const FormatException(
+      'Do not supply agent_id with an edited saved agent',
+    );
+  }
+  if (agentId == null && agent?.model == null && agent?.id == null) {
     throw const FormatException(
       'Session creation requires agentId or agent.model',
     );
   }
-  if ((environment.type == 'none' ||
-          (stream && environment.type != 'self_hosted')) &&
-      input == null) {
+  if (environment != null && agent?.defaultEnvironment != null) {
+    throw const FormatException('Choose one session environment');
+  }
+  var message = false;
+  var outcome = false;
+  for (final event in events ?? const <AgentSessionInput>[]) {
+    event.validate();
+    if (event is AgentSessionSetOutcomeInput && !outcome && !message) {
+      outcome = true;
+    } else if (event is AgentSessionMessageInput && !message && input == null) {
+      message = true;
+    } else {
+      throw const FormatException(
+        'Initial events allow one outcome before one message, with no duplicate input',
+      );
+    }
+  }
+  final target = environment?.type ?? agent?.defaultEnvironment?.type;
+  if ((target == 'none' || (stream && target != 'self_hosted')) &&
+      input == null &&
+      !message) {
     throw const FormatException(
       'Session creation requires initial input for this mode',
     );
@@ -30,6 +54,9 @@ void _validateAgentSessionRuntimeBudget(Map<String, dynamic> body) {
   var size = 0;
   if (body['input'] != null) {
     size += utf8.encode(jsonEncode(body['input'])).length;
+  }
+  if (body['events'] != null) {
+    size += utf8.encode(jsonEncode(body['events'])).length;
   }
   final agent = body['agent'];
   if (agent is Map<String, dynamic>) {

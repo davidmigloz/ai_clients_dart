@@ -901,3 +901,130 @@ class RealtimeCallIncomingWebhookData with _WebhookValue {
   String toString() =>
       'RealtimeCallIncomingWebhookData(callId: [REDACTED], sipHeaders: ${sipHeaders.length} items, sipMediaSecurity: ${sipMediaSecurity == null ? null : "[REDACTED]"}, rawJson: ${rawJson.length} entries)';
 }
+
+/// A function call awaiting asynchronous fulfillment.
+final class AgentSessionRequestedActionPayloadResource with _WebhookValue {
+  /// Creates the fixed function-call action.
+  AgentSessionRequestedActionPayloadResource({
+    required this.turnId,
+    required this.callId,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = _snapshotWebhookJson(rawJson, 'requested_action');
+
+  /// Associated turn.
+  final String turnId;
+
+  /// Correlation ID for the eventual result.
+  final String callId;
+
+  /// Fixed action kind.
+  String get type => 'function_call';
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Parses the required identifiers.
+  factory AgentSessionRequestedActionPayloadResource.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    requireJsonType(json, 'function_call', 'requested_action');
+    return AgentSessionRequestedActionPayloadResource(
+      turnId: requireJsonString(json['turn_id'], 'turn_id'),
+      callId: requireJsonString(json['call_id'], 'call_id'),
+      rawJson: json,
+    );
+  }
+
+  /// Copies identifiers while retaining future metadata.
+  AgentSessionRequestedActionPayloadResource copyWith({
+    String? turnId,
+    String? callId,
+    Map<String, dynamic>? rawJson,
+  }) => AgentSessionRequestedActionPayloadResource(
+    turnId: turnId ?? this.turnId,
+    callId: callId ?? this.callId,
+    rawJson: rawJson ?? this.rawJson,
+  );
+  @override
+  Map<String, dynamic> _valueJson() => _mergeWebhookJson(
+    rawJson,
+    {'type', 'turn_id', 'call_id'},
+    {'type': type, 'turn_id': turnId, 'call_id': callId},
+  );
+}
+
+/// Notification payload for `AgentSessionAsyncActionRequestedPayloadResource`.
+///
+/// Future received metadata is preserved as a finite immutable JSON snapshot.
+/// Replacing a child uses that child's complete JSON; cleared metadata is not
+/// inherited from a prior parent snapshot. Diagnostics redact payload values.
+@immutable
+class AgentSessionAsyncActionRequestedPayloadResource with _WebhookValue {
+  /// id received from the provider.
+  final String id;
+
+  /// requested_action received from the provider.
+  final AgentSessionRequestedActionPayloadResource requestedAction;
+
+  /// Finite, deeply immutable received metadata.
+  @override
+  final Map<String, dynamic> rawJson;
+
+  /// Creates AgentSessionAsyncActionRequestedPayloadResource.
+  AgentSessionAsyncActionRequestedPayloadResource({
+    required this.id,
+    required this.requestedAction,
+    Map<String, dynamic> rawJson = const {},
+  }) : rawJson = _snapshotWebhookJson(
+         rawJson,
+         'AgentSessionAsyncActionRequestedPayloadResource.rawJson',
+       ) {
+    _snapshotWebhookJson(
+      _valueJson(),
+      'AgentSessionAsyncActionRequestedPayloadResource',
+    );
+  }
+
+  /// Parses a received AgentSessionAsyncActionRequestedPayloadResource, without authenticating a signature.
+  factory AgentSessionAsyncActionRequestedPayloadResource.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final snapshot = _snapshotWebhookJson(
+      json,
+      'AgentSessionAsyncActionRequestedPayloadResource',
+    );
+    return AgentSessionAsyncActionRequestedPayloadResource(
+      id: requireJsonString(
+        snapshot['id'],
+        'AgentSessionAsyncActionRequestedPayloadResource.id',
+      ),
+      requestedAction: AgentSessionRequestedActionPayloadResource.fromJson(
+        requireJsonObject(
+          snapshot['requested_action'],
+          'AgentSessionAsyncActionRequestedPayloadResource.requested_action',
+        ),
+      ),
+      rawJson: snapshot,
+    );
+  }
+  @override
+  Map<String, dynamic> _valueJson() => _mergeWebhookJson(
+    rawJson,
+    {'id', 'requested_action'},
+    {'id': id, 'requested_action': requestedAction.toJson()},
+  );
+
+  /// Copies fields; explicit null removes optional keys and rawJson replaces
+  /// all future metadata. Complete child replacement never retains stale keys.
+  AgentSessionAsyncActionRequestedPayloadResource copyWith({
+    String? id,
+    AgentSessionRequestedActionPayloadResource? requestedAction,
+    Map<String, dynamic>? rawJson,
+  }) => AgentSessionAsyncActionRequestedPayloadResource(
+    id: id ?? this.id,
+    requestedAction: requestedAction ?? this.requestedAction,
+    rawJson: rawJson ?? this.rawJson,
+  );
+  @override
+  String toString() =>
+      'AgentSessionAsyncActionRequestedPayloadResource(id: [REDACTED], requestedAction: [REDACTED], rawJson: ${rawJson.length} entries)';
+}

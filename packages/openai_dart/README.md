@@ -1576,7 +1576,37 @@ Future<void> main() async {
 }
 ```
 
+Set `defaultEnvironment` to `AgentDefaultEnvironment.none()` or pass hosted
+settings to `AgentDefaultEnvironment.hosted`. Omit the session environment to
+inherit the saved default. Supply an override on the session or its inline
+agent, never both. Use `clearDefaultEnvironment: true` to reset a saved
+default. For a one-session edit, supply the agent ID with an override
+configuration. A complete edited GET value carries its own ID and object,
+so omit the separate agent ID in that form.
+
 → [Full example](example/saved_agents_example.dart)
+
+</details>
+
+<details>
+<summary><b>How do I track Managed Agent outcomes?</b></summary>
+
+Supply a set-outcome command before the initial message. Send the message
+as input or as the second event. Keep the two forms mutually exclusive.
+Successful root turns can be evaluated until the iteration limit. Read
+`session.outcome` for remaining iterations. Use
+`client.agents.sessions.evaluations.list(sessionId, outcomeId)` and
+`retrieve(sessionId, outcomeId, evaluationId)` for the evaluation history.
+Use the page's last ID as the next cursor. To stop evaluation, submit
+`AgentSessionInput.clearOutcome()` through session events.
+
+Evaluation heartbeats and budget percentages are progress. Wait for the
+run's idle boundary before consuming its result. Verify webhook signatures
+before using asynchronous function call identifiers. Project subscriptions
+also accept `agent.fleet.finished`. Its payload remains opaque. Apply
+`fleetId` to the sessions list to fetch members.
+
+→ [Offline outcome example](example/agent_outcomes_example.dart)
 
 </details>
 
@@ -2182,6 +2212,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [agent_sessions_example.dart](example/agent_sessions_example.dart) | **Offline.** durable sessions, persistent observation, manual function result and explicit cancellation |
 | [agent_browser_actions_example.dart](example/agent_browser_actions_example.dart) | **Offline.** explicit origin decisions, private authentication and observed acceptance |
 | [agent_session_recovery_example.dart](example/agent_session_recovery_example.dart) | **Offline.** subscribe/buffer, current-state/history reconciliation and local observer cleanup |
+| [agent_outcomes_example.dart](example/agent_outcomes_example.dart) | **Offline.** configure evaluation and inspect a feedback result |
 | [agent_session_run_example.dart](example/agent_session_run_example.dart) | **Offline.** lazy idle follow-up, selected root boundary, controlled pulls and separate cancellation |
 | [agent_local_tools_example.dart](example/agent_local_tools_example.dart) | **Offline.** opt-in sequential function dispatch for streamed creation or idle follow-up |
 | [agent_session_result_example.dart](example/agent_session_result_example.dart) | **Offline.** raw/typed completed results, partial cursor continuation and local parse failure |

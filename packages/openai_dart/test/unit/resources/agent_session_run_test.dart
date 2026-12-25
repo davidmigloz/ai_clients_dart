@@ -220,6 +220,37 @@ void main() {
         _turn('other-end', 'completed', turnId: 'other'),
         _state('idle-unrelated'),
         _turn('root-end', 'completed'),
+        {
+          'type': 'agent.session.outcome.set',
+          'event_id': 'goal',
+          'session_id': 'session',
+          'outcome_id': 'goal',
+        },
+        {
+          'type': 'agent.session.budget_consumed_percentage',
+          'event_id': 'spent',
+          'session_id': 'session',
+          'threshold_percentage': 75,
+          'spend_control': {'currency': 'usd', 'limit': 100},
+        },
+        {
+          'type': 'agent.session.outcome.evaluation.heartbeat',
+          'event_id': 'evaluating',
+          'session_id': 'session',
+          'turn_id': 'root',
+          'evaluation': {
+            'id': 'evaluation',
+            'turn_id': 'root',
+            'outcome_id': 'goal',
+            'session_id': 'session',
+            'iteration': 1,
+            'status': 'in_progress',
+            'usage': null,
+            'verdict': null,
+            'feedback': null,
+            'error': null,
+          },
+        },
         _state('idle-final'),
       ];
       t.input = (_) async {
