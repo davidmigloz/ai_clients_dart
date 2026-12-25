@@ -103,6 +103,7 @@ StreamTransformer<MessageStreamEvent, String> _deltaStrings(
         ..close();
       return;
     }
+    if (event is ContentBlockDeltaEvent && event.replayed == true) return;
     final delta = select(event);
     if (delta != null) sink.add(delta);
   },

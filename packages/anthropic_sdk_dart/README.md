@@ -339,6 +339,12 @@ The stream emits a terminal `ErrorEvent` for an in-band API error. Its
 same event. Future event types arrive as
 `UnknownMessageStreamEvent` and retain their JSON payload.
 
+In the resumption beta, `Message.incompleteContent` holds unfinished output.
+Never parse partial JSON or run an unfinished tool. Only complete blocks
+belong in the next request. Delta helpers skip replayed output while
+`finalMessage()` includes the full text. Raw event consumers can check
+`ContentBlockDeltaEvent.replayed` and `ContentBlockStopEvent.incomplete`.
+
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart)
 
 </details>

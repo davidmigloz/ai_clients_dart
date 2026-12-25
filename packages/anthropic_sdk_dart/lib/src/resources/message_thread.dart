@@ -219,7 +219,9 @@ final class MessageThread {
           );
           await for (final event in stream) {
             accumulator.add(event);
-            if (event case ContentBlockStopEvent(:final index)) {
+            if (event case ContentBlockStopEvent(
+              :final index,
+            ) when event.incomplete != true) {
               completedBlocks.add(index);
             }
             if (event is MessageStopEvent && !completed) {
