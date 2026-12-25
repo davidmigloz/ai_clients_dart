@@ -179,9 +179,9 @@ class TokenCountRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'model': model,
-    'resumption': ?resumption?.toJson(),
     'billing_policy': ?billingPolicy?.toJson(),
     'messages': messages.map((e) => e.toJson()).toList(),
+    'resumption': ?resumption?.toJson(),
     if (system != null) 'system': system!.toJson(),
     if (thinking != null) 'thinking': thinking!.toJson(),
     if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),

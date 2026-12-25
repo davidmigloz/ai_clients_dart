@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
-/// Explicit beta resumption setting. Tokens are opaque and expire after 24 hours.
+/// Beta continuation setting. Same-model tokens expire after 24 hours.
+/// A token issued for a different model expires after five minutes.
 @immutable
 final class Resumption {
   /// Start a resumable request or continue the previous turn with its token.

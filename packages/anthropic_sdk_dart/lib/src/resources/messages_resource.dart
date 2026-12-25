@@ -140,6 +140,10 @@ class MessagesResource extends ResourceBase with StreamingResource {
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
+    withRequestDiagnosticCredentials(
+      httpRequest,
+      messageDiagnosticTokens(body),
+    );
     return interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
   }
 
@@ -208,11 +212,15 @@ class MessagesResource extends ResourceBase with StreamingResource {
       ),
     );
     final body = request.toJson();
-    applyMessageOptions(headers, body);
+    applyMessageOptions(headers, body, countTokens: true);
     validateMessageRequestVersion(headers['anthropic-version'], body);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
+    withRequestDiagnosticCredentials(
+      httpRequest,
+      messageDiagnosticTokens(body),
+    );
 
     final response = await interceptorChain.execute(
       httpRequest,

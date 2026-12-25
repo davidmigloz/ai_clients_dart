@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../auth/request_auth.dart';
+
 import '../client/config.dart';
 import '../errors/response_error.dart';
 import '../models/messages/message_create_request.dart';
@@ -90,6 +92,7 @@ final class AnthropicBedrockClient extends ProviderAnthropicClient {
       },
     );
     final body = request.toJson();
+    applyMessageOptions(headers, body, countTokens: true);
     validateMessageRequestVersion(headers['anthropic-version'], body);
     final outbound =
         http.Request(
@@ -98,6 +101,7 @@ final class AnthropicBedrockClient extends ProviderAnthropicClient {
           )
           ..headers.addAll(headers)
           ..body = jsonEncode(body);
+    withRequestDiagnosticCredentials(outbound, messageDiagnosticTokens(body));
     final response = await interceptorChain.execute(
       outbound,
       abortTrigger: abortTrigger,

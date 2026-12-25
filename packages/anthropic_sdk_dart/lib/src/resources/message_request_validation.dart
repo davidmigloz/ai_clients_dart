@@ -106,8 +106,9 @@ Never _reject(String field, String advice) {
 /// effective caller headers. Batch items share the same header.
 void applyMessageOptions(
   Map<String, String> headers,
-  Map<String, dynamic> body,
-) {
+  Map<String, dynamic> body, {
+  bool countTokens = false,
+}) {
   final required = <String>{};
   void inspect(Map<String, dynamic> params, {bool batch = false}) {
     if (params['server_timeout_minutes'] case final int minutes
@@ -131,7 +132,7 @@ void applyMessageOptions(
       // Batches report unsupported customer billing on individual items.
       if (params['billing_policy'] case {
         'bill_to': 'user_profile',
-      } when !batch) {
+      } when !batch && !countTokens) {
         if (!headers.entries.any(
           (e) =>
               e.key.toLowerCase() == 'anthropic-user-profile-id' &&
@@ -166,3 +167,17 @@ void applyMessageOptions(
     }.join(',');
   }
 }
+
+/// Opaque tokens that services may echo in response diagnostics.
+Set<String> messageDiagnosticTokens(Map<String, dynamic> body) => {
+  if (body['resumption'] case {
+    'token': final String token,
+  } when token.isNotEmpty)
+    token,
+  if (body['requests'] case final List<Object?> requests)
+    for (final item in requests)
+      if (item case {
+        'params': {'resumption': {'token': final String token}},
+      } when token.isNotEmpty)
+        token,
+};

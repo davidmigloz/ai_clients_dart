@@ -11,6 +11,7 @@ import '../errors/response_error.dart';
 import '../utils/request_id.dart';
 import '../utils/streaming_parser.dart';
 import 'base_resource.dart';
+import 'message_request_validation.dart';
 
 /// Mixin that provides streaming capabilities for resources.
 ///
@@ -225,7 +226,15 @@ mixin StreamingResource on ResourceBase {
               )
               ..followRedirects = followRedirects
               ..headers.addAll(requestHeaders);
-        if (body != null) request.body = jsonEncode(body);
+        if (body != null) {
+          request.body = jsonEncode(body);
+          if (path == '/v1/messages') {
+            withRequestDiagnosticCredentials(
+              request,
+              messageDiagnosticTokens(body),
+            );
+          }
+        }
         await _applyAuthentication(request);
         if (abortTrigger != null && !stopped) {
           // Drain cancellation queued in the same event turn as authentication.
@@ -234,7 +243,8 @@ mixin StreamingResource on ResourceBase {
         if (stopped) return;
         ensureNotClosed?.call();
         correlationId = request.headers['X-Request-ID'] ?? correlationId;
-        final credentials = requestCredentialValues(request.headers);
+        final credentials = requestCredentialValues(request.headers)
+          ..addAll(requestDiagnosticCredentials(request));
         final stopwatch = Stopwatch()..start();
         headerTimer = Timer(
           config.timeout,

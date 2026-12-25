@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../auth/request_auth.dart';
+
 import '../errors/response_error.dart';
 import '../models/batches/batch_request.dart';
 import '../models/batches/message_batch.dart';
@@ -54,6 +56,10 @@ class MessageBatchesResource extends ResourceBase with StreamingResource {
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
+    withRequestDiagnosticCredentials(
+      httpRequest,
+      messageDiagnosticTokens(body),
+    );
 
     final response = await interceptorChain.execute(
       httpRequest,

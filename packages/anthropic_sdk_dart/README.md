@@ -356,6 +356,7 @@ shows a single continuation. On supported models, stream with
 
 With linked billing access, set `billingPolicy: const BillingPolicy(billTo: BillTo.userProfile)`
 and pass `userProfileId` to Messages. This charges the linked customer.
+Counting tokens accepts and ignores the billing policy without needing a profile.
 Customer billing is unsupported in batches and fails per item. Batches never
 return resumption tokens and reject items that send one. These options
 add their beta headers automatically.

@@ -406,10 +406,10 @@ class MessageCreateRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'model': model,
-    'resumption': ?resumption?.toJson(),
     'billing_policy': ?billingPolicy?.toJson(),
     'server_timeout_minutes': ?serverTimeoutMinutes,
     'messages': messages.map((e) => e.toJson()).toList(),
+    'resumption': ?resumption?.toJson(),
     'max_tokens': maxTokens,
     if (system != null) 'system': system!.toJson(),
     if (metadata != null) 'metadata': metadata!.toJson(),

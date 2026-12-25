@@ -61,7 +61,11 @@ void main() {
       expect(input.copyWith().hashCode, input.hashCode);
       expect(input.toString(), isNot(contains('private')));
       final count = TokenCountRequest.fromMessageCreateRequest(input);
-      await client.messages.countTokens(count, userProfileId: 'uprof_x');
+      await client.messages.countTokens(count);
+      expect(
+        transport.lastRequest!.headers,
+        isNot(contains('anthropic-user-profile-id')),
+      );
       final json = check('/v1/messages/count_tokens', '$beta,$billing');
       expect(
         json,
@@ -145,5 +149,57 @@ void main() {
       const BillingPolicy(billTo: BillTo.self).toJson()['bill_to'],
       'self',
     );
+  });
+
+  test(
+    'redacts continuation tokens in billing errors and stream events',
+    () async {
+      const error = {
+        'type': 'error',
+        'error': {
+          'type': 'billing_error',
+          'message': 'echo private',
+          'details': {
+            'error_code': 'user_profile_not_billable',
+            'echo': 'private',
+          },
+        },
+      };
+      transport
+        ..queueJsonResponse(error, statusCode: 402)
+        ..queueStreamingResponse([error]);
+      await expectLater(
+        client.messages.create(input, userProfileId: 'uprof_x'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'status', 402)
+              .having((e) => e.errorCode, 'code', 'user_profile_not_billable')
+              .having(
+                (e) => '${e.message} ${e.errorDetails}',
+                'redaction',
+                isNot(contains('private')),
+              ),
+        ),
+      );
+      final event = await client.messages
+          .createStream(input, userProfileId: 'uprof_x')
+          .first;
+      expect(event, isA<ErrorEvent>());
+      expect(jsonEncode(event.toJson()), isNot(contains('private')));
+    },
+  );
+  test('empty explicit profile overrides mixed case default', () async {
+    final custom = AnthropicClient(
+      httpClient: transport,
+      config: const AnthropicConfig(
+        defaultHeaders: {'Anthropic-User-Profile-Id': 'uprof_default'},
+      ),
+    );
+    addTearDown(custom.close);
+    await expectLater(
+      custom.messages.create(input, userProfileId: ''),
+      throwsA(isA<ValidationException>()),
+    );
+    expect(transport.requests, isEmpty);
   });
 }
