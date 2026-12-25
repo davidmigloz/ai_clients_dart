@@ -21,7 +21,7 @@
         "schema_aliases": {},
         "reference_impl": {
           "repo": "googleapis/python-genai",
-          "ref": "aa813f8bf805b6f4f3e57abb8f04b91d769e23e6",
+          "ref": "fbf8b6b61fd370863164474307e48c71bcbc0962",
           "resources": {
             "adapter": "python_client_members",
             "path": "google/genai/client.py",
@@ -48,7 +48,7 @@
         "schema_aliases": {},
         "reference_impl": {
           "repo": "googleapis/python-genai",
-          "ref": "aa813f8bf805b6f4f3e57abb8f04b91d769e23e6",
+          "ref": "fbf8b6b61fd370863164474307e48c71bcbc0962",
           "resources": {
             "adapter": "python_client_members",
             "path": "google/genai/client.py",

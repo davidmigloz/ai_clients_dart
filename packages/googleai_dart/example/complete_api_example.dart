@@ -3,24 +3,18 @@
 import 'package:googleai_dart/googleai_dart.dart';
 
 void main() async {
-  // Initialize the client with your API key
-  final client = GoogleAIClient(
-    config: const GoogleAIConfig(
-      authProvider: ApiKeyProvider(
-        'YOUR_API_KEY',
-      ), // Replace with your actual API key
-    ),
-  );
-
+  final client = GoogleAIClient.fromEnvironment();
   try {
-    print('=== 🎉 GoogleAI Dart - 100% API Coverage Demo ===\n');
+    print(
+      '=== 🎉 GoogleAI Dart - Model Operations and Corpus Permissions ===\n',
+    );
 
     print('=== Example 1: List Model Operations ===\n');
 
     // List operations for a specific model
     // This is useful for monitoring async tasks like batch processing
     final modelOps = await client.models
-        .operations(model: 'models/gemini-3.8-flash')
+        .operations(model: 'gemini-3.8-flash')
         .list(pageSize: 5);
     final ops = modelOps.operations;
     print('Operations for model: ${ops.length}');
@@ -96,31 +90,6 @@ void main() async {
     // Clean up the corpus
     await client.corpora.delete(name: corpus.name!);
     print('\nCleaned up corpus');
-
-    print('\n=== API Coverage Summary ===\n');
-    print(
-      '✅ This client now implements ALL 80 non-deprecated Gemini API operations!',
-    );
-    print('');
-    print('Categories covered:');
-    print('  • Generation (models & tuned models)');
-    print('  • Streaming');
-    print('  • Embeddings (sync & async batch)');
-    print('  • Token counting');
-    print('  • Prediction (including video generation)');
-    print('  • Models management');
-    print('  • Tuned models (create, manage, generate)');
-    print('  • Files (upload, list, download)');
-    print('  • Generated files (Veo video outputs)');
-    print('  • Caching (cost & latency optimization)');
-    print('  • Batch operations (async processing)');
-    print('  • Corpus & Documents (semantic retrieval)');
-    print('  • Chunks (document processing)');
-    print('  • Permissions (tuned models & corpora)');
-    print('  • RAG Stores (document retrieval)');
-    print('  • Operations monitoring');
-    print('');
-    print('🚀 Ready for production use with complete API coverage!');
   } finally {
     // Clean up
     client.close();

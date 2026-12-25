@@ -20,7 +20,7 @@ import 'diagnostic_redaction.dart';
 /// ## Example
 ///
 /// ```dart
-/// final session = await liveClient.connect(model: 'gemini-3.8-live');
+/// final session = await liveClient.connect(model: 'gemini-live-1');
 ///
 /// // Send text
 /// session.sendText('Hello!');
@@ -28,14 +28,10 @@ import 'diagnostic_redaction.dart';
 /// // Send audio (16kHz, 16-bit, mono PCM)
 /// session.sendAudio(pcmBytes);
 ///
-/// // Handle responses
 /// await for (final message in session.messages) {
-///   switch (message) {
-///     case BidiGenerateContentServerContent(:final modelTurn):
-///       // Handle model response
-///     case BidiGenerateContentToolCall(:final functionCalls):
-///       // Handle tool calls
-///       session.sendToolResponse(responses);
+///   if (message is BidiGenerateContentServerContent &&
+///       message.turnComplete == true) {
+///     break;
 ///   }
 /// }
 ///

@@ -441,6 +441,11 @@ class CreateModelInteractionParams extends CreateInteractionParams {
   /// Opaque continuation token returned by a previous interaction or checkpoint.
   final String? continuationToken;
 
+  /// Streaming flag on a serialized model request template.
+  ///
+  /// For interactive calls use InteractionsResource.createStream.
+  final bool? stream;
+
   /// Whether to store the request and response for later retrieval.
   final bool? store;
 
@@ -483,6 +488,7 @@ class CreateModelInteractionParams extends CreateInteractionParams {
     this.previousInteractionId,
     this.continuationToken,
     this.store,
+    this.stream,
     this.cacheControl,
     this.background,
     this.serviceTier,
@@ -524,6 +530,7 @@ class CreateModelInteractionParams extends CreateInteractionParams {
         ? null
         : InteractionCacheControl.fromJson(json['cache_control'] as Object),
     store: json['store'] as bool?,
+    stream: json['stream'] as bool?,
     background: json['background'] as bool?,
     serviceTier: json['service_tier'] != null
         ? serviceTierFromString(json['service_tier'] as String?)
@@ -562,6 +569,7 @@ class CreateModelInteractionParams extends CreateInteractionParams {
     if (continuationToken != null) 'continuation_token': continuationToken,
     'cache_control': ?cacheControl?.toJson(),
     if (store != null) 'store': store,
+    'stream': ?stream,
     if (background != null) 'background': background,
     if (serviceTier != null && serviceTier != ServiceTier.unspecified)
       'service_tier': serviceTierToString(serviceTier!),
@@ -734,9 +742,14 @@ class CreateAgentInteractionParams extends CreateInteractionParams {
 }
 
 /// Request-only Interactions cache policy.
-enum InteractionCacheControl {
+final class InteractionCacheControl {
+  /// Wire mode accepted by the API.
+  final String mode;
+
+  const InteractionCacheControl._(this.mode);
+
   /// Disable cache writes for this turn. Cached reads still apply.
-  off;
+  static const off = InteractionCacheControl._('off');
 
   /// Accept either the shorthand or the object form.
   factory InteractionCacheControl.fromJson(Object json) {
@@ -745,5 +758,9 @@ enum InteractionCacheControl {
   }
 
   /// Returns the canonical object form.
-  Map<String, dynamic> toJson() => const {'mode': 'off'};
+  Map<String, dynamic> toJson() => {'mode': mode};
+
+  /// Copies the policy, validating any replacement mode.
+  InteractionCacheControl copyWith({String? mode}) =>
+      mode == null ? this : InteractionCacheControl.fromJson(mode);
 }

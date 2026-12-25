@@ -31,6 +31,10 @@ incomplete model route before sending it. Implementations of ModelsResource
 must implement computeTokens. Overrides of extended copyWith methods need
 the new optional named parameters.
 
+Generic operation GETs now honor the configured API version, including
+`client.getOperation`. Pass the full name returned by the service. For
+Vertex Veo predictions keep using `models.fetchPredictOperation`.
+
 ### Interaction steps and image formats
 
 Add `SystemInputStep` and `ImageAnnotationDelta` to exhaustive switches
@@ -49,6 +53,14 @@ Handle `InteractionImageResponseFormatSize.size8k` and
 `InteractionImageResponseFormatMimeType.imagePng`. For transparent images
 omit the MIME type or request PNG. Implementations of InteractionsResource
 must accept the optional cacheControl parameter on create and createStream.
+
+### Managed agents
+
+Implementations of AgentsResource must expose `templates`, implement
+`update` and accept the optional `template` filter on `list`. On Developer
+v1beta, pass `environment` when creating an agent. Read the provisioned
+`environmentId` from the response. Pin template versions explicitly
+when agents must keep using the same configuration.
 
 ### Live sessions
 

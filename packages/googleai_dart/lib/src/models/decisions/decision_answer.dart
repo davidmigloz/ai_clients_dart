@@ -128,7 +128,8 @@ final class ScoreAnswer extends DecisionAnswer {
   /// Rubric descriptions keyed by the string representation of each index.
   final Map<String, String> legend;
 
-  /// The maximum probability across the rubric levels.
+  /// Gemini Decision 1 returns the maximum level probability. Decision 2
+  /// measures how tightly the predictions cluster around [score].
   final double confidence;
 
   /// Creates an answer with a rubric score.

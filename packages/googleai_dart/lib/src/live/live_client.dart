@@ -27,7 +27,7 @@ import 'websocket_connector.dart' as ws;
 /// final liveClient = client.createLiveClient();
 ///
 /// final session = await liveClient.connect(
-///   model: 'gemini-3.8-live',
+///   model: 'gemini-live-1',
 ///   liveConfig: LiveConfig(
 ///     generationConfig: LiveGenerationConfig(
 ///       responseModalities: [ResponseModality.audio],
@@ -63,7 +63,7 @@ class LiveClient {
 
   /// Connects to the Live API and starts a new session.
   ///
-  /// [model] is the model to use (e.g., 'gemini-3.8-live').
+  /// [model] is the model to use (e.g., 'gemini-live-1').
   /// [liveConfig] contains session configuration (generation, VAD, tools, etc.).
   /// [accessToken] is an optional ephemeral token for client-side authentication.
   /// When provided, this token takes precedence over configured credentials
@@ -94,7 +94,7 @@ class LiveClient {
   ///
   /// // Client-side
   /// final session = await liveClient.connect(
-  ///   model: 'gemini-3.8-live',
+  ///   model: 'gemini-live-1',
   ///   accessToken: tokenFromServer,
   /// );
   /// ```

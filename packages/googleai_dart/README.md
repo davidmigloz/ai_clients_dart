@@ -223,6 +223,11 @@ Vertex AI setup requirements:
 
 ## Usage
 
+### How do I control cache writes and image editing?
+
+<details>
+<summary><b>Use GenerateContent on the Developer API</b></summary>
+
 On the Developer API, set `GenerateContentRequest.cacheControl` to
 `RequestCacheControl.off` to disable new cache writes while retaining reads.
 Google schedules this policy to take effect on January 12, 2027.
@@ -232,6 +237,11 @@ for automatic processing. On supported image models, `ImageConfig` accepts
 Pair a transparent background with PNG or omit the MIME type. Set
 `ImageMetadata(referenceType: ImageReferenceType.mask)` on the mask part
 and `ImageReferenceType.baseImage` on the source image for masked editing.
+
+[Image generation example](example/image_generation_example.dart) ·
+[GenerateContent example](example/generate_content.dart)
+
+</details>
 
 ### How do I continue or stream a Gemini interaction?
 
@@ -882,13 +892,16 @@ URI directly. Browser requests require a compatible CORS endpoint.
 <details>
 <summary><b>Show example</b></summary>
 
-Gemini Decision 1 evaluates yes/no, choice, and rubric questions against
+Gemini Decision 2 evaluates yes/no, choice, and rubric questions against
 shared text or multimodal input. It returns scores or probabilities with
 confidence values. Use the Gemini Developer API with `ApiVersion.v1beta`.
+Decision 1 remains available. When migrating to Decision 2, review your
+thresholds. Rubric confidence now reflects the spread of the predicted
+levels. Read `ScoreAnswer.probabilities` for the individual probabilities.
 
 ```dart
 final response = await client.decisions.create(
-  model: 'gemini-decision-1',
+  model: 'gemini-decision-2',
   input: const DecisionInput.text('My delivery arrived two days late.'),
   questions: const {
     'late_delivery': DecisionQuestion.noul(
@@ -1173,6 +1186,12 @@ Future<void> main() async {
     );
 
     session.sendText('Hello! Tell me a short joke.');
+    await for (final message in session.messages) {
+      if (message is BidiGenerateContentServerContent) {
+        // Play the audio parts of message.modelTurn here.
+        if (message.turnComplete == true) break;
+      }
+    }
     await session.close();
   } finally {
     await liveClient.close();
@@ -1201,8 +1220,7 @@ and set `SafetySetting.method` only on Vertex AI. Use explicit affective dialog
 and proactive audio controls with supported Gemini 2.5 Flash Live models.
 Vertex AI Gemini 3.8 Live enables both behaviors by default. Omit
 `enableAffectiveDialog` and `proactivity` for that model. Use
-`ThinkingConfig.thinkingLevel` with the Developer API
-`gemini-3.8-live-extended-thinking` model. Select a supported Live Translate
+`ThinkingConfig.thinkingLevel` only with models supporting Live thinking. Select a supported Live Translate
 model when setting `LiveGenerationConfig.translationConfig`.
 [Google Cloud model guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-live) ·
 [Developer Live thinking](https://aistudio.google.com/docs/live-api/thinking)
@@ -1221,8 +1239,7 @@ the session default.
 [Vertex Live model guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-live)
 
 Use `FunctionDeclarationBehavior.nonBlocking` for asynchronous tools on
-supported Developer API Live models such as `gemini-3.8-live`.
-`gemini-3.8-live-extended-thinking` requires asynchronous tool calling.
+supported Developer API Live models.
 Vertex AI Gemini 3.8 Live runs tools asynchronously by default and supports
 `FunctionDeclarationBehavior.blocking` for calls that should pause generation.
 Return the server's function call ID and set `FunctionResponse.scheduling`
@@ -1505,13 +1522,14 @@ See the [example/](example/) directory for complete examples:
 | [`batches_example.dart`](example/batches_example.dart) | Batch resource management |
 | [`cached_contents_example.dart`](example/cached_contents_example.dart) | Context caching |
 | [`caching_example.dart`](example/caching_example.dart) | Context caching API usage |
-| [`complete_api_example.dart`](example/complete_api_example.dart) | Complete API coverage demo |
+| [`complete_api_example.dart`](example/complete_api_example.dart) | Model operations and corpus permissions |
 | [`corpora_example.dart`](example/corpora_example.dart) | Corpus management for semantic retrieval |
 | [`credentials_example.dart`](example/credentials_example.dart) | Store a managed-agent credential and inspect its metadata |
-| [`decisions_example.dart`](example/decisions_example.dart) | Gemini Decision 1 question and answer types |
+| [`decisions_example.dart`](example/decisions_example.dart) | Gemini Decision 2 question and answer types |
 | [`documents_example.dart`](example/documents_example.dart) | Document management within corpora |
 | [`embeddings_example.dart`](example/embeddings_example.dart) | Text embeddings |
 | [`environment_config_example.dart`](example/environment_config_example.dart) | Configure or fork a managed Gemini Developer environment |
+| [`environments_example.dart`](example/environments_example.dart) | Create and manage execution environments |
 | [`environment_files_example.dart`](example/environment_files_example.dart) | List and download managed environment workspace files |
 | [`error_handling_example.dart`](example/error_handling_example.dart) | Exception handling patterns |
 | [`example.dart`](example/example.dart) | Stable Interactions quickstart |
@@ -1562,11 +1580,11 @@ See the [example/](example/) directory for complete examples:
 | API | Status |
 |-----|--------|
 | Models | ✅ Full |
-| Tuned Models | ✅ Full |
+| Tuned Models | Management, generation, permissions and operations. Ownership transfer is excluded. |
 | Files | ✅ Full |
 | Generated Files | ✅ Full |
 | Voices | Gemini Developer API `v1beta` |
-| Decisions | Gemini Developer API `v1beta`, `gemini-decision-1` |
+| Decisions | Gemini Developer API `v1beta`, `gemini-decision-2` and `gemini-decision-1` |
 | Cached Contents | ✅ Full |
 | Batches | ✅ Full |
 | Corpora | ✅ Full |
@@ -1574,9 +1592,9 @@ See the [example/](example/) directory for complete examples:
 | Interactions | Developer REST `v1` and `v1beta`, and Vertex AI project routes. Developer managed agents require `v1beta`. |
 | Credentials | Gemini Developer REST `v1beta` |
 | Agents (Experimental) | ✅ Full |
-| Webhooks (Experimental) | ✅ Full |
-| Auth Tokens | ✅ Full |
-| Live API (WebSocket) | ✅ Full |
+| Webhooks | Gemini Developer API `v1` and `v1beta` |
+| Auth Tokens | Developer `v1beta` Bidi tokens and separate interaction-scoped tokens |
+| Live API | BidiGenerateContent over WebSocket. Live Interactions over WebSocket and WebRTC on Developer `v1beta` |
 | Genie 4 | Paid-tier Gemini Developer API `v1beta` WebSocket and WebRTC |
 
 ## Official Documentation

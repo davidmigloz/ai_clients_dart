@@ -17,6 +17,23 @@ class RequestBuilder {
   /// Creates a [RequestBuilder].
   const RequestBuilder({required this.config});
 
+  /// Builds the GET URL for a server-issued operation name.
+  ///
+  /// Cloud may return a fully qualified resource using a project number
+  /// instead of the configured project alias. Retain the server's prefix.
+  Uri buildOperationUrl(String name) {
+    final qualified =
+        config.apiMode == ApiMode.vertexAI && name.startsWith('projects/');
+    if (qualified &&
+        ((config.projectId?.trim().isEmpty ?? true) ||
+            (config.location?.trim().isEmpty ?? true))) {
+      throw UnsupportedError(
+        'Cloud operation polling requires project and location.',
+      );
+    }
+    return buildUrl('/{version}/$name', vertexPathIncludesProject: qualified);
+  }
+
   /// Builds a URL for an API endpoint.
   ///
   /// Merges query parameters in order: base URL → Global → Endpoint → Request.

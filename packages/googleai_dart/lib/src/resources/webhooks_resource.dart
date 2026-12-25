@@ -15,7 +15,7 @@ import 'base_resource.dart';
 /// Provides CRUD operations on webhook subscriptions plus the `:ping` and
 /// `:rotateSigningSecret` server-side actions.
 ///
-/// **Note:** the Webhooks API is part of the experimental Interactions API.
+/// Available on the Gemini Developer API in v1 and v1beta.
 class WebhooksResource extends ResourceBase {
   static const _signingSecretDiagnostics = Redactor(
     redactionList: ['secret', 'new_signing_secret', 'newSigningSecret'],

@@ -6,10 +6,7 @@
 /// - Configure aspect ratio and image size
 /// - Handle the response (text description + base64 image data)
 ///
-/// Supported models: gemini-2.5-flash-image, gemini-3.1-pro-image-preview
-///
-/// Note: The model always returns both text and images when using
-/// `responseModalities: [ResponseModality.text, ResponseModality.image]`.
+/// The model can return text or image data. Check for an image before saving.
 library;
 
 import 'dart:convert';
@@ -18,11 +15,7 @@ import 'dart:io' as io;
 import 'package:googleai_dart/googleai_dart.dart';
 
 void main() async {
-  final client = GoogleAIClient(
-    config: const GoogleAIConfig(
-      authProvider: ApiKeyProvider('YOUR_API_KEY'), // Replace with your API key
-    ),
-  );
+  final client = GoogleAIClient.fromEnvironment();
 
   try {
     // Example 1: Basic image generation
@@ -61,8 +54,10 @@ void main() async {
     print('\n=== Custom Image Configuration ===\n');
 
     final customResponse = await client.models.generateContent(
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3.1-flash-image',
       request: GenerateContentRequest(
+        // Google schedules the cache write opt-out for January 12, 2027.
+        cacheControl: RequestCacheControl.off,
         contents: [
           Content.text('A futuristic cityscape at night with neon lights'),
         ],
@@ -102,8 +97,9 @@ void main() async {
     print('Initial image: ${initialResponse.text}');
 
     // Get the image data from the response parts
-    final initialImageParts = initialResponse.candidates?.first.content?.parts;
-    if (initialImageParts != null) {
+    final initialImageParts =
+        initialResponse.candidates?.firstOrNull?.content?.parts;
+    if (initialImageParts != null && initialResponse.data != null) {
       // Build a multi-turn conversation to edit the image
       final editResponse = await client.models.generateContent(
         model: 'gemini-2.5-flash-image',
@@ -142,7 +138,6 @@ void main() async {
           responseModalities: [ResponseModality.text, ResponseModality.image],
           imageConfig: ImageConfig(
             aspectRatio: '1:1', // Square format
-            imageSize: '1K',
           ),
         ),
       ),

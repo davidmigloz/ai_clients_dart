@@ -68,7 +68,7 @@ class OperationsResource extends ResourceBase {
   ///
   /// Returns the [Operation] with its current status.
   Future<Operation> get({required String name}) async {
-    final url = requestBuilder.buildUrl('/{version}/$name');
+    final url = requestBuilder.buildOperationUrl(name);
 
     final headers = requestBuilder.buildHeaders();
 

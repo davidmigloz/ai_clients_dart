@@ -45,6 +45,7 @@ void main() async {
     session.sendText('Hello! Tell me a short joke.');
 
     // Listen for responses
+    responsesLoop:
     await for (final message in session.messages) {
       switch (message) {
         case BidiGenerateContentSetupComplete(:final sessionId):
@@ -80,7 +81,7 @@ void main() async {
           if (turnComplete ?? false) {
             print('--- Turn complete ---');
             // Exit after one turn for this example
-            break;
+            break responsesLoop;
           }
 
           if (interrupted ?? false) {
@@ -94,10 +95,11 @@ void main() async {
           // Execute tools and send responses
           final responses = <FunctionResponse>[];
           for (final call in functionCalls) {
-            print('  - ${call.name}(${call.args})');
+            print('  - ${call.name}');
             // In a real app, execute the function here
             responses.add(
               FunctionResponse(
+                id: call.id,
                 name: call.name,
                 response: {'result': 'Tool executed successfully'},
               ),
@@ -112,7 +114,7 @@ void main() async {
           print('Server requested disconnect, time left: $timeLeft');
           // Save resumption token for later reconnection
           if (session.resumptionToken != null) {
-            print('Save this token to resume: ${session.resumptionToken}');
+            print('A resumption handle is available.');
           }
 
         case SessionResumptionUpdate(:final newHandle, :final resumable):
@@ -165,5 +167,6 @@ Future<void> resumeSessionExample(
     liveConfig: LiveConfig(generationConfig: LiveGenerationConfig.audioOnly()),
   );
 
-  print('Session resumed! New session ID: ${session.sessionId}');
+  // Continue the conversation here before closing the session.
+  await session.close();
 }

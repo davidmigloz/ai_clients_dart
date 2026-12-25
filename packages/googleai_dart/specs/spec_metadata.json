@@ -2,7 +2,7 @@
   "specs": {
     "interactions": {
       "current_version": "v1beta",
-      "last_fetched": "2026-11-27T23:12:33.596802Z",
+      "last_fetched": "2026-12-25T22:02:48.640639Z",
       "source_url": "https://aistudio.google.com/api-reference/interactions.openapi.json",
       "title": "Gemini API",
       "version_history": [
@@ -10,10 +10,32 @@
           "version": "v1beta",
           "fetched_at": "2026-08-02T06:00:06.816139Z",
           "source_url": "https://ai.google.dev/static/api/interactions.openapi.json"
+        },
+        {
+          "source_url": "https://aistudio.google.com/api-reference/interactions.openapi.json",
+          "title": "Gemini API",
+          "sha256": "565aa2c65f09fda6a470e207a82f4d5596cd0f64769de24e208babb143352128",
+          "raw_sha256": "76210b6440354784c0dec1c92d0013b3e7bfe24e6b1a324b62eed91bf58e5fa2",
+          "version": "v1beta",
+          "fetched_at": "2026-11-27T23:12:33.596802Z",
+          "alignment": {
+            "date": "2026-11-28",
+            "time_zone": "Europe/Madrid",
+            "sdk_revisions": {
+              "googleapis/python-genai": {
+                "tag": "v3.6.1",
+                "commit": "aa813f8bf805b6f4f3e57abb8f04b91d769e23e6"
+              },
+              "googleapis/js-genai": {
+                "tag": "v3.6.1",
+                "commit": "719dffc91dbf38f8a5f2d90bf93efa5dc8207999"
+              }
+            }
+          }
         }
       ],
-      "sha256": "565aa2c65f09fda6a470e207a82f4d5596cd0f64769de24e208babb143352128",
-      "raw_sha256": "76210b6440354784c0dec1c92d0013b3e7bfe24e6b1a324b62eed91bf58e5fa2"
+      "sha256": "ee71176eed32500f7129d242b3e6de50d90254b88ca8e1b670f31026ec516bde",
+      "raw_sha256": "587623a2c6d1e84489a1aa2f435adc9ec0e2f6633f87e6b693d6a7a701b96328"
     },
     "main": {
       "current_version": "v1beta",
@@ -37,22 +59,47 @@
       "source_url": "https://aistudio.google.com/api-reference/live",
       "cloud_source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session",
       "source_file": "live-api-schema.source.json",
-      "sha256": "669aad1d9a3102e06c33a43b44d5f4d6c5c600f9ce04f02ecce8bc0164edfb70",
-      "version_history": [],
-      "source_sha256": "669aad1d9a3102e06c33a43b44d5f4d6c5c600f9ce04f02ecce8bc0164edfb70"
+      "sha256": "cf4da74192d1abc2926452ba9bdac934809c4ecd05de3d89a34552ed9852ac9c",
+      "version_history": [
+        {
+          "title": "Gemini Live API",
+          "source_url": "https://aistudio.google.com/api-reference/live",
+          "cloud_source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session",
+          "source_file": "live-api-schema.source.json",
+          "sha256": "669aad1d9a3102e06c33a43b44d5f4d6c5c600f9ce04f02ecce8bc0164edfb70",
+          "source_sha256": "669aad1d9a3102e06c33a43b44d5f4d6c5c600f9ce04f02ecce8bc0164edfb70",
+          "version": "v1beta",
+          "alignment": {
+            "date": "2026-11-28",
+            "time_zone": "Europe/Madrid",
+            "sdk_revisions": {
+              "googleapis/python-genai": {
+                "tag": "v3.6.1",
+                "commit": "aa813f8bf805b6f4f3e57abb8f04b91d769e23e6"
+              },
+              "googleapis/js-genai": {
+                "tag": "v3.6.1",
+                "commit": "719dffc91dbf38f8a5f2d90bf93efa5dc8207999"
+              }
+            }
+          }
+        }
+      ],
+      "source_sha256": "cf4da74192d1abc2926452ba9bdac934809c4ecd05de3d89a34552ed9852ac9c",
+      "last_fetched": "2026-12-25T22:40:06.874880Z"
     }
   },
   "alignment": {
-    "date": "2026-11-28",
-    "time_zone": "Europe/Madrid",
+    "date": "2026-12-25",
+    "time_zone": "UTC",
     "sdk_revisions": {
       "googleapis/python-genai": {
-        "tag": "v3.6.1",
-        "commit": "aa813f8bf805b6f4f3e57abb8f04b91d769e23e6"
+        "tag": "v3.12.0",
+        "commit": "fbf8b6b61fd370863164474307e48c71bcbc0962"
       },
       "googleapis/js-genai": {
-        "tag": "v3.6.1",
-        "commit": "719dffc91dbf38f8a5f2d90bf93efa5dc8207999"
+        "tag": "v3.12.0",
+        "commit": "07312814319c71ab8cdafabbd571242c280c2b04"
       }
     }
   }

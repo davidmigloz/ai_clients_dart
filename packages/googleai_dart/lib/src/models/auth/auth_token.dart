@@ -69,8 +69,11 @@ class AuthToken {
   /// from [bidiGenerateContentSetup] overwrite the connection's setup fields.
   final String? fieldMask;
 
-  /// Optional. Input only. Immutable. The interaction ID this token is
-  /// scoped to (Live Interactions API).
+  /// Legacy input field retained for compatibility with stored configurations.
+  ///
+  /// For Live Interactions mint a scoped token using
+  /// `client.interactions.live.createAuthToken(id)` on the server.
+  /// The general auth_tokens endpoint is for BidiGenerateContent sessions.
   final String? interactionId;
 
   /// Creates an [AuthToken] with the specified configuration.
@@ -158,10 +161,7 @@ class AuthToken {
 
   @override
   String toString() {
-    // Mask the token name for security
-    final maskedName = name != null
-        ? '${name!.substring(0, name!.length > 8 ? 8 : name!.length)}...'
-        : 'null';
+    final maskedName = name == null ? 'null' : '[REDACTED]';
     return 'AuthToken('
         'name: $maskedName, '
         'expireTime: $expireTime, '

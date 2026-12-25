@@ -56,15 +56,67 @@
         }
       }
     },
+    "AvatarConfig": {
+      "backends": [
+        "vertex_ai"
+      ],
+      "fields": {
+        "audioBitrateBps": {
+          "required": false,
+          "type": "integer"
+        },
+        "avatarName": {
+          "required": false,
+          "type": "string"
+        },
+        "customizedAvatar": {
+          "availability": "select_customers",
+          "required": false,
+          "type": "object"
+        },
+        "videoBitrateBps": {
+          "required": false,
+          "type": "integer"
+        }
+      }
+    },
     "ContextWindowCompressionConfig": {
       "fields": {
         "slidingWindow": {
           "type": "SlidingWindow"
         },
         "triggerTokens": {
-          "type": "string",
           "format": "int64",
-          "legacy_read_type": "integer"
+          "legacy_read_type": "integer",
+          "type": "string"
+        }
+      }
+    },
+    "FunctionDeclaration": {
+      "description": "Declaration of a Live tool. Blocking semantics depend on the backend and model.",
+      "fields": {
+        "behavior": {
+          "required": false,
+          "type": "FunctionDeclarationBehavior"
+        },
+        "description": {
+          "required": true,
+          "type": "string"
+        },
+        "name": {
+          "required": true,
+          "type": "string"
+        },
+        "parameters": {
+          "required": false,
+          "type": "Schema"
+        }
+      }
+    },
+    "HistoryConfig": {
+      "fields": {
+        "initialHistoryInClientContent": {
+          "type": "boolean"
         }
       }
     },
@@ -79,14 +131,95 @@
         }
       }
     },
+    "LiveConfig": {
+      "description": "Dart connection configuration. The client inserts model and sends the supported fields in setup.",
+      "fields": {
+        "avatarConfig": {
+          "backends": [
+            "vertex_ai"
+          ],
+          "required": false,
+          "type": "AvatarConfig"
+        },
+        "contextWindowCompression": {
+          "required": false,
+          "type": "ContextWindowCompressionConfig"
+        },
+        "explicitVadSignal": {
+          "backends": [
+            "vertex_ai"
+          ],
+          "required": false,
+          "type": "boolean"
+        },
+        "generationConfig": {
+          "required": false,
+          "type": "LiveGenerationConfig"
+        },
+        "historyConfig": {
+          "required": false,
+          "type": "HistoryConfig"
+        },
+        "inputAudioTranscription": {
+          "required": false,
+          "type": "AudioTranscriptionConfig"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "required": false,
+          "type": "object"
+        },
+        "outputAudioTranscription": {
+          "required": false,
+          "type": "AudioTranscriptionConfig"
+        },
+        "proactivity": {
+          "required": false,
+          "type": "ProactivityConfig"
+        },
+        "realtimeInputConfig": {
+          "required": false,
+          "type": "RealtimeInputConfig"
+        },
+        "safetySettings": {
+          "items": "SafetySetting",
+          "required": false,
+          "type": "array"
+        },
+        "sessionResumption": {
+          "required": false,
+          "type": "SessionResumptionConfig"
+        },
+        "systemInstruction": {
+          "required": false,
+          "type": "Content"
+        },
+        "tools": {
+          "items": "Tool",
+          "required": false,
+          "type": "array"
+        }
+      }
+    },
     "LiveGenerationConfig": {
       "fields": {
+        "enableAffectiveDialog": {
+          "type": "boolean"
+        },
         "maxOutputTokens": {
           "type": "integer"
+        },
+        "mediaResolution": {
+          "type": "MediaResolutionLevel"
         },
         "responseModalities": {
           "items": "ResponseModality",
           "type": "array"
+        },
+        "seed": {
+          "type": "integer"
         },
         "speechConfig": {
           "type": "SpeechConfig"
@@ -94,29 +227,92 @@
         "temperature": {
           "type": "number"
         },
+        "thinkingConfig": {
+          "type": "ThinkingConfig"
+        },
         "topK": {
           "type": "integer"
         },
         "topP": {
           "type": "number"
         },
-        "mediaResolution": {
-          "type": "MediaResolutionLevel"
-        },
-        "seed": {
-          "type": "integer"
-        },
-        "thinkingConfig": {
-          "type": "ThinkingConfig"
-        },
-        "enableAffectiveDialog": {
-          "type": "boolean"
-        },
         "translationConfig": {
-          "type": "TranslationConfig",
           "backends": [
             "google_ai"
-          ]
+          ],
+          "type": "TranslationConfig"
+        }
+      }
+    },
+    "LiveUsageMetadata": {
+      "fields": {
+        "cacheTokensDetails": {
+          "items": "ModalityTokenCount",
+          "type": "array"
+        },
+        "cachedContentTokenCount": {
+          "type": "integer"
+        },
+        "candidatesTokenCount": {
+          "alias_of": "responseTokenCount",
+          "backends": [
+            "vertex_ai"
+          ],
+          "type": "integer"
+        },
+        "candidatesTokensDetails": {
+          "alias_of": "responseTokensDetails",
+          "backends": [
+            "vertex_ai"
+          ],
+          "items": "ModalityTokenCount",
+          "type": "array"
+        },
+        "promptTokenCount": {
+          "type": "integer"
+        },
+        "promptTokensDetails": {
+          "items": "ModalityTokenCount",
+          "type": "array"
+        },
+        "responseTokenCount": {
+          "type": "integer"
+        },
+        "responseTokensDetails": {
+          "items": "ModalityTokenCount",
+          "type": "array"
+        },
+        "thoughtsTokenCount": {
+          "type": "integer"
+        },
+        "toolUsePromptTokenCount": {
+          "type": "integer"
+        },
+        "toolUsePromptTokensDetails": {
+          "items": "ModalityTokenCount",
+          "type": "array"
+        },
+        "totalTokenCount": {
+          "type": "integer"
+        },
+        "trafficType": {
+          "backends": [
+            "vertex_ai"
+          ],
+          "type": "string"
+        }
+      }
+    },
+    "MediaResolution": {
+      "description": "Per-input media resolution on Gemini Developer Live.",
+      "fields": {
+        "level": {
+          "required": false,
+          "type": "MediaResolutionLevel"
+        },
+        "numTokens": {
+          "required": false,
+          "type": "integer"
         }
       }
     },
@@ -133,10 +329,10 @@
           "type": "boolean"
         },
         "proactiveVideo": {
-          "type": "boolean",
           "backends": [
             "google_ai"
-          ]
+          ],
+          "type": "boolean"
         }
       }
     },
@@ -156,26 +352,44 @@
         }
       }
     },
+    "SafetySetting": {
+      "description": "Blocking category and threshold. Vertex also supports selecting a scoring method.",
+      "fields": {
+        "category": {
+          "required": true,
+          "type": "HarmCategory"
+        },
+        "method": {
+          "availability": "Vertex AI",
+          "required": false,
+          "type": "HarmBlockMethod"
+        },
+        "threshold": {
+          "required": true,
+          "type": "HarmBlockThreshold"
+        }
+      }
+    },
     "SessionResumptionConfig": {
       "fields": {
         "handle": {
-          "type": "string",
-          "sensitive": true
+          "sensitive": true,
+          "type": "string"
         },
         "transparent": {
-          "type": "boolean",
           "backends": [
             "vertex_ai"
-          ]
+          ],
+          "type": "boolean"
         }
       }
     },
     "SlidingWindow": {
       "fields": {
         "targetTokens": {
-          "type": "string",
           "format": "int64",
-          "legacy_read_type": "integer"
+          "legacy_read_type": "integer",
+          "type": "string"
         }
       }
     },
@@ -192,8 +406,8 @@
     "Transcription": {
       "fields": {
         "endOffset": {
-          "type": "string",
-          "format": "duration"
+          "format": "duration",
+          "type": "string"
         },
         "finished": {
           "type": "boolean"
@@ -205,8 +419,8 @@
           "type": "string"
         },
         "startOffset": {
-          "type": "string",
-          "format": "duration"
+          "format": "duration",
+          "type": "string"
         },
         "text": {
           "type": "string"
@@ -214,6 +428,17 @@
         "words": {
           "items": "WordInfo",
           "type": "array"
+        }
+      }
+    },
+    "VoiceActivity": {
+      "fields": {
+        "audioOffset": {
+          "format": "duration",
+          "type": "string"
+        },
+        "type": {
+          "type": "VoiceActivityType"
         }
       }
     },
@@ -227,240 +452,15 @@
     "WordInfo": {
       "fields": {
         "endOffset": {
-          "type": "string",
-          "format": "duration"
+          "format": "duration",
+          "type": "string"
         },
         "startOffset": {
-          "type": "string",
-          "format": "duration"
+          "format": "duration",
+          "type": "string"
         },
         "word": {
           "type": "string"
-        }
-      }
-    },
-    "LiveConfig": {
-      "description": "Dart connection configuration. The client inserts model and sends the supported fields in setup.",
-      "fields": {
-        "contextWindowCompression": {
-          "required": false,
-          "type": "ContextWindowCompressionConfig"
-        },
-        "generationConfig": {
-          "required": false,
-          "type": "LiveGenerationConfig"
-        },
-        "inputAudioTranscription": {
-          "required": false,
-          "type": "AudioTranscriptionConfig"
-        },
-        "outputAudioTranscription": {
-          "required": false,
-          "type": "AudioTranscriptionConfig"
-        },
-        "proactivity": {
-          "required": false,
-          "type": "ProactivityConfig"
-        },
-        "realtimeInputConfig": {
-          "required": false,
-          "type": "RealtimeInputConfig"
-        },
-        "sessionResumption": {
-          "required": false,
-          "type": "SessionResumptionConfig"
-        },
-        "systemInstruction": {
-          "required": false,
-          "type": "Content"
-        },
-        "tools": {
-          "items": "Tool",
-          "required": false,
-          "type": "array"
-        },
-        "historyConfig": {
-          "type": "HistoryConfig",
-          "required": false
-        },
-        "labels": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "required": false
-        },
-        "safetySettings": {
-          "type": "array",
-          "items": "SafetySetting",
-          "required": false
-        },
-        "explicitVadSignal": {
-          "type": "boolean",
-          "backends": [
-            "vertex_ai"
-          ],
-          "required": false
-        },
-        "avatarConfig": {
-          "type": "AvatarConfig",
-          "backends": [
-            "vertex_ai"
-          ],
-          "required": false
-        }
-      }
-    },
-    "HistoryConfig": {
-      "fields": {
-        "initialHistoryInClientContent": {
-          "type": "boolean"
-        }
-      }
-    },
-    "VoiceActivity": {
-      "fields": {
-        "type": {
-          "type": "VoiceActivityType"
-        },
-        "audioOffset": {
-          "type": "string",
-          "format": "duration"
-        }
-      }
-    },
-    "LiveUsageMetadata": {
-      "fields": {
-        "promptTokenCount": {
-          "type": "integer"
-        },
-        "cachedContentTokenCount": {
-          "type": "integer"
-        },
-        "responseTokenCount": {
-          "type": "integer"
-        },
-        "toolUsePromptTokenCount": {
-          "type": "integer"
-        },
-        "thoughtsTokenCount": {
-          "type": "integer"
-        },
-        "totalTokenCount": {
-          "type": "integer"
-        },
-        "promptTokensDetails": {
-          "type": "array",
-          "items": "ModalityTokenCount"
-        },
-        "cacheTokensDetails": {
-          "type": "array",
-          "items": "ModalityTokenCount"
-        },
-        "responseTokensDetails": {
-          "type": "array",
-          "items": "ModalityTokenCount"
-        },
-        "toolUsePromptTokensDetails": {
-          "type": "array",
-          "items": "ModalityTokenCount"
-        },
-        "candidatesTokenCount": {
-          "type": "integer",
-          "backends": [
-            "vertex_ai"
-          ],
-          "alias_of": "responseTokenCount"
-        },
-        "candidatesTokensDetails": {
-          "type": "array",
-          "items": "ModalityTokenCount",
-          "backends": [
-            "vertex_ai"
-          ],
-          "alias_of": "responseTokensDetails"
-        },
-        "trafficType": {
-          "type": "string",
-          "backends": [
-            "vertex_ai"
-          ]
-        }
-      }
-    },
-    "AvatarConfig": {
-      "backends": [
-        "vertex_ai"
-      ],
-      "fields": {
-        "avatarName": {
-          "type": "string",
-          "required": false
-        },
-        "customizedAvatar": {
-          "type": "object",
-          "availability": "select_customers",
-          "required": false
-        },
-        "audioBitrateBps": {
-          "type": "integer",
-          "required": false
-        },
-        "videoBitrateBps": {
-          "type": "integer",
-          "required": false
-        }
-      }
-    },
-    "SafetySetting": {
-      "description": "Blocking category and threshold. Vertex also supports selecting a scoring method.",
-      "fields": {
-        "category": {
-          "type": "HarmCategory",
-          "required": true
-        },
-        "threshold": {
-          "type": "HarmBlockThreshold",
-          "required": true
-        },
-        "method": {
-          "type": "HarmBlockMethod",
-          "required": false,
-          "availability": "Vertex AI"
-        }
-      }
-    },
-    "MediaResolution": {
-      "description": "Per-input media resolution on Gemini Developer Live.",
-      "fields": {
-        "level": {
-          "type": "MediaResolutionLevel",
-          "required": false
-        },
-        "numTokens": {
-          "type": "integer",
-          "required": false
-        }
-      }
-    },
-    "FunctionDeclaration": {
-      "description": "Declaration of a Live tool. Blocking semantics depend on the backend and model.",
-      "fields": {
-        "name": {
-          "type": "string",
-          "required": true
-        },
-        "description": {
-          "type": "string",
-          "required": true
-        },
-        "parameters": {
-          "type": "Schema",
-          "required": false
-        },
-        "behavior": {
-          "type": "FunctionDeclarationBehavior",
-          "required": false
         }
       }
     }
@@ -487,6 +487,42 @@
         "END_SENSITIVITY_LOW"
       ]
     },
+    "FunctionDeclarationBehavior": {
+      "values": [
+        "UNSPECIFIED",
+        "BLOCKING",
+        "NON_BLOCKING"
+      ]
+    },
+    "HarmBlockMethod": {
+      "availability": "Vertex AI",
+      "values": [
+        "HARM_BLOCK_METHOD_UNSPECIFIED",
+        "SEVERITY",
+        "PROBABILITY"
+      ]
+    },
+    "MediaResolutionLevel": {
+      "values": [
+        "MEDIA_RESOLUTION_UNSPECIFIED",
+        "MEDIA_RESOLUTION_LOW",
+        "MEDIA_RESOLUTION_MEDIUM",
+        "MEDIA_RESOLUTION_HIGH",
+        "MEDIA_RESOLUTION_ULTRA_HIGH"
+      ]
+    },
+    "ResponseModality": {
+      "availability": {
+        "VIDEO": "Vertex AI gemini-3.8-live avatar output"
+      },
+      "values": [
+        "MODALITY_UNSPECIFIED",
+        "TEXT",
+        "IMAGE",
+        "AUDIO",
+        "VIDEO"
+      ]
+    },
     "StartSensitivity": {
       "values": [
         "START_SENSITIVITY_UNSPECIFIED",
@@ -508,49 +544,96 @@
         "ACTIVITY_START",
         "ACTIVITY_END"
       ]
-    },
-    "ResponseModality": {
-      "values": [
-        "MODALITY_UNSPECIFIED",
-        "TEXT",
-        "IMAGE",
-        "AUDIO",
-        "VIDEO"
-      ],
-      "availability": {
-        "VIDEO": "Vertex AI gemini-3.8-live avatar output"
+    }
+  },
+  "envelopes": {
+    "client": {
+      "message_keys": {
+        "clientContent": "BidiGenerateContentClientContent",
+        "contextUpdate": "BidiGenerateContentContextUpdate",
+        "realtimeInput": "BidiGenerateContentRealtimeInput",
+        "setup": "BidiGenerateContentSetup",
+        "toolResponse": "BidiGenerateContentToolResponse"
       }
     },
-    "HarmBlockMethod": {
-      "values": [
-        "HARM_BLOCK_METHOD_UNSPECIFIED",
-        "SEVERITY",
-        "PROBABILITY"
-      ],
-      "availability": "Vertex AI"
-    },
-    "MediaResolutionLevel": {
-      "values": [
-        "MEDIA_RESOLUTION_UNSPECIFIED",
-        "MEDIA_RESOLUTION_LOW",
-        "MEDIA_RESOLUTION_MEDIUM",
-        "MEDIA_RESOLUTION_HIGH",
-        "MEDIA_RESOLUTION_ULTRA_HIGH"
-      ]
-    },
-    "FunctionDeclarationBehavior": {
-      "values": [
-        "UNSPECIFIED",
-        "BLOCKING",
-        "NON_BLOCKING"
-      ]
+    "server": {
+      "ancillary_fields": {
+        "usageMetadata": {
+          "required": false,
+          "type": "LiveUsageMetadata"
+        },
+        "voiceActivity": {
+          "required": false,
+          "type": "VoiceActivity"
+        }
+      },
+      "description": "Ancillary fields can accompany a message or occupy their own frame.",
+      "message_keys": {
+        "goAway": "GoAway",
+        "serverContent": "BidiGenerateContentServerContent",
+        "sessionResumptionUpdate": "SessionResumptionUpdate",
+        "setupComplete": "BidiGenerateContentSetupComplete",
+        "toolCall": "BidiGenerateContentToolCall",
+        "toolCallCancellation": "BidiGenerateContentToolCallCancellation"
+      }
     }
   },
   "info": {
+    "api_versions": {
+      "google_ai": [
+        "v1beta"
+      ],
+      "vertex_ai": [
+        "v1",
+        "v1beta1"
+      ]
+    },
+    "cutoff": "2026-12-25 UTC",
     "description": "Gemini Live BidiGenerateContent WebSocket protocol",
+    "exclusions": {
+      "AvatarConfig.customizedAvatar": "The official Cloud guide limits reference-image avatars to select customers.",
+      "BidiGenerateContentServerMessage.voiceActivityDetectionSignal": "Pinned converters recognize the opaque value, but the public Bidi reference specifies only voiceActivity.",
+      "BidiGenerateContentSetupComplete.voiceConsentSignature": "Pinned SDK field for custom voices without a public Bidi response contract at the cutoff.",
+      "Vertex AI Express API-key authentication": "The SDKs expose an Express transport distinct from the public project-scoped OAuth route verified by Dart.",
+      "VoiceConfig.customVoiceConfig": "Custom-voice setup has its own consent and model requirements. The prebuilt avatar path uses prebuiltVoiceConfig."
+    },
     "reference_commits": {
-      "googleapis/js-genai": "719dffc91dbf38f8a5f2d90bf93efa5dc8207999",
-      "googleapis/python-genai": "aa813f8bf805b6f4f3e57abb8f04b91d769e23e6"
+      "googleapis/js-genai": "07312814319c71ab8cdafabbd571242c280c2b04",
+      "googleapis/python-genai": "fbf8b6b61fd370863164474307e48c71bcbc0962"
+    },
+    "reference_tags": {
+      "googleapis/js-genai": "v3.12.0",
+      "googleapis/python-genai": "v3.12.0"
+    },
+    "related_protocols": {
+      "BidiGenerateMusic": {
+        "source": "https://aistudio.google.com/api-reference/live-music",
+        "status": "Hosted service retired 2026-12-15. Legacy gateway protocol only."
+      },
+      "Genie 4": {
+        "source": "https://aistudio.google.com/docs/genie",
+        "status": "Independent Interactions WebSocket and WebRTC protocols"
+      },
+      "Live Interactions": {
+        "source": "https://aistudio.google.com/docs/live-api/live-interactions",
+        "status": "Separate Developer v1beta WebSocket and WebRTC protocols for Live 1 and Duplex"
+      }
+    },
+    "source_sha256": {
+      "https://aistudio.google.com/api-reference/live.md": "fd66ef6ddb6a059c67fa72ac8095a8bf81f469f5ef732c3f2ceb969c67cee39c",
+      "https://aistudio.google.com/api-reference/live/bidi-generate-content.md": "270bc0a1f536382a6cb0999b3f00173f16709c38da389fbaba81152c7a2fb843",
+      "https://aistudio.google.com/docs/changelog": "5c9741ca240d1b8fac160afef57e94edf4342760cbb11f14fd23e26d283d7d6c",
+      "https://aistudio.google.com/docs/ephemeral-tokens.md": "59c92def1a1aa2dd37dcf94dfa53944da8cb0ad6d222887098909b1460334985",
+      "https://aistudio.google.com/docs/genie": "1631a2875ceb3fa41055f3090f39ff8f2b482c81d17532f78736927d614ac128",
+      "https://aistudio.google.com/docs/live-api/capabilities.md": "d2d7f7e92115a0e74170a7ed9abe32925a08c23fc5fcf3901b9dde5eb6d2feeb",
+      "https://aistudio.google.com/docs/live-api/duplex": "289382e78fe0c8cbc1b28e6118053f97fff4556f9c208cd6ed901e4e03f46257",
+      "https://aistudio.google.com/docs/live-api/live-interactions": "4e47e31dc7cd2528724dcccd9219d64c0d352fd43c95684eeef63d181b6dd065",
+      "https://aistudio.google.com/docs/live-api/live-transcribe.md": "faac6f654d024a764b66966cf9ae6cc7ce998f8fda4a033c246926a485a677cc",
+      "https://aistudio.google.com/docs/live-api/live-translate.md": "57650f3eeda9202e9231c22501104521998cbdef97c108e2f7920d0052ffd800",
+      "https://aistudio.google.com/docs/live-api/thinking.md": "8a79575da534f02c9399f2209a65253607977e2cac33cbb7d464b2a2dc20cf36",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-live-avatars": "a5dfa33b2d676b42a3595e64a57a0546d2817ad18cc2b4ca32196b5428b9310e",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session": "efbf663bbe3ce91dd89bef2dc8445cf7c9873a6ed47151c46767a852158b4e47",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/multimodal-live": "c99022b5758de92a49351ec48ea8898c800f2fc1c32587184875af785cae646c"
     },
     "sources": [
       "https://aistudio.google.com/api-reference/live.md",
@@ -562,53 +645,14 @@
       "https://aistudio.google.com/docs/live-api/live-translate.md",
       "https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/multimodal-live",
       "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-live-avatars"
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-live-avatars",
+      "https://aistudio.google.com/docs/changelog",
+      "https://aistudio.google.com/docs/live-api/live-interactions",
+      "https://aistudio.google.com/docs/live-api/duplex",
+      "https://aistudio.google.com/docs/genie"
     ],
     "title": "Gemini Live API",
-    "version": "v1beta",
-    "cutoff": "2026-11-28 Europe/Madrid",
-    "api_versions": {
-      "google_ai": [
-        "v1beta"
-      ],
-      "vertex_ai": [
-        "v1",
-        "v1beta1"
-      ]
-    },
-    "source_sha256": {
-      "https://aistudio.google.com/api-reference/live.md": "9064b020b88a8aca0e435761ece7ab740bc9a12191570a8033949e62bcce7689",
-      "https://aistudio.google.com/api-reference/live/bidi-generate-content.md": "28f5a254a8806f6270a9862b80e0f699f43be580920b97070ce54526759c0535",
-      "https://aistudio.google.com/docs/ephemeral-tokens.md": "e7570380e32e1e6b97236ac3e97aad6f0fe2566697ee141b6c995175513c28f4",
-      "https://aistudio.google.com/docs/live-api/live-transcribe.md": "309597302fa8f089976fb0f1366c7db1759b9f673f227fc48a6eda70ec480608",
-      "https://aistudio.google.com/docs/live-api/capabilities.md": "4bf9e6b0ddff26d311792bb0f27a78560abb24296776fe6f45fae58b385f5a9d",
-      "https://aistudio.google.com/docs/live-api/thinking.md": "8a41eaeca85d5d53a5e7b06f92443822beadd3d5e892d5c4e098d6d981f45f3e",
-      "https://aistudio.google.com/docs/live-api/live-translate.md": "a139e31f505eb504558bc7e23ee39f91c8f9548ca1789b27507dd2ea49417bf0",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/multimodal-live": "7881bb9279e4d953b52c8217c001b0163dc00dae22c9d3e7e82e6f7697e660af",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session": "04d536729f6bb86b8e47a071ee8140d4d4f886f51a026c21c7c39baba924f446",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-live-avatars": "5b384ef20c9a87f764eebd508f32cad5e6e0c02f786e4c38c616552897baebc3"
-    },
-    "reference_tags": {
-      "googleapis/js-genai": "v3.6.1",
-      "googleapis/python-genai": "v3.6.1"
-    },
-    "related_protocols": {
-      "BidiGenerateMusic": {
-        "status": "Independent Developer API Live Music protocol",
-        "source": "https://aistudio.google.com/api-reference/live-music"
-      },
-      "Genie 4": {
-        "status": "Independent Interactions WebSocket and WebRTC protocols",
-        "source": "https://aistudio.google.com/docs/genie"
-      }
-    },
-    "exclusions": {
-      "AvatarConfig.customizedAvatar": "The official Cloud guide limits reference-image avatars to select customers.",
-      "BidiGenerateContentSetupComplete.voiceConsentSignature": "Pinned SDK field for custom voices without a public Bidi response contract at the cutoff.",
-      "BidiGenerateContentServerMessage.voiceActivityDetectionSignal": "Pinned converters recognize the opaque value, but the public Bidi reference specifies only voiceActivity.",
-      "Vertex AI Express API-key authentication": "The SDKs expose an Express transport distinct from the public project-scoped OAuth route verified by Dart.",
-      "VoiceConfig.customVoiceConfig": "Custom-voice setup has its own consent and model requirements. The prebuilt avatar path uses prebuiltVoiceConfig."
-    }
+    "version": "v1beta"
   },
   "message_types": {
     "client": {
@@ -620,10 +664,33 @@
             "type": "boolean"
           },
           "turns": {
+            "description": "Omit when signaling turn completion with existing conversation history.",
             "items": "Content",
             "required": false,
-            "type": "array",
-            "description": "Omit when signaling turn completion with existing conversation history."
+            "type": "array"
+          }
+        }
+      },
+      "BidiGenerateContentContextUpdate": {
+        "backends": [
+          "vertex_ai"
+        ],
+        "description": "Changes system instruction or tools during a supported Vertex AI session.",
+        "fields": {
+          "systemInstruction": {
+            "required": false,
+            "type": "Content"
+          },
+          "tools": {
+            "description": "An empty nested tools list clears the configured tools. Omission preserves them.",
+            "fields": {
+              "tools": {
+                "items": "Tool",
+                "type": "array"
+              }
+            },
+            "required": false,
+            "type": "object"
           }
         }
       },
@@ -646,6 +713,20 @@
             "required": false,
             "type": "boolean"
           },
+          "mediaChunks": {
+            "deprecated": true,
+            "description": "Legacy single effective media chunk. Prefer audio or video.",
+            "items": "Blob",
+            "required": false,
+            "type": "array"
+          },
+          "mediaResolution": {
+            "backends": [
+              "google_ai"
+            ],
+            "required": false,
+            "type": "MediaResolution"
+          },
           "text": {
             "required": false,
             "type": "string"
@@ -653,37 +734,48 @@
           "video": {
             "required": false,
             "type": "Blob"
-          },
-          "mediaResolution": {
-            "type": "MediaResolution",
-            "backends": [
-              "google_ai"
-            ],
-            "required": false
-          },
-          "mediaChunks": {
-            "type": "array",
-            "items": "Blob",
-            "deprecated": true,
-            "description": "Legacy single effective media chunk. Prefer audio or video.",
-            "required": false
           }
         }
       },
       "BidiGenerateContentSetup": {
         "description": "Initial session configuration",
         "fields": {
+          "avatarConfig": {
+            "backends": [
+              "vertex_ai"
+            ],
+            "required": false,
+            "type": "AvatarConfig"
+          },
           "contextWindowCompression": {
             "required": false,
             "type": "ContextWindowCompressionConfig"
+          },
+          "explicitVadSignal": {
+            "backends": [
+              "vertex_ai"
+            ],
+            "required": false,
+            "type": "boolean"
           },
           "generationConfig": {
             "required": false,
             "type": "LiveGenerationConfig"
           },
+          "historyConfig": {
+            "required": false,
+            "type": "HistoryConfig"
+          },
           "inputAudioTranscription": {
             "required": false,
             "type": "AudioTranscriptionConfig"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "required": false,
+            "type": "object"
           },
           "model": {
             "required": true,
@@ -701,6 +793,11 @@
             "required": false,
             "type": "RealtimeInputConfig"
           },
+          "safetySettings": {
+            "items": "SafetySetting",
+            "required": false,
+            "type": "array"
+          },
           "sessionResumption": {
             "required": false,
             "type": "SessionResumptionConfig"
@@ -713,36 +810,6 @@
             "items": "Tool",
             "required": false,
             "type": "array"
-          },
-          "historyConfig": {
-            "type": "HistoryConfig",
-            "required": false
-          },
-          "labels": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "required": false
-          },
-          "safetySettings": {
-            "type": "array",
-            "items": "SafetySetting",
-            "required": false
-          },
-          "explicitVadSignal": {
-            "type": "boolean",
-            "backends": [
-              "vertex_ai"
-            ],
-            "required": false
-          },
-          "avatarConfig": {
-            "type": "AvatarConfig",
-            "backends": [
-              "vertex_ai"
-            ],
-            "required": false
           }
         }
       },
@@ -753,29 +820,6 @@
             "items": "FunctionResponse",
             "required": true,
             "type": "array"
-          }
-        }
-      },
-      "BidiGenerateContentContextUpdate": {
-        "description": "Changes system instruction or tools during a supported Vertex AI session.",
-        "backends": [
-          "vertex_ai"
-        ],
-        "fields": {
-          "systemInstruction": {
-            "type": "Content",
-            "required": false
-          },
-          "tools": {
-            "type": "object",
-            "fields": {
-              "tools": {
-                "type": "array",
-                "items": "Tool"
-              }
-            },
-            "description": "An empty nested tools list clears the configured tools. Omission preserves them.",
-            "required": false
           }
         }
       }
@@ -796,6 +840,19 @@
             "required": false,
             "type": "Transcription"
           },
+          "interactionStatus": {
+            "backends": [
+              "google_ai"
+            ],
+            "required": false,
+            "type": "string",
+            "values": [
+              "INTERACTION_STATUS_UNSPECIFIED",
+              "IN_PROGRESS",
+              "REQUIRES_ACTION",
+              "IDLE"
+            ]
+          },
           "interimInputTranscription": {
             "required": false,
             "type": "Transcription"
@@ -812,20 +869,25 @@
             "required": false,
             "type": "Transcription"
           },
+          "speechState": {
+            "backends": [
+              "vertex_ai"
+            ],
+            "required": false,
+            "type": "string",
+            "values": [
+              "SPEECH_STATE_UNSPECIFIED",
+              "NON_SPEECH",
+              "SPEECH"
+            ]
+          },
           "turnComplete": {
             "required": false,
             "type": "boolean"
           },
-          "usageMetadata": {
-            "required": false,
-            "type": "UsageMetadata",
-            "compatibility": "Dart also accepts this legacy nested REST-shaped value. The public Bidi envelope uses the top-level usageMetadata field."
-          },
-          "waitingForInput": {
-            "type": "boolean",
-            "required": false
-          },
           "turnCompleteReason": {
+            "description": "Known pinned SDK values. Dart accepts future strings.",
+            "required": false,
             "type": "string",
             "values": [
               "TURN_COMPLETE_REASON_UNSPECIFIED",
@@ -856,39 +918,21 @@
               "OUTPUT_IMAGE_IP_PROHIBITED",
               "GENERATED_OTHER",
               "MAX_REGENERATION_REACHED"
-            ],
-            "description": "Known pinned SDK values. Dart accepts future strings.",
-            "required": false
-          },
-          "interactionStatus": {
-            "type": "string",
-            "backends": [
-              "google_ai"
-            ],
-            "values": [
-              "INTERACTION_STATUS_UNSPECIFIED",
-              "IN_PROGRESS",
-              "REQUIRES_ACTION",
-              "IDLE"
-            ],
-            "required": false
-          },
-          "speechState": {
-            "type": "string",
-            "backends": [
-              "vertex_ai"
-            ],
-            "values": [
-              "SPEECH_STATE_UNSPECIFIED",
-              "NON_SPEECH",
-              "SPEECH"
-            ],
-            "required": false
+            ]
           },
           "urlContextMetadata": {
-            "type": "object",
+            "required": false,
             "schema": "UrlContextMetadata",
-            "required": false
+            "type": "object"
+          },
+          "usageMetadata": {
+            "compatibility": "Dart also accepts this legacy nested REST-shaped value. The public Bidi envelope uses the top-level usageMetadata field.",
+            "required": false,
+            "type": "UsageMetadata"
+          },
+          "waitingForInput": {
+            "required": false,
+            "type": "boolean"
           }
         }
       },
@@ -933,23 +977,23 @@
       "SessionResumptionUpdate": {
         "description": "Resumption token update",
         "fields": {
-          "newHandle": {
-            "required": false,
-            "type": "string",
-            "sensitive": true
-          },
-          "resumable": {
-            "required": false,
-            "type": "boolean"
-          },
           "lastConsumedClientMessageIndex": {
-            "type": "string",
-            "format": "int64",
             "backends": [
               "vertex_ai"
             ],
             "description": "Index acknowledged by a transparent session resumption update.",
-            "required": false
+            "format": "int64",
+            "required": false,
+            "type": "string"
+          },
+          "newHandle": {
+            "required": false,
+            "sensitive": true,
+            "type": "string"
+          },
+          "resumable": {
+            "required": false,
+            "type": "boolean"
           }
         }
       }
@@ -969,37 +1013,5 @@
     "google_ai": "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.{version}.GenerativeService.BidiGenerateContent",
     "google_ai_constrained": "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained",
     "vertex_ai": "wss://{host}/ws/google.cloud.aiplatform.{version}.LlmBidiService/BidiGenerateContent"
-  },
-  "envelopes": {
-    "client": {
-      "message_keys": {
-        "setup": "BidiGenerateContentSetup",
-        "clientContent": "BidiGenerateContentClientContent",
-        "realtimeInput": "BidiGenerateContentRealtimeInput",
-        "toolResponse": "BidiGenerateContentToolResponse",
-        "contextUpdate": "BidiGenerateContentContextUpdate"
-      }
-    },
-    "server": {
-      "message_keys": {
-        "setupComplete": "BidiGenerateContentSetupComplete",
-        "serverContent": "BidiGenerateContentServerContent",
-        "toolCall": "BidiGenerateContentToolCall",
-        "toolCallCancellation": "BidiGenerateContentToolCallCancellation",
-        "goAway": "GoAway",
-        "sessionResumptionUpdate": "SessionResumptionUpdate"
-      },
-      "ancillary_fields": {
-        "usageMetadata": {
-          "type": "LiveUsageMetadata",
-          "required": false
-        },
-        "voiceActivity": {
-          "type": "VoiceActivity",
-          "required": false
-        }
-      },
-      "description": "Ancillary fields can accompany a message or occupy their own frame."
-    }
   }
 }

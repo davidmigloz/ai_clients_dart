@@ -149,10 +149,8 @@
     "AgentOption": {
       "spec": "interactions",
       "schema": "AgentOption",
-      "dart_class": "AgentOption",
-      "file": "lib/src/models/interactions/common/agent_option.dart",
       "kind": "skip",
-      "note": "No direct one-to-one Dart model is currently tracked for this schema. Review manually when the schema changes.",
+      "note": "Open string identifier in InteractionsResource and CreateInteractionParams. Preserve custom and future IDs verbatim.",
       "tags": [
         "acknowledged"
       ]
@@ -207,7 +205,7 @@
       "dart_class": "AudioDelta",
       "file": "lib/src/models/interactions/deltas/audio_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -309,7 +307,7 @@
       "dart_class": "CreateAgentInteractionParams",
       "file": "lib/src/models/interactions/interaction.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "Request template. Omit server identity, timestamps, status and environment_id. Public create and createStream control transport flags.",
       "tags": [
         "acknowledged"
       ]
@@ -320,7 +318,7 @@
       "dart_class": "CreateModelInteractionParams",
       "file": "lib/src/models/interactions/interaction.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "Request template. Omit server identity, timestamps, status and environment_id. Public create and createStream control transport flags.",
       "tags": [
         "acknowledged"
       ]
@@ -391,7 +389,7 @@
       "dart_class": "DocumentDelta",
       "file": "lib/src/models/interactions/deltas/document_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -518,7 +516,7 @@
       "dart_class": "InteractionError",
       "file": "lib/src/models/interactions/events/interaction_error.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "Read-only stream payload decoded through InteractionEvent. Optional data can arrive independently of the final interaction.",
       "tags": [
         "acknowledged"
       ]
@@ -529,7 +527,7 @@
       "dart_class": "ErrorEvent",
       "file": "lib/src/models/interactions/events/error_event.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "Read-only stream payload decoded through InteractionEvent. Optional data can arrive independently of the final interaction.",
       "tags": [
         "acknowledged"
       ]
@@ -590,7 +588,7 @@
       "file": "lib/src/models/interactions/tools/function_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -635,7 +633,7 @@
       "kind": "sealed_parent",
       "dart_class": "FunctionResultSubcontent",
       "file": "lib/src/models/interactions/function_result_subcontent.dart",
-      "note": "Flattened into FunctionResultContent rather than standalone type.",
+      "note": "Sealed union for media and function subcontent in function and MCP results.",
       "tags": [
         "acknowledged"
       ]
@@ -820,7 +818,7 @@
       "dart_class": "ImageDelta",
       "file": "lib/src/models/interactions/deltas/image_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -846,7 +844,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up."
+      "note": "Response and replay model. Excludes input-only background, store, stream and cache_control. See InteractionsResource for writes."
     },
     "InteractionCompletedEvent": {
       "spec": "interactions",
@@ -917,7 +915,7 @@
       "dart_class": "InteractionStatusUpdateEvent",
       "file": "lib/src/models/interactions/events/interaction_status_update_event.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "Read-only stream payload decoded through InteractionEvent. Optional data can arrive independently of the final interaction.",
       "tags": [
         "acknowledged"
       ]
@@ -981,10 +979,8 @@
     "ModelOption": {
       "spec": "interactions",
       "schema": "ModelOption",
-      "dart_class": "ModelOption",
-      "file": "lib/src/models/interactions/common/model_option.dart",
       "kind": "skip",
-      "note": "No direct one-to-one Dart model is currently tracked for this schema. Review manually when the schema changes.",
+      "note": "Open string identifier in InteractionsResource and CreateInteractionParams. Preserve custom and future IDs verbatim.",
       "tags": [
         "acknowledged"
       ]
@@ -1129,7 +1125,7 @@
       "dart_class": "InteractionResponseModality",
       "file": "lib/src/models/interactions/response_modality.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "String selector in Interactions with package-specific fallback behavior. Decode via the existing converter and retain the established wire spelling.",
       "tags": [
         "acknowledged"
       ]
@@ -1240,7 +1236,8 @@
           "processing_call": "#/components/schemas/ProcessingCallDelta",
           "tool_search_call": "#/components/schemas/ToolSearchCallDelta",
           "processing_result": "#/components/schemas/ProcessingResultDelta",
-          "tool_search_result": "#/components/schemas/ToolSearchResultDelta"
+          "tool_search_result": "#/components/schemas/ToolSearchResultDelta",
+          "image_annotation_delta": "#/components/schemas/ImageAnnotationDelta"
         }
       }
     },
@@ -1288,7 +1285,7 @@
       "dart_class": "TextDelta",
       "file": "lib/src/models/interactions/deltas/text_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -1300,7 +1297,7 @@
       "dart_class": "InteractionThinkingLevel",
       "file": "lib/src/models/interactions/thinking_level.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "String selector in Interactions with package-specific fallback behavior. Decode via the existing converter and retain the established wire spelling.",
       "tags": [
         "acknowledged"
       ]
@@ -1311,7 +1308,7 @@
       "dart_class": "InteractionThinkingSummaries",
       "file": "lib/src/models/interactions/thinking_summaries.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "String selector in Interactions with package-specific fallback behavior. Decode via the existing converter and retain the established wire spelling.",
       "tags": [
         "acknowledged"
       ]
@@ -1322,7 +1319,7 @@
       "dart_class": "ThoughtSignatureDelta",
       "file": "lib/src/models/interactions/deltas/thought_signature_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -1336,24 +1333,13 @@
       "dart_class": "ThoughtStep",
       "file": "lib/src/models/interactions/steps/thought_step.dart"
     },
-    "ThoughtSummary": {
-      "spec": "interactions",
-      "schema": "ThoughtSummary",
-      "dart_class": "ThoughtSummary",
-      "file": "lib/src/models/interactions/common/thought_summary.dart",
-      "kind": "skip",
-      "note": "No direct one-to-one Dart model is currently tracked for this schema. Review manually when the schema changes.",
-      "tags": [
-        "acknowledged"
-      ]
-    },
     "ThoughtSummaryContent": {
       "spec": "interactions",
       "schema": "ThoughtSummaryContent",
       "kind": "sealed_parent",
       "dart_class": "ThoughtSummaryContent",
       "file": "lib/src/models/interactions/thought_summary_content.dart",
-      "note": "Represented as ThoughtContent.summary field rather than standalone type.",
+      "note": "ThoughtStep.summary dispatches text and image variants via ThoughtSummaryContent.fromJson.",
       "tags": [
         "acknowledged"
       ]
@@ -1364,7 +1350,7 @@
       "dart_class": "ThoughtSummaryDelta",
       "file": "lib/src/models/interactions/deltas/thought_summary_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -1389,11 +1375,10 @@
     "ToolChoiceConfig": {
       "spec": "interactions",
       "schema": "ToolChoiceConfig",
-      "dart_class": "AllowedTools",
-      "file": "lib/src/models/interactions/allowed_tools.dart",
+      "dart_class": "InteractionToolChoice",
+      "file": "lib/src/models/interactions/tool_choice.dart",
       "kind": "skip",
-      "parent": "InteractionToolChoice",
-      "note": "ToolChoiceConfig is represented as AllowedTools inside InteractionToolChoice. Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "Union wrapper emits allowed_tools around AllowedTools. The other wire form is a string mode.",
       "tags": [
         "acknowledged"
       ]
@@ -1405,7 +1390,7 @@
       "file": "lib/src/models/interactions/tool_choice_type.dart",
       "kind": "skip",
       "parent": "InteractionToolChoice",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "String selector in Interactions with package-specific fallback behavior. Decode via the existing converter and retain the established wire spelling.",
       "tags": [
         "acknowledged"
       ]
@@ -1591,7 +1576,7 @@
       "dart_class": "VideoDelta",
       "file": "lib/src/models/interactions/deltas/video_delta.dart",
       "kind": "skip",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "StepDeltaData dispatches partial SSE payloads by type. Preserve missing fields across fragments without requiring full object copyWith.",
       "tags": [
         "acknowledged"
       ],
@@ -1636,7 +1621,7 @@
       "file": "lib/src/models/interactions/tools/code_execution_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -1648,7 +1633,7 @@
       "file": "lib/src/models/interactions/tools/computer_use_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -1662,11 +1647,6 @@
       "tags": [
         "acknowledged"
       ],
-      "excluded_properties": [
-        "name",
-        "server_name",
-        "result"
-      ],
       "discriminator": {
         "field": "type",
         "mapping": {
@@ -1674,25 +1654,10 @@
           "image": "#/components/schemas/ImageContent",
           "audio": "#/components/schemas/AudioContent",
           "document": "#/components/schemas/DocumentContent",
-          "video": "#/components/schemas/VideoContent",
-          "thought": "#/components/schemas/ThoughtContent",
-          "function_call": "#/components/schemas/FunctionCallContent",
-          "function_result": "#/components/schemas/FunctionResultContent",
-          "code_execution_call": "#/components/schemas/CodeExecutionCallContent",
-          "code_execution_result": "#/components/schemas/CodeExecutionResultContent",
-          "url_context_call": "#/components/schemas/UrlContextCallContent",
-          "url_context_result": "#/components/schemas/UrlContextResultContent",
-          "google_maps_call": "#/components/schemas/GoogleMapsCallContent",
-          "google_maps_result": "#/components/schemas/GoogleMapsResultContent",
-          "google_search_call": "#/components/schemas/GoogleSearchCallContent",
-          "google_search_result": "#/components/schemas/GoogleSearchResultContent",
-          "mcp_server_tool_call": "#/components/schemas/McpServerToolCallContent",
-          "mcp_server_tool_result": "#/components/schemas/McpServerToolResultContent",
-          "file_search_call": "#/components/schemas/FileSearchCallContent",
-          "file_search_result": "#/components/schemas/FileSearchResultContent"
+          "video": "#/components/schemas/VideoContent"
         }
       },
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up."
+      "note": "Media-only union handled by InteractionContent.fromJson. Tool traffic is represented by InteractionStep."
     },
     "interactions:FileSearch": {
       "spec": "interactions",
@@ -1701,7 +1666,7 @@
       "file": "lib/src/models/interactions/tools/file_search_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -1735,7 +1700,7 @@
       "file": "lib/src/models/interactions/tools/google_search_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -1768,7 +1733,7 @@
       "file": "lib/src/models/interactions/tools/mcp_server_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -1837,7 +1802,7 @@
       "file": "lib/src/models/interactions/tools/url_context_tool.dart",
       "kind": "skip",
       "parent": "InteractionTool",
-      "note": "Skipped by repair: current experimental interactions model diverges from strict shared-schema verification and needs package-specific follow-up.",
+      "note": "InteractionTool dispatches this variant using its fixed type discriminator. Keep these Interactions tools distinct from core Tool.",
       "tags": [
         "acknowledged"
       ]
@@ -2849,6 +2814,67 @@
       "dart_class": "GetEnvironmentFilesResponse",
       "file": "lib/src/models/interactions/environments/get_environment_files_response.dart",
       "note": "Wire verification uses the Interactions contract and public offline fixtures."
+    },
+    "AgentTemplate": {
+      "spec": "interactions",
+      "schema": "AgentTemplate",
+      "kind": "object",
+      "dart_class": "AgentTemplate",
+      "file": "lib/src/models/interactions/agents/agent_template.dart"
+    },
+    "ListAgentTemplatesResponse": {
+      "spec": "interactions",
+      "schema": "ListAgentTemplatesResponse",
+      "kind": "object",
+      "dart_class": "ListAgentTemplatesResponse",
+      "file": "lib/src/models/interactions/agents/list_agent_templates_response.dart"
+    },
+    "SystemInputStep": {
+      "spec": "interactions",
+      "schema": "SystemInputStep",
+      "kind": "sealed_variant",
+      "dart_class": "SystemInputStep",
+      "file": "lib/src/models/interactions/steps/system_input_step.dart",
+      "parent": "InteractionStep"
+    },
+    "ImageAnnotation": {
+      "spec": "interactions",
+      "schema": "ImageAnnotation",
+      "kind": "sealed_parent",
+      "dart_class": "ImageAnnotation",
+      "file": "lib/src/models/interactions/content/image_annotation.dart"
+    },
+    "ImageMetadata": {
+      "spec": "interactions",
+      "schema": "ImageMetadata",
+      "kind": "sealed_variant",
+      "dart_class": "InteractionImageMetadata",
+      "file": "lib/src/models/interactions/content/image_annotation.dart",
+      "parent": "ImageAnnotation"
+    },
+    "ImageUrlCitation": {
+      "spec": "interactions",
+      "schema": "ImageUrlCitation",
+      "kind": "sealed_variant",
+      "dart_class": "ImageUrlCitation",
+      "file": "lib/src/models/interactions/content/image_annotation.dart",
+      "parent": "ImageAnnotation"
+    },
+    "ImageAnnotationDelta": {
+      "spec": "interactions",
+      "schema": "ImageAnnotationDelta",
+      "kind": "sealed_variant",
+      "dart_class": "ImageAnnotationDelta",
+      "file": "lib/src/models/interactions/deltas/image_annotation_delta.dart",
+      "parent": "StepDeltaData"
+    },
+    "RequestCacheControl": {
+      "spec": "interactions",
+      "schema": "RequestCacheControl",
+      "kind": "object",
+      "dart_class": "InteractionCacheControl",
+      "file": "lib/src/models/interactions/interaction.dart",
+      "note": "Input-only object with one allowed mode. Reads either the object or off shorthand."
     }
   }
 }

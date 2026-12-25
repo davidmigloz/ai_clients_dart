@@ -48,6 +48,48 @@ GoogleAIClient _client(http.Client transport, {GoogleAIConfig? config}) {
 }
 
 void main() {
+  test('Decision 2 preserves spread-aware score confidence', () async {
+    final client = _client(
+      MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['model'], 'gemini-decision-2');
+        return http.Response(
+          jsonEncode({
+            'answers': {
+              'urgency': {
+                'type': 'score',
+                'score': 1.5,
+                'probabilities': {'0': 0, '1': 0.5, '2': 0.5, '3': 0},
+                'legend': {
+                  '0': 'Low',
+                  '1': 'Normal',
+                  '2': 'High',
+                  '3': 'Critical',
+                },
+                'confidence': 0.82,
+              },
+            },
+          }),
+          200,
+        );
+      }),
+    );
+    final response = await client.decisions.create(
+      model: 'gemini-decision-2',
+      input: const DecisionInput.text('Delivery arrived two days late.'),
+      questions: const {
+        'urgency': DecisionQuestion.score(
+          instructions: DecisionInstructions.text('Rate the urgency.'),
+          criteria: ['Low', 'Normal', 'High', 'Critical'],
+        ),
+      },
+    );
+    final answer = response.answers!['urgency']! as ScoreAnswer;
+    expect(answer.probabilities['1'], 0.5);
+    expect(answer.confidence, 0.82);
+    expect(answer.toJson()['confidence'], 0.82);
+  });
+
   test('public client sends the documented route, key, and JSON', () async {
     final client = _client(
       MockClient((request) async {
