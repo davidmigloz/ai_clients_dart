@@ -33,31 +33,35 @@ sealed class AgentConfig {
 /// Configuration for dynamic agents.
 class DynamicAgentConfig extends AgentConfig {
   @override
-  String get type => 'dynamic';
+  final String type;
 
   /// Additional properties for the dynamic agent.
   final Map<String, dynamic>? additionalProperties;
 
   /// Creates a [DynamicAgentConfig] instance.
-  const DynamicAgentConfig({this.additionalProperties});
+  const DynamicAgentConfig({this.additionalProperties}) : type = 'dynamic';
+
+  const DynamicAgentConfig._(this.type, this.additionalProperties);
 
   /// Creates a [DynamicAgentConfig] from JSON.
   factory DynamicAgentConfig.fromJson(Map<String, dynamic> json) {
     final props = Map<String, dynamic>.from(json)..remove('type');
-    return DynamicAgentConfig(
-      additionalProperties: props.isNotEmpty ? props : null,
+    return DynamicAgentConfig._(
+      json['type'] as String? ?? 'dynamic',
+      props.isNotEmpty ? props : null,
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': type, ...?additionalProperties};
+  Map<String, dynamic> toJson() => {...?additionalProperties, 'type': type};
 
   /// Creates a copy with replaced values.
   DynamicAgentConfig copyWith({
     Object? additionalProperties = unsetCopyWithValue,
   }) {
-    return DynamicAgentConfig(
-      additionalProperties: additionalProperties == unsetCopyWithValue
+    return DynamicAgentConfig._(
+      type,
+      additionalProperties == unsetCopyWithValue
           ? this.additionalProperties
           : additionalProperties as Map<String, dynamic>?,
     );

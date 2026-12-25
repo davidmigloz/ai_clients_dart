@@ -57,6 +57,7 @@ void main() {
     client = GoogleAIClient(
       config: const GoogleAIConfig(
         authProvider: ApiKeyProvider('dev', placement: AuthPlacement.header),
+        interactionsApiVersion: ApiVersion.v1,
         defaultHeaders: {'api-revision': 'old'},
       ),
       httpClient: transport,
@@ -199,6 +200,67 @@ void main() {
       ),
       throwsArgumentError,
     );
+    expect(sent, isEmpty);
+  });
+
+  test('new agent features require Developer beta before dispatch', () async {
+    for (final config in [
+      const GoogleAIConfig(apiVersion: ApiVersion.v1),
+      GoogleAIConfig.vertexAI(
+        projectId: 'p',
+        authProvider: const BearerTokenProvider('oauth'),
+      ),
+    ]) {
+      final transport = MockClient((_) async => fail('unexpected request'));
+      final other = GoogleAIClient(config: config, httpClient: transport);
+      addTearDown(transport.close);
+      addTearDown(other.close);
+      await expectLater(other.agents.templates.list(), throwsUnsupportedError);
+      await expectLater(
+        other.agents.update('id', agent: const Agent()),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        other.agents.list(template: 'a'),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        other.agents.create(agent: const Agent(template: 'a')),
+        throwsUnsupportedError,
+      );
+    }
+  });
+  test('unknown nested tool and agent settings are archival only', () async {
+    for (final json in <Map<String, dynamic>>[
+      {
+        'agent_config': {'type': 'future', 'extra': true},
+      },
+      {
+        'tools': [
+          {'type': 'future', 'extra': true},
+        ],
+      },
+    ]) {
+      final template = AgentTemplate.fromJson(json);
+      expect(template.copyWith().toJson(), json);
+      expect(Agent.fromJson(json).copyWith().toJson(), json);
+      await expectLater(
+        templates.create(template: template),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        templates.update('a', template: template),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        client.agents.create(agent: Agent.fromJson(json)),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        client.agents.update('a', agent: Agent.fromJson(json)),
+        throwsUnsupportedError,
+      );
+    }
     expect(sent, isEmpty);
   });
 }

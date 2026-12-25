@@ -2,10 +2,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../client/config.dart';
+import '../models/interactions/agent_config.dart';
 import '../models/interactions/agents/agent.dart';
 import '../models/interactions/agents/agent_template.dart';
 import '../models/interactions/agents/list_agent_templates_response.dart';
 import '../models/interactions/agents/list_agents_response.dart';
+import '../models/interactions/tools/tools.dart';
 import 'base_resource.dart';
 
 /// Resource for the Agents API.
@@ -26,9 +29,7 @@ class AgentsResource extends ResourceBase {
 
   /// The Interactions API schema revision this client targets.
   ///
-  /// Sent via the `Api-Revision` header on every request, mirroring the
-  /// official google-genai SDK, which sends it unconditionally for the
-  /// Interactions API family (interactions, agents, webhooks).
+  /// Dart opts into this beta schema on agent requests for compatibility.
   ///
   /// See https://ai.google.dev/gemini-api/docs/interactions-breaking-changes-may-2026
   static const _apiRevision = '2026-05-20';
@@ -45,6 +46,15 @@ class AgentsResource extends ResourceBase {
   /// Versioned definitions for reusable Developer API agents (v1beta).
   late final AgentTemplatesResource templates = AgentTemplatesResource._(this);
 
+  void _ensureDeveloperBeta() {
+    if (config.apiMode != ApiMode.googleAI ||
+        config.apiVersion != ApiVersion.v1beta) {
+      throw UnsupportedError(
+        'Agent templates and updates require the Developer API v1beta.',
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {
@@ -53,6 +63,7 @@ class AgentsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
+    _ensureDeveloperBeta();
     final url = requestBuilder.buildUrl(
       '/{version}/agents$path',
       queryParams: query,
@@ -80,6 +91,7 @@ class AgentsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     _checkId(id, agent.id);
+    _checkVariants(agent.agentConfig, agent.tools);
     if (agent.environment != null) {
       throw ArgumentError('environment is create-only.');
     }
@@ -102,6 +114,10 @@ class AgentsResource extends ResourceBase {
   /// Returns the created agent with its server-assigned [Agent.id] populated.
   /// Use [parent] to specify a scope like `projects/my-project/locations/global`.
   Future<Agent> create({required Agent agent, String? parent}) async {
+    if (agent.environment != null || agent.template != null) {
+      _ensureDeveloperBeta();
+    }
+    _checkVariants(agent.agentConfig, agent.tools);
     if (agent.environment != null && agent.baseEnvironment != null) {
       throw ArgumentError('Choose environment or baseEnvironment.');
     }
@@ -133,6 +149,7 @@ class AgentsResource extends ResourceBase {
     int? pageSize,
     String? pageToken,
   }) async {
+    if (template != null) _ensureDeveloperBeta();
     final queryParams = <String, String>{
       'parent': ?parent,
       'template': ?template,
@@ -187,6 +204,15 @@ class AgentsResource extends ResourceBase {
   }
 }
 
+void _checkVariants(AgentConfig? config, List<InteractionTool>? tools) {
+  if (config is DynamicAgentConfig && config.type != 'dynamic' ||
+      tools?.any((tool) => tool is UnknownInteractionTool) == true) {
+    throw UnsupportedError(
+      'Unknown agent configurations and tools are read-only.',
+    );
+  }
+}
+
 void _checkId(String id, String? bodyId) {
   if (bodyId != null && id != bodyId) {
     throw ArgumentError('Path and body IDs must match.');
@@ -204,14 +230,17 @@ class AgentTemplatesResource {
   Future<AgentTemplate> create({
     required AgentTemplate template,
     Future<void>? abortTrigger,
-  }) async => AgentTemplate.fromJson(
-    await _agents._send(
-      'POST',
-      '/templates',
-      body: template.toJson()..remove('create_time'),
-      abortTrigger: abortTrigger,
-    ),
-  );
+  }) async {
+    _checkVariants(template.agentConfig, template.tools);
+    return AgentTemplate.fromJson(
+      await _agents._send(
+        'POST',
+        '/templates',
+        body: template.toJson()..remove('create_time'),
+        abortTrigger: abortTrigger,
+      ),
+    );
+  }
 
   /// Lists the latest version of each template. Pass the next page token to continue.
   Future<ListAgentTemplatesResponse> list({
@@ -245,6 +274,7 @@ class AgentTemplatesResource {
     Future<void>? abortTrigger,
   }) async {
     _checkId(id, template.id);
+    _checkVariants(template.agentConfig, template.tools);
     if (template.fromAgent != null) {
       throw ArgumentError('fromAgent is create-only.');
     }
