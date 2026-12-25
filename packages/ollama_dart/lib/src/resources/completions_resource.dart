@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/completions/generate_request.dart';
 import '../models/completions/generate_response.dart';
 import '../models/completions/generate_stream_event.dart';
+import '../utils/native_request.dart';
 import 'base_resource.dart';
 import 'streaming_resource.dart';
 
@@ -38,7 +39,7 @@ class CompletionsResource extends ResourceBase with StreamingResource {
 
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(requestData.toJson());
+      ..body = encodeNativeRequest(requestData.toJson());
 
     final response = await interceptorChain.execute(httpRequest);
 
@@ -69,7 +70,7 @@ class CompletionsResource extends ResourceBase with StreamingResource {
 
         final httpRequest = http.Request('POST', url)
           ..headers.addAll(headers)
-          ..body = jsonEncode(requestData.toJson());
+          ..body = encodeNativeRequest(requestData.toJson());
         return httpRequest;
       },
       abortTrigger: abortTrigger,

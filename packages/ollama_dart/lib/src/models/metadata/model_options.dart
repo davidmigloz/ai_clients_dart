@@ -6,9 +6,9 @@ import '../common/stop_sequence.dart';
 /// Runtime options that control text generation.
 ///
 /// Matches the supported options in
-/// [Ollama v0.35.0](https://github.com/ollama/ollama/blob/v0.35.0/api/types.go).
+/// [Ollama v0.40.26](https://github.com/ollama/ollama/blob/v0.40.26/api/types.go).
 /// Legacy fields remain available for older-server compatibility, with their
-/// current support status noted below.
+/// current support status noted below. Unknown keys are dropped on decode.
 @immutable
 class ModelOptions {
   // ===========================================================================
@@ -33,14 +33,14 @@ class ModelOptions {
   /// Tail free sampling parameter.
   ///
   /// Reduces the impact of less probable tokens (1.0 = disabled).
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final double? tfsZ;
 
   /// Typical P sampling parameter.
   ///
   /// Selects tokens based on "typicality" rather than probability.
-  /// Deprecated in Ollama v0.35.0: accepted per request with a warning, but
-  /// rejected as a saved model parameter.
+  /// Deprecated. Ollama v0.40.26 accepts it per request with a warning, but
+  /// rejects it as a saved model parameter.
   final double? typicalP;
 
   /// Number of tokens to look back for repeat penalty.
@@ -57,27 +57,28 @@ class ModelOptions {
 
   /// Mirostat sampling mode (0 = disabled, 1 = mirostat, 2 = mirostat 2.0).
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final int? mirostat;
 
   /// Mirostat target entropy.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final double? mirostatTau;
 
   /// Mirostat learning rate.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final double? mirostatEta;
 
   /// Whether to penalize newlines.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? penalizeNewline;
 
   /// Stop sequences that will halt generation.
   ///
-  /// Can be a single string or a list of strings.
+  /// Both factories work. Native requests send a list, even for one string.
+  /// [toJson] preserves the original shape for stored payloads.
   final StopSequence? stop;
 
   // ===========================================================================
@@ -106,7 +107,7 @@ class ModelOptions {
 
   /// Enable NUMA (Non-Uniform Memory Access) optimization.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? numa;
 
   /// Batch size for prompt processing.
@@ -122,7 +123,7 @@ class ModelOptions {
 
   /// Enable low VRAM mode for limited GPU memory.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? lowVram;
 
   /// Number of CPU threads to use.
@@ -136,17 +137,17 @@ class ModelOptions {
 
   /// Use 16-bit floats for KV cache (reduces memory usage).
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? f16Kv;
 
   /// Return logits for all tokens, not just the last one.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? logitsAll;
 
   /// Only load the vocabulary, not the model weights.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? vocabOnly;
 
   /// Use memory mapping to load the model.
@@ -154,7 +155,7 @@ class ModelOptions {
 
   /// Lock the model in memory to prevent swapping.
   ///
-  /// Retained for older servers; absent from Ollama v0.35.0 runtime options.
+  /// Retained for older servers; absent from Ollama v0.40.26 runtime options.
   final bool? useMlock;
 
   /// Creates a [ModelOptions].
@@ -317,35 +318,35 @@ class ModelOptions {
       seed: seed == unsetCopyWithValue ? this.seed : seed as int?,
       temperature: temperature == unsetCopyWithValue
           ? this.temperature
-          : temperature as double?,
+          : (temperature as num?)?.toDouble(),
       topK: topK == unsetCopyWithValue ? this.topK : topK as int?,
-      topP: topP == unsetCopyWithValue ? this.topP : topP as double?,
-      minP: minP == unsetCopyWithValue ? this.minP : minP as double?,
-      tfsZ: tfsZ == unsetCopyWithValue ? this.tfsZ : tfsZ as double?,
+      topP: topP == unsetCopyWithValue ? this.topP : (topP as num?)?.toDouble(),
+      minP: minP == unsetCopyWithValue ? this.minP : (minP as num?)?.toDouble(),
+      tfsZ: tfsZ == unsetCopyWithValue ? this.tfsZ : (tfsZ as num?)?.toDouble(),
       typicalP: typicalP == unsetCopyWithValue
           ? this.typicalP
-          : typicalP as double?,
+          : (typicalP as num?)?.toDouble(),
       repeatLastN: repeatLastN == unsetCopyWithValue
           ? this.repeatLastN
           : repeatLastN as int?,
       repeatPenalty: repeatPenalty == unsetCopyWithValue
           ? this.repeatPenalty
-          : repeatPenalty as double?,
+          : (repeatPenalty as num?)?.toDouble(),
       presencePenalty: presencePenalty == unsetCopyWithValue
           ? this.presencePenalty
-          : presencePenalty as double?,
+          : (presencePenalty as num?)?.toDouble(),
       frequencyPenalty: frequencyPenalty == unsetCopyWithValue
           ? this.frequencyPenalty
-          : frequencyPenalty as double?,
+          : (frequencyPenalty as num?)?.toDouble(),
       mirostat: mirostat == unsetCopyWithValue
           ? this.mirostat
           : mirostat as int?,
       mirostatTau: mirostatTau == unsetCopyWithValue
           ? this.mirostatTau
-          : mirostatTau as double?,
+          : (mirostatTau as num?)?.toDouble(),
       mirostatEta: mirostatEta == unsetCopyWithValue
           ? this.mirostatEta
-          : mirostatEta as double?,
+          : (mirostatEta as num?)?.toDouble(),
       penalizeNewline: penalizeNewline == unsetCopyWithValue
           ? this.penalizeNewline
           : penalizeNewline as bool?,

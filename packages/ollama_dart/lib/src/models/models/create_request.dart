@@ -35,6 +35,9 @@ class CreateRequest {
   final String? system;
 
   /// Key-value parameters for the model.
+  ///
+  /// A scalar `stop` is sent as a singleton list. Ollama rejects saved
+  /// `typical_p` even though it accepts the option per request.
   final Map<String, dynamic>? parameters;
 
   /// Message history to use for the model.
@@ -66,7 +69,7 @@ class CreateRequest {
 
   /// Map of LoRA adapter file names to SHA256 digests of blobs.
   ///
-  /// Retained for older servers. Ollama 0.35.0 no longer supports LoRA adapters.
+  /// Retained for older servers. Ollama 0.40.26 rejects nonempty adapters with HTTP 400.
   ///
   /// Sourced from Ollama `api/types.go` + `docs/api.md`; not yet in the
   /// upstream OpenAPI spec.
