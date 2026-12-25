@@ -103,6 +103,8 @@ final class OrganizationCostResult extends AdminJsonValue {
       'OrganizationCostResult',
     );
     amount;
+    listAmount;
+    modelFamily;
     for (final field in ['line_item', 'project_id']) {
       adminRequired(rawJson, field, field, adminString, nullable: true);
     }
@@ -127,6 +129,19 @@ final class OrganizationCostResult extends AdminJsonValue {
       currency: adminString(json['currency'], 'Cost amount.currency'),
     );
   }
+
+  /// List prices before discounts, including adjustments. Unavailable before 17 December 2026 UTC.
+  ({double value, String currency})? get listAmount {
+    if (rawJson['list_amount'] == null) return null;
+    final json = adminObject(rawJson['list_amount'], 'Cost list amount');
+    return (
+      value: _reportNumber(json['value'], 'Cost list amount.value'),
+      currency: adminString(json['currency'], 'Cost list amount.currency'),
+    );
+  }
+
+  /// Billing reporting family, if grouped and mapped.
+  String? get modelFamily => _reportString(rawJson, 'model_family');
 
   /// Billing product line item.
   String? get lineItem => _reportString(rawJson, 'line_item');

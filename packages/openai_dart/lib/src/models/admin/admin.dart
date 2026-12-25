@@ -6,6 +6,7 @@ export 'decisions_usage.dart';
 export 'external_keys.dart';
 export 'external_storage.dart';
 export 'health_alerts.dart';
+export 'management.dart';
 export 'organization_reporting.dart';
 export 'organization_settings.dart';
 export 'project_api_key.dart';

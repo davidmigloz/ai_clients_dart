@@ -1902,6 +1902,72 @@ Use `client.vaults` and `.credentials` to store or rotate OAuth, bearer, and hos
 ### Organization administration
 
 <details>
+<summary><b>How do I manage projects, membership and spending limits?</b></summary>
+
+Use `admin.organization` with an Admin key. Start with `projects.list()`.
+The Admin client never reads a project key. Access to these endpoints depends
+on organization permissions. Keep one-time keys, signing secrets, certificate
+material and audit data out of logs, including serialized JSON.
+
+| Task | Resource under `admin.organization` |
+| --- | --- |
+| Create, update or archive projects | `projects` |
+| Manage people and groups | `users`, `invites`, `groups`, `groupUsers`, `projects.users`, `projects.groups` |
+| Manage roles and assignments | `roles`, `groupRoles`, `userRoles` and their counterparts on `projects` |
+| Inspect credentials and expiry | `adminApiKeys`, `apiKeyExpiryPolicy`, `projects.apiKeyExpiryPolicy`, `projects.serviceAccounts`, `projects.apiKeys` |
+| Configure access | `projects.modelPermissions`, `projects.hostedToolPermissions`, `projects.rateLimits` |
+| Review and change policies | `auditLogs`, `certificates`, `dataRetention`, `projects.certificates`, `projects.dataRetention` |
+| Set hard limits in USD cents | `spendLimit`, `projects.spendLimit` |
+
+For project-scoped methods supply the project ID first. Read the effective
+key lifetime before choosing an expiration. The organization can impose a
+shorter lifetime. On project updates send access programs and external key
+changes separately. Changing a program requires authorization.
+
+```dart
+final admin = OpenAIAdminClient.fromEnvironment();
+try {
+  final projects = admin.organization.projects;
+  final page = await projects.list(limit: 20);
+  if (page.data.isNotEmpty) {
+    final policy = await projects.apiKeyExpiryPolicy.retrieve(page.data.first.id);
+    print(policy.effectiveMaxExpirySeconds?.value);
+  }
+} finally {
+  admin.close();
+}
+```
+
+Pass a page's `lastId` or `next` to `after` where available. For usage reports
+pass `nextPage` to `page`. Keep filters and grouping unchanged. Use
+`usage.audioSpeeches`, `audioTranscriptions`, `embeddings`, `moderations`,
+`images`, `vectorStores`, `codeInterpreterSessions`, `fileSearchCalls`
+and `webSearchCalls` for their corresponding activity. Costs and completions
+support `apiSource` values `agents_api` and `unlabeled`. Unlabeled activity
+can include unknown or historical sources. Filter costs by `modelFamily`
+or a nonempty `modelFamilies` list. Group by `model_family` for labels.
+The optional `listAmount` includes signed adjustments before discounts
+and is unavailable for buckets before December 17, 2026 UTC.
+
+</details>
+
+<details>
+<summary><b>How do I test an organization webhook?</b></summary>
+
+Use `admin.organization.webhookEndpoints.listEventTypes()` to discover
+organization event names. Use `create` with an HTTPS URL, `list`, `retrieve`,
+`update`, `rotateSecret`, `test` or `delete` with that same resource.
+Save the full secret at creation or rotation. Later reads return only a hint.
+Set the rotation overlap explicitly if needed. The default depends on the event.
+A successful test dispatch can still produce a receiver error. Inspect
+`receiverSucceeded` and `statusCode`. Project webhook subscriptions use
+the separate project client.
+
+[Offline example for expiry and webhook testing](example/admin_management_example.dart)
+
+</details>
+
+<details>
 <summary><b>How do I use Admin keys, storage, service tiers, and Decisions usage?</b></summary>
 
 Use a separate `OpenAIAdminClient`. `fromEnvironment()` reads **`OPENAI_ADMIN_KEY`**; project client credentials and defaults are never inherited. Admin credentials are used only by this bounded administration namespace. Custom providers supply a Bearer Authorization header; configure organization/routing headers explicitly in `OpenAIAdminConfig`.
@@ -2244,6 +2310,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [agent_file_helpers_example.dart](example/agent_file_helpers_example.dart) | **Offline.** selected bytes, explicit staging, completed run identity and binary artifact sink |
 | [agent_files_io_example.dart](example/agent_files_io_example.dart) | **Local only.** explicit regular-file selection beneath an application-owned directory; no API calls |
 | [agent_files_artifacts_example.dart](example/agent_files_artifacts_example.dart) | **Offline.** Agent environment files and published artifacts |
+| [admin_management_example.dart](example/admin_management_example.dart) | **Offline.** Effective key expiration and webhook delivery status |
 | [admin_example.dart](example/admin_example.dart) | **Offline.** Admin credentials, project service tiers, external keys and storage, API-key updates, and Decisions usage |
 | [workload_identity_example.dart](example/workload_identity_example.dart) | **Offline.** workload identity providers, service account mappings, and paginated federation rules |
 | [vaults_example.dart](example/vaults_example.dart) | **Offline.** Vault CRUD and write-only credential create/rotate with safe inspection |
