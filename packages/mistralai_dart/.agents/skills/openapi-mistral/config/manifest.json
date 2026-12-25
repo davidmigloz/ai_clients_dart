@@ -431,7 +431,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform API"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "ApiEndpoint": {
       "spec": "main",
@@ -442,7 +442,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform API"
+      "note": "CreateBatchJobRequest carries the literal path string. See batch job resource tests."
     },
     "AssistantMessage": {
       "spec": "main",
@@ -483,7 +483,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "AuthData": {
       "spec": "main",
@@ -544,7 +544,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "BuiltInConnectors": {
       "spec": "main",
@@ -610,7 +610,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ChatCompletionEventIds": {
       "spec": "main",
@@ -621,7 +621,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ChatCompletionEventPreview": {
       "spec": "main",
@@ -632,7 +632,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ChatCompletionEvents": {
       "spec": "main",
@@ -643,7 +643,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ChatCompletionFieldOptions": {
       "spec": "main",
@@ -654,7 +654,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ChatCompletionFields": {
       "spec": "main",
@@ -665,7 +665,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ChatClassificationRequest": {
       "spec": "main",
@@ -764,7 +764,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ClientSecret": {
       "spec": "main",
@@ -841,7 +841,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal connector management API"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ConnectorMCPUpdate": {
       "spec": "main",
@@ -852,7 +852,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal connector management API"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "ConnectorSupportedLanguage": {
       "spec": "main",
@@ -863,7 +863,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal connector management API"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "ConnectorsQueryFilters": {
       "spec": "main",
@@ -1098,7 +1098,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform API"
+      "note": "Dataset records and updates preserve the open payload through DatasetRecordPayload."
     },
     "DatasetRecordSource": {
       "spec": "main",
@@ -1213,7 +1213,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "EmbeddingInput": {
       "spec": "main",
@@ -1294,7 +1294,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform API"
+      "note": "ConnectorTool preserves execution configuration inside the tool metadata."
     },
     "ExecutionLogRecord": {
       "spec": "main",
@@ -1329,7 +1329,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "FieldGroup": {
       "spec": "main",
@@ -1467,7 +1467,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "GetChatCompletionEventsInSchema": {
       "spec": "main",
@@ -1478,7 +1478,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "HTTPValidationError": {
       "spec": "main",
@@ -1500,7 +1500,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "ImageURLChunk": {
       "spec": "main",
@@ -1730,7 +1730,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "MCPServerIcon": {
       "spec": "main",
@@ -1748,7 +1748,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "MCPToolCallRequest": {
       "spec": "main",
@@ -1759,7 +1759,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "MCPToolCallResponse": {
       "spec": "main",
@@ -1770,7 +1770,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "MessageResponse": {
       "spec": "main",
@@ -2074,7 +2074,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform API"
+      "note": "The conversation streaming dispatcher handles output chunks and unknown variants."
     },
     "PaginatedConnectors": {
       "spec": "main",
@@ -2159,7 +2159,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform API \u2014 pagination"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "PaginationResponse": {
       "spec": "main",
@@ -2200,7 +2200,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal platform observability"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "PostDatasetImportFromCampaignInSchema": {
       "spec": "main",
@@ -2408,7 +2408,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "ResourceVisibility": {
       "spec": "main",
@@ -2753,7 +2753,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "TextResourceContents": {
       "spec": "main",
@@ -2764,7 +2764,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal MCP protocol type"
+      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
     },
     "ThinkChunk": {
       "spec": "main",
@@ -3432,7 +3432,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal integration schema"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "integrations__schemas__turbine__ToolLocale": {
       "spec": "main",
@@ -3443,7 +3443,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Internal integration schema"
+      "note": "Historical surface absent from December OpenAPI. Retained for compatibility with existing deployments."
     },
     "CreateConnectorRequest": {
       "spec": "main",
@@ -6029,7 +6029,13 @@
       "dart_class": "AdminUser",
       "file": "lib/src/models/admin/admin_users.dart",
       "schema": "AdminUserOUT",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "role",
+        "role_names",
+        "roles"
+      ],
+      "note": "Current replies add display roles alongside raw_roles. Historical organization replies without the display fields remain readable."
     },
     "AdminOrganizationMemberUpdate": {
       "spec": "main",
@@ -6045,7 +6051,13 @@
       "dart_class": "AdminOrganizationMember",
       "file": "lib/src/models/admin/admin_users.dart",
       "schema": "AdminOrganizationMemberOUT",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "role",
+        "role_names",
+        "roles"
+      ],
+      "note": "Current replies add display roles alongside raw_roles. Historical organization replies without the display fields remain readable."
     },
     "DeactivateUserOUT": {
       "spec": "main",
@@ -6073,11 +6085,14 @@
     },
     "OrganizationInviteOUT": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminOrganizationInvite",
       "file": "lib/src/models/admin/admin_users.dart",
       "schema": "OrganizationInviteOUT",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "PlanType": {
       "spec": "main",
@@ -6105,11 +6120,14 @@
     },
     "MemberWorkspaceInfo": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminMemberWorkspace",
       "file": "lib/src/models/admin/admin_users.dart",
       "schema": "MemberWorkspaceInfo",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "APIPlan": {
       "spec": "main",
@@ -6161,11 +6179,14 @@
     },
     "WorkspaceEnrichedOUT": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminCreatedWorkspace",
       "file": "lib/src/models/admin/admin_workspaces.dart",
       "schema": "WorkspaceEnrichedOUT",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "UpdateWorkspaceIN": {
       "spec": "main",
@@ -6436,11 +6457,14 @@
     },
     "APIKeysExtendedOUT": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminApiKeyList",
       "file": "lib/src/models/admin/admin_api_keys.dart",
       "schema": "APIKeysExtendedOUT",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "AdminCreateAPIKeyIN": {
       "spec": "main",
@@ -6452,11 +6476,14 @@
     },
     "APIKeyOUT": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminCreatedApiKey",
       "file": "lib/src/models/admin/admin_api_keys.dart",
       "schema": "APIKeyOUT",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "DeleteAPIKeyOUT": {
       "spec": "main",
@@ -6468,19 +6495,25 @@
     },
     "APIKeyExtendedOUT": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminApiKeySummary",
       "file": "lib/src/models/admin/admin_api_keys.dart",
       "schema": "APIKeyExtendedOUT",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "APIKeyActions": {
       "spec": "main",
-      "kind": "object",
+      "kind": "skip",
       "dart_class": "AdminApiKeyActions",
       "file": "lib/src/models/admin/admin_api_keys.dart",
       "schema": "APIKeyActions",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Retained for decoding pre-December Admin key actions."
     },
     "APIKeyProduct": {
       "spec": "main",
@@ -6499,7 +6532,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "The Dart sealed AdminApiKeyAction dispatches on the fixed status and preserves the optional reason code on its unavailable subtype. The public API key fixtures exercise both branches."
+      "note": "Retained for decoding pre-December Admin key actions."
     },
     "ActionUnavailable_DeleteUnavailableReason_": {
       "spec": "main",
@@ -6510,7 +6543,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "The Dart sealed AdminApiKeyAction dispatches on the fixed status and preserves the optional reason code on its unavailable subtype. The public API key fixtures exercise both branches."
+      "note": "Retained for decoding pre-December Admin key actions."
     },
     "ActionUnavailable_RotateUnavailableReason_": {
       "spec": "main",
@@ -6521,24 +6554,29 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "The Dart sealed AdminApiKeyAction dispatches on the fixed status and preserves the optional reason code on its unavailable subtype. The public API key fixtures exercise both branches."
+      "note": "Retained for decoding pre-December Admin key actions."
     },
     "DeleteUnavailableReason": {
       "spec": "main",
-      "kind": "enum",
+      "kind": "skip",
       "dart_class": "AdminApiKeyUnavailableReason",
       "file": "lib/src/models/admin/admin_api_keys.dart",
       "schema": "DeleteUnavailableReason",
-      "tags": [],
-      "note": "The common action reason type shares not_allowed with the superset of rotation reasons. This response also preserves unknown raw reason strings."
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Retained for decoding pre-December Admin key actions."
     },
     "RotateUnavailableReason": {
       "spec": "main",
-      "kind": "enum",
+      "kind": "skip",
       "dart_class": "AdminApiKeyUnavailableReason",
       "file": "lib/src/models/admin/admin_api_keys.dart",
       "schema": "RotateUnavailableReason",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Retained for decoding pre-December Admin key actions."
     },
     "AuditLogOut": {
       "spec": "main",
@@ -6730,11 +6768,14 @@
     },
     "LagoEventType": {
       "spec": "main",
-      "kind": "enum",
+      "kind": "skip",
       "dart_class": "AdminBillingEventType",
       "file": "lib/src/models/admin/admin_usage.dart",
       "schema": "LagoEventType",
-      "tags": []
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Superseded in December. The mapped Dart model also decodes the historical payload. See the Admin compatibility fixtures."
     },
     "ServiceTier": {
       "spec": "main",
@@ -7309,10 +7350,14 @@
     },
     "NumericScoreMetric": {
       "spec": "main",
-      "kind": "enum",
+      "kind": "skip",
       "dart_class": "NumericScoreMetric",
       "file": "lib/src/models/observability/evaluation_statistics.dart",
-      "schema": "NumericScoreMetric"
+      "schema": "NumericScoreMetric",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Historical public enum retained for existing callers. Current ScoreSortInput.metric accepts any string key."
     },
     "NumericStatistics": {
       "spec": "main",
@@ -8687,7 +8732,11 @@
       "dart_class": "ServiceAccount",
       "file": "lib/src/models/service_accounts/service_account.dart",
       "schema": "ServiceAccount",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "kind"
+      ],
+      "note": "Pre-kind service account records lack kind. Preserve absence and expose the wire value on current records."
     },
     "ListServiceAccountsResponse": {
       "spec": "main",
@@ -10315,6 +10364,718 @@
         "acknowledged"
       ],
       "note": "The current Admin operation uses AdminWorkspaceMemberSingleIN. Its Dart mapping verifies the current payload."
+    },
+    "AdminAPIKeyOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminApiKeySummary",
+      "file": "lib/src/models/admin/admin_api_keys.dart",
+      "schema": "AdminAPIKeyOut",
+      "tags": []
+    },
+    "AdminAPIKeysOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminApiKeyList",
+      "file": "lib/src/models/admin/admin_api_keys.dart",
+      "schema": "AdminAPIKeysOut",
+      "tags": []
+    },
+    "AdminApiKeyUsageOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminApiKeyUsage",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminApiKeyUsageOut",
+      "tags": []
+    },
+    "AdminApiKeysUsageOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminApiKeysUsage",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminApiKeysUsageOut",
+      "tags": []
+    },
+    "AdminAppliedLimitOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendingLimit",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminAppliedLimitOut",
+      "tags": []
+    },
+    "AdminBudgetErrorOut": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AdminBudgetErrorOut",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "AdminCreatedAPIKeyOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminCreatedApiKey",
+      "file": "lib/src/models/admin/admin_api_keys.dart",
+      "schema": "AdminCreatedAPIKeyOut",
+      "tags": [],
+      "excluded_properties": [
+        "key"
+      ],
+      "note": "Historical replies with actions can have a null key. The decoder requires a non-null key on current replies."
+    },
+    "AdminErrorOUT": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AdminErrorOUT",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "AdminExemptionIn": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateAdminExemptionRequest",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminExemptionIn",
+      "tags": []
+    },
+    "AdminExemptionOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendingExemption",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminExemptionOut",
+      "tags": []
+    },
+    "AdminExemptionsOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendingExemptions",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminExemptionsOut",
+      "tags": []
+    },
+    "AdminHeldByOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminHeldBy",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminHeldByOut",
+      "tags": []
+    },
+    "AdminLimitErrorOut": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AdminLimitErrorOut",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "AdminLimitIn": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateAdminLimitRequest",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminLimitIn",
+      "tags": []
+    },
+    "AdminLimitOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendingLimit",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminLimitOut",
+      "tags": []
+    },
+    "AdminLimitSpendOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminLimitSpend",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminLimitSpendOut",
+      "tags": []
+    },
+    "AdminLimitUpdateIn": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "UpdateAdminLimitRequest",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminLimitUpdateIn",
+      "tags": []
+    },
+    "AdminLimitsOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendingLimits",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminLimitsOut",
+      "tags": []
+    },
+    "AdminMemberWorkspaceInfo": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminMemberWorkspace",
+      "file": "lib/src/models/admin/admin_users.dart",
+      "schema": "AdminMemberWorkspaceInfo",
+      "tags": [],
+      "excluded_properties": [
+        "role"
+      ],
+      "note": "Current replies add display roles alongside raw_roles. Historical organization replies without the display fields remain readable."
+    },
+    "AdminOrganizationInviteOUT": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationInvite",
+      "file": "lib/src/models/admin/admin_users.dart",
+      "schema": "AdminOrganizationInviteOUT",
+      "tags": [],
+      "excluded_properties": [
+        "role"
+      ],
+      "note": "Current replies add display roles alongside raw_roles. Historical organization replies without the display fields remain readable."
+    },
+    "AdminSeatBudgetsOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSeatBudgets",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminSeatBudgetsOut",
+      "tags": []
+    },
+    "AdminUserAlreadyMemberOUT": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AdminUserAlreadyMemberOUT",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "AdminUserCreateIN": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateAdminUserRequest",
+      "file": "lib/src/models/admin/admin_users.dart",
+      "schema": "AdminUserCreateIN",
+      "tags": []
+    },
+    "AdminUserUsageOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUserUsage",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminUserUsageOut",
+      "tags": []
+    },
+    "AdminUsersUsageOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsersUsage",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AdminUsersUsageOut",
+      "tags": []
+    },
+    "AdminWorkspaceEnrichedOUT": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminCreatedWorkspace",
+      "file": "lib/src/models/admin/admin_workspaces.dart",
+      "schema": "AdminWorkspaceEnrichedOUT",
+      "tags": [],
+      "excluded_properties": [
+        "role"
+      ],
+      "note": "Current replies add display roles alongside raw_roles. Historical organization replies without the display fields remain readable."
+    },
+    "AmazonConnectDestination": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AmazonConnectDestination",
+      "file": "lib/src/models/audio_agents/audio_agent_tools.dart",
+      "schema": "AmazonConnectDestination",
+      "tags": []
+    },
+    "AppliedLimitsOut": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AppliedSpendingLimits",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "AppliedLimitsOut",
+      "tags": []
+    },
+    "AudioSessionSTTUpdate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AudioSessionSttUpdate",
+      "file": "lib/src/models/audio_agents/audio_session.dart",
+      "schema": "AudioSessionSTTUpdate",
+      "tags": []
+    },
+    "BillingEventType": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "AdminBillingEventType",
+      "file": "lib/src/models/admin/admin_usage.dart",
+      "schema": "BillingEventType",
+      "tags": []
+    },
+    "BudgetWindow": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "BillingBudgetWindow",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "BudgetWindow",
+      "tags": []
+    },
+    "Contains": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SearchContainsFilter",
+      "file": "lib/src/models/search/search_query.dart",
+      "schema": "Contains",
+      "tags": []
+    },
+    "Currency": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "Currency",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in AdminSpendingLimit.currency. The scalar is stored directly on the containing model."
+    },
+    "DatasetQuery": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DatasetQuery",
+      "file": "lib/src/models/observability/evaluation_results.dart",
+      "schema": "DatasetQuery",
+      "tags": []
+    },
+    "DatasetQuerySplit": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DatasetQuerySplit",
+      "file": "lib/src/models/observability/evaluation_results.dart",
+      "schema": "DatasetQuerySplit",
+      "tags": []
+    },
+    "DeleteDocumentsByFilterRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DeleteSearchDocumentsByFilterRequest",
+      "file": "lib/src/models/search/document_updates.dart",
+      "schema": "DeleteDocumentsByFilterRequest",
+      "tags": []
+    },
+    "DeleteDocumentsByFilterResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DeleteSearchDocumentsByFilterResponse",
+      "file": "lib/src/models/search/document_updates.dart",
+      "schema": "DeleteDocumentsByFilterResponse",
+      "tags": []
+    },
+    "DeleteInviteOUT": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminDeleteResult",
+      "file": "lib/src/models/admin/admin_users.dart",
+      "schema": "DeleteInviteOUT",
+      "tags": []
+    },
+    "DetectionResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DetectionResponse",
+      "file": "lib/src/models/watermarking/detection_response.dart",
+      "schema": "DetectionResponse",
+      "tags": []
+    },
+    "Document": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "LibraryDocument",
+      "file": "lib/src/models/libraries/library_document.dart",
+      "schema": "Document",
+      "tags": [],
+      "excluded_properties": [
+        "created_at",
+        "library_id",
+        "process_status",
+        "tokens_processing_total",
+        "uploaded_by_type"
+      ],
+      "note": "Historical stored documents and partial records omit library, time, process, uploader or usage fields. Current values retain the machine status and ISO timestamp."
+    },
+    "DocumentNotFoundResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SearchDocumentNotFound",
+      "file": "lib/src/models/search/managed_search_query_error.dart",
+      "schema": "DocumentNotFoundResponse",
+      "tags": []
+    },
+    "EmptyFilterGroupResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SearchEmptyFilterGroup",
+      "file": "lib/src/models/search/managed_search_query_error.dart",
+      "schema": "EmptyFilterGroupResponse",
+      "tags": []
+    },
+    "ExecutionError": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ExecutionError",
+      "file": "lib/src/models/workflows/execution_error.dart",
+      "schema": "ExecutionError",
+      "tags": []
+    },
+    "ExemptionTarget": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingExemptionTarget",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "ExemptionTarget",
+      "tags": []
+    },
+    "ExemptionTargetType": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "ExemptionTargetType",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in SpendingExemptionTarget.type. The scalar is stored directly on the containing model."
+    },
+    "GetMySpendingLimitsResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "MySpendingLimits",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "GetMySpendingLimitsResponse",
+      "tags": []
+    },
+    "GroupLimitKind": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "GroupLimitKind",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in SpendingLimitTarget.groupKind. The scalar is stored directly on the containing model."
+    },
+    "HistogramBin": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "HistogramBin",
+      "file": "lib/src/models/observability/evaluation_statistics.dart",
+      "schema": "HistogramBin",
+      "tags": []
+    },
+    "IndexNotFoundResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "IndexNotFoundResponse",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "IndexRefusedResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "IndexRefusedResponse",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "LimitAnchor": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitAnchor",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in CreateAdminLimitRequest.anchor. The scalar is stored directly on the containing model."
+    },
+    "LimitErrorCode": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitErrorCode",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "LimitPeriod": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitPeriod",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in CreateAdminLimitRequest.period. The scalar is stored directly on the containing model."
+    },
+    "LimitProduct": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitProduct",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in CreateAdminLimitRequest.product. The scalar is stored directly on the containing model."
+    },
+    "LimitScope": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitScope",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in AdminSpendingLimit.scope. The scalar is stored directly on the containing model."
+    },
+    "LimitSource": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitSource",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in MySpendingLimit.source. The scalar is stored directly on the containing model."
+    },
+    "LimitTarget": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingLimitTarget",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "LimitTarget",
+      "tags": []
+    },
+    "ListScorerTemplatesResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ListScorerTemplatesResponse",
+      "file": "lib/src/models/observability/online_scorers.dart",
+      "schema": "ListScorerTemplatesResponse",
+      "tags": []
+    },
+    "MyApiKeySpendingLimits": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "MyApiKeySpendingLimits",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "MyApiKeySpendingLimits",
+      "tags": []
+    },
+    "MySpendingLimit": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "MySpendingLimit",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "MySpendingLimit",
+      "tags": []
+    },
+    "MyUserSpendingLimits": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "MyUserSpendingLimits",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "MyUserSpendingLimits",
+      "tags": []
+    },
+    "PassStatisticSpec": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "PassStatisticSpec",
+      "file": "lib/src/models/observability/evaluation_statistics.dart",
+      "schema": "PassStatisticSpec",
+      "tags": []
+    },
+    "ProcessingStatus": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ProcessingStatusOut",
+      "file": "lib/src/models/libraries/processing_status_out.dart",
+      "schema": "ProcessingStatus",
+      "tags": [],
+      "excluded_properties": [
+        "process_status"
+      ],
+      "note": "Legacy replies may only include the display status. Preserve current machine state and the optional error code."
+    },
+    "RateLimitExceededOUT": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "RateLimitExceededOUT",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+    },
+    "ScorerTemplate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ScorerTemplate",
+      "file": "lib/src/models/observability/online_scorers.dart",
+      "schema": "ScorerTemplate",
+      "tags": []
+    },
+    "ScorerTemplateVariable": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ScorerTemplateVariable",
+      "file": "lib/src/models/observability/online_scorers.dart",
+      "schema": "ScorerTemplateVariable",
+      "tags": []
+    },
+    "SeatBudgetJSON": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SeatBudget",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "SeatBudgetJSON",
+      "tags": []
+    },
+    "SeatsUseJSON": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SeatsUse",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "SeatsUseJSON",
+      "tags": []
+    },
+    "ServiceAccountKind": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "ServiceAccountKind",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Represented by the wire string in ServiceAccount.kind. The scalar is stored directly on the containing model."
+    },
+    "SpendingBlock": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingBlock",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "SpendingBlock",
+      "tags": []
+    },
+    "SpendingBlockLimit": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingBlockLimit",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "SpendingBlockLimit",
+      "tags": []
+    },
+    "SpendingBlocksByProduct": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingBlocksByProduct",
+      "file": "lib/src/models/billing/spending_limits.dart",
+      "schema": "SpendingBlocksByProduct",
+      "tags": []
+    },
+    "SpendingCapLimits": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingCapLimits",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "SpendingCapLimits",
+      "tags": []
+    },
+    "SpendingCapResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingCap",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "SpendingCapResponse",
+      "tags": []
+    },
+    "SpendingCapUsage": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpendingCapUsage",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "SpendingCapUsage",
+      "tags": []
+    },
+    "TranscriptionStreamFlushDone": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "TranscriptionStreamFlushDone",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "The flush_done discriminator has no payload. TranscriptionStreamEvent exposes the tag on HTTP and realtime streams without synthesizing a terminal event."
+    },
+    "TriggerState": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "TriggerState",
+      "file": "lib/src/models/triggers/trigger.dart",
+      "schema": "TriggerState",
+      "tags": []
+    },
+    "UpdateDocumentResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "UpdateSearchDocumentResponse",
+      "file": "lib/src/models/search/document_updates.dart",
+      "schema": "UpdateDocumentResponse",
+      "tags": []
+    },
+    "UpdateSpendingCapRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "UpdateSpendingCapRequest",
+      "file": "lib/src/models/admin/admin_spending.dart",
+      "schema": "UpdateSpendingCapRequest",
+      "tags": []
+    },
+    "ValueOutOfRangeResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SearchValueOutOfRange",
+      "file": "lib/src/models/search/managed_search_query_error.dart",
+      "schema": "ValueOutOfRangeResponse",
+      "tags": []
+    },
+    "ZeroEmbeddingResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SearchZeroEmbedding",
+      "file": "lib/src/models/search/managed_search_query_error.dart",
+      "schema": "ZeroEmbeddingResponse",
+      "tags": []
     }
   }
 }

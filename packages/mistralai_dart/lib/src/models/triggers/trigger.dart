@@ -244,7 +244,11 @@ class Trigger {
       'organizationId: $organizationId, '
       'ownerType: $ownerType, '
       'title: $title, '
-      'workspaceId: $workspaceId)';
+      'workspaceId: $workspaceId, '
+      'deactivatedAt: $deactivatedAt, '
+      'hasDescription: ${description != null}, '
+      'metadata: ${metadata?.length}, '
+      'state: $state)';
 }
 
 /// The primitive to start, build, or deploy when a trigger matches.
@@ -445,7 +449,9 @@ class CreateTriggerRequest {
       'filters: $filters, '
       'handler: $handler, '
       'ownerType: $ownerType, '
-      'title: $title)';
+      'title: $title, '
+      'hasDescription: ${description != null}, '
+      'metadata: ${metadata?.length})';
 }
 
 /// The service that executes a trigger's action.

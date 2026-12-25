@@ -8,6 +8,9 @@ enum EntityType {
   /// Workspace.
   workspace('Workspace'),
 
+  /// A group of workspace users.
+  group('Group'),
+
   /// Organization value retained for historical payloads.
   org('Org'),
 

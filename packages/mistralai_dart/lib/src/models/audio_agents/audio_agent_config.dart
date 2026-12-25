@@ -536,7 +536,8 @@ class AudioTtsConfig {
       'AudioTtsConfig('
       'expressiveness: $expressiveness, '
       'model: $model, '
-      'voiceId: $voiceId)';
+      'voiceId: $voiceId, '
+      'phonemeHints: ${phonemeHints?.length})';
 }
 
 /// The AudioTurnConfig wire payload.

@@ -227,7 +227,11 @@ class ServiceAccount {
       'name: $name, '
       'organizationId: $organizationId, '
       'updatedAt: $updatedAt, '
-      'workspaceId: $workspaceId)';
+      'workspaceId: $workspaceId, '
+      'hasOwnerId: ${ownerId != null}, '
+      'ownerType: $ownerType, '
+      'roleIds: ${roleIds?.length}, '
+      'suspendedAt: $suspendedAt)';
 }
 
 /// An offset-paginated page of service accounts.

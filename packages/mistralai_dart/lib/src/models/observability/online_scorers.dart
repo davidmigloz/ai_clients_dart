@@ -1093,7 +1093,10 @@ class ScorerTemplateVariable {
   int get hashCode => Object.hashAll([description, name]);
 
   @override
-  String toString() => 'ScorerTemplateVariable()';
+  String toString() =>
+      'ScorerTemplateVariable('
+      'descriptionLength: ${description.length}, '
+      'nameLength: ${name.length})';
 }
 
 /// A Mistral judge template, read from a reviewed YAML file shipped with Dora.
@@ -1214,7 +1217,14 @@ class ScorerTemplate {
   ]);
 
   @override
-  String toString() => 'ScorerTemplate()';
+  String toString() =>
+      'ScorerTemplate('
+      'model: ${config.model}, '
+      'descriptionLength: ${description.length}, '
+      'nameLength: ${name.length}, '
+      'hasSelectorHint: ${selectorHint != null}, '
+      'slugLength: ${slug.length}, '
+      'variables: ${variables.length})';
 }
 
 /// List Scorer Templates Response.
@@ -1255,5 +1265,7 @@ class ListScorerTemplatesResponse {
   int get hashCode => Object.hashAll([valueDeepHashCode(data)]);
 
   @override
-  String toString() => 'ListScorerTemplatesResponse()';
+  String toString() =>
+      'ListScorerTemplatesResponse('
+      'data: ${data.length})';
 }

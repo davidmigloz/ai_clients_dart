@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import 'entity_type.dart';
 
 /// Request to delete library sharing.
@@ -37,6 +38,17 @@ class SharingDeleteRequest {
     'share_with_uuid': shareWithUuid,
     'share_with_type': shareWithType.value,
   };
+
+  /// Copies the value. Pass null to clear a nullable field.
+  SharingDeleteRequest copyWith({
+    Object? orgId = unsetCopyWithValue,
+    String? shareWithUuid,
+    EntityType? shareWithType,
+  }) => SharingDeleteRequest(
+    orgId: orgId == unsetCopyWithValue ? this.orgId : orgId as String?,
+    shareWithUuid: shareWithUuid ?? this.shareWithUuid,
+    shareWithType: shareWithType ?? this.shareWithType,
+  );
 
   @override
   bool operator ==(Object other) =>

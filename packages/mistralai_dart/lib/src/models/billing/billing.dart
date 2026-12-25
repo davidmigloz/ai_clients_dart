@@ -213,7 +213,8 @@ class BillingBudgetDetail {
       'initialBudget: $initialBudget, '
       'paygEnabled: $paygEnabled, '
       'resetAt: $resetAt, '
-      'usagePercentage: $usagePercentage)';
+      'usagePercentage: $usagePercentage, '
+      'windows: ${windows?.length})';
 }
 
 /// The current plan and pay-as-you-go settings.

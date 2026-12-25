@@ -8,6 +8,11 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 9.0.0 (unreleased)
 
+Library sharing supports `EntityType.group`. Include it in exhaustive
+switches. `ProcessingStatusOut` equality includes the machine state and
+failure code. A retry that changes the state clears the previous failure
+code on copies. Agent copies still compare by ID.
+
 Update exhaustive switches for the new Search filter and query errors,
 trigger states, webhook providers, evaluation operators and pass statistics.
 Add `destinations` to Observability mocks and cover the new workflow,
@@ -532,7 +537,12 @@ for (final scorer in scorers.scorers.results) {
 ```
 
 Add `DatasetRecordSource.telemetrySpan` to exhaustive switches over dataset
-record sources. Update exhaustive switches over `ObservabilityErrorCode`
+record sources. Library sharing supports `EntityType.group`. Include it in exhaustive
+switches. `ProcessingStatusOut` equality includes the machine state and
+failure code. A retry that changes the state clears the previous failure
+code on copies. Agent copies still compare by ID.
+
+Update exhaustive switches over `ObservabilityErrorCode`
 to handle the new codes, such as `pipelineNotFound` and `scorerNotFound`.
 When replacing a historical event importer, use
 `datasets.importFromSpans` with trace/span IDs and a mapping of attributes

@@ -135,7 +135,8 @@ class AdminOrganizationUsersPage {
       'members: ${members.length}, '
       'page: $page, '
       'pageSize: $pageSize, '
-      'total: $total)';
+      'total: $total, '
+      'hasNextCursor: ${nextCursor != null})';
 }
 
 /// Administrative create admin user request.

@@ -64,6 +64,9 @@ class LibraryDocument {
   /// File extension of the document.
   final String? extension;
 
+  /// Cause external to a failed document, such as `billing_refused`.
+  final String? processErrorCode;
+
   /// Machine-readable status of the processing operation.
   final String? processStatus;
 
@@ -113,6 +116,7 @@ class LibraryDocument {
     this.tokensProcessingTotal,
     this.libraryId,
     this.extension,
+    this.processErrorCode,
     this.processStatus,
     this._processingStatus,
     this.uploadedById,
@@ -145,6 +149,7 @@ class LibraryDocument {
       tokensProcessingTotal: json['tokens_processing_total'] as int?,
       libraryId: json['library_id'] as String?,
       extension: json['extension'] as String?,
+      processErrorCode: json['process_error_code'] as String?,
       processStatus: json['process_status'] as String?,
       processingStatus: json['processing_status'] as String?,
       uploadedById: json['uploaded_by_id'] as String?,
@@ -176,6 +181,7 @@ class LibraryDocument {
         'tokens_processing_total': tokensProcessingTotal,
       'library_id': ?libraryId,
       'extension': ?extension,
+      'process_error_code': ?processErrorCode,
       'process_status': ?processStatus,
       'uploaded_by_id': ?uploadedById,
       'uploaded_by_type': ?uploadedByType,
@@ -212,6 +218,7 @@ class LibraryDocument {
     Object? tokensProcessingTotal = unsetCopyWithValue,
     Object? libraryId = unsetCopyWithValue,
     Object? extension = unsetCopyWithValue,
+    Object? processErrorCode = unsetCopyWithValue,
     Object? processStatus = unsetCopyWithValue,
     Object? processingStatus = unsetCopyWithValue,
     Object? uploadedById = unsetCopyWithValue,
@@ -261,6 +268,9 @@ class LibraryDocument {
       extension: extension == unsetCopyWithValue
           ? this.extension
           : extension as String?,
+      processErrorCode: processErrorCode == unsetCopyWithValue
+          ? (statusChanged ? null : this.processErrorCode)
+          : processErrorCode as String?,
       processStatus: nextProcessStatus,
       processingStatus: processingStatus == unsetCopyWithValue
           ? (statusChanged ? null : _processingStatus)
@@ -315,6 +325,7 @@ class LibraryDocument {
           tokensProcessingTotal == other.tokensProcessingTotal &&
           libraryId == other.libraryId &&
           extension == other.extension &&
+          processErrorCode == other.processErrorCode &&
           processStatus == other.processStatus &&
           processingStatus == other.processingStatus &&
           uploadedById == other.uploadedById &&
@@ -341,6 +352,7 @@ class LibraryDocument {
     tokensProcessingTotal,
     libraryId,
     extension,
+    processErrorCode,
     processStatus,
     processingStatus,
     uploadedById,

@@ -386,7 +386,9 @@ class EvaluationRunFilterInput {
       'runIds: ${runIds?.length}, '
       'scoreFilters: $scoreFilters, '
       'system: $system, '
-      'tags: $tags)';
+      'tags: $tags, '
+      'statuses: ${statuses?.length}, '
+      'updatedSince: $updatedSince)';
 }
 
 /// The EvaluationRunRecordFilterInput wire payload.

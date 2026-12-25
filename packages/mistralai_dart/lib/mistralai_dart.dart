@@ -630,16 +630,7 @@ export 'src/models/workflows/workflow_update_response.dart';
 export 'src/models/workflows/workflow_with_worker_status.dart';
 export 'src/models/workflows/workflows_worker_spec_update.dart';
 // --- Resources ---
-export 'src/resources/admin/admin_api_keys_resource.dart';
-export 'src/resources/admin/admin_audit_logs_resource.dart';
-export 'src/resources/admin/admin_groups_resource.dart';
-export 'src/resources/admin/admin_roles_resource.dart';
-export 'src/resources/admin/admin_scim_resource.dart';
-export 'src/resources/admin/admin_spending_resource.dart';
-export 'src/resources/admin/admin_usage_resource.dart';
-export 'src/resources/admin/admin_users_resource.dart';
-export 'src/resources/admin/admin_vibe_analytics_resource.dart';
-export 'src/resources/admin/admin_workspaces_resource.dart';
+export 'src/resources/admin/admin_resource.dart';
 export 'src/resources/api_keys_resource.dart';
 export 'src/resources/audio_agents/audio_agents_resource.dart';
 export 'src/resources/audio_agents/voice_agent_connection.dart';

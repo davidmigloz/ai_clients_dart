@@ -895,7 +895,8 @@ class SearchContainsFilter extends ManagedSearchFilter {
   String toString() =>
       'SearchContainsFilter('
       'field: $field, '
-      'values: ${values.length})';
+      'values: ${values.length}, '
+      'mode: $mode)';
 }
 
 /// Check that the given field falls in a range. Requires at least one operator.

@@ -107,16 +107,16 @@ Use `MistralClient.fromEnvironment()` when `MISTRAL_API_KEY` is available. Switc
 final client = MistralClient.withApiKey('your-api-key');
 
 // From environment variables (reads MISTRAL_API_KEY and optional MISTRAL_BASE_URL)
-final client = MistralClient.fromEnvironment();
+final environmentClient = MistralClient.fromEnvironment();
 
 // Custom base URL (for proxies or self-hosted)
-final client = MistralClient.withApiKey(
+final proxyClient = MistralClient.withApiKey(
   'your-api-key',
   baseUrl: 'https://my-proxy.example.com',
 );
 
 // Full configuration
-final client = MistralClient(
+final configuredClient = MistralClient(
   config: MistralConfig(
     authProvider: ApiKeyProvider('your-api-key'),
     baseUrl: 'https://api.mistral.ai',
@@ -127,8 +127,11 @@ final client = MistralClient(
   ),
 );
 
-// Always close when done
+// Close each client when done.
 client.close();
+environmentClient.close();
+proxyClient.close();
+configuredClient.close();
 ```
 
 Environment variables:
@@ -413,7 +416,7 @@ final response = await client.chat.create(
 );
 
 // JSON with schema validation
-final response = await client.chat.create(
+final structuredResponse = await client.chat.create(
   request: ChatCompletionRequest(
     model: 'mistral-small-latest',
     messages: [ChatMessage.user('Generate a product')],
@@ -455,7 +458,7 @@ final response = await client.embeddings.create(
 print('Dimensions: ${response.data.first.embedding.length}');
 
 // Batch embeddings
-final response = await client.embeddings.create(
+final batchResponse = await client.embeddings.create(
   request: EmbeddingRequest.batch(
     model: 'mistral-embed',
     input: ['Text 1', 'Text 2', 'Text 3'],
@@ -697,7 +700,7 @@ for (final item in result.results) {
 }
 
 // Chat-aware moderation
-final result = await client.moderations.createChat(
+final chatResult = await client.moderations.createChat(
   request: ChatModerationRequest(
     model: 'mistral-moderation-2603',
     input: [
@@ -757,7 +760,7 @@ for (final page in result.pages) {
 }
 
 // From base64
-final result = await client.ocr.process(
+final base64Result = await client.ocr.process(
   request: OcrRequest(
     model: 'mistral-ocr-latest',
     document: OcrDocument.base64(data: base64Data, mimeType: 'application/pdf'),
@@ -1106,6 +1109,10 @@ subscription to stop a stream.
 <details>
 <summary><b>Show example</b></summary>
 
+Use `EntityType.group` when sharing with a group. When a document fails,
+inspect `processErrorCode` on either the document or its status. A
+`billing_refused` code indicates a billing problem outside the document.
+
 Use `client.libraries` (beta) to create document libraries for retrieval. Upload
 document bytes and wait for processing before querying with
 `Tool.documentLibrary(...)`.
@@ -1335,12 +1342,14 @@ final fields = await observability.spans.getFields();
 final logs = await observability.logs.search();
 ```
 
-Use `datasets.listRecords(split: ..., splitPath: ..., datasetId: ...)` to
+Pass `split` and `splitPath` to `datasets.listRecords` to
 select one record split. The default label path is `properties.split`.
 `scorers.listTemplates()` lists judge templates. Fetch a specific template
 with `getTemplate`, an immutable scorer with `getVersion`, and remove a
 scorer with `delete`. Filter evaluation runs by lifecycle status or
-`updatedSince`. Use `PassStatisticSpec` for pass@k or pass^k.
+`updatedSince`. Use `PassStatisticSpec` with a positive `k` for pass@k or pass^k.
+The `progressSnapshot` on a run tracks completed, running and failed
+generations. Search records by `statuses` to isolate failed or waiting work.
 
 Use `client.observability.destinations` to list, create, read, replace and
 delete OTLP export destinations. Header values are write-only. Set
@@ -1775,6 +1784,7 @@ See the [example/](example/) directory for complete examples:
 
 | Example | Description |
 |---------|-------------|
+| [`mistralai_dart_example.dart`](example/mistralai_dart_example.dart) | Chat, embeddings and document OCR |
 | [`chat_example.dart`](example/chat_example.dart) | Chat completions, token scores, and Priority Tier |
 | [`watermarking_example.dart`](example/watermarking_example.dart) | Offline output detection |
 | [`streaming_example.dart`](example/streaming_example.dart) | Streaming responses |
@@ -1809,7 +1819,8 @@ See the [example/](example/) directory for complete examples:
 | [`platform_identity_example.dart`](example/platform_identity_example.dart) | Caller identity, memberships, billing, and workspace roles |
 | [`workflow_trigger_example.dart`](example/workflow_trigger_example.dart) | Provider webhook setup and workflow trigger events |
 | [`admin_example.dart`](example/admin_example.dart) | Organization roles and workspaces (Enterprise Preview) |
-| [`admin_usage_example.dart`](example/admin_usage_example.dart) | Usage, audit logs, workspace key inventory, and Vibe analytics (Enterprise Preview) |
+| [`api_keys_example.dart`](example/api_keys_example.dart) | Offline workspace key self-revocation with a mock transport |
+| [`admin_usage_example.dart`](example/admin_usage_example.dart) | Usage, spending limits, audit logs, workspace key inventory, and Vibe analytics (Enterprise Preview) |
 | [`models_example.dart`](example/models_example.dart) | Model listing |
 | [`error_handling_example.dart`](example/error_handling_example.dart) | Exception handling patterns |
 | [`config_example.dart`](example/config_example.dart) | Client configuration options |

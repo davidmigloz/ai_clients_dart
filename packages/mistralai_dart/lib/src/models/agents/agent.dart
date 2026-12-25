@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import '../metadata/completion_args.dart';
 import '../moderations/guardrail_config.dart';
 import '../tools/tool.dart';
@@ -141,6 +142,74 @@ class Agent {
     'source': ?source,
     'versions': ?versions,
   };
+
+  /// Copies the value. Pass null to clear a nullable field.
+  /// Copies with the same ID retain the original identity for equality.
+  Agent copyWith({
+    String? id,
+    String? object,
+    String? name,
+    Object? description = unsetCopyWithValue,
+    String? model,
+    Object? instructions = unsetCopyWithValue,
+    Object? tools = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+    Object? guardrails = unsetCopyWithValue,
+    Object? versionMessage = unsetCopyWithValue,
+    int? version,
+    Object? createdAt = unsetCopyWithValue,
+    Object? updatedAt = unsetCopyWithValue,
+    Object? completionArgs = unsetCopyWithValue,
+    Object? handoffs = unsetCopyWithValue,
+    Object? deploymentChat = unsetCopyWithValue,
+    Object? ownerId = unsetCopyWithValue,
+    Object? source = unsetCopyWithValue,
+    Object? versions = unsetCopyWithValue,
+  }) => Agent(
+    id: id ?? this.id,
+    object: object ?? this.object,
+    name: name ?? this.name,
+    description: description == unsetCopyWithValue
+        ? this.description
+        : description as String?,
+    model: model ?? this.model,
+    instructions: instructions == unsetCopyWithValue
+        ? this.instructions
+        : instructions as String?,
+    tools: tools == unsetCopyWithValue
+        ? this.tools
+        : (tools as List?)?.cast<Tool>(),
+    metadata: metadata == unsetCopyWithValue
+        ? this.metadata
+        : (metadata as Map?)?.cast<String, dynamic>(),
+    guardrails: guardrails == unsetCopyWithValue
+        ? this.guardrails
+        : (guardrails as List?)?.cast<GuardrailConfig>(),
+    versionMessage: versionMessage == unsetCopyWithValue
+        ? this.versionMessage
+        : versionMessage as String?,
+    version: version ?? this.version,
+    createdAt: createdAt == unsetCopyWithValue
+        ? this.createdAt
+        : createdAt as DateTime?,
+    updatedAt: updatedAt == unsetCopyWithValue
+        ? this.updatedAt
+        : updatedAt as DateTime?,
+    completionArgs: completionArgs == unsetCopyWithValue
+        ? this.completionArgs
+        : completionArgs as CompletionArgs?,
+    handoffs: handoffs == unsetCopyWithValue
+        ? this.handoffs
+        : (handoffs as List?)?.cast<String>(),
+    deploymentChat: deploymentChat == unsetCopyWithValue
+        ? this.deploymentChat
+        : deploymentChat as bool?,
+    ownerId: ownerId == unsetCopyWithValue ? this.ownerId : ownerId as String?,
+    source: source == unsetCopyWithValue ? this.source : source as String?,
+    versions: versions == unsetCopyWithValue
+        ? this.versions
+        : (versions as List?)?.cast<int>(),
+  );
 
   @override
   bool operator ==(Object other) =>

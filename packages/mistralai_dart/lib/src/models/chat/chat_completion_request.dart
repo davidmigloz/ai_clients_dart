@@ -492,5 +492,6 @@ class ChatCompletionRequest {
       'promptMode: $promptMode, '
       'reasoningEffort: $reasoningEffort, '
       'guardrails: $guardrails, '
-      'promptCacheKey: $promptCacheKey)';
+      'promptCacheKey: $promptCacheKey, '
+      'watermarking: $watermarking)';
 }

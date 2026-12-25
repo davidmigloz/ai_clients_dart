@@ -107,7 +107,13 @@ class AdminApiKeyUsage {
   ]);
 
   @override
-  String toString() => 'AdminApiKeyUsage()';
+  String toString() =>
+      'AdminApiKeyUsage('
+      'apiKeyId: $apiKeyId, '
+      'hasHeldBy: ${heldBy != null}, '
+      'products: ${products.length}, '
+      'resetsAt: $resetsAt, '
+      'used: $used)';
 }
 
 /// Admin Api Keys Usage.
@@ -195,7 +201,12 @@ class AdminApiKeysUsage {
       Object.hashAll([valueDeepHashCode(apiKeys), page, pageSize, total]);
 
   @override
-  String toString() => 'AdminApiKeysUsage()';
+  String toString() =>
+      'AdminApiKeysUsage('
+      'apiKeys: ${apiKeys.length}, '
+      'page: $page, '
+      'pageSize: $pageSize, '
+      'total: $total)';
 }
 
 /// Create Admin Exemption Request.
@@ -240,7 +251,9 @@ class CreateAdminExemptionRequest {
   int get hashCode => Object.hashAll([target]);
 
   @override
-  String toString() => 'CreateAdminExemptionRequest()';
+  String toString() =>
+      'CreateAdminExemptionRequest('
+      'target: $target)';
 }
 
 /// Admin Spending Exemption.
@@ -375,7 +388,15 @@ class AdminSpendingExemption {
   ]);
 
   @override
-  String toString() => 'AdminSpendingExemption()';
+  String toString() =>
+      'AdminSpendingExemption('
+      'id: $id, '
+      'locked: $locked, '
+      'setByActorMetadata: ${setByActorMetadata.length}, '
+      'setByActorType: $setByActorType, '
+      'startsAt: $startsAt, '
+      'target: $target, '
+      'updatedAt: $updatedAt)';
 }
 
 /// Admin Spending Exemptions.
@@ -466,7 +487,12 @@ class AdminSpendingExemptions {
       Object.hashAll([valueDeepHashCode(exemptions), page, pageSize, total]);
 
   @override
-  String toString() => 'AdminSpendingExemptions()';
+  String toString() =>
+      'AdminSpendingExemptions('
+      'exemptions: ${exemptions.length}, '
+      'page: $page, '
+      'pageSize: $pageSize, '
+      'total: $total)';
 }
 
 /// Admin Held By.
@@ -563,7 +589,13 @@ class AdminHeldBy {
   int get hashCode => Object.hashAll([amount, limitId, locked, scope, used]);
 
   @override
-  String toString() => 'AdminHeldBy()';
+  String toString() =>
+      'AdminHeldBy('
+      'amount: $amount, '
+      'limitId: $limitId, '
+      'locked: $locked, '
+      'scope: $scope, '
+      'used: $used)';
 }
 
 /// Create Admin Limit Request.
@@ -772,7 +804,17 @@ class CreateAdminLimitRequest {
   ]);
 
   @override
-  String toString() => 'CreateAdminLimitRequest()';
+  String toString() =>
+      'CreateAdminLimitRequest('
+      'amount: $amount, '
+      'anchor: $anchor, '
+      'anchorAt: $anchorAt, '
+      'emailAdmins: $emailAdmins, '
+      'emailUser: $emailUser, '
+      'period: $period, '
+      'periodCount: $periodCount, '
+      'product: $product, '
+      'target: $target)';
 }
 
 /// Admin Spending Limit.
@@ -1118,7 +1160,29 @@ class AdminSpendingLimit {
   ]);
 
   @override
-  String toString() => 'AdminSpendingLimit()';
+  String toString() =>
+      'AdminSpendingLimit('
+      'amount: $amount, '
+      'anchor: $anchor, '
+      'anchorAt: $anchorAt, '
+      'currency: $currency, '
+      'emailAdmins: $emailAdmins, '
+      'emailUser: $emailUser, '
+      'groupKind: $groupKind, '
+      'id: $id, '
+      'locked: $locked, '
+      'period: $period, '
+      'periodCount: $periodCount, '
+      'product: $product, '
+      'resetsAt: $resetsAt, '
+      'scope: $scope, '
+      'setByActorMetadata: ${setByActorMetadata.length}, '
+      'setByActorType: $setByActorType, '
+      'startsAt: $startsAt, '
+      'hasSubjectId: ${subjectId != null}, '
+      'target: $target, '
+      'updatedAt: $updatedAt, '
+      'used: $used)';
 }
 
 /// Admin Limit Spend.
@@ -1206,7 +1270,12 @@ class AdminLimitSpend {
   int get hashCode => Object.hashAll([currency, limitId, resetsAt, used]);
 
   @override
-  String toString() => 'AdminLimitSpend()';
+  String toString() =>
+      'AdminLimitSpend('
+      'currency: $currency, '
+      'limitId: $limitId, '
+      'resetsAt: $resetsAt, '
+      'used: $used)';
 }
 
 /// Update Admin Limit Request.
@@ -1276,7 +1345,11 @@ class UpdateAdminLimitRequest {
   int get hashCode => Object.hashAll([amount, emailAdmins, emailUser]);
 
   @override
-  String toString() => 'UpdateAdminLimitRequest()';
+  String toString() =>
+      'UpdateAdminLimitRequest('
+      'amount: $amount, '
+      'emailAdmins: $emailAdmins, '
+      'emailUser: $emailUser)';
 }
 
 /// Admin Spending Limits.
@@ -1364,7 +1437,12 @@ class AdminSpendingLimits {
       Object.hashAll([valueDeepHashCode(limits), page, pageSize, total]);
 
   @override
-  String toString() => 'AdminSpendingLimits()';
+  String toString() =>
+      'AdminSpendingLimits('
+      'limits: ${limits.length}, '
+      'page: $page, '
+      'pageSize: $pageSize, '
+      'total: $total)';
 }
 
 /// Admin Seat Budgets.
@@ -1566,7 +1644,18 @@ class AdminSeatBudgets {
   ]);
 
   @override
-  String toString() => 'AdminSeatBudgets()';
+  String toString() =>
+      'AdminSeatBudgets('
+      'apiAmount: $apiAmount, '
+      'currency: $currency, '
+      'page: $page, '
+      'pageSize: $pageSize, '
+      'hasRemovedSeatsUsed: ${removedSeatsUsed != null}, '
+      'resetsAt: $resetsAt, '
+      'seats: ${seats.length}, '
+      'total: $total, '
+      'unassignedSeats: $unassignedSeats, '
+      'vibeAmount: $vibeAmount)';
 }
 
 /// Admin User Usage.
@@ -1672,7 +1761,13 @@ class AdminUserUsage {
   ]);
 
   @override
-  String toString() => 'AdminUserUsage()';
+  String toString() =>
+      'AdminUserUsage('
+      'hasHeldBy: ${heldBy != null}, '
+      'products: ${products.length}, '
+      'resetsAt: $resetsAt, '
+      'used: $used, '
+      'userId: $userId)';
 }
 
 /// Admin Users Usage.
@@ -1758,7 +1853,12 @@ class AdminUsersUsage {
       Object.hashAll([page, pageSize, total, valueDeepHashCode(users)]);
 
   @override
-  String toString() => 'AdminUsersUsage()';
+  String toString() =>
+      'AdminUsersUsage('
+      'page: $page, '
+      'pageSize: $pageSize, '
+      'total: $total, '
+      'users: ${users.length})';
 }
 
 /// Applied Spending Limits.
@@ -1803,7 +1903,9 @@ class AppliedSpendingLimits {
   int get hashCode => Object.hashAll([valueDeepHashCode(limits)]);
 
   @override
-  String toString() => 'AppliedSpendingLimits()';
+  String toString() =>
+      'AppliedSpendingLimits('
+      'limits: ${limits.length})';
 }
 
 /// Spending Exemption Target.
@@ -1858,7 +1960,10 @@ class SpendingExemptionTarget {
   int get hashCode => Object.hashAll([id, type]);
 
   @override
-  String toString() => 'SpendingExemptionTarget()';
+  String toString() =>
+      'SpendingExemptionTarget('
+      'id: $id, '
+      'type: $type)';
 }
 
 /// Spending Limit Target.
@@ -1954,7 +2059,11 @@ class SpendingLimitTarget {
   int get hashCode => Object.hashAll([groupKind, id, type]);
 
   @override
-  String toString() => 'SpendingLimitTarget()';
+  String toString() =>
+      'SpendingLimitTarget('
+      'groupKind: $groupKind, '
+      'hasId: ${id != null}, '
+      'type: $type)';
 }
 
 /// Seat Budget.
@@ -2045,7 +2154,12 @@ class SeatBudget {
   int get hashCode => Object.hashAll([api, seatUuid, userId, vibe]);
 
   @override
-  String toString() => 'SeatBudget()';
+  String toString() =>
+      'SeatBudget('
+      'hasApi: ${api != null}, '
+      'seatUuid: $seatUuid, '
+      'hasUserId: ${userId != null}, '
+      'hasVibe: ${vibe != null})';
 }
 
 /// Seats Use.
@@ -2097,7 +2211,10 @@ class SeatsUse {
   int get hashCode => Object.hashAll([api, vibe]);
 
   @override
-  String toString() => 'SeatsUse()';
+  String toString() =>
+      'SeatsUse('
+      'api: $api, '
+      'vibe: $vibe)';
 }
 
 /// Spending Cap Limits.
@@ -2193,7 +2310,12 @@ class SpendingCapLimits {
   ]);
 
   @override
-  String toString() => 'SpendingCapLimits()';
+  String toString() =>
+      'SpendingCapLimits('
+      'completion: $completion, '
+      'currency: $currency, '
+      'lastPaymentFailure: $lastPaymentFailure, '
+      'lastPaymentFailureProtection: $lastPaymentFailureProtection)';
 }
 
 /// Spending Cap.
@@ -2234,7 +2356,9 @@ class SpendingCap {
   int get hashCode => Object.hashAll([limits]);
 
   @override
-  String toString() => 'SpendingCap()';
+  String toString() =>
+      'SpendingCap('
+      'limits: $limits)';
 }
 
 /// Spending Cap Usage.
@@ -2354,7 +2478,14 @@ class SpendingCapUsage {
   ]);
 
   @override
-  String toString() => 'SpendingCapUsage()';
+  String toString() =>
+      'SpendingCapUsage('
+      'monthlyLimitReached: $monthlyLimitReached, '
+      'noMonthlyLimit: $noMonthlyLimit, '
+      'totalUsage: $totalUsage, '
+      'usage: $usage, '
+      'usageLimit: $usageLimit, '
+      'vibeUsage: $vibeUsage)';
 }
 
 /// Update Spending Cap Request.
@@ -2409,5 +2540,8 @@ class UpdateSpendingCapRequest {
   int get hashCode => Object.hashAll([amount, noMonthlyLimit]);
 
   @override
-  String toString() => 'UpdateSpendingCapRequest()';
+  String toString() =>
+      'UpdateSpendingCapRequest('
+      'amount: $amount, '
+      'noMonthlyLimit: $noMonthlyLimit)';
 }

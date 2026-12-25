@@ -140,7 +140,14 @@ class BillingBudgetWindow {
   ]);
 
   @override
-  String toString() => 'BillingBudgetWindow()';
+  String toString() =>
+      'BillingBudgetWindow('
+      'amount: $amount, '
+      'countsFor: $countsFor, '
+      'nameLength: ${name.length}, '
+      'resetsAt: $resetsAt, '
+      'usagePercentage: $usagePercentage, '
+      'used: $used)';
 }
 
 /// My Spending Limits.
@@ -227,7 +234,11 @@ class MySpendingLimits {
       Object.hashAll([valueDeepHashCode(apiKeys), blocked, user]);
 
   @override
-  String toString() => 'MySpendingLimits()';
+  String toString() =>
+      'MySpendingLimits('
+      'apiKeys: ${apiKeys.length}, '
+      'blocked: $blocked, '
+      'hasUser: ${user != null})';
 }
 
 /// My Api Key Spending Limits.
@@ -285,7 +296,10 @@ class MyApiKeySpendingLimits {
   int get hashCode => Object.hashAll([apiKeyId, valueDeepHashCode(limits)]);
 
   @override
-  String toString() => 'MyApiKeySpendingLimits()';
+  String toString() =>
+      'MyApiKeySpendingLimits('
+      'apiKeyId: $apiKeyId, '
+      'limits: ${limits.length})';
 }
 
 /// My Spending Limit.
@@ -520,7 +534,22 @@ class MySpendingLimit {
   ]);
 
   @override
-  String toString() => 'MySpendingLimit()';
+  String toString() =>
+      'MySpendingLimit('
+      'amount: $amount, '
+      'anchor: $anchor, '
+      'currency: $currency, '
+      'id: $id, '
+      'locked: $locked, '
+      'period: $period, '
+      'periodCount: $periodCount, '
+      'product: $product, '
+      'products: ${products.length}, '
+      'reached: $reached, '
+      'resetsAt: $resetsAt, '
+      'source: $source, '
+      'used: $used, '
+      'hasUserGroupId: ${userGroupId != null})';
 }
 
 /// My User Spending Limits.
@@ -579,7 +608,10 @@ class MyUserSpendingLimits {
   int get hashCode => Object.hashAll([exempt, valueDeepHashCode(limits)]);
 
   @override
-  String toString() => 'MyUserSpendingLimits()';
+  String toString() =>
+      'MyUserSpendingLimits('
+      'exempt: $exempt, '
+      'limits: ${limits.length})';
 }
 
 /// Spending Block.
@@ -653,7 +685,11 @@ class SpendingBlock {
   int get hashCode => Object.hashAll([limit, message, reason]);
 
   @override
-  String toString() => 'SpendingBlock()';
+  String toString() =>
+      'SpendingBlock('
+      'hasLimit: ${limit != null}, '
+      'messageLength: ${message.length}, '
+      'reasonLength: ${reason.length})';
 }
 
 /// Spending Block Limit.
@@ -763,7 +799,14 @@ class SpendingBlockLimit {
       Object.hashAll([amount, currency, locked, period, product, resetsAt]);
 
   @override
-  String toString() => 'SpendingBlockLimit()';
+  String toString() =>
+      'SpendingBlockLimit('
+      'amount: $amount, '
+      'currency: $currency, '
+      'locked: $locked, '
+      'period: $period, '
+      'product: $product, '
+      'resetsAt: $resetsAt)';
 }
 
 /// Spending Blocks By Product.
@@ -821,5 +864,8 @@ class SpendingBlocksByProduct {
   int get hashCode => Object.hashAll([api, vibe]);
 
   @override
-  String toString() => 'SpendingBlocksByProduct()';
+  String toString() =>
+      'SpendingBlocksByProduct('
+      'hasApi: ${api != null}, '
+      'hasVibe: ${vibe != null})';
 }

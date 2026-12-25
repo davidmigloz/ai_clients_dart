@@ -349,6 +349,27 @@ class LibraryList {
   /// The number of libraries in this page.
   int get length => data.length;
 
+  /// Copies the value. Pass null to clear a nullable field.
+  LibraryList copyWith({
+    String? object,
+    List<Library>? data,
+    Object? total = unsetCopyWithValue,
+    Object? hasMore = unsetCopyWithValue,
+    Object? pagination = unsetCopyWithValue,
+    Object? nextPageToken = unsetCopyWithValue,
+  }) => LibraryList(
+    object: object ?? this.object,
+    data: data ?? this.data,
+    total: total == unsetCopyWithValue ? this.total : total as int?,
+    hasMore: hasMore == unsetCopyWithValue ? this.hasMore : hasMore as bool?,
+    pagination: pagination == unsetCopyWithValue
+        ? this.pagination
+        : pagination as PaginationInfo?,
+    nextPageToken: nextPageToken == unsetCopyWithValue
+        ? this.nextPageToken
+        : nextPageToken as String?,
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

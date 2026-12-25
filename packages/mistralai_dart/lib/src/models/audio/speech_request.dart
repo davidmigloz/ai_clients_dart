@@ -268,5 +268,8 @@ class SpeechRequest {
       'expressiveness: $expressiveness, '
       'phonemeHints: ${phonemeHints?.length}, '
       'conversationHistory: ${conversationHistory?.length}, '
-      'extra: ${extra != null ? '${extra!.length} entries' : null})';
+      'extra: ${extra != null ? '${extra!.length} entries' : null}, '
+      'language: $language, '
+      'voiceLocale: $voiceLocale, '
+      'watermarking: $watermarking)';
 }
