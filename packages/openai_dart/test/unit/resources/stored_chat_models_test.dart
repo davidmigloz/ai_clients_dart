@@ -186,6 +186,15 @@ void main() {
       expect(result.toJson(), page);
       final stored = await chat.retrieve('chat-1');
       expect(stored.text, 'hello');
+      final choice = stored.choices.single;
+      expect(choice.copyWith().toJson(), containsPair('logprobs', null));
+      final cleared = choice.copyWith(logprobs: null);
+      expect(cleared.toJson(), isNot(contains('logprobs')));
+      expect(cleared, isNot(choice));
+      final withLogs = cleared.copyWith(logprobs: const Logprobs(content: []));
+      final decoded = ChatChoice.fromJson(withLogs.toJson());
+      expect(decoded, withLogs);
+      expect(decoded.hashCode, withLogs.hashCode);
       expect(stored.copyWith().toJson(), _chat);
       expect(stored.additionalProperties['seed'], 17);
       expect(stored.toString(), isNot(contains('sensitive')));

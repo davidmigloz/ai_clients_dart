@@ -16,7 +16,7 @@ import 'stop_sequence.dart';
 /// ```dart
 /// final request = CompletionRequest(
 ///   model: 'legacy-instruct-model',
-///   prompt: 'Say this is a test',
+///   prompt: CompletionPrompt.text('Say this is a test'),
 /// );
 /// ```
 @immutable

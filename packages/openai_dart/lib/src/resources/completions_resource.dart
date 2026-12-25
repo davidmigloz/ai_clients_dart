@@ -19,7 +19,7 @@ import 'streaming_resource.dart';
 /// final completion = await client.completions.create(
 ///   CompletionRequest(
 ///     model: 'legacy-instruct-model',
-///     prompt: 'Say this is a test',
+///     prompt: CompletionPrompt.text('Say this is a test'),
 ///     maxTokens: 10,
 ///   ),
 /// );
@@ -56,7 +56,7 @@ class CompletionsResource extends ResourceBase with StreamingResource {
   /// final completion = await client.completions.create(
   ///   CompletionRequest(
   ///     model: 'legacy-instruct-model',
-  ///     prompt: 'Once upon a time',
+  ///     prompt: CompletionPrompt.text('Once upon a time'),
   ///     maxTokens: 50,
   ///   ),
   /// );
@@ -127,7 +127,7 @@ class CompletionsResource extends ResourceBase with StreamingResource {
   /// final stream = client.completions.createStream(
   ///   CompletionRequest(
   ///     model: 'legacy-instruct-model',
-  ///     prompt: 'Once upon a time',
+  ///     prompt: CompletionPrompt.text('Once upon a time'),
   ///     maxTokens: 50,
   ///   ),
   /// );

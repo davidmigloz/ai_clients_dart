@@ -342,6 +342,7 @@ class ChatChoice {
   /// Log probability information.
   final Logprobs? logprobs;
   final bool _hasLogprobs;
+  bool get _includeLogprobs => _hasLogprobs || logprobs != null;
 
   /// Whether the model wants to call tools.
   bool get hasToolCalls => message.hasToolCalls;
@@ -357,7 +358,7 @@ class ChatChoice {
     if (index != null) 'index': index,
     'message': message.toResponseJson(),
     if (finishReasonValue != null) 'finish_reason': finishReasonValue,
-    if (_hasLogprobs || logprobs != null) 'logprobs': logprobs?.toJson(),
+    if (_includeLogprobs) 'logprobs': logprobs?.toJson(),
   };
 
   /// Creates a copy; optional choice metadata can be explicitly cleared.
@@ -389,10 +390,17 @@ class ChatChoice {
           index == other.index &&
           message == other.message &&
           finishReasonValue == other.finishReasonValue &&
+          _includeLogprobs == other._includeLogprobs &&
           logprobs == other.logprobs;
 
   @override
-  int get hashCode => Object.hash(index, message, finishReasonValue, logprobs);
+  int get hashCode => Object.hash(
+    index,
+    message,
+    finishReasonValue,
+    _includeLogprobs,
+    logprobs,
+  );
 
   @override
   String toString() =>
