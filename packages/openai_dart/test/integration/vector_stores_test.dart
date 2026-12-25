@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:openai_dart/openai_dart.dart';
-import 'package:openai_dart/openai_dart_assistants.dart';
 import 'package:test/test.dart';
 
 void main() {

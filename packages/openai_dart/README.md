@@ -1042,6 +1042,36 @@ For a recording-based voice, keep using `CustomVoiceCreateRequest` with a consen
 
 ### Files, batches, and model evaluation
 
+<a id="how-do-i-search-vector-stores"></a>
+<details>
+<summary><b>How do I search vector stores?</b></summary>
+
+Use `client.vectorStores` for direct semantic search or provide the store
+ID to the Responses file search tool. For existing file IDs, call
+`fileBatches.create` with a `CreateVectorStoreFileBatchRequest`. Use
+`.files(...)` on the request constructor to configure files individually.
+Pass up to 2,000 files per batch. Poll with an abort trigger and inspect
+`fileCounts.failed` even after a terminal status.
+
+```dart
+final matches = await client.vectorStores.search(
+  storeId,
+  VectorStoreSearchRequest(query: 'delivery', maxNumResults: 5),
+);
+for (final match in matches.data) {
+  print(match.filename);
+}
+```
+
+Read parsed text with `files.content` and replace attributes using
+`files.update`. Search results and parsed content expose `nextPage`
+when returned. The current API declares no continuation parameter on
+these two methods. For store and file lists pass `lastId` to `after`.
+
+→ [Offline search example](example/vector_stores_example.dart)
+
+</details>
+
 <a id="how-do-i-manage-files"></a>
 <details>
 <summary><b>How do I manage files?</b></summary>
@@ -2333,6 +2363,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | Example | Description |
 | --- | --- |
 | [workload_exchange_example.dart](example/workload_exchange_example.dart) | **Offline.** Native service account authentication with a mock issuer |
+| [vector_stores_example.dart](example/vector_stores_example.dart) | **Offline.** Search files by attribute and read matches |
 | [files_example.dart](example/files_example.dart) | File upload and management |
 | [uploads_example.dart](example/uploads_example.dart) | Large file multipart uploads |
 | [batches_example.dart](example/batches_example.dart) | Batch processing for async jobs |
@@ -2443,7 +2474,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | Organization Admin | Separate Admin credentials for project service tiers and API keys, external keys and storage, workload identity federation, and Decisions usage |
 | ChatKit Beta and Skills | Sessions/threads and skills management |
 | Assistants, Threads, Messages, and Runs | Historical types; Assistants API retired; separate import |
-| Vector Stores | File search storage and ingestion; separate Assistants import |
+| Vector Stores | Semantic search, attributes, file content and batch ingestion |
 | Completions | Legacy compatibility API; prefer Responses |
 
 Some Responses tool/configuration details and historical administration APIs remain outside current coverage. See the [completed October alignment and remaining limits](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/specs/api-alignment-2026-10-31/README.md) for the detailed scope.

@@ -34,6 +34,7 @@ import '../resources/safety_resource.dart';
 import '../resources/skills_resource.dart';
 import '../resources/uploads_resource.dart';
 import '../resources/vaults_resource.dart';
+import '../resources/vector_stores_resource.dart';
 import '../resources/videos_resource.dart';
 import '../resources/webhooks_resource.dart';
 import 'config.dart';
@@ -819,6 +820,11 @@ class OpenAIClient {
     requestBuilder: _requestBuilder,
     ensureNotClosed: _ensureNotClosed,
   );
+
+  /// Semantic search, ingestion and file management for Responses file search.
+  ///
+  /// Shares the same resource as [BetaResource.vectorStores].
+  VectorStoresResource get vectorStores => beta.vectorStores;
 
   BetaResource? _beta;
 
