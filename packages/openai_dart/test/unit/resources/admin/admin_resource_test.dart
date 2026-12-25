@@ -155,13 +155,13 @@ void main() {
             'limit': ['1440'],
             'page': [_private],
             'batch': ['false'],
-            'project_ids': [_private, 'second'],
-            'user_ids': ['user'],
-            'api_key_ids': ['key'],
-            'models': ['future-model'],
-            'group_by': ['api_source', 'model'],
+            'project_ids[]': [_private, 'second'],
+            'user_ids[]': ['user'],
+            'api_key_ids[]': ['key'],
+            'models[]': ['future-model'],
+            'group_by[]': ['api_source', 'model'],
           });
-          expect(request.url.query, isNot(contains('%5B%5D')));
+          expect(request.url.query, contains('%5B%5D'));
         }
         expect(auth.calls, 1);
       },

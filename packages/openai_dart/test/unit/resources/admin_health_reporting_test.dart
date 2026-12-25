@@ -111,7 +111,7 @@ void main() {
       final client = OpenAIAdminClient.withApiKey(
         'synthetic-admin',
         httpClient: MockClient((req) async {
-          expect(req.url.queryParametersAll['group_by'], [
+          expect(req.url.queryParametersAll['group_by[]'], [
             'project_id',
             'completion_window',
           ]);

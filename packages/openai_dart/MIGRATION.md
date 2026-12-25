@@ -25,6 +25,14 @@ and copy methods must include `tools`. Implementations of stored function
 results also need `namespace` and `typedOutput`. Equality now compares stored
 result content. Result diagnostics redact output.
 
+## Unreleased Admin reporting
+
+Report arrays follow the official SDK wire fixtures. Update mock servers and
+proxies to read `group_by[]` and `project_ids[]` in place of bare array names.
+Single values such as `page` remain unbracketed. Sparse cost rows can omit
+the amount. When inspecting dimensions use `row.amountOrNull?.value` in
+place of `row.amount.value` and keep missing amounts distinct from zero.
+
 ## Unreleased image edits
 
 Existing callers can still pass a list of images. To reuse a saved edit,

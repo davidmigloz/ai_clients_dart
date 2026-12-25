@@ -75,6 +75,7 @@ final class AdminHttp {
     String method,
     String path,
     T Function(Map<String, dynamic>) parse, {
+    bool allowCreated = false,
     Map<String, dynamic>? body,
     Map<String, String>? query,
     Map<String, List<String>>? repeated,
@@ -107,11 +108,14 @@ final class AdminHttp {
       request,
       interceptorChain: _chain,
       context: 'Admin',
+      // All Admin routes are private, including new endpoints and proxy prefixes.
+      redactDiagnostics: true,
       abortTrigger: abortTrigger,
     );
-    if (response.statusCode != 200) {
+    if (response.statusCode != 200 &&
+        !(allowCreated && response.statusCode == 201)) {
       throw ParseException(
-        message: 'Invalid Admin response: expected HTTP 200.',
+        message: 'Invalid Admin response status.',
         responseBody: response.body,
       );
     }

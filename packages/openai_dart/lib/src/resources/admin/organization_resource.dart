@@ -3,6 +3,7 @@ import '../../models/admin/admin.dart';
 import 'workload_identity_resource.dart';
 
 part 'health_alerts_resource.dart';
+part 'management_resource.dart';
 part 'organization_settings_resource.dart';
 part 'spend_alerts_resource.dart';
 
@@ -81,13 +82,13 @@ final class AdminOrganizationResource {
     return _externalStorage ??= AdminExternalStorageResource(_http);
   }
 
-  /// Project API-key updates and service-tier settings.
+  /// Project configuration, memberships and credentials.
   AdminProjectsResource get projects {
     _http.ensureOpen();
     return _projects ??= AdminProjectsResource(_http);
   }
 
-  /// Organization usage limited to Decisions aggregation.
+  /// Costs and usage reports for the organization.
   AdminUsageResource get usage {
     _http.ensureOpen();
     return _usage ??= AdminUsageResource(_http);
@@ -98,6 +99,90 @@ final class AdminOrganizationResource {
     _http.ensureOpen();
     return _workloadIdentityProviders ??=
         AdminWorkloadIdentityProvidersResource(_http);
+  }
+
+  /// Operations for `adminApiKeys`.
+  AdminOrganizationAdminApiKeysResource get adminApiKeys {
+    _http.ensureOpen();
+    return AdminOrganizationAdminApiKeysResource._(_http);
+  }
+
+  /// Operations for `certificates`.
+  AdminOrganizationCertificatesResource get certificates {
+    _http.ensureOpen();
+    return AdminOrganizationCertificatesResource._(_http);
+  }
+
+  /// Operations for `groups`.
+  AdminOrganizationGroupsResource get groups {
+    _http.ensureOpen();
+    return AdminOrganizationGroupsResource._(_http);
+  }
+
+  /// Operations for `groupRoles`.
+  AdminOrganizationGroupRolesResource get groupRoles {
+    _http.ensureOpen();
+    return AdminOrganizationGroupRolesResource._(_http);
+  }
+
+  /// Operations for `groupUsers`.
+  AdminOrganizationGroupUsersResource get groupUsers {
+    _http.ensureOpen();
+    return AdminOrganizationGroupUsersResource._(_http);
+  }
+
+  /// Operations for `invites`.
+  AdminOrganizationInvitesResource get invites {
+    _http.ensureOpen();
+    return AdminOrganizationInvitesResource._(_http);
+  }
+
+  /// Operations for `roles`.
+  AdminOrganizationRolesResource get roles {
+    _http.ensureOpen();
+    return AdminOrganizationRolesResource._(_http);
+  }
+
+  /// Operations for `spendLimit`.
+  AdminOrganizationSpendLimitResource get spendLimit {
+    _http.ensureOpen();
+    return AdminOrganizationSpendLimitResource._(_http);
+  }
+
+  /// Operations for `users`.
+  AdminOrganizationUsersResource get users {
+    _http.ensureOpen();
+    return AdminOrganizationUsersResource._(_http);
+  }
+
+  /// Operations for `userRoles`.
+  AdminOrganizationUserRolesResource get userRoles {
+    _http.ensureOpen();
+    return AdminOrganizationUserRolesResource._(_http);
+  }
+
+  /// Operations for `webhookEndpoints`.
+  AdminOrganizationWebhookEndpointsResource get webhookEndpoints {
+    _http.ensureOpen();
+    return AdminOrganizationWebhookEndpointsResource._(_http);
+  }
+
+  /// Operations for `apiKeyExpiryPolicy`.
+  AdminOrganizationApiKeyExpiryPolicyResource get apiKeyExpiryPolicy {
+    _http.ensureOpen();
+    return AdminOrganizationApiKeyExpiryPolicyResource._(_http);
+  }
+
+  /// Operations for `auditLogs`.
+  AdminOrganizationAuditLogsResource get auditLogs {
+    _http.ensureOpen();
+    return AdminOrganizationAuditLogsResource._(_http);
+  }
+
+  /// Operations for `dataRetention`.
+  AdminOrganizationDataRetentionResource get dataRetention {
+    _http.ensureOpen();
+    return AdminOrganizationDataRetentionResource._(_http);
   }
 }
 
@@ -352,6 +437,180 @@ final class AdminProjectsResource {
       _http,
     );
   }
+
+  /// Operations for `projects.groups`.
+  AdminProjectGroupsResource get groups {
+    _http.ensureOpen();
+    return AdminProjectGroupsResource._(_http);
+  }
+
+  /// Operations for `projects.modelPermissions`.
+  AdminProjectModelPermissionsResource get modelPermissions {
+    _http.ensureOpen();
+    return AdminProjectModelPermissionsResource._(_http);
+  }
+
+  /// Operations for `projects.serviceAccounts`.
+  AdminProjectServiceAccountsResource get serviceAccounts {
+    _http.ensureOpen();
+    return AdminProjectServiceAccountsResource._(_http);
+  }
+
+  /// Operations for `projects.spendLimit`.
+  AdminProjectSpendLimitResource get spendLimit {
+    _http.ensureOpen();
+    return AdminProjectSpendLimitResource._(_http);
+  }
+
+  /// Operations for `projects.users`.
+  AdminProjectUsersResource get users {
+    _http.ensureOpen();
+    return AdminProjectUsersResource._(_http);
+  }
+
+  /// Operations for `projects.groupRoles`.
+  AdminProjectGroupRolesResource get groupRoles {
+    _http.ensureOpen();
+    return AdminProjectGroupRolesResource._(_http);
+  }
+
+  /// Operations for `projects.roles`.
+  AdminProjectRolesResource get roles {
+    _http.ensureOpen();
+    return AdminProjectRolesResource._(_http);
+  }
+
+  /// Operations for `projects.userRoles`.
+  AdminProjectUserRolesResource get userRoles {
+    _http.ensureOpen();
+    return AdminProjectUserRolesResource._(_http);
+  }
+
+  /// `GET /organization/projects`.
+  Future<AdminProjectListResponse> list({
+    int? limit,
+    String? after,
+    bool? includeArchived,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _limit(limit, 1, 100);
+    return _http.json(
+      'GET',
+      '/organization/projects',
+      AdminProjectListResponse.fromJson,
+      query: {
+        if (limit != null) 'limit': '$limit',
+        if (after != null) 'after': adminQueryString(after, 'after'),
+        if (includeArchived != null) 'include_archived': '$includeArchived',
+      },
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/projects/{project_id}`.
+  Future<AdminProject> retrieve(
+    String projectId, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+
+    return _http.json(
+      'GET',
+      '/organization/projects/${adminPathId(projectId, 'projectId')}',
+      AdminProject.fromJson,
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `POST /organization/projects`.
+  Future<AdminProject> create(
+    AdminProjectCreateRequest request, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+
+    return _http.json(
+      'POST',
+      '/organization/projects',
+      AdminProject.fromJson,
+      body: request.toJson(),
+      allowCreated: true,
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `POST /organization/projects/{project_id}`.
+  Future<AdminProject> update(
+    String projectId,
+    AdminProjectUpdateRequest request, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+
+    return _http.json(
+      'POST',
+      '/organization/projects/${adminPathId(projectId, 'projectId')}',
+      AdminProject.fromJson,
+      body: request.toJson(),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `POST /organization/projects/{project_id}/archive`.
+  Future<AdminProject> archive(
+    String projectId, {
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+
+    return _http.json(
+      'POST',
+      '/organization/projects/${adminPathId(projectId, 'projectId')}/archive',
+      AdminProject.fromJson,
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Operations for `projects.apiKeyExpiryPolicy`.
+  AdminProjectApiKeyExpiryPolicyResource get apiKeyExpiryPolicy {
+    _http.ensureOpen();
+    return AdminProjectApiKeyExpiryPolicyResource._(_http);
+  }
+
+  /// Operations for `projects.certificates`.
+  AdminProjectCertificatesResource get certificates {
+    _http.ensureOpen();
+    return AdminProjectCertificatesResource._(_http);
+  }
+
+  /// Operations for `projects.dataRetention`.
+  AdminProjectDataRetentionResource get dataRetention {
+    _http.ensureOpen();
+    return AdminProjectDataRetentionResource._(_http);
+  }
+
+  /// Operations for `projects.hostedToolPermissions`.
+  AdminProjectHostedToolPermissionsResource get hostedToolPermissions {
+    _http.ensureOpen();
+    return AdminProjectHostedToolPermissionsResource._(_http);
+  }
+
+  /// Operations for `projects.rateLimits`.
+  AdminProjectRateLimitsResource get rateLimits {
+    _http.ensureOpen();
+    return AdminProjectRateLimitsResource._(_http);
+  }
 }
 
 /// Reads and updates a project's service-tier settings.
@@ -523,7 +782,7 @@ final class AdminProjectApiKeysResource {
   }
 }
 
-/// Organization Decisions usage. Results are aggregates, not per-request costs.
+/// Organization usage. Results are aggregates, not per-request costs.
 final class AdminUsageResource {
   /// Creates a resource sharing an isolated Admin HTTP policy.
   AdminUsageResource(this._http);
@@ -531,8 +790,7 @@ final class AdminUsageResource {
 
   /// Returns one bucket page with an inclusive [startTime] and exclusive [endTime].
   ///
-  /// Array filters use repeated bare keys, matching OpenAPI form/explode and
-  /// Python; Node's bracket-key query dialect is not emitted. Null/empty arrays
+  /// Array filters use repeated bracketed keys as in the official SDKs. Null/empty arrays
   /// are omitted. Pass nextPage as page explicitly; no hidden requests occur.
   /// Default/max bucket counts are 7/31 (day), 24/168 (hour), 60/1440 (minute).
   Future<DecisionsUsagePage> decisions({
@@ -562,7 +820,7 @@ final class AdminUsageResource {
       '1h' => 168,
       _ => 31,
     };
-    _limit(limit, 1, max);
+    _limit(limit, 0, max);
     final groups = groupBy == null
         ? null
         : List<DecisionsUsageGroupBy>.of(groupBy);
@@ -575,7 +833,7 @@ final class AdminUsageResource {
         : [for (final value in values) adminQueryString(value, 'usage filter')];
     final repeated = <String, List<String>>{};
     void add(String key, List<String>? values) {
-      if (values != null) repeated[key] = values;
+      if (values != null) repeated['$key[]'] = values;
     }
 
     add('project_ids', strings(projectIds));
@@ -583,7 +841,7 @@ final class AdminUsageResource {
     add('api_key_ids', strings(apiKeyIds));
     add('models', strings(models));
     if (groups != null && groups.isNotEmpty) {
-      repeated['group_by'] = [for (final g in groups) g.value];
+      repeated['group_by[]'] = [for (final g in groups) g.value];
     }
     return _http.json(
       'GET',
@@ -610,6 +868,10 @@ final class AdminUsageResource {
     List<String>? projectIds,
     List<String>? apiKeyIds,
     List<String>? lineItems,
+    String? apiSource,
+    String? bucketWidth,
+    String? modelFamily,
+    List<String>? modelFamilies,
     List<String>? groupBy,
     int? limit,
     String? page,
@@ -618,10 +880,24 @@ final class AdminUsageResource {
   }) {
     _http.ensureOpen();
     _limit(limit, 1, 180);
+    _source(apiSource);
+    if (bucketWidth != null && bucketWidth != '1d') {
+      throw const FormatException('Unsupported cost bucket width');
+    }
+    if (modelFamily != null && modelFamilies != null ||
+        modelFamily == '' ||
+        modelFamilies != null &&
+            (modelFamilies.isEmpty || modelFamilies.any((e) => e.isEmpty))) {
+      throw const FormatException(
+        'Specify one nonempty family or a nonempty family list',
+      );
+    }
+
     _validateReportGrouping(groupBy, const {
       'project_id',
       'user_id',
       'line_item',
+      'model_family',
       'api_key_id',
       'api_source',
       'completion_window',
@@ -633,12 +909,19 @@ final class AdminUsageResource {
         json,
         OrganizationCostResult.fromJson,
       ),
-      query: _reportQuery(startTime, endTime, limit, page),
+      query: {
+        ..._reportQuery(startTime, endTime, limit, page),
+        'api_source': ?apiSource,
+        'bucket_width': ?bucketWidth,
+        if (modelFamily != null)
+          'model_families': adminQueryString(modelFamily, 'modelFamily'),
+      },
       repeated: _reportFilters({
-        'project_ids': projectIds,
-        'api_key_ids': apiKeyIds,
-        'line_items': lineItems,
-        'group_by': groupBy,
+        'project_ids[]': projectIds,
+        'api_key_ids[]': apiKeyIds,
+        'line_items[]': lineItems,
+        'model_families[]': modelFamilies,
+        'group_by[]': groupBy,
       }),
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
@@ -656,12 +939,14 @@ final class AdminUsageResource {
     List<String>? models,
     List<String>? groupBy,
     bool? batch,
+    String? apiSource,
     int? limit,
     String? page,
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
   }) {
     _http.ensureOpen();
+    _source(apiSource);
     final max = switch (bucketWidth ?? '1d') {
       '1m' => 1440,
       '1h' => 168,
@@ -691,14 +976,470 @@ final class AdminUsageResource {
       query: {
         ..._reportQuery(startTime, endTime, limit, page),
         'bucket_width': ?bucketWidth,
+        'api_source': ?apiSource,
         if (batch != null) 'batch': '$batch',
       },
       repeated: _reportFilters({
-        'project_ids': projectIds,
-        'user_ids': userIds,
-        'api_key_ids': apiKeyIds,
-        'models': models,
-        'group_by': groupBy,
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/audio_speeches`.
+  Future<OrganizationReportPage<AdminUsageAudioSpeechesResult>> audioSpeeches({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/audio_speeches',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageAudioSpeechesResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/audio_transcriptions`.
+  Future<OrganizationReportPage<AdminUsageAudioTranscriptionsResult>>
+  audioTranscriptions({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/audio_transcriptions',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageAudioTranscriptionsResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/code_interpreter_sessions`.
+  Future<OrganizationReportPage<AdminUsageCodeInterpreterSessionsResult>>
+  codeInterpreterSessions({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {'project_id'});
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/code_interpreter_sessions',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageCodeInterpreterSessionsResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/embeddings`.
+  Future<OrganizationReportPage<AdminUsageEmbeddingsResult>> embeddings({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/embeddings',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageEmbeddingsResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/file_search_calls`.
+  Future<OrganizationReportPage<AdminUsageFileSearchCallsResult>>
+  fileSearchCalls({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? vectorStoreIds,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'vector_store_id',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/file_search_calls',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageFileSearchCallsResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'vector_store_ids[]': vectorStoreIds,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/images`.
+  Future<OrganizationReportPage<AdminUsageImagesResult>> images({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? sources,
+    List<String>? sizes,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(sources, const {
+      'image.generation',
+      'image.edit',
+      'image.variation',
+    });
+    _validateReportGrouping(sizes, const {
+      '256x256',
+      '512x512',
+      '1024x1024',
+      '1792x1792',
+      '1024x1792',
+    });
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+      'size',
+      'source',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/images',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageImagesResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'sources[]': sources,
+        'sizes[]': sizes,
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/moderations`.
+  Future<OrganizationReportPage<AdminUsageModerationsResult>> moderations({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/moderations',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageModerationsResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/vector_stores`.
+  Future<OrganizationReportPage<AdminUsageVectorStoresResult>> vectorStores({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(groupBy, const {'project_id'});
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/vector_stores',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageVectorStoresResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'group_by[]': groupBy,
+      }),
+      additionalHeaders: additionalHeaders,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// `GET /organization/usage/web_search_calls`.
+  Future<OrganizationReportPage<AdminUsageWebSearchCallsResult>>
+  webSearchCalls({
+    required int startTime,
+    int? endTime,
+    String? bucketWidth,
+    List<String>? projectIds,
+    List<String>? userIds,
+    List<String>? apiKeyIds,
+    List<String>? models,
+    List<String>? contextLevels,
+    List<String>? groupBy,
+    int? limit,
+    String? page,
+    Map<String, String>? additionalHeaders,
+    Future<void>? abortTrigger,
+  }) {
+    _http.ensureOpen();
+    _validateReportGrouping(contextLevels, const {'low', 'medium', 'high'});
+    _validateReportGrouping(groupBy, const {
+      'project_id',
+      'user_id',
+      'api_key_id',
+      'model',
+      'context_level',
+      'api_source',
+    });
+    _usageLimit(bucketWidth, limit);
+    return _http.json(
+      'GET',
+      '/organization/usage/web_search_calls',
+      (json) => OrganizationReportPage.fromJson(
+        json,
+        AdminUsageWebSearchCallsResult.fromJson,
+      ),
+      query: {
+        'start_time': '$startTime',
+        if (endTime != null) 'end_time': '$endTime',
+        if (bucketWidth != null)
+          'bucket_width': adminQueryString(bucketWidth, 'bucketWidth'),
+        if (limit != null) 'limit': '$limit',
+        if (page != null) 'page': adminQueryString(page, 'page'),
+      },
+      repeated: _reportFilters({
+        'project_ids[]': projectIds,
+        'user_ids[]': userIds,
+        'api_key_ids[]': apiKeyIds,
+        'models[]': models,
+        'context_levels[]': contextLevels,
+        'group_by[]': groupBy,
       }),
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
@@ -744,5 +1485,11 @@ void _knownOrder(AdminListOrder? order) {
 void _validateReportGrouping(List<String>? groups, Set<String> supported) {
   if (groups?.any((group) => !supported.contains(group)) ?? false) {
     throw const FormatException('Unsupported report grouping');
+  }
+}
+
+void _source(String? value) {
+  if (value != null && !const {'agents_api', 'unlabeled'}.contains(value)) {
+    throw const FormatException('Unsupported API source');
   }
 }
