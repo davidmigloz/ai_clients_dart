@@ -26,7 +26,7 @@ class CreateSkillRequest {
   /// The API defaults to writer access when omitted.
   final RegistryShareRelation? workspaceRelation;
 
-  /// Aliases pointing to this version.
+  /// Unique aliases pointing to this version.
   final List<String>? aliases;
 
   /// Creates a [CreateSkillRequest].

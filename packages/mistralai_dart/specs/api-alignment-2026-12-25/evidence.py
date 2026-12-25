@@ -16,6 +16,15 @@ def check(condition, label):
         raise ValueError(label)
 
 
+def links_digest(types):
+    # Pin reviewed pairs independently of the files they identify. Existence
+    # alone cannot catch swapping two valid declarations or skip notes.
+    links = sorted((key, row.get("schema"), row["kind"], row.get("dart_class"),
+                    row.get("file"), row.get("note"), row.get("excluded_properties"))
+                   for key, row in types.items())
+    return hashlib.sha256(json.dumps(links, sort_keys=True).encode()).hexdigest()
+
+
 def rows(name, key):
     records = [json.loads(line) for line in (HERE / name).read_text().splitlines()]
     index = {r[key]: r for r in records}
@@ -35,6 +44,8 @@ check(hashlib.sha256(raw).hexdigest() == metadata["normalized_sha256"] ==
       "40eff44fd2db6a66bad868ca0274e3f2a20fc639d8c843f6d42e6c5ae446953b", "snapshot")
 spec = json.loads(raw)
 manifest = json.loads((CONFIG / "manifest.json").read_text())["types"]
+check(links_digest(manifest) == "0f4a228378ab005eeef4a9e1320ec5992cae10b89c67083d90a202454155c50c",
+      "December schema links")
 check({k for k, row in operations.items() if not row["disposition"].startswith("SDK")}
       == {f"{v.upper()} {p}" for p, methods in spec["paths"].items() for v in methods},
       "OpenAPI routes")
@@ -68,22 +79,20 @@ FunctionCallEntry: FunctionCallEntryArguments
 SignedUrl: GetSignedUrlResponse
 ImageUrlContentPart: ImageDetail ImageURL
 ConversationEntry: InputEntries MessageEntries
-ChatMessage: InstructRequest
+ChatClassificationRequest: InstructRequest
 JSONPatchPayloadOperations: JSONPatch
 ResponseFormatJsonSchema: JsonSchema
 BatchJobList: ListBatchJobsResponse
 LibraryDocumentList: ListDocumentsResponse
 FileList: ListFilesResponse
-SharingList: ListSharingResponse
 ContentPart: MessageInputContentChunks MessageOutputContentChunks SystemMessageContentChunks
 StartConversationRequest: MetadataDict
 OcrResponse: OCRResponse
 ProcessingStatusOut: ProcessStatus
-Agent: RequestSource
+AgentsResource: RequestSource
 ResponseFormat: ResponseFormats
 ConversationEvent: SSETypes
 ShareLevel: ShareEnum
-SharingResponse: Sharing
 StreamError: StreamEventSseErrorData
 TempoTraceAttribute: TempoTraceAttributeArrayContainer TempoTraceAttributeArrayValue
 TranscriptionTimestampGranularity: TimestampGranularity
@@ -128,6 +137,11 @@ def require_method(source, method, test, operation):
 admin = (PACKAGE / "lib/src/client/mistral_admin_client.dart").read_text()
 barrel = (RESOURCES / "admin/admin_resource.dart").read_text()
 covered = set()
+spending = fixture("december_platform")
+spending_calls = re.findall(r"spending\.(\w+)\(", spending)
+spending_routes = re.findall(r"'([A-Z]+ /v1/admin/[^']+)'", spending)
+spending_by_method = dict(zip(spending_calls, spending_routes, strict=True))
+check(len(spending_by_method) == 16, "Admin spending call order")
 for file in sorted((RESOURCES / "admin").glob("admin_*_resource.dart")):
     check(file.name in barrel, file.name)
     source = file.read_text()
@@ -144,8 +158,10 @@ for file in sorted((RESOURCES / "admin").glob("admin_*_resource.dart")):
         if operations[op]["disposition"] == "added":
             test = fixture("december_platform")
             literal = re.escape(key).replace(r"\{\}", "[^/']+")
-            check(re.search(literal, test) or
-                  (method == "createSingle" and path in test), op)
+            if accessor == "spending":
+                check(re.fullmatch(literal, spending_by_method[method]), op)
+            else:
+                check(method == "createSingle" and path in test, op)
         else:
             group = ("usage" if accessor in ("usage", "apiKeys", "auditLogs", "vibeAnalytics")
                      else "directory")
@@ -205,6 +221,13 @@ for resource, test_name, cases in [
         if test_name == applications:
             expected = f"check('{verb}', {expected})"
         check(expected in test and operation in operations, operation)
+        if test_name == applications:
+            # Associate each assertion with its immediately preceding call.
+            before = test.split(expected, 1)[0].rsplit("check(", 1)[-1]
+            check("." + methods + "(" in before, operation)
+        if resource.startswith("service_accounts"):
+            before = test.split(expected, 1)[0].rsplit("client.serviceAccounts.", 1)[-1]
+            check(before.startswith(methods + "("), operation)
         covered.add(operation)
 check(all(k in covered for k, row in operations.items()
           if row["disposition"] in ("added", "SDK only")), "New operations")

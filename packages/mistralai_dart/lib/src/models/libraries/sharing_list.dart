@@ -24,6 +24,10 @@ class SharingList {
     'data': data.map((e) => e.toJson()).toList(),
   };
 
+  /// Copies this list with optional replacement grants.
+  SharingList copyWith({List<SharingResponse>? data}) =>
+      SharingList(data: data ?? this.data);
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

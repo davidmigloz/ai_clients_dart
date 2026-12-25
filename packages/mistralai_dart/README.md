@@ -1147,6 +1147,10 @@ final response = await client.chat.create(
 await client.libraries.delete(libraryId: library.id);
 ```
 
+Use `EntityType.group` to grant access to a group. Revoking access requires
+sharing permission, even for your own grant. Viewer or editor access alone
+returns HTTP 403. Owners cannot revoke their own access.
+
 `deleteSharing` returns the deleted access record on HTTP 200 and
 `null` when the API confirms removal with HTTP 204.
 
@@ -1217,6 +1221,8 @@ await client.prompts.delete(promptId: prompt.id);
 
 Use `client.skills` to manage versioned, shareable model instructions with optional file assets (Beta). Skills follow the same version/alias model as prompts.
 
+Aliases in `CreateSkillRequest` must be unique. For example, use
+`aliases: ['stable', 'production']` to give the first version two names.
 Skill lists can project `definition.description`. Retrieve an individual
 skill to read its body and assets. A workspace skill can grant read access
 with `workspaceRelation: RegistryShareRelation.reader`.

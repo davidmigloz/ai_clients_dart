@@ -7,7 +7,8 @@ Reproduce the inventory from the frozen archive first. Then run
 from this revision. It checks the canonical digest, inventory membership,
 schema declaration or skip links and fixture references. Deliberately
 replacing the monthly usage and spending cap calls or changing the scorer
-template path failed the check. Dart tests exercise the actual wire behavior.
+template path failed the check. Exchanging both schema declarations or
+swapping calls in the trigger and spending fixtures also failed. Dart tests exercise the actual wire behavior.
 Use this dated check on the promotion revision, since later snapshots will
 change the expected digest and mappings.
 
@@ -33,7 +34,7 @@ The client's public barrel is the import boundary for the December suites.
 | Billing, service accounts, self-revocation and connector gateway | client/december_platform, platform_wire, platform_redirect_io and resources/connectors/connectors_alignment. Bearer auth, suspension, filters, named credentials, proxy status and route confinement. Workspace credentials differ from legacy organization records. |
 | [#797](https://github.com/davidmigloz/ai_clients_dart/pull/797) · Workflow runs, deployments, triggers, prompt search | client/december_applications and resources/workflows/workflows_alignment, executions_stream_logs and deployments_resource. Scheduler discovery, split history events, idle cancellation, resume ID, terminal events without payloads, errors, old backend and current worker sources. Trigger state and activation differ from webhook delivery. |
 | Managed Search and Observability | client/december_applications, managed_search_indexes, managed_search_query_errors and resources/observability/observability_alignment. Check patch vs filtered deletion, nested errors, dataset queries, scorer versions, sparse progress defaults, pass statistics and OTLP header omission, replacement and explicit clearing. OTLP export to the collector uses the application's OpenTelemetry exporter. |
-| [#754](https://github.com/davidmigloz/ai_clients_dart/issues/754) · Agent, ToolCall and libraries | client/december_compatibility, models/tools/tool_call, resources/agents/agents_resource and resources/libraries/libraries_wire. Check identity, nullable index clearing before replay, group access, status and billing refusal after polling, and historical responses. |
+| [#754](https://github.com/davidmigloz/ai_clients_dart/issues/754) · Agent, ToolCall and libraries | client/december_compatibility, models/tools/tool_call, resources/agents/agents_resource and resources/libraries/libraries_wire. Check identity, nullable index clearing before replay, nested page replacement, group grant identity, nullable grant targets, status and billing refusal after polling, and historical responses. |
 
 ## Schema and skip decisions
 
@@ -41,8 +42,8 @@ The 1,347 rows cover all 1,182 current schemas, 14 removals and 151
 supplemental records. Match by manifest schema or key, then use the
 same-name Dart declaration or the inline mapping in evidence.py.
 The [manifest](../../.agents/skills/openapi-mistral/config/manifest.json)
-is the per-name record of aliases, exclusions and skip reasons. Its 1,243
-entries include 962 direct checks and 281 acknowledged skips. The skip
+is the per-name record of aliases, exclusions and skip reasons. Its 1,245
+entries include 965 direct checks and 280 acknowledged skips. The skip
 fixture pins the exact names. Compare each skip's note, file and schema
 with the following families. A historical reader does not establish a
 current server guarantee.
@@ -51,12 +52,12 @@ current server guarantee.
 | --- | --- | --- |
 | Admin roles, group aliases, obsolete key actions, former user and workspace shapes | Role names and UUIDs pass through the directory requests. Use current Admin types on reads, preserving legacy actions when present. Assign a workspace through the group. | admin_directory_wire, admin_usage_wire and december_platform. No new writes to retired provision. |
 | Spending, service account kind and target discriminators | Read open currency, scope, group, kind and source strings. Write period, anchor, product and exemption targets directly where applicable. | december_platform |
-| Admin, rate limit, validation and index errors | Error interceptor and ApiException details on failure. Specialized Search exceptions on matching body and status. | platform_wire, managed_search_query_errors, december_applications. No success serializer. |
-| MCP, connector metadata, protocol, authentication, confirmations, tool names and execution config | Connector.serverCard and raw nested maps preserve extension fields. Tagged connector and OAuth implementations handle writes. Older token and tool records are compatibility inputs. | resources/connectors/connectors_resource and connectors_alignment, models/tools/connector_auth. No separate SDK runtime for MCP types. |
+| Admin, rate limit, validation and index errors | Error interceptor and ApiException details on failure. Admin key errors deliberately suppress body and headers. Specialized Search exceptions on matching body and status. | platform_wire, managed_search_query_errors, december_applications. No success serializer. |
+| MCP, connector metadata, protocol, authentication, confirmations, tool names and execution config | Connector.serverCard and raw nested maps preserve extension fields. ConnectorLocale retains language keys. Tagged connector and OAuth implementations handle writes. Older token and tool records are compatibility inputs. | resources/connectors/connectors_resource and connectors_alignment, models/tools/connector_auth. No separate SDK runtime for MCP types. |
 | Embedding, classification, JSON, content, format, stop, tool choice and conversation unions | Untagged lists and scalars, MessageContent, ContentPart, ResponseFormat, StopSequence, ToolChoiceFunction and ConversationEvent perform inline dispatch. SSE unwraps the event before decoding. | client/inference_alignment, completions_alignment, responses_wire, models/content/content_part, models/tools/tool_choice, resources/conversations/conversations_resource |
 | Transcription, speech, Voice room, client purpose and Responses envelopes | Multipart builder for input. Typed events or raw future tags on read, including end reasons. Binary speech is bytes. Realtime session purpose is fixed. Legacy room update event remains readable. | voxtral_http, realtime_audio, voice_agents and responses_wire |
 | Generic pages, payloads, evaluation and pipeline unions, metric names, workflow attribute values | Generic page and cursor codecs decode typed items. Preserve open JSON in records and trace attributes, discriminate statistics and pipelines, write metric keys as strings. | observability_alignment, models/observability/dataset_record_payload, december_applications and resources/workflows/workflows_alignment |
-| Batch endpoint, registry timestamps and sorting, empty deletes | Write endpoint paths and sort aliases directly, read timestamps as strings, return void for empty responses. | resources/batch/batch_jobs_resource, resources/prompts/prompts_resource and resources/skills/skills_resource |
+| Batch endpoint, registry timestamps and sorting, empty deletes | Write endpoint paths and sort aliases directly, reject duplicate aliases on skill creation, read timestamps as strings, return void for empty responses. | resources/batch/batch_jobs_resource, resources/prompts/prompts_resource and resources/skills/skills_resource |
 | Historical campaigns, judging, events, legacy connector variants and Vespa | Keep prior resource methods and codecs for existing deployments. Managed Search and current evaluations have separate contracts. | resources/rag/search_indexes_resource and resources/observability/observability_alignment cover related clients. No current schema assertion or promise of service for omitted historical routes. |
 
 Python field leads include camelCase MCP, trace, prompt and skill aliases,
@@ -113,13 +114,18 @@ and seven infos, retains 45 warnings and 348 infos and adds the following.
   of diagnostic output.
 - The 45 infos concern optional defaults, role and primitive unions,
   open spending strings, actor aliases, decimal prices and error tags.
+  DetectionResponse maps both string verdicts to nullable booleans and
+  back. ServiceAccount.ownerType is an open string. OAuth token endpoint
+  authentication uses a Dart enum. The Document summary and PriceData.price are
+  full-only additions. GoalSpec has an inherited Object warning in
+  changed scope.
   Use the inline mapping and wire fixtures above. Older generator
   limitations remain tracked in [#724](https://github.com/davidmigloz/ai_clients_dart/issues/724).
 
-Formatting, dry fixes and strict analysis passed. VM passed 2,681 tests
+Formatting, dry fixes and strict analysis passed. VM passed 2,683 tests
 with three environment cases skipped. Those three passed with a synthetic
-key. Chrome JavaScript and Wasm each passed 132 targeted tests with one
-native-only skip. The two offline key and webhook examples ran. All 45
+key. Chrome JavaScript and Wasm each passed the original 132 targeted
+tests with one native-only skip. See #750 for the post-review rerun. The two offline key and webhook examples ran. All 45
 examples are indexed in README and the regenerated llms.txt. Analyzed
 49 README Dart blocks and current migration replacements with typed
 application inputs. Historical before examples target earlier libraries.

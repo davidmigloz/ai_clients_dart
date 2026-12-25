@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
+
 /// Response containing library sharing information.
 @immutable
 class SharingResponse {
@@ -49,8 +51,27 @@ class SharingResponse {
     'org_id': orgId,
     'role': role,
     'share_with_type': shareWithType,
-    if (shareWithUuid != null) 'share_with_uuid': shareWithUuid,
+    'share_with_uuid': shareWithUuid,
   };
+
+  /// Copies the grant. Pass null to clear a nullable identifier.
+  SharingResponse copyWith({
+    String? libraryId,
+    Object? userId = unsetCopyWithValue,
+    String? orgId,
+    String? role,
+    String? shareWithType,
+    Object? shareWithUuid = unsetCopyWithValue,
+  }) => SharingResponse(
+    libraryId: libraryId ?? this.libraryId,
+    userId: userId == unsetCopyWithValue ? this.userId : userId as String?,
+    orgId: orgId ?? this.orgId,
+    role: role ?? this.role,
+    shareWithType: shareWithType ?? this.shareWithType,
+    shareWithUuid: shareWithUuid == unsetCopyWithValue
+        ? this.shareWithUuid
+        : shareWithUuid as String?,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -59,10 +80,14 @@ class SharingResponse {
           runtimeType == other.runtimeType &&
           libraryId == other.libraryId &&
           orgId == other.orgId &&
-          role == other.role;
+          role == other.role &&
+          userId == other.userId &&
+          shareWithType == other.shareWithType &&
+          shareWithUuid == other.shareWithUuid;
 
   @override
-  int get hashCode => Object.hash(libraryId, orgId, role);
+  int get hashCode =>
+      Object.hash(libraryId, userId, orgId, role, shareWithType, shareWithUuid);
 
   @override
   String toString() =>

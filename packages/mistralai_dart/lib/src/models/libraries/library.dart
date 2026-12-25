@@ -349,7 +349,11 @@ class LibraryList {
   /// The number of libraries in this page.
   int get length => data.length;
 
-  /// Copies the value. Pass null to clear a nullable field.
+  /// Copies the page, deriving [total] and [hasMore] from [pagination].
+  ///
+  /// Replacing or clearing nested pagination also replaces or clears both
+  /// derived values. Conflicting arguments throw an [ArgumentError]. Pass
+  /// `pagination: null` with explicit totals to switch to the flat format.
   LibraryList copyWith({
     String? object,
     List<Library>? data,
@@ -357,18 +361,31 @@ class LibraryList {
     Object? hasMore = unsetCopyWithValue,
     Object? pagination = unsetCopyWithValue,
     Object? nextPageToken = unsetCopyWithValue,
-  }) => LibraryList(
-    object: object ?? this.object,
-    data: data ?? this.data,
-    total: total == unsetCopyWithValue ? this.total : total as int?,
-    hasMore: hasMore == unsetCopyWithValue ? this.hasMore : hasMore as bool?,
-    pagination: pagination == unsetCopyWithValue
+  }) {
+    final page = pagination == unsetCopyWithValue
         ? this.pagination
-        : pagination as PaginationInfo?,
-    nextPageToken: nextPageToken == unsetCopyWithValue
-        ? this.nextPageToken
-        : nextPageToken as String?,
-  );
+        : pagination as PaginationInfo?;
+    if (page != null &&
+        ((total != unsetCopyWithValue && total != page.totalItems) ||
+            (hasMore != unsetCopyWithValue && hasMore != page.hasMore))) {
+      throw ArgumentError('Use pagination to change offset page metadata.');
+    }
+    final clearPage = page == null && this.pagination != null;
+    return LibraryList(
+      object: object ?? this.object,
+      data: data ?? this.data,
+      total: total == unsetCopyWithValue
+          ? (clearPage ? null : page?.totalItems ?? this.total)
+          : total as int?,
+      hasMore: hasMore == unsetCopyWithValue
+          ? (clearPage ? null : page?.hasMore ?? this.hasMore)
+          : hasMore as bool?,
+      pagination: page,
+      nextPageToken: nextPageToken == unsetCopyWithValue
+          ? this.nextPageToken
+          : nextPageToken as String?,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

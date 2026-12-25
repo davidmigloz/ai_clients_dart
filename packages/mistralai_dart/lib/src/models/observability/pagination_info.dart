@@ -45,6 +45,21 @@ class PaginationInfo {
     'has_more': hasMore,
   };
 
+  /// Copies offset pagination details with the specified changes.
+  PaginationInfo copyWith({
+    int? totalItems,
+    int? totalPages,
+    int? currentPage,
+    int? pageSize,
+    bool? hasMore,
+  }) => PaginationInfo(
+    totalItems: totalItems ?? this.totalItems,
+    totalPages: totalPages ?? this.totalPages,
+    currentPage: currentPage ?? this.currentPage,
+    pageSize: pageSize ?? this.pageSize,
+    hasMore: hasMore ?? this.hasMore,
+  );
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

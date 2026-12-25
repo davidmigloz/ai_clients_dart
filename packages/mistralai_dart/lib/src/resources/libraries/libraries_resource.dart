@@ -266,8 +266,9 @@ class LibrariesResource extends ResourceBase {
   ///
   /// Returns the deleted sharing record on HTTP 200 and null on HTTP 204.
   ///
-  /// An owner cannot delete their own access. You must be the owner of
-  /// the library to delete access for others.
+  /// Revoking any access requires permission to share the library, even
+  /// when revoking your own access. Viewer or editor access alone returns
+  /// HTTP 403. An owner cannot revoke their own access.
   ///
   /// [libraryId] is the unique identifier of the library.
   /// [shareWithUuid] is the UUID of the entity to remove access for.

@@ -56,6 +56,7 @@ void main() {
 
       const create = CreateSkillRequest(
         name: 'shared',
+        aliases: ['stable', 'prod'],
         definition: SkillDefinition(body: 'Example'),
         sharingScope: RegistrySharingScope.workspace,
         workspaceRelation: RegistryShareRelation.reader,
@@ -66,11 +67,18 @@ void main() {
       expect(captured.method, 'POST');
       expect(jsonDecode(captured.body), {
         'name': 'shared',
+        'aliases': ['stable', 'prod'],
         'definition': {'body': 'Example'},
         'sharingScope': 'workspace',
         'workspaceRelation': 'reader',
       });
       expect(CreateSkillRequest.fromJson(create.toJson()), create);
+      final original = captured;
+      await expectLater(
+        client.skills.create(request: create.copyWith(aliases: ['dup', 'dup'])),
+        throwsArgumentError,
+      );
+      expect(captured, same(original));
       expect(
         create.copyWith(workspaceRelation: null).toJson(),
         isNot(contains('workspaceRelation')),

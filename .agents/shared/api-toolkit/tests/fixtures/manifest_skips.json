@@ -312,7 +312,6 @@
       "PaginatedResult_DatasetPreview_",
       "PaginatedResult_DatasetRecord_",
       "PaginatedResult_JudgePreview_",
-      "PaginationInfo",
       "PatchDatasetInSchema",
       "PipelineConfigDefinition",
       "PipelineConfigSampling",

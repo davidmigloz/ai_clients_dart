@@ -50,6 +50,101 @@ void main() {
     });
     expect(ToolCall.fromJson(history.toJson()), history);
   });
+  test('offset pagination stays consistent through copy and replay', () {
+    final original = LibraryList.fromJson(const {
+      'object': 'list',
+      'data': <dynamic>[],
+      'pagination': {
+        'total_items': 3,
+        'total_pages': 2,
+        'current_page': 1,
+        'page_size': 2,
+        'has_more': true,
+      },
+    });
+    final updated = original.copyWith(
+      pagination: original.pagination!.copyWith(
+        totalItems: 2,
+        totalPages: 1,
+        hasMore: false,
+      ),
+    );
+    expect(updated.total, 2);
+    expect(updated.hasMore, isFalse);
+    expect(LibraryList.fromJson(updated.toJson()), updated);
+    expect(() => original.copyWith(total: 5), throwsArgumentError);
+    expect(() => original.copyWith(hasMore: null), throwsArgumentError);
+    final cleared = original.copyWith(pagination: null);
+    expect(cleared.total, isNull);
+    expect(cleared.hasMore, isNull);
+    expect(cleared.toJson(), {'object': 'list', 'data': <dynamic>[]});
+    final flat = original.copyWith(pagination: null, total: 5, hasMore: true);
+    expect(flat.toJson()['total'], 5);
+    expect(LibraryList.fromJson(flat.toJson()), flat);
+  });
+
+  test('distinct sharing targets survive grant, list and replay', () async {
+    const group = {
+      'org_id': 'org',
+      'library_id': 'l',
+      'role': 'Viewer',
+      'share_with_type': 'Group',
+      'share_with_uuid': 'g1',
+    };
+    final other = {...group, 'share_with_uuid': 'g2'};
+    final general = {
+      ...group,
+      'share_with_type': 'Workspace',
+      'share_with_uuid': null,
+    };
+    final client = MistralClient.withApiKey(
+      'workspace',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/v1/libraries/l/share');
+        if (request.method == 'PUT') {
+          expect(jsonDecode(request.body), {
+            'level': 'Viewer',
+            'share_with_uuid': 'g1',
+            'share_with_type': 'Group',
+          });
+          return http.Response(jsonEncode(group), 200);
+        }
+        expect(request.method, 'GET');
+        return http.Response(
+          jsonEncode({
+            'data': [group, other, general],
+          }),
+          200,
+        );
+      }),
+    );
+    addTearDown(client.close);
+    final grant = await client.libraries.share(
+      libraryId: 'l',
+      request: const SharingRequest(
+        level: ShareLevel.viewer,
+        shareWithUuid: 'g1',
+        shareWithType: EntityType.group,
+      ),
+    );
+    final grants = await client.libraries.listSharing(libraryId: 'l');
+    expect(grants.data.first, grant);
+    expect(grants.data.toSet(), hasLength(3));
+    expect(grants.data.last.toJson(), general);
+    expect(
+      grant.copyWith(shareWithUuid: null).toJson()['share_with_uuid'],
+      isNull,
+    );
+    expect(grants.copyWith(data: [grant]), isNot(grants));
+    expect(grant.copyWith(shareWithUuid: 'g2'), grants.data[1]);
+    expect(SharingList.fromJson(grants.toJson()), grants);
+    expect(
+      SharingResponse.fromJson(const {...group, 'user_id': 'id'}),
+      isNot(grant),
+    );
+    expect(grant.copyWith(shareWithType: 'User'), isNot(grant));
+  });
+
   test('group sharing round-trips and legacy org records remain readable', () {
     const page = LibraryList(
       data: [],

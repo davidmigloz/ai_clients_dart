@@ -863,7 +863,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
+      "note": "ConnectorLocale reads and writes locale codes as string keys in name, description and usage_sentence maps. See connectors_alignment_test.dart for regional keys."
     },
     "ConnectorsQueryFilters": {
       "spec": "main",
@@ -2152,14 +2152,11 @@
     },
     "PaginationInfo": {
       "spec": "main",
-      "kind": "skip",
+      "kind": "object",
       "dart_class": "PaginationInfo",
       "file": "lib/src/models/observability/pagination_info.dart",
       "schema": "PaginationInfo",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Nested MCP wire value retained in connector metadata or the raw tool payload. See connector resource fixtures."
+      "tags": []
     },
     "PaginationResponse": {
       "spec": "main",
@@ -10935,7 +10932,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "The HTTP error interceptor exposes detail and structured fields via ApiException.details. RateLimitException also reads the Retry-After header. This is not a success payload."
+      "note": "RateLimitException reads Retry-After on ordinary requests. Admin key operations deliberately replace error bodies and strip headers, including Retry-After, to protect credentials. See AdminTransport and admin_usage_wire_test.dart."
     },
     "ScorerTemplate": {
       "spec": "main",
@@ -11075,6 +11072,22 @@
       "dart_class": "SearchZeroEmbedding",
       "file": "lib/src/models/search/managed_search_query_error.dart",
       "schema": "ZeroEmbeddingResponse",
+      "tags": []
+    },
+    "Sharing": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SharingResponse",
+      "file": "lib/src/models/libraries/sharing_response.dart",
+      "schema": "Sharing",
+      "tags": []
+    },
+    "ListSharingResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SharingList",
+      "file": "lib/src/models/libraries/sharing_list.dart",
+      "schema": "ListSharingResponse",
       "tags": []
     }
   }
