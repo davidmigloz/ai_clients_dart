@@ -10,6 +10,15 @@ void main() {
     messages: [InputMessage.user('hello')],
   );
   const fragment = '{"secret":';
+  const citation = {
+    'type': 'char_location',
+    'cited_text': 'text',
+    'document_title': 'Doc',
+    'file_id': null,
+    'document_index': 0,
+    'start_char_index': 0,
+    'end_char_index': 4,
+  };
   for (final kind in [
     'tool_use',
     'server_tool_use',
@@ -25,6 +34,9 @@ void main() {
         'name': 'get_weather',
         'input': <String, dynamic>{},
       },
+      if (kind == 'tool_use') 'toolset_name': 'browser',
+      if (kind == 'tool_use' || kind == 'server_tool_use')
+        'caller': {'type': 'direct'},
       if (kind == 'mcp_tool_use') 'server_name': 'remote',
       if (kind == 'text') 'text': '',
       if (kind == 'thinking') ...{'thinking': '', 'signature': 'discard'},
@@ -36,9 +48,15 @@ void main() {
         'name': 'get_weather',
         'partial_json': fragment,
       },
-      if (kind == 'tool_use') 'toolset_name': null,
+
+      if (kind == 'tool_use') 'toolset_name': 'browser',
+      if (kind == 'tool_use' || kind == 'server_tool_use')
+        'caller': {'type': 'direct'},
       if (kind == 'mcp_tool_use') 'server_name': 'remote',
-      if (kind == 'text') ...{'text': 'secret', 'citations': null},
+      if (kind == 'text') ...{
+        'text': 'secret',
+        'citations': [citation],
+      },
       if (kind == 'thinking') 'thinking': 'secret',
     };
     final events = MockResponses.streamingEvents();
@@ -54,6 +72,12 @@ void main() {
         'resumption': {'type': 'available', 'token': 'sensitive'},
       },
     };
+    if (kind == 'text')
+      events.insert(3, {
+        'type': 'content_block_delta',
+        'index': 0,
+        'delta': {'type': 'citations_delta', 'citation': citation},
+      });
     test('separates incomplete $kind from replayable output', () async {
       final http = MockHttpClient()
         ..queueJsonResponse({
@@ -76,6 +100,11 @@ void main() {
       );
       for (final message in [buffered, streamed]) {
         expect(message.content, isEmpty);
+        final block = message.incompleteContent!.single;
+        if (kind == 'tool_use') expect(block.toolsetName, 'browser');
+        if (kind == 'tool_use' || kind == 'server_tool_use')
+          expect(block.caller, ToolCaller.direct());
+        if (kind == 'text') expect(block.citations!.single.toJson(), citation);
         expect(
           message.incompleteContent!.single.partialJson,
           tool ? fragment : null,
@@ -89,6 +118,30 @@ void main() {
       }
     });
     if (kind == 'tool_use') {
+      test('incomplete content is isolated from mutable snapshots', () {
+        final acc = MessageStreamAccumulator();
+        for (final event in events) {
+          acc.add(MessageStreamEvent.fromJson(event));
+        }
+        acc.toMessage().incompleteContent!.clear();
+        expect(
+          acc.toFinalMessage().incompleteContent!.single.toJson(),
+          expected,
+        );
+        acc.reset();
+        final start = MessageStartEvent(
+          message: Message.fromJson({
+            ...MockResponses.message(),
+            'content': <dynamic>[],
+            'incomplete_content': <dynamic>[],
+          }),
+        );
+        acc.add(start);
+        start.message.incompleteContent!.add(
+          IncompleteContentBlock.fromJson(expected),
+        );
+        expect(acc.toMessage().incompleteContent, isEmpty);
+      });
       test(
         'fallback reuses index, drops incomplete output and replaces active model',
         () {

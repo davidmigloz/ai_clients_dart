@@ -89,7 +89,7 @@ class MessageStreamAccumulator {
         }
         _id = message.id;
         _model = message.model;
-        _incomplete = message.incompleteContent;
+        _incomplete = message.incompleteContent?.toList();
         _role = message.role;
         _stopReason = message.stopReason;
         _stopReasonValue = message.stopReasonValue;
@@ -392,7 +392,7 @@ class MessageStreamAccumulator {
       content: [
         for (final block in _blocks) _buildBlock(block, strict: strict),
       ],
-      incompleteContent: _incomplete,
+      incompleteContent: _incomplete?.toList(),
       stopReason: _stopReason,
       stopDetails: _stopDetails,
       stopSequence: _stopSequence,
