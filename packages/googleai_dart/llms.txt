@@ -45,7 +45,7 @@ Note: Google lists several Vertex AI products and features (e.g. Vertex AI Platf
 - [error_handling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/error_handling_example.dart) (~644 tokens): Exception handling patterns.
 - [abort_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/abort_example.dart) (~626 tokens): Request cancellation with abort triggers.
 - [api_versions_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/api_versions_example.dart) (~1.1k tokens): API version selection (v1 vs v1beta).
-- [auth_tokens_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/auth_tokens_example.dart) (~742 tokens): Ephemeral token authentication.
+- [auth_tokens_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/auth_tokens_example.dart) (~312 tokens): Server-side ephemeral token creation for Gemini Live.
 - [batch_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/batch_example.dart) (~1.7k tokens): Batch operations.
 - [batches_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/batches_example.dart) (~721 tokens): Batch resource management.
 - [cached_contents_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/example/cached_contents_example.dart) (~1k tokens): Context caching.

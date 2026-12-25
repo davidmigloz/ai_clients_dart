@@ -110,6 +110,14 @@ void main() {
       expect(a == c, isFalse);
     });
 
+    test('toString hides even short or unprefixed credentials', () {
+      for (final name in ['secret', 'sensitive-value']) {
+        final description = AuthToken(name: name).toString();
+        expect(description, contains('name: [REDACTED]'));
+        expect(description, isNot(contains(name.substring(0, 6))));
+      }
+    });
+
     test('toString contains interactionId', () {
       const token = AuthToken(interactionId: 'interactions/xyz789');
       expect(token.toString(), contains('interactions/xyz789'));

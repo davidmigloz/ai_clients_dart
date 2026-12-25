@@ -633,7 +633,7 @@
       "kind": "sealed_parent",
       "dart_class": "FunctionResultSubcontent",
       "file": "lib/src/models/interactions/function_result_subcontent.dart",
-      "note": "Flattened into FunctionResultContent rather than standalone type.",
+      "note": "Sealed union for media and function subcontent in function and MCP results.",
       "tags": [
         "acknowledged"
       ]
@@ -1647,11 +1647,6 @@
       "tags": [
         "acknowledged"
       ],
-      "excluded_properties": [
-        "name",
-        "server_name",
-        "result"
-      ],
       "discriminator": {
         "field": "type",
         "mapping": {
@@ -1659,22 +1654,7 @@
           "image": "#/components/schemas/ImageContent",
           "audio": "#/components/schemas/AudioContent",
           "document": "#/components/schemas/DocumentContent",
-          "video": "#/components/schemas/VideoContent",
-          "thought": "#/components/schemas/ThoughtContent",
-          "function_call": "#/components/schemas/FunctionCallContent",
-          "function_result": "#/components/schemas/FunctionResultContent",
-          "code_execution_call": "#/components/schemas/CodeExecutionCallContent",
-          "code_execution_result": "#/components/schemas/CodeExecutionResultContent",
-          "url_context_call": "#/components/schemas/UrlContextCallContent",
-          "url_context_result": "#/components/schemas/UrlContextResultContent",
-          "google_maps_call": "#/components/schemas/GoogleMapsCallContent",
-          "google_maps_result": "#/components/schemas/GoogleMapsResultContent",
-          "google_search_call": "#/components/schemas/GoogleSearchCallContent",
-          "google_search_result": "#/components/schemas/GoogleSearchResultContent",
-          "mcp_server_tool_call": "#/components/schemas/McpServerToolCallContent",
-          "mcp_server_tool_result": "#/components/schemas/McpServerToolResultContent",
-          "file_search_call": "#/components/schemas/FileSearchCallContent",
-          "file_search_result": "#/components/schemas/FileSearchResultContent"
+          "video": "#/components/schemas/VideoContent"
         }
       },
       "note": "Media-only union handled by InteractionContent.fromJson. Tool traffic is represented by InteractionStep."

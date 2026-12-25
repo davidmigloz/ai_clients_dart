@@ -158,10 +158,7 @@ class AuthToken {
 
   @override
   String toString() {
-    // Mask the token name for security
-    final maskedName = name != null
-        ? '${name!.substring(0, name!.length > 8 ? 8 : name!.length)}...'
-        : 'null';
+    final maskedName = name == null ? 'null' : '[REDACTED]';
     return 'AuthToken('
         'name: $maskedName, '
         'expireTime: $expireTime, '

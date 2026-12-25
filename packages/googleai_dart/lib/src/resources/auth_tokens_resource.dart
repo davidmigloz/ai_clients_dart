@@ -25,8 +25,8 @@ import 'base_resource.dart';
 ///   ),
 /// );
 ///
-/// // Send token.name to client application...
-/// print('Token: ${token.name}');
+/// // Return token.name only to the authenticated caller over HTTPS.
+/// // Keep credentials out of logs.
 /// ```
 ///
 /// See also:
@@ -72,7 +72,8 @@ class AuthTokensResource extends ResourceBase {
 
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(authToken.toJson());
+      // A previous response may contain the output-only credential.
+      ..body = jsonEncode(authToken.toJson()..remove('name'));
 
     final response = await interceptorChain.execute(httpRequest);
 

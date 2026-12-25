@@ -69,6 +69,19 @@ void main() {
   });
 
   group('AuthTokensResource', () {
+    test('reusing a response never sends the old credential', () async {
+      const response = {'name': 'auth_tokens/previous', 'uses': 1};
+      stubJsonResponse(response);
+      final previous = await resource.create(authToken: const AuthToken());
+      stubJsonResponse({'name': 'auth_tokens/next'});
+
+      final next = await resource.create(authToken: previous.copyWith(uses: 0));
+
+      expect(jsonDecode(utf8.decode(capturedBodies.last!)), {'uses': 0});
+      expect(previous.toJson(), response);
+      expect(next.name, 'auth_tokens/next');
+    });
+
     test('create() POSTs a flat AuthToken body to /auth_tokens', () async {
       stubJsonResponse({'name': 'auth_tokens/abc123'});
 

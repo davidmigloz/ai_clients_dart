@@ -55,6 +55,16 @@ def validate_inventory():
             continue
         if spec == "interactions":
             check(digest(path) == pins["latest-interactions.json"], spec)
+            manifest = read(PACKAGE / ".agents/skills/openapi-googleai/config/manifest.json")
+            content = manifest["types"]["interactions:Content"]
+            schemas_by_name = source["components"]["schemas"]
+            expected = {}
+            for variant in schemas_by_name["Content"]["oneOf"]:
+                ref = variant["$ref"]
+                target = schemas_by_name[ref.split("/")[-1]]
+                expected[target["properties"]["type"]["const"]] = ref
+            check(content["discriminator"] == {"field": "type", "mapping": expected}
+                  and not content.get("excluded_properties"), "Content discriminator")
             check(record["raw_sha256"] == pins["interactions.raw.json"], spec)
         for route, methods in source["paths"].items():
             for method, operation in methods.items():
@@ -81,7 +91,7 @@ WORKFLOWS = {
                           "session.input(", "await session.complete()", "await session.detach()"),
     "agents": ("await client.agents.templates.list(", "await client.agents.create(",
                "await client.interactions.createWithAgent(", "await client.agents.delete("),
-    "auth_tokens": ("await client.authTokens.create(", "client.close()"),
+    "auth_tokens": ("await client.authTokens.create(", "tokenFromServer = token.name", "client.close()"),
 }
 
 
@@ -103,6 +113,9 @@ def validate_examples():
             check(f"example/{example.name})" in text, (index, example.name))
     for name, sequence in WORKFLOWS.items():
         text = (PACKAGE / f"example/{name}_example.dart").read_text()
+        if name == "auth_tokens":
+            for message in re.findall(r"\bprint\s*\((.*?)\)", text, re.S):
+                check(re.fullmatch(r"'[^'$]*'", message.strip()), "Only print literal token status")
         check(workflow(text, sequence), name)
         check(not workflow(text.replace(sequence[0], ""), sequence), ("negative", name))
         for other in WORKFLOWS:
