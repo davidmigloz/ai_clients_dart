@@ -108,7 +108,8 @@ void main() {
       for (final request in requests.take(3)) {
         expect(request.headers['content-type'], contains('boundary='));
       }
-      expect(requests.last.headers['accept'], 'application/binary');
+      expect(requests.last.headers['accept'], 'application/zip');
+      expect(requests.last.headers['content-type'], isNull);
     },
   );
 

@@ -296,8 +296,35 @@ final class TelemetryDestinationWorkspaces extends _TelemetryRecord {
 
 /// The service's recent delivery outcomes for a telemetry destination.
 final class TelemetryDeliveryHealth extends _TelemetryRecord {
-  /// Parses the reported outcomes.
+  /// Read current per-signal outcomes or the historical flat traces object.
   TelemetryDeliveryHealth.fromJson(super.json)
+    : traces = TelemetrySignalDeliveryHealth.fromJson(
+        json.containsKey('traces')
+            ? requiredOrganizationField<Map<String, dynamic>>(
+                json,
+                'traces',
+                'TelemetryDeliveryHealth',
+              )
+            : json,
+      );
+
+  /// Outcomes for exported trace spans.
+  final TelemetrySignalDeliveryHealth traces;
+
+  /// Most recent successful trace delivery.
+  DateTime? get lastSuccessAt => traces.lastSuccessAt;
+
+  /// Most recent trace delivery error.
+  String? get lastError => traces.lastError;
+
+  /// Time of the most recent trace delivery error.
+  DateTime? get lastErrorAt => traces.lastErrorAt;
+}
+
+/// Delivery outcomes for an individual telemetry signal.
+final class TelemetrySignalDeliveryHealth extends _TelemetryRecord {
+  /// Parse the signal's last outcome timestamps and diagnostic.
+  TelemetrySignalDeliveryHealth.fromJson(super.json)
     : lastSuccessAt = _nullableTimestamp(json, 'last_success_at', _model),
       lastError = requiredOrganizationField<String?>(
         json,
@@ -306,7 +333,7 @@ final class TelemetryDeliveryHealth extends _TelemetryRecord {
       ),
       lastErrorAt = _nullableTimestamp(json, 'last_error_at', _model);
 
-  static const _model = 'TelemetryDeliveryHealth';
+  static const _model = 'TelemetrySignalDeliveryHealth';
 
   /// Most recent successful delivery, if any.
   final DateTime? lastSuccessAt;

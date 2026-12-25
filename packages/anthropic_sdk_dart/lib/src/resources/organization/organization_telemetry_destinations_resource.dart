@@ -6,9 +6,8 @@ import '../../models/organization/telemetry_destination.dart';
 import 'organization_transport.dart';
 
 const _destinationsPath = '/telemetry_destinations';
-const _telemetryBeta = 'telemetry-destinations-2026-08-11';
 
-/// Configures server-side OTLP/HTTP export for an organization (beta).
+/// Configures server-side OTLP/HTTP export for an organization.
 final class OrganizationTelemetryDestinationsResource {
   /// Creates a resource on the organization transport.
   OrganizationTelemetryDestinationsResource(OrganizationTransport transport)
@@ -44,7 +43,6 @@ final class OrganizationTelemetryDestinationsResource {
       'traces': ?traces?.toJson(),
     },
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     diagnosticCredentials: _collectorCredentials(headers),
     sanitizeResponseDiagnostics: _sanitizeDestination,
     abortTrigger: abortTrigger,
@@ -68,7 +66,6 @@ final class OrganizationTelemetryDestinationsResource {
       'page': ?page,
     },
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     sanitizeResponseDiagnostics: _sanitizeDestinationPage,
     abortTrigger: abortTrigger,
   );
@@ -83,7 +80,6 @@ final class OrganizationTelemetryDestinationsResource {
     _destinationPath(destinationId),
     TelemetryDestination.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     sanitizeResponseDiagnostics: _sanitizeDestination,
     abortTrigger: abortTrigger,
   );
@@ -128,7 +124,6 @@ final class OrganizationTelemetryDestinationsResource {
       TelemetryDestination.fromJson,
       body: body,
       beta: betas.isEmpty ? null : betas.join(','),
-      requiredBeta: _telemetryBeta,
       diagnosticCredentials: _collectorCredentials(headers),
       sanitizeResponseDiagnostics: _sanitizeDestination,
       abortTrigger: abortTrigger,
@@ -145,7 +140,6 @@ final class OrganizationTelemetryDestinationsResource {
     _destinationPath(destinationId),
     DeletedTelemetryDestination.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -162,7 +156,6 @@ final class OrganizationTelemetryDestinationsResource {
     '${_destinationPath(destinationId)}/test',
     TelemetryDestinationTest.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     sanitizeResponseDiagnostics: _sanitizeTestResult,
     abortTrigger: abortTrigger,
   );
@@ -175,6 +168,9 @@ Set<String> _collectorCredentials(Map<String, String?>? headers) => {
 
 void _sanitizeDestination(Map<String, dynamic> json, Set<String> credentials) {
   _sanitizeNestedDiagnostic(json, 'delivery_health', 'last_error', credentials);
+  if (json['delivery_health'] case final Map<String, dynamic> health) {
+    _sanitizeNestedDiagnostic(health, 'traces', 'last_error', credentials);
+  }
 }
 
 void _sanitizeDestinationPage(
@@ -228,7 +224,6 @@ final class TelemetryDestinationWorkspacesResource {
     ),
     query: {'limit': ?limit?.toString(), 'page': ?page},
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -243,7 +238,6 @@ final class TelemetryDestinationWorkspacesResource {
     _workspacePath(destinationId, workspaceId),
     TelemetryDestinationWorkspace.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     abortTrigger: abortTrigger,
   );
 
@@ -258,7 +252,6 @@ final class TelemetryDestinationWorkspacesResource {
     _workspacePath(destinationId, workspaceId),
     DeletedTelemetryDestinationWorkspace.fromJson,
     beta: betas.isEmpty ? null : betas.join(','),
-    requiredBeta: _telemetryBeta,
     abortTrigger: abortTrigger,
   );
 

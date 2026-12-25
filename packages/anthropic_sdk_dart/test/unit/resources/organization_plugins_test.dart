@@ -139,7 +139,67 @@ void main() {
         transport.requests[1].headers['content-type'],
         contains('boundary='),
       );
-      expect(transport.requests[2].headers['accept'], 'application/binary');
+      expect(transport.requests[2].headers['accept'], 'application/zip');
+      expect(transport.requests[2].headers['content-type'], isNull);
+    },
+  );
+
+  test(
+    'GA ZIP requests clear configured JSON headers regardless of case',
+    () async {
+      final gaClient = AnthropicClient(
+        httpClient: transport,
+        config: const AnthropicConfig(
+          defaultHeaders: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+      addTearDown(gaClient.close);
+      transport.enqueue(_zip, headers: {'content-type': 'application/zip'});
+      expect(
+        await gaClient.organization.plugins.versions.download(
+          _plugin,
+          _version,
+        ),
+        _zip,
+      );
+      expect(transport.lastRequest.headers['accept'], 'application/zip');
+      expect(transport.lastRequest.headers['content-type'], isNull);
+      expect(transport.lastRequest.headers['anthropic-beta'], isNull);
+    },
+  );
+
+  test(
+    'GA preserves underscore reasons and legacy opt-in keeps hyphens',
+    () async {
+      final gaClient = AnthropicClient(httpClient: transport);
+      addTearDown(gaClient.close);
+      for (final legacy in [false, true]) {
+        final reason = legacy ? 'credential-exposure' : 'credential_exposure';
+        transport.json({
+          ..._pluginJson,
+          'content_scan': {
+            'status': 'completed',
+            'assessment': 'fail',
+            'reason': reason,
+          },
+        });
+        final item = await gaClient.organization.plugins.retrieve(
+          _plugin,
+          betas: [if (legacy) 'ce-plugins-2026-09-01'],
+        );
+        expect(item.contentScan?.reason, reason);
+        expect(
+          transport.lastRequest.headers['anthropic-beta'],
+          legacy ? 'ce-plugins-2026-09-01' : null,
+        );
+        expect(
+          transport.lastRequest.headers['anthropic-version'],
+          '2026-10-21',
+        );
+      }
     },
   );
 
@@ -155,10 +215,7 @@ void main() {
     expect(request.url.queryParameters, query);
     expect(request.headers['x-api-key'], 'fixture-admin-key');
     expect(request.headers['anthropic-version'], '2026-10-21');
-    expect(
-      request.headers['anthropic-beta'],
-      'caller-beta,ce-plugins-2026-09-01',
-    );
+    expect(request.headers['anthropic-beta'], 'caller-beta');
     expect(request.headers['anthropic-workspace-id'], isNull);
     expect(request.followRedirects, isFalse);
     if (body != null) {
@@ -328,7 +385,7 @@ void main() {
         '/plugins/$_plugin/versions/$_version/content',
         query: {'organization_id': _org},
       );
-      expect(transport.lastRequest.headers['accept'], 'application/binary');
+      expect(transport.lastRequest.headers['accept'], 'application/zip');
     },
   );
 

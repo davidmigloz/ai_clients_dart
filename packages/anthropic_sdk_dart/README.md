@@ -94,9 +94,9 @@ Future<void> main() async {
 - Usage and cost analytics with actor, workspace, and organization dimensions (beta)
 - Claude Enterprise activity reports for users, projects, skills, connectors, plugins, and artifacts
 - Organization webhook management, signed delivery verification and key and storage events (beta)
-- Organization OpenTelemetry destination setup, test spans, and workspace selection (beta)
+- Organization OpenTelemetry destination setup, test spans, and workspace selection
 - Claude Tag Slack settings, inheritance and access bundle attachments for Claude Enterprise (beta)
-- Claude Enterprise plugins, version archives, installation settings and marketplace validation (beta)
+- Claude Enterprise plugins, version archives, installation settings and marketplace validation
 - Files (expiration, cursor pagination) and skills (multi-file uploads, container skills)
 - Managed agents with environments, self-hosted work, sessions, thread status filters, execution principals, tool permission evaluation, vaults, and streaming events (beta)
 - Scheduled deployments on the Claude API, Claude Platform on AWS, and Anthropic-managed Claude Models on Google Cloud (beta)
@@ -1672,9 +1672,13 @@ if (event.data case WebhookUserProfileEventData(:final event, :final id)) {
 <details>
 <summary><b>Configure an organization OpenTelemetry destination</b></summary>
 
-Use `client.organization.telemetryDestinations` with an Admin API key or
-service account on the Claude API, or IAM on Claude Platform on AWS. The
-resource adds the required `telemetry-destinations-2026-08-11` beta header.
+Use `client.organization.telemetryDestinations` without a beta flag.
+Claude Console keys, including Admin API keys, can only view and test
+destinations. For changes, use a signed-in admin or an admin service
+account with an `org:admin` token. On Claude Platform on AWS and
+Anthropic-managed Google Cloud, check IAM permissions. Inspect
+`deliveryHealth.traces.lastError` on a returned destination.
+
 Use an HTTPS collector with a DNS hostname on port 443 that accepts OTLP/HTTP
 protobuf. A separate traces URL must use the same origin. Choose all workspaces
 or an include/exclude list. Content export depends on organization, model, and
@@ -1707,9 +1711,10 @@ is reported in the result of a successful API request.
 <summary><b>List plugins and validate a marketplace</b></summary>
 
 Use `client.organization.plugins` and `client.organization.pluginMarketplaces`.
-Both resources add the required `ce-plugins-2026-09-01` beta header.
-The API is available in beta for Claude Enterprise organizations without HIPAA
-readiness. Reads accept `read:plugins`, `read:org_audit`, or a Compliance Access
+These endpoints are generally available to Claude Enterprise organizations
+without HIPAA readiness. Use an Enterprise Admin API key. The current API
+returns underscore-separated scan reasons. Explicitly passing
+`ce-plugins-2026-09-01` retains historical hyphenated values. Reads accept `read:plugins`, `read:org_audit`, or a Compliance Access
 Key with `read:compliance_org_data`. Writes require `write:plugins`. Either
 plugin scope can validate a marketplace. A key with audit or Compliance access
 for linked organizations can select a child organization on read endpoints.
@@ -1940,9 +1945,9 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`organization_sign_out_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_sign_out_example.dart) | Sign out a specified Claude Enterprise member (beta) |
 | [`organization_webhooks_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_webhooks_example.dart) | List organization webhook endpoints (beta) |
 | [`organization_webhook_receiver_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_webhook_receiver_example.dart) | Verify and parse signed webhook deliveries |
-| [`organization_telemetry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_telemetry_example.dart) | Page through OpenTelemetry destinations and inspect delivery health (beta) |
+| [`organization_telemetry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_telemetry_example.dart) | Page through OpenTelemetry destinations and inspect delivery health |
 | [`organization_claude_tag_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_claude_tag_example.dart) | Audit Slack channel settings and inheritance in Claude Tag (beta) |
-| [`organization_plugins_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_plugins_example.dart) | List plugins and optionally validate a marketplace repository (beta) |
+| [`organization_plugins_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_plugins_example.dart) | List plugins and optionally validate a marketplace repository |
 | [`models_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/models_example.dart) | Model lifecycle filters, pagination, and capabilities |
 | [`compliance_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_example.dart) | Scoped Compliance Activity Feed |
 | [`compliance_content_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_content_example.dart) | Scoped Compliance app content and artifact downloads |
@@ -1966,8 +1971,8 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | Organization Admin | Organization, workspaces, users, invites, API keys, rate and spend limits, roles, sign-out, and compliance settings |
 | Organization Analytics | Dimensioned usage and cost reports (beta), legacy reports, and Enterprise activity |
 | Organization webhooks | Endpoint management and signature verification (beta) |
-| Organization telemetry | OpenTelemetry destinations, test deliveries, and workspace selection (beta) |
-| Enterprise plugins | Plugins, versions, ZIP archives, installation settings, shares, and marketplace validation (beta) |
+| Organization telemetry | OpenTelemetry destinations, test deliveries, and workspace selection |
+| Enterprise plugins | Plugins, versions, ZIP archives, installation settings, shares, and marketplace validation |
 | Claude Tag | Slack channels, inherited settings, and access bundles for Claude Enterprise (beta) |
 | Compliance | Activity Feed, directory, settings, Security Posture (beta), app content, sessions, and Code Artifacts |
 
