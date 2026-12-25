@@ -472,12 +472,17 @@ void main() {
       await expectLater(
         client.tunedModels.create(
           tunedModel: const TunedModel(
+            tuningData: Dataset(),
             hyperparameters: Hyperparameters(
               learningRate: 1,
               learningRateMultiplier: 2,
             ),
           ),
         ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        client.tunedModels.create(tunedModel: const TunedModel()),
         throwsArgumentError,
       );
       expect(requests, hasLength(3));

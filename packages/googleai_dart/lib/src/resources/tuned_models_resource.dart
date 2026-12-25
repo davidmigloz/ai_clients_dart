@@ -237,15 +237,14 @@ class TunedModelsResource extends ResourceBase with StreamingResource {
       throw ArgumentError('Choose learningRate or learningRateMultiplier.');
     }
     final data = task?.trainingData ?? model.tuningData;
+    if (data == null) {
+      throw ArgumentError('Creating a tuned model requires training data.');
+    }
     return {
       ...body,
       'baseModel': ?model.baseModel,
       if (source != null) 'tunedModelSource': {'tunedModel': source},
-      if (params != null || data != null)
-        'tuningTask': {
-          'trainingData': ?data?.toJson(),
-          'hyperparameters': ?params,
-        },
+      'tuningTask': {'trainingData': data.toJson(), 'hyperparameters': ?params},
     };
   }
 
