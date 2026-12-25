@@ -106,7 +106,15 @@
     }
   },
   "coverage": {
-    "excluded_paths": [],
+    "excluded_paths": [
+      "^/v1/chat/completions$",
+      "^/v1/completions$",
+      "^/v1/embeddings$",
+      "^/v1/messages$",
+      "^/v1/models$",
+      "^/v1/models/\\{model\\}$",
+      "^/v1/responses$"
+    ],
     "excluded_tags": [],
     "priority_resources": [
       "chat",
@@ -290,7 +298,9 @@
         "thinking",
         "template_source",
         "voices",
-        "manifests"
+        "manifests",
+        "licenses",
+        "serving_context_length"
       ],
       "SystemOneRequest": [
         "runner",
@@ -327,7 +337,9 @@
       "tags": "models",
       "generate": "completions",
       "embed": "embeddings",
-      "systemone": "system_one"
+      "systemone": "system_one",
+      "web_fetch": "web",
+      "web_search": "web"
     },
     "excluded_resources": []
   },
@@ -362,7 +374,7 @@
       "dart_class": "CreateRequest",
       "file": "lib/src/models/models/create_request.dart",
       "schema": "CreateRequest",
-      "note": "Stable v0.40.14 native import fields, manifest lists, capability overrides, and legacy adapters retained for older servers.",
+      "note": "Stable v0.40.26 native import fields, manifest lists, capability overrides, and legacy adapters retained for older servers.",
       "tags": []
     },
     "GenerateRequest": {
@@ -371,7 +383,7 @@
       "dart_class": "GenerateRequest",
       "file": "lib/src/models/completions/generate_request.dart",
       "schema": "GenerateRequest",
-      "note": "Dart class retains experimental image-generation request fields (width, height, steps) sourced from Ollama v0.32.5 api/types.go and docs/api.md for compatible servers. Image generation was temporarily removed in v0.32.6 and remains rejected by v0.35.0; these legacy fields are absent from the reviewed upstream OpenAPI snapshot.",
+      "note": "Dart class retains experimental image-generation request fields (width, height, steps) sourced from Ollama v0.32.5 api/types.go and docs/api.md for compatible servers. Image generation was temporarily removed in v0.32.6 and remains rejected by v0.40.26; these legacy fields are absent from the reviewed upstream OpenAPI snapshot.",
       "tags": []
     },
     "GenerateResponse": {
@@ -380,7 +392,7 @@
       "dart_class": "GenerateResponse",
       "file": "lib/src/models/completions/generate_response.dart",
       "schema": "GenerateResponse",
-      "note": "Dart class retains experimental image-generation response fields (image, completed, total) sourced from Ollama v0.32.5 api/types.go and docs/api.md for compatible servers. Image generation was temporarily removed in v0.32.6 and remains rejected by v0.35.0; these legacy fields are absent from the reviewed upstream OpenAPI snapshot.",
+      "note": "Dart class retains experimental image-generation response fields (image, completed, total) sourced from Ollama v0.32.5 api/types.go and docs/api.md for compatible servers. Image generation was temporarily removed in v0.32.6 and remains rejected by v0.40.26; these legacy fields are absent from the reviewed upstream OpenAPI snapshot.",
       "tags": []
     },
     "EmbedRequest": {
@@ -525,12 +537,11 @@
     },
     "ShowRequest": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "ShowRequest",
       "file": "lib/src/models/models/show_request.dart",
-      "schema": null,
-      "tags": [],
-      "note": "Stable api/types.go request; OpenAPI inlines request."
+      "schema": "ShowRequest",
+      "tags": []
     },
     "SystemOneContent": {
       "spec": "main",
@@ -702,48 +713,54 @@
     },
     "WebSearchRequest": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "WebSearchRequest",
       "file": "lib/src/models/web/web_search_request.dart",
-      "schema": null,
-      "tags": [],
-      "note": "Hosted stable web API documented outside the native OpenAPI spec."
+      "schema": "WebSearchRequest",
+      "tags": []
     },
     "WebSearchResult": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "WebSearchResult",
       "file": "lib/src/models/web/web_search_result.dart",
-      "schema": null,
+      "schema": "WebSearchResult",
       "tags": [],
-      "note": "Hosted stable web API documented outside the native OpenAPI spec."
+      "excluded_properties": [
+        "title",
+        "url",
+        "content"
+      ],
+      "note": "Older payloads can omit these required strings. Test both shapes in server_contract_test.dart and web_resource_test.dart."
     },
     "WebSearchResponse": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "WebSearchResponse",
       "file": "lib/src/models/web/web_search_response.dart",
-      "schema": null,
-      "tags": [],
-      "note": "Hosted stable web API documented outside the native OpenAPI spec."
+      "schema": "WebSearchResponse",
+      "tags": []
     },
     "WebFetchRequest": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "WebFetchRequest",
       "file": "lib/src/models/web/web_fetch_request.dart",
-      "schema": null,
-      "tags": [],
-      "note": "Hosted stable web API documented outside the native OpenAPI spec."
+      "schema": "WebFetchRequest",
+      "tags": []
     },
     "WebFetchResponse": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "WebFetchResponse",
       "file": "lib/src/models/web/web_fetch_response.dart",
-      "schema": null,
+      "schema": "WebFetchResponse",
       "tags": [],
-      "note": "Hosted stable web API documented outside the native OpenAPI spec."
+      "excluded_properties": [
+        "title",
+        "content"
+      ],
+      "note": "Older payloads can omit these required strings. Test both shapes in server_contract_test.dart and web_resource_test.dart."
     },
     "SystemOneStringContent": {
       "spec": "main",
@@ -772,15 +789,6 @@
       "tags": [],
       "parent": "SystemOneContent"
     },
-    "SpeechRequest": {
-      "spec": "main",
-      "kind": "extension",
-      "dart_class": "SpeechRequest",
-      "file": "lib/src/models/audio/speech_request.dart",
-      "schema": null,
-      "tags": [],
-      "note": "Released native or audio wire contract supplements the upstream OpenAPI snapshot."
-    },
     "AudioTextResponseFormat": {
       "spec": "main",
       "kind": "enum",
@@ -799,15 +807,6 @@
       "spec": "main",
       "kind": "extension",
       "dart_class": "TranscriptionSegment",
-      "file": "lib/src/models/audio/transcription_response.dart",
-      "schema": null,
-      "tags": [],
-      "note": "Released native or audio wire contract supplements the upstream OpenAPI snapshot."
-    },
-    "TranscriptionResponse": {
-      "spec": "main",
-      "kind": "extension",
-      "dart_class": "TranscriptionResponse",
       "file": "lib/src/models/audio/transcription_response.dart",
       "schema": null,
       "tags": [],
@@ -1103,10 +1102,10 @@
     },
     "PullRequest": {
       "spec": "main",
-      "kind": "extension",
+      "kind": "object",
       "dart_class": "PullRequest",
       "file": "lib/src/models/models/pull_request.dart",
-      "schema": null,
+      "schema": "PullRequest",
       "tags": []
     },
     "TranscriptionRequest": {
@@ -1152,6 +1151,458 @@
       "file": "lib/src/models/audio/transcription_stream_event.dart",
       "schema": null,
       "parent": "TranscriptionStreamEvent",
+      "tags": []
+    },
+    "AnthropicMessageInputBlock": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AnthropicMessageInputBlock",
+      "dart_class": "AnthropicMessageInputBlock",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "AnthropicMessagesError": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AnthropicMessagesError",
+      "dart_class": "AnthropicMessagesError",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "AnthropicMessagesRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AnthropicMessagesRequest",
+      "dart_class": "AnthropicMessagesRequest",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "AnthropicMessagesResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "AnthropicMessagesResponse",
+      "dart_class": "AnthropicMessagesResponse",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIAudioErrorResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIAudioErrorResponse",
+      "dart_class": "ApiException",
+      "file": "lib/src/errors/exceptions.dart",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Shared HTTP and streaming exception decoders handle nested error.message. Covered in audio_resource_test.dart."
+    },
+    "OpenAIAudioTextRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIAudioTextRequest",
+      "dart_class": "TranscriptionRequest",
+      "file": "lib/src/models/audio/audio_text_request.dart",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Multipart fields come from AudioTextRequest and the binary file part from AudioResource. Covered by audio_resource_test.dart."
+    },
+    "OpenAIAudioTextResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "TranscriptionResponse",
+      "file": "lib/src/models/audio/transcription_response.dart",
+      "schema": "OpenAIAudioTextResponse",
+      "tags": []
+    },
+    "OpenAIAudioTranslationRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIAudioTranslationRequest",
+      "dart_class": "TranslationRequest",
+      "file": "lib/src/models/audio/audio_text_request.dart",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Multipart fields come from AudioTextRequest and the binary file part from AudioResource. Covered by audio_resource_test.dart."
+    },
+    "OpenAIAudioVerboseTextResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "TranscriptionResponse",
+      "file": "lib/src/models/audio/transcription_response.dart",
+      "schema": "OpenAIAudioVerboseTextResponse",
+      "tags": [],
+      "excluded_properties": [
+        "task",
+        "duration"
+      ],
+      "note": "Shared response also decodes text and plain JSON without these verbose fields. See audio_resource_test.dart for verbose and plain wire checks."
+    },
+    "OpenAIChatCompletionRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIChatCompletionRequest",
+      "dart_class": "OpenAIChatCompletionRequest",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIChatCompletionResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIChatCompletionResponse",
+      "dart_class": "OpenAIChatCompletionResponse",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIChatContentPart": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIChatContentPart",
+      "dart_class": "OpenAIChatContentPart",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIChatToolCall": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIChatToolCall",
+      "dart_class": "OpenAIChatToolCall",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIEmbeddingList": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIEmbeddingList",
+      "dart_class": "OpenAIEmbeddingList",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIEmbeddingRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIEmbeddingRequest",
+      "dart_class": "OpenAIEmbeddingRequest",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIGenerationError": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIGenerationError",
+      "dart_class": "OpenAIGenerationError",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIGenerationFunction": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIGenerationFunction",
+      "dart_class": "OpenAIGenerationFunction",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIGenerationHTTPError": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIGenerationHTTPError",
+      "dart_class": "OpenAIGenerationHTTPError",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIGenerationOptions": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIGenerationOptions",
+      "dart_class": "OpenAIGenerationOptions",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIGenerationUsage": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIGenerationUsage",
+      "dart_class": "OpenAIGenerationUsage",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIModel": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIModel",
+      "dart_class": "OpenAIModel",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIModelEndpointError": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIModelEndpointError",
+      "dart_class": "OpenAIModelEndpointError",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIModelList": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIModelList",
+      "dart_class": "OpenAIModelList",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIResponsesFunctionCall": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIResponsesFunctionCall",
+      "dart_class": "OpenAIResponsesFunctionCall",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIResponsesFunctionCallOutput": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIResponsesFunctionCallOutput",
+      "dart_class": "OpenAIResponsesFunctionCallOutput",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIResponsesInputMessage": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIResponsesInputMessage",
+      "dart_class": "OpenAIResponsesInputMessage",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIResponsesRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIResponsesRequest",
+      "dart_class": "OpenAIResponsesRequest",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAIResponsesResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAIResponsesResponse",
+      "dart_class": "OpenAIResponsesResponse",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAISpeechRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "SpeechRequest",
+      "file": "lib/src/models/audio/speech_request.dart",
+      "schema": "OpenAISpeechRequest",
+      "tags": []
+    },
+    "OpenAITextCompletionRequest": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAITextCompletionRequest",
+      "dart_class": "OpenAITextCompletionRequest",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "OpenAITextCompletionResponse": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "OpenAITextCompletionResponse",
+      "dart_class": "OpenAITextCompletionResponse",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Non-audio compatibility adapter outside the native Ollama client. See the 2026-12-25 inventory for paths and scope."
+    },
+    "SystemOneScalarContent": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "SystemOneScalarContent",
+      "file": "lib/src/models/system_one/system_one_content.dart",
+      "schema": null,
+      "tags": [],
+      "parent": "SystemOneContent",
+      "note": "Explicit null, numbers and booleans per decision/nemotron.go and decision/clef.go."
+    },
+    "UserResponse": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "UserResponse",
+      "file": "lib/src/models/account/user_response.dart",
+      "schema": null,
+      "tags": [],
+      "note": "Native POST /api/me per Go api/types.go and server/routes.go. See server_contract_test.dart."
+    },
+    "CopyRequest": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "CopyRequest",
+      "dart_class": "CopyRequest",
+      "file": "lib/src/models/models/copy_request.dart",
+      "tags": []
+    },
+    "DeleteRequest": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "DeleteRequest",
+      "dart_class": "DeleteRequest",
+      "file": "lib/src/models/models/delete_request.dart",
+      "tags": []
+    },
+    "ErrorResponse": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "ErrorResponse",
+      "dart_class": "ErrorResponse",
+      "file": "lib/src/models/metadata/error_response.dart",
+      "tags": []
+    },
+    "ListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "ListResponse",
+      "dart_class": "ListResponse",
+      "file": "lib/src/models/models/list_response.dart",
+      "tags": []
+    },
+    "Logprob": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "Logprob",
+      "dart_class": "Logprob",
+      "file": "lib/src/models/completions/logprob.dart",
+      "tags": []
+    },
+    "PsResponse": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "PsResponse",
+      "dart_class": "PsResponse",
+      "file": "lib/src/models/models/ps_response.dart",
+      "tags": []
+    },
+    "PushRequest": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "PushRequest",
+      "dart_class": "PushRequest",
+      "file": "lib/src/models/models/push_request.dart",
+      "tags": []
+    },
+    "StatusEvent": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "StatusEvent",
+      "dart_class": "StatusEvent",
+      "file": "lib/src/models/models/status_event.dart",
+      "tags": []
+    },
+    "StatusResponse": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "StatusResponse",
+      "dart_class": "StatusResponse",
+      "file": "lib/src/models/models/status_response.dart",
+      "tags": []
+    },
+    "TokenLogprob": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "TokenLogprob",
+      "dart_class": "TokenLogprob",
+      "file": "lib/src/models/completions/logprob.dart",
+      "tags": []
+    },
+    "ToolCall": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "ToolCall",
+      "dart_class": "ToolCall",
+      "file": "lib/src/models/tools/tool_call.dart",
+      "tags": []
+    },
+    "VersionResponse": {
+      "spec": "main",
+      "kind": "object",
+      "schema": "VersionResponse",
+      "dart_class": "VersionResponse",
+      "file": "lib/src/models/metadata/version_response.dart",
       "tags": []
     }
   }

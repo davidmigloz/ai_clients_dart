@@ -71,7 +71,7 @@ class GenerateResponse {
   /// Experimental: only present for image generation models. Decode with
   /// `base64Decode` before use. May change or be removed in a future Ollama
   /// release.
-  /// Ollama 0.35.0 rejects image generation; retained for compatible servers.
+  /// Ollama 0.40.26 rejects image generation; retained for compatible servers.
   final String? image;
 
   /// Number of completed diffusion steps for image generation.
@@ -80,7 +80,7 @@ class GenerateResponse {
   /// streamed progress events carry intermediate values, while a non-streaming
   /// response carries the final counts. May change or be removed in a future
   /// Ollama release.
-  /// Ollama 0.35.0 rejects image generation; retained for compatible servers.
+  /// Ollama 0.40.26 rejects image generation; retained for compatible servers.
   final int? completed;
 
   /// Total number of diffusion steps for image generation.
@@ -89,7 +89,7 @@ class GenerateResponse {
   /// streamed progress events carry intermediate values, while a non-streaming
   /// response carries the final counts. May change or be removed in a future
   /// Ollama release.
-  /// Ollama 0.35.0 rejects image generation; retained for compatible servers.
+  /// Ollama 0.40.26 rejects image generation; retained for compatible servers.
   final int? total;
 
   /// Number of prompt tokens read from the cache, when reported by the server.

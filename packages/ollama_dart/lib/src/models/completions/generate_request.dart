@@ -75,21 +75,21 @@ class GenerateRequest {
   ///
   /// Experimental: only used by image generation models, and may change or be
   /// removed in a future Ollama release.
-  /// Ollama 0.35.0 rejects image generation; retained for compatible servers.
+  /// Ollama 0.40.26 rejects image generation; retained for compatible servers.
   final int? width;
 
   /// Height of the generated image in pixels.
   ///
   /// Experimental: only used by image generation models, and may change or be
   /// removed in a future Ollama release.
-  /// Ollama 0.35.0 rejects image generation; retained for compatible servers.
+  /// Ollama 0.40.26 rejects image generation; retained for compatible servers.
   final int? height;
 
   /// Number of diffusion steps for image generation.
   ///
   /// Experimental: only used by image generation models, and may change or be
   /// removed in a future Ollama release.
-  /// Ollama 0.35.0 rejects image generation; retained for compatible servers.
+  /// Ollama 0.40.26 rejects image generation; retained for compatible servers.
   final int? steps;
 
   /// Whether to truncate history when the rendered prompt exceeds the context limit.

@@ -2,7 +2,7 @@
 
 [Parent #743](https://github.com/davidmigloz/ai_clients_dart/issues/743) starts at b88da47511b49bc96400facaa6cac0429dcd58a9.
 The library matches published 5.0.0 (acbd8c80ef6550e932319873b1778be2c575a0cd).
-The previous round was #470–476 on November 5. This inventory describes the baseline and acceptance tests. It does not assert that planned work has landed.
+The previous round was #470–476 on November 5. This inventory describes the baseline and acceptance tests. See [alignment results](RESULTS.md) for the final dispositions and the speech release correction.
 
 ## Frozen evidence
 

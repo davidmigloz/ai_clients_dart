@@ -8,6 +8,12 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from v5.x (unreleased)
 
+### Metadata responses
+
+`ErrorResponse` and `VersionResponse` gain `copyWith` with a nullable
+`Object?` override for the corresponding field. Update custom implementers
+and regenerate mocks. Constructors and decoding are unchanged.
+
 ### Model inspection and generation options
 
 Existing const calls, constructor tear-offs and the joined license remain valid.
@@ -53,6 +59,12 @@ Object? value(SystemOneContent content) => switch (content) {
   SystemOneScalarContent(:final value) => value,
 };
 ```
+
+### Verbose speech recognition
+
+Serializing a verbose transcript with task and duration now includes
+`segments: null` for silence. Plain text and JSON responses still serialize
+with only `text`. Update snapshots that omitted the verbose key.
 
 ### Stream completion
 

@@ -64,7 +64,7 @@ Dart client for the **[Ollama API](https://ollama.com/)** — chat, streaming, t
 
 ## Quickstart
 
-Requires Dart 3.12 or later. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+Requires Dart 3.12 or later. The dependency below installs the published release. New APIs and behavior in this branch are pending release. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
 ```yaml
 dependencies:
@@ -114,7 +114,11 @@ Future<void> main() async {
     ),
   );
 
-  client.close();
+  try {
+    await client.heartbeat();
+  } finally {
+    client.close();
+  }
 }
 ```
 
@@ -355,7 +359,7 @@ Future<void> main() async {
 <details>
 <summary><b>How do I generate images (experimental)?</b></summary>
 
-Ollama 0.40.14 rejects image generation with HTTP 400. The feature was [temporarily removed in 0.32.6](https://github.com/ollama/ollama/releases/tag/v0.32.6); upstream identifies 0.32.5 as the last release with support. The client retains the experimental fields for compatible servers.
+Ollama 0.40.26 rejects image generation with HTTP 400. The feature was [temporarily removed in 0.32.6](https://github.com/ollama/ollama/releases/tag/v0.32.6); upstream identifies 0.32.5 as the last release with support. The client retains the experimental fields for compatible servers.
 
 On a server that supports image generation, pass `width`/`height`/`steps` to `/api/generate`; the response carries a base64 string in `image` (decode it before writing bytes). These fields may change or be removed in a future Ollama release.
 
@@ -465,11 +469,11 @@ final bytes = await client.audio.createSpeech(
 ```
 
 `createSpeechStream` yields raw audio chunks as they arrive. Chunk boundaries can
-split samples. Ollama v0.40.14 supports WAV (the default) and headerless PCM,
+split samples. Ollama v0.40.26 supports WAV (the default) and headerless PCM,
 24 kHz mono signed 16-bit little-endian audio. The WAV header uses maximum length
 fields while streaming. The server currently accepts only `speed: 1`,
 `streamFormat: 'audio'`, and empty instructions. Discover model-specific voice
-names through `client.models.show(...).voices`. Speech models require a compatible
+names through `client.models.show(...).voices`. The speech route appeared in v0.40.9 and was announced for macOS in v0.40.11. Speech models require a compatible
 Ollama installation and runner; platform/model validation stays on the server.
 
 ```dart
@@ -493,7 +497,7 @@ print(translation.text);
 
 Choose a speech-to-text model supported by your server as `speechToTextModel`.
 Transcription and translation upload WAV bytes as multipart data. Stable
-v0.40.14 supports `json`, `text`, and `verbose_json`; translation requires
+v0.40.26 supports `json`, `text`, and `verbose_json`; translation requires
 v0.40.12+. Translation defaults to English; set `toLanguage` when supported by
 the model. `createTranscriptionStream` and `createTranslationStream` parse SSE
 into typed `TranscriptTextDelta` and `TranscriptTextDone` events. These streams
@@ -743,7 +747,7 @@ See the [example/](example/) directory for complete examples:
 | [`decision_json_example.dart`](example/decision_json_example.dart) | Structured System One scoring |
 | [`blobs_example.dart`](example/blobs_example.dart) | Binary upload and file-based model creation |
 | [`web_example.dart`](example/web_example.dart) | Hosted web search and page fetch |
-| [`image_generation_example.dart`](example/image_generation_example.dart) | Experimental image generation (unavailable in Ollama 0.40.14) |
+| [`image_generation_example.dart`](example/image_generation_example.dart) | Experimental image generation (unavailable in Ollama 0.40.26) |
 | [`version_example.dart`](example/version_example.dart) | Server version |
 | [`error_handling_example.dart`](example/error_handling_example.dart) | Exception handling patterns |
 | [`ollama_dart_example.dart`](example/ollama_dart_example.dart) | Quick-start overview |
@@ -759,11 +763,11 @@ See the [example/](example/) directory for complete examples:
 | Blobs | ✅ Existence checks and binary uploads |
 | System One | ✅ Local and cloud decisions, images/audio, cached tokens |
 | Audio | ✅ Speech, transcription, translation; binary and SSE streaming |
-| Balance / usage | ✅ Read-only cloud reporting and local signed-in proxy |
+| Identity / balance / usage | ✅ Daemon identity, cloud reporting and local signed-in proxy |
 | Web search / fetch | ✅ Hosted endpoints with explicit cloud configuration |
 | Version / heartbeat | ✅ Version information and server health |
 
-Coverage is checked against Ollama **v0.40.14**, the latest OpenAPI snapshot, and pinned official Go, Python, and JavaScript clients; source revisions and scope are in [spec_metadata.json](specs/spec_metadata.json). It includes public native APIs, hosted web/account reporting, and audio compatibility endpoints. Existing experimental image-generation fields remain available for compatible servers; Ollama 0.40.14 rejects image generation. Other OpenAI and Anthropic compatibility endpoints can be used through [openai_dart](../openai_dart) and [anthropic_sdk_dart](../anthropic_sdk_dart); experimental server-control routes and debug fields are excluded.
+Coverage is checked against Ollama **v0.40.26**, the [December 25 snapshot](https://github.com/ollama/ollama/blob/a5b506379a2d9e5584453b1427016bc030b627fc/docs/openapi.yaml), and pinned official Go, Python, and JavaScript clients; source revisions and scope are in [spec_metadata.json](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/ollama_dart/specs/spec_metadata.json). It includes public native APIs, hosted web/account reporting, and audio compatibility endpoints. Existing experimental image-generation fields remain available for compatible servers; Ollama 0.40.26 rejects image generation. Other OpenAI and Anthropic compatibility endpoints can be used through [openai_dart](https://pub.dev/packages/openai_dart) and [anthropic_sdk_dart](https://pub.dev/packages/anthropic_sdk_dart); experimental server-control routes and debug fields are excluded.
 
 ## Official Documentation
 

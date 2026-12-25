@@ -134,8 +134,9 @@ class TranscriptionResponse {
     if (task != null) 'task': task,
     if (language != null) 'language': language,
     if (duration != null) 'duration': duration,
-    if (segments != null)
-      'segments': segments!.map((item) => item.toJson()).toList(),
+    // Verbose responses include this key even when no clip produced text.
+    if (segments != null || (task != null && duration != null))
+      'segments': segments?.map((item) => item.toJson()).toList(),
   };
 
   /// Creates a copy, allowing nullable metadata to be cleared with `null`.

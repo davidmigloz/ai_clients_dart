@@ -23,7 +23,7 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 - `CreateRequest.license` retains its existing `Object?` string/list union for source compatibility; replacing it is outside this API refresh.
 - System One question `criteria` intentionally has different types and nullability: required ordered choice map, optional Noul criteria object, and required score list. Consistency warnings reflect the wire contract, not model drift.
 - `ModelThinking.defaultValue` maps to the reserved JSON key `default`; unit tests cover the property excluded from name-based toolkit verification.
-- `CreateRequest.capabilities` is stable in v0.40.14 and must remain implemented; do not restore the former deferred exclusion.
+- `CreateRequest.capabilities` is stable in v0.40.26 and must remain implemented; do not restore the former deferred exclusion.
 
 ## Audio, reporting, and manifest checks
 
@@ -38,6 +38,10 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
   and retain copy warning status strings.
 - Check equality/hash contracts for model lists, progress totals/completed values,
   and push/pull request options.
+
+- Check that create waits for the final success through EOF even after a nested pull succeeds. Require the transcript done event. Exercise slow cleanup after definitive completion.
+- Preserve explicit null criteria, scalar state, mixed score legends and insertion order across System One encoders.
+- Check empty POST identity and sign-in hint handling with local account selection. Verify timeout and cancellation at credentials, headers and body.
 
 ## Evidence beyond schema selection
 

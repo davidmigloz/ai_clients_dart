@@ -63,10 +63,15 @@ void main() {
         file: AudioFile(bytes: const [0]),
         responseFormat: AudioTextResponseFormat.verboseJson,
       );
-      expect(
-        (await client.audio.createTranscription(request: request)).segments,
-        isNull,
-      );
+      final verbose = await client.audio.createTranscription(request: request);
+      expect(verbose.segments, isNull);
+      expect(verbose.toJson(), {
+        'task': 'transcribe',
+        'duration': 0,
+        'text': '',
+        'segments': null,
+      });
+      expect(TranscriptionResponse(text: '').toJson(), {'text': ''});
       await expectLater(
         client.audio.createTranscriptionStream(request: request).toList(),
         throwsA(
@@ -77,6 +82,49 @@ void main() {
       );
     },
   );
+
+  test('explicit speech voice and PCM options reach both transports', () async {
+    const request = SpeechRequest(
+      model: 'phonon',
+      input: 'Hello',
+      voice: 'Hugh',
+      speed: 1,
+      instructions: '',
+      responseFormat: SpeechResponseFormat.pcm,
+      streamFormat: 'audio',
+    );
+    var calls = 0;
+    final client = clientFor(
+      MockClient((wire) async {
+        calls++;
+        expect(wire.method, 'POST');
+        expect(wire.url.path, '/v1/audio/speech');
+        expect(jsonDecode(wire.body), {
+          'model': 'phonon',
+          'input': 'Hello',
+          'voice': 'Hugh',
+          'speed': 1,
+          'instructions': '',
+          'response_format': 'pcm',
+          'stream_format': 'audio',
+        });
+        return http.Response.bytes(
+          [0, 255],
+          200,
+          headers: {'content-type': 'audio/pcm'},
+        );
+      }),
+    );
+    expect(await client.audio.createSpeech(request: request), [0, 255]);
+    expect(
+      await client.audio
+          .createSpeechStream(request: request)
+          .expand((chunk) => chunk)
+          .toList(),
+      [0, 255],
+    );
+    expect(calls, 2);
+  });
 
   test(
     'speech preserves binary response, proxy URL, auth and JSON fields',

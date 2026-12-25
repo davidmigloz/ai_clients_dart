@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
+
 /// Error response from the Ollama API.
 @immutable
 class ErrorResponse {
@@ -15,6 +17,11 @@ class ErrorResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {if (error != null) 'error': error};
+
+  /// Replaces the error when supplied. Pass null to clear it.
+  ErrorResponse copyWith({Object? error = unsetCopyWithValue}) => ErrorResponse(
+    error: identical(error, unsetCopyWithValue) ? this.error : error as String?,
+  );
 
   @override
   bool operator ==(Object other) =>
