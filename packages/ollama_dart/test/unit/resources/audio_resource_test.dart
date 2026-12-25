@@ -45,6 +45,40 @@ void main() {
   }
 
   test(
+    'verbose null segments and upload size errors survive multipart',
+    () async {
+      var attempts = 0;
+      final client = clientFor(
+        MockClient(
+          (_) async => ++attempts == 1
+              ? http.Response(
+                  '{"text":"","task":"transcribe","duration":0,"segments":null}',
+                  200,
+                )
+              : http.Response('{"error":{"message":"file too large"}}', 413),
+        ),
+      );
+      final request = TranscriptionRequest(
+        model: 'audio',
+        file: AudioFile(bytes: const [0]),
+        responseFormat: AudioTextResponseFormat.verboseJson,
+      );
+      expect(
+        (await client.audio.createTranscription(request: request)).segments,
+        isNull,
+      );
+      await expectLater(
+        client.audio.createTranscriptionStream(request: request).toList(),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'code', 413)
+              .having((e) => e.message, 'message', 'file too large'),
+        ),
+      );
+    },
+  );
+
+  test(
     'speech preserves binary response, proxy URL, auth and JSON fields',
     () async {
       final bytes = [82, 73, 70, 70, 0, 255, 128, 254];
@@ -302,6 +336,49 @@ void main() {
         ]);
       },
     );
+  }
+
+  for (final suffix in [
+    '',
+    'data: [DONE]\n\n',
+    'data: {"error":{"message":"failed"}}\n\n',
+  ]) {
+    test('SSE truncated after delta fails once ($suffix)', () async {
+      final client = clientFor(
+        _StreamClient(
+          (_) async => http.StreamedResponse(
+            Stream.value(
+              utf8.encode(
+                'data: {"type":"transcript.text.delta","delta":"Hi"}\n\n$suffix',
+              ),
+            ),
+            200,
+          ),
+        ),
+      );
+      final stream = client.audio.createTranslationStream(
+        request: TranslationRequest(
+          model: 'audio',
+          file: AudioFile(bytes: const [0]),
+        ),
+      );
+      await expectLater(
+        stream,
+        emitsInOrder([
+          const TranscriptTextDelta(delta: 'Hi'),
+          emitsError(
+            isA<StreamException>().having(
+              (e) => e.message,
+              'message',
+              suffix.contains('error')
+                  ? 'failed'
+                  : 'Missing transcript.text.done',
+            ),
+          ),
+          emitsDone,
+        ]),
+      );
+    });
   }
 
   test('SSE final event without trailing separator is flushed', () async {

@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:async' hide TimeoutException;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -119,6 +119,147 @@ void main() {
     await transport.dispose();
   });
 
+  test(
+    'pull preserves per-layer counters through byte splits and final EOF',
+    () async {
+      final sent = transport.sent.stream.first;
+      final result = startStream(client, 'pull').toList();
+      final wire = utf8.encode(
+        '{"status":"café","digest":"a","total":10,"completed":9}\r\n'
+        '{"status":"next","digest":"b","completed":0}\n'
+        '{"status":"success"}',
+      );
+      (await sent).response.complete(
+        http.StreamedResponse(
+          Stream.fromIterable(wire.map((byte) => [byte])),
+          200,
+        ),
+      );
+      expect(await result.timeout(deadline), [
+        const StatusEvent(status: 'café', digest: 'a', total: 10, completed: 9),
+        const StatusEvent(status: 'next', digest: 'b', completed: 0),
+        const StatusEvent(status: 'success'),
+      ]);
+    },
+  );
+
+  for (final endpoint in endpoints.keys) {
+    final generation = endpoint == 'chat' || endpoint == 'generate';
+    final terminal = generation ? '{"done":true}' : '{"status":"success"}';
+    test(
+      '$endpoint delivers partial data then exactly one EOF error',
+      () async {
+        final sent = transport.sent.stream.first;
+        final result = expectLater(
+          startStream(client, endpoint),
+          emitsInOrder([
+            emits(anything),
+            emitsError(isA<StreamException>()),
+            emitsDone,
+          ]),
+        );
+        final partial = generation ? '{"done":false}' : '{"status":"loading"}';
+        (await sent).response.complete(
+          http.StreamedResponse(
+            Stream.value(utf8.encode('$partial\n{"truncated"')),
+            200,
+          ),
+        );
+        await result.timeout(deadline);
+      },
+    );
+    if (endpoint == 'create') continue;
+    test(
+      '$endpoint stops on its first definitive terminal while the socket stays open',
+      () async {
+        final sent = transport.sent.stream.first;
+        final result = startStream(client, endpoint).toList();
+        final canceled = Completer<void>();
+        final body = StreamController<List<int>>(onCancel: canceled.complete);
+        (await sent).response.complete(http.StreamedResponse(body.stream, 200));
+        body.add(utf8.encode('bad\n$terminal\n$terminal\n{"error":"late"}\n'));
+        expect(await result.timeout(deadline), hasLength(1));
+        await canceled.future.timeout(deadline);
+        await body.close();
+        expect(transport.closeCount, 0);
+      },
+    );
+  }
+
+  for (final tail in [
+    '{"error":{"message":"write failed"}}',
+    '{"status":"writing"}',
+    '{"status":"writing"}\n{"status":"success"}',
+    '{"truncated"',
+  ]) {
+    test('implicit pull during create followed by $tail', () async {
+      final sent = transport.sent.stream.first;
+      final result = expectLater(
+        startStream(client, 'create'),
+        emitsInOrder([
+          const StatusEvent(status: 'success'),
+          if (tail.contains('writing')) const StatusEvent(status: 'writing'),
+          if (tail.contains('success'))
+            const StatusEvent(status: 'success')
+          else if (tail.contains('error'))
+            emitsError(
+              isA<StreamException>().having(
+                (e) => e.message,
+                'message',
+                'write failed',
+              ),
+            )
+          else
+            emitsError(isA<StreamException>()),
+          emitsDone,
+        ]),
+      );
+      (await sent).response.complete(
+        http.StreamedResponse(
+          Stream.value(utf8.encode('{"status":"success"}\n$tail')),
+          200,
+        ),
+      );
+      await result.timeout(deadline);
+    });
+  }
+
+  for (final status in [null, 200, 500]) {
+    test('idle stream times out and releases transport at $status', () async {
+      final short = OllamaClient(
+        httpClient: transport,
+        config: const OllamaConfig(timeout: Duration(milliseconds: 100)),
+      );
+      addTearDown(short.close);
+      final sent = transport.sent.stream.first;
+      final result = expectLater(
+        startStream(short, 'create'),
+        emitsInOrder([
+          if (status == 200) const StatusEvent(status: 'success'),
+          emitsError(isA<TimeoutException>()),
+          emitsDone,
+        ]),
+      );
+      final pending = await sent;
+      final canceled = Completer<void>();
+      final body = StreamController<List<int>>(onCancel: canceled.complete);
+      void respond() {
+        pending.response.complete(
+          http.StreamedResponse(body.stream, status ?? 200),
+        );
+        body.add(utf8.encode('{"status":"success"}\n'));
+      }
+
+      if (status != null) respond();
+      await result.timeout(deadline);
+      await (pending.request as http.Abortable).abortTrigger!.timeout(deadline);
+      if (status == null) respond();
+      await canceled.future.timeout(deadline);
+      await body.close();
+      expect(transport.closeCount, 0);
+    });
+  }
+
   for (final endpoint in endpoints.keys) {
     test(
       '$endpoint aborts before headers without closing a borrowed client',
@@ -212,9 +353,12 @@ void main() {
         await bodyCanceled.future.timeout(deadline);
         expect(siblingAborted, isFalse);
         other.response.complete(
-          http.StreamedResponse(const Stream.empty(), 200),
+          http.StreamedResponse(
+            Stream.value(utf8.encode('{"done":true}')),
+            200,
+          ),
         );
-        expect(await sibling, isEmpty);
+        expect(await sibling, hasLength(1));
         expect(transport.closeCount, 0);
         await body.close();
       },
@@ -338,9 +482,10 @@ void main() {
       await paused.future.timeout(deadline);
       subscription.resume();
       await resumed.future.timeout(deadline);
+      body.add(utf8.encode('{"done":true}'));
       await body.close();
       await done.future.timeout(deadline);
-      expect(events, hasLength(1));
+      expect(events, hasLength(2));
       await subscription.cancel();
     },
   );
@@ -457,8 +602,10 @@ void main() {
     final pending = await sent;
     signal.completeError(StateError('not an abort signal'));
     await Future<void>.delayed(Duration.zero);
-    pending.response.complete(http.StreamedResponse(const Stream.empty(), 200));
-    expect(await result.timeout(deadline), isEmpty);
+    pending.response.complete(
+      http.StreamedResponse(Stream.value(utf8.encode('{"done":true}')), 200),
+    );
+    expect(await result.timeout(deadline), hasLength(1));
   });
 
   test(
@@ -473,7 +620,7 @@ void main() {
       ).toList();
       final pending = await sent;
       pending.response.complete(
-        http.StreamedResponse(Stream.value(utf8.encode('{}\n')), 200),
+        http.StreamedResponse(Stream.value(utf8.encode('{"done":true}')), 200),
       );
       expect(await result.timeout(deadline), hasLength(1));
       signal.complete();

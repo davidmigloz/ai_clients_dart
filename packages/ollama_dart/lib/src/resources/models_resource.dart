@@ -171,6 +171,9 @@ class ModelsResource extends ResourceBase with StreamingResource {
       },
       abortTrigger: abortTrigger,
       fromJson: StatusEvent.fromJson,
+      // A missing base model triggers an implicit pull with its own success.
+      waitForEof: true,
+      isTerminal: (event) => event.status == 'success',
     );
   }
 
@@ -268,6 +271,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
       },
       abortTrigger: abortTrigger,
       fromJson: StatusEvent.fromJson,
+      isTerminal: (event) => event.status == 'success',
     );
   }
 
@@ -324,6 +328,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
       },
       abortTrigger: abortTrigger,
       fromJson: StatusEvent.fromJson,
+      isTerminal: (event) => event.status == 'success',
     );
   }
 }

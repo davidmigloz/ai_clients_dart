@@ -75,6 +75,7 @@ class ChatResource extends ResourceBase with StreamingResource {
       },
       abortTrigger: abortTrigger,
       fromJson: ChatStreamEvent.fromJson,
+      isTerminal: (event) => event.done == true,
     );
   }
 }

@@ -75,6 +75,7 @@ class CompletionsResource extends ResourceBase with StreamingResource {
       },
       abortTrigger: abortTrigger,
       fromJson: GenerateStreamEvent.fromJson,
+      isTerminal: (event) => event.done == true,
     );
   }
 }
