@@ -187,6 +187,30 @@ const fixtures = <String, WireFixture>{
     request: null,
     status: 200,
     response: {
+      'workspace_id': 'w',
+      'organization_id': 'o',
+      'project': {'id': 'p', 'name': 'Project', 'slug': 'project'},
+      'evaluation': {'id': 'e', 'name': 'Eval', 'slug': 'eval'},
+      'last_heartbeat_at': '2026-12-24T12:00:00Z',
+      'input_record_count': 4,
+      'status_reason': 'running',
+      'progress_snapshot': {
+        'completed_generations': 1,
+        'failed_generations': 0,
+        'running_generations': 1,
+        'total_generations': 4,
+        'active_records_total': 1,
+        'active_records': [
+          {
+            'input_record_id': 'r',
+            'completed_generations': 0,
+            'failed_generations': 0,
+            'running_generations': 1,
+            'total_generations': 1,
+          },
+        ],
+      },
+
       'created_at': '2026-11-27T08:30:00.000Z',
       'creator_id': '018f879d-20cd-7e9f-a1bc-2f4f08b6f182',
       'deleted_at': null,
@@ -251,6 +275,7 @@ const fixtures = <String, WireFixture>{
       'page': ['2'],
     },
     request: {
+      'statuses': ['waiting', 'in_progress'],
       'input_filters': {
         'filters': [
           {'operator': 'contains', 'path': 'messages', 'value': 'invoice'},
@@ -260,7 +285,7 @@ const fixtures = <String, WireFixture>{
         'kind': 'score',
         'evaluator_name': 'quality',
         'direction': 'desc',
-        'metric': 'avg',
+        'metric': 'pass_at_5',
       },
     },
     status: 200,

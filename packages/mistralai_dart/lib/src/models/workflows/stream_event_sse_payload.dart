@@ -8,6 +8,9 @@ import 'workflow_event_run_context.dart';
 /// SSE payload for workflow stream events.
 @immutable
 class StreamEventSsePayload {
+  /// Event time expressed as nanoseconds since the Unix epoch.
+  final int? timestampUnixNano;
+
   /// The stream identifier.
   final String stream;
 
@@ -35,6 +38,7 @@ class StreamEventSsePayload {
 
   /// Creates a [StreamEventSsePayload].
   const StreamEventSsePayload({
+    this.timestampUnixNano,
     this.eventId,
     required this.stream,
     required this.data,
@@ -47,6 +51,7 @@ class StreamEventSsePayload {
   /// Creates a [StreamEventSsePayload] from JSON.
   factory StreamEventSsePayload.fromJson(Map<String, dynamic> json) =>
       StreamEventSsePayload(
+        timestampUnixNano: json['timestamp_unix_nano'] as int?,
         eventId: json['_event_id'] as String?,
         stream: json['stream'] as String? ?? '',
         data: json['data'] as Map<String, dynamic>? ?? {},
@@ -60,6 +65,7 @@ class StreamEventSsePayload {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    'timestamp_unix_nano': ?timestampUnixNano,
     'stream': stream,
     'data': data,
     'workflow_context': workflowContext.toJson(),
@@ -70,6 +76,7 @@ class StreamEventSsePayload {
 
   /// Creates a copy with replaced values.
   StreamEventSsePayload copyWith({
+    Object? timestampUnixNano = unsetCopyWithValue,
     Object? eventId = unsetCopyWithValue,
     String? stream,
     Map<String, dynamic>? data,
@@ -79,6 +86,9 @@ class StreamEventSsePayload {
     Object? timestamp = unsetCopyWithValue,
   }) {
     return StreamEventSsePayload(
+      timestampUnixNano: timestampUnixNano == unsetCopyWithValue
+          ? this.timestampUnixNano
+          : timestampUnixNano as int?,
       eventId: eventId == unsetCopyWithValue
           ? this.eventId
           : eventId as String?,
@@ -99,6 +109,7 @@ class StreamEventSsePayload {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! StreamEventSsePayload) return false;
+    if (!(timestampUnixNano == other.timestampUnixNano)) return false;
     if (runtimeType != other.runtimeType) return false;
     if (!mapsDeepEqual(data, other.data)) return false;
     if (!mapsDeepEqual(metadata, other.metadata)) return false;
@@ -111,6 +122,7 @@ class StreamEventSsePayload {
 
   @override
   int get hashCode => Object.hashAll([
+    timestampUnixNano,
     stream,
     mapDeepHashCode(data),
     workflowContext,

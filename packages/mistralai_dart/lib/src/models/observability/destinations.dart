@@ -182,8 +182,10 @@ class CreateDestinationRequest {
   String toString() => 'CreateDestinationRequest()';
 }
 
-/// Replaces export settings for an OTLP destination. Omit headers to keep the
-/// current values.
+/// Replaces export settings for an OTLP destination. Omitted or empty headers
+/// preserve stored values unless protocol, endpoint or insecure changes.
+/// Supply nonempty headers to replace all values, or set [clearHeaders]
+/// to send explicit null and remove them.
 @immutable
 class UpdateDestinationRequest {
   /// Creates a [UpdateDestinationRequest].
@@ -197,6 +199,7 @@ class UpdateDestinationRequest {
     required this.endpoint,
     required this.enabled,
     this.headers,
+    this.clearHeaders = false,
   });
 
   /// Name.
@@ -223,7 +226,10 @@ class UpdateDestinationRequest {
   /// Enabled.
   final bool enabled;
 
-  /// Headers.
+  /// Explicitly remove all stored headers.
+  final bool clearHeaders;
+
+  /// Replacement header values.
   final Map<String, String>? headers;
 
   /// Decodes a complete API payload.
@@ -269,6 +275,7 @@ class UpdateDestinationRequest {
       insecure: json['insecure'] as bool,
       endpoint: json['endpoint'] as String,
       enabled: json['enabled'] as bool,
+      clearHeaders: json.containsKey('headers') && json['headers'] == null,
       headers: json['headers'] == null
           ? null
           : (json['headers'] as Map).cast<String, String>(),
@@ -277,6 +284,9 @@ class UpdateDestinationRequest {
 
   /// Encodes this value for the wire.
   Map<String, dynamic> toJson() {
+    if (clearHeaders && headers != null) {
+      throw ArgumentError('Choose headers or clearHeaders.');
+    }
     if (!const {'grpc', 'http/protobuf', 'http/json'}.contains(protocol)) {
       throw ArgumentError('Invalid OTLP protocol.');
     }
@@ -289,7 +299,7 @@ class UpdateDestinationRequest {
       'insecure': insecure,
       'endpoint': endpoint,
       'enabled': enabled,
-      'headers': ?headers,
+      if (clearHeaders || headers != null) 'headers': headers,
     };
   }
 
@@ -303,6 +313,7 @@ class UpdateDestinationRequest {
     bool? insecure,
     String? endpoint,
     bool? enabled,
+    bool? clearHeaders,
     Object? headers = unsetCopyWithValue,
   }) => UpdateDestinationRequest(
     name: name ?? this.name,
@@ -315,8 +326,11 @@ class UpdateDestinationRequest {
     insecure: insecure ?? this.insecure,
     endpoint: endpoint ?? this.endpoint,
     enabled: enabled ?? this.enabled,
+    clearHeaders:
+        clearHeaders ??
+        (headers == unsetCopyWithValue ? this.clearHeaders : headers == null),
     headers: headers == unsetCopyWithValue
-        ? this.headers
+        ? (clearHeaders == true ? null : this.headers)
         : headers as Map<String, String>?,
   );
 
@@ -331,6 +345,7 @@ class UpdateDestinationRequest {
       insecure == other.insecure &&
       endpoint == other.endpoint &&
       enabled == other.enabled &&
+      clearHeaders == other.clearHeaders &&
       valuesDeepEqual(headers, other.headers);
 
   @override
@@ -343,6 +358,7 @@ class UpdateDestinationRequest {
     insecure,
     endpoint,
     enabled,
+    clearHeaders,
     valueDeepHashCode(headers),
   ]);
 

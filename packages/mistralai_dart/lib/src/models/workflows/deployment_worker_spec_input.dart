@@ -63,9 +63,9 @@ class DeploymentWorkerSpecInput {
     this.requestedRoles,
     this.githubUrl = '',
     this.entrypoint = 'worker:main',
-    String? revision,
+    String? revision = 'main',
     this.workingDir,
-  }) : revision = revision ?? (image == null ? 'main' : null);
+  }) : revision = image != null && revision == 'main' ? null : revision;
 
   /// Creates a [DeploymentWorkerSpecInput] from JSON.
   factory DeploymentWorkerSpecInput.fromJson(Map<String, dynamic> json) {
@@ -91,7 +91,9 @@ class DeploymentWorkerSpecInput {
           ?.cast<String>(),
       githubUrl: json['github_url'] as String? ?? '',
       entrypoint: json['entrypoint'] as String? ?? 'worker:main',
-      revision: json['revision'] as String?,
+      revision: json.containsKey('revision')
+          ? json['revision'] as String?
+          : 'main',
       workingDir: json['working_dir'] as String?,
     );
     if (spec.githubUrl.isEmpty &&
@@ -134,9 +136,20 @@ class DeploymentWorkerSpecInput {
     if (skipSubmodules != null && (archiveId != null || image != null)) {
       throw ArgumentError('Only Git sources support submodules.');
     }
-    if (backendSpec != null &&
-        (buildDirectory != null || dockerfilePath != null || secrets != null)) {
-      throw ArgumentError('Use top-level build fields or legacy backendSpec.');
+    final legacy = backendSpec;
+    if (legacy != null &&
+        ((legacy.buildDirectory != null &&
+                buildDirectory != null &&
+                buildDirectory != legacy.buildDirectory) ||
+            (legacy.dockerfilePath != null &&
+                dockerfilePath != null &&
+                dockerfilePath != legacy.dockerfilePath) ||
+            (legacy.secrets != null &&
+                secrets != null &&
+                !listsEqual(legacy.secrets, secrets)))) {
+      throw ArgumentError(
+        'Overlapping fields must match the legacy backend spec.',
+      );
     }
     if (archiveId != null && hasRepository) {
       throw ArgumentError('Use either a repository or a deployment archive');

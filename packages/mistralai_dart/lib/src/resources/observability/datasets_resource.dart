@@ -306,8 +306,6 @@ class DatasetsResource extends ResourceBase {
   /// Lists import tasks for a dataset.
   Future<DatasetImportTasks> listTasks({
     required String datasetId,
-    String? split,
-    String? splitPath,
     int? page,
     int? pageSize,
   }) => readObservability(

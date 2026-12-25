@@ -122,9 +122,20 @@ class WorkflowsWorkerSpecUpdate {
     if (skipSubmodules != null && (archiveId != null || image != null)) {
       throw ArgumentError('Only Git sources support submodules.');
     }
-    if (backendSpec != null &&
-        (buildDirectory != null || dockerfilePath != null || secrets != null)) {
-      throw ArgumentError('Use top-level build fields or legacy backendSpec.');
+    final legacy = backendSpec;
+    if (legacy != null &&
+        ((legacy.buildDirectory != null &&
+                buildDirectory != null &&
+                buildDirectory != legacy.buildDirectory) ||
+            (legacy.dockerfilePath != null &&
+                dockerfilePath != null &&
+                dockerfilePath != legacy.dockerfilePath) ||
+            (legacy.secrets != null &&
+                secrets != null &&
+                !listsEqual(legacy.secrets, secrets)))) {
+      throw ArgumentError(
+        'Overlapping fields must match the legacy backend spec.',
+      );
     }
     if (archiveId != null && hasRepository) {
       throw ArgumentError('Use either a repository or a deployment archive');

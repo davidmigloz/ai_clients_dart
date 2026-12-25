@@ -1343,7 +1343,9 @@ scorer with `delete`. Filter evaluation runs by lifecycle status or
 `updatedSince`. Use `PassStatisticSpec` for pass@k or pass^k.
 
 Use `client.observability.destinations` to list, create, read, replace and
-delete OTLP export destinations. Header values are write-only. For ingestion,
+delete OTLP export destinations. Header values are write-only. Set
+`clearHeaders: true` to remove them. Resend credentials when changing
+the transport protocol, endpoint or insecure flag. For ingestion,
 configure your OpenTelemetry exporter separately with the API base URL plus
 `/telemetry/v1/traces` and a bearer credential. This client has no exporter
 dependency.

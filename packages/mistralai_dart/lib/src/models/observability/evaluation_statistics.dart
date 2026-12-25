@@ -1826,7 +1826,7 @@ final class PassStatisticSpec extends EvaluatorStatisticSpec {
   /// Goal.
   final GoalSpec? goal;
 
-  /// K.
+  /// Positive number of generations. Supply this explicitly when sending.
   final int? k;
 
   /// Use `pass_at` for pass@k or `pass_k` for pass^k.
@@ -1856,6 +1856,11 @@ final class PassStatisticSpec extends EvaluatorStatisticSpec {
   /// Encodes this value for the wire.
   @override
   Map<String, dynamic> toJson() {
+    if ((kind != 'pass_at' && kind != 'pass_k') || k == null || k! < 1) {
+      throw ArgumentError(
+        'Pass statistics require pass_at or pass_k and positive k.',
+      );
+    }
     return {
       'goal': ?goal?.toJson(),
       'k': ?k,

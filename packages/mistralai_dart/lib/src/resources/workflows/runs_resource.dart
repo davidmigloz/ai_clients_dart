@@ -43,18 +43,11 @@ class RunsResource extends ResourceBase with StreamingResource {
           ),
         );
     },
-    (json) {
-      final data = Map<String, dynamic>.of(json)
-        ..remove('_event')
-        ..remove('_event_id');
-      return WorkflowHistoryEvent(
-        eventId: json['_event_id'] as String?,
-        data: data,
-      );
-    },
+    WorkflowHistoryEvent.fromJson,
     parseEvents: (bytes) => parseSSE(
       bytes,
       includeEventId: true,
+      historyEnvelope: true,
     ).takeWhile((json) => json['_event'] != 'done'),
     abortTrigger: abortTrigger,
   );

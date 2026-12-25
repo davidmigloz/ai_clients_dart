@@ -134,12 +134,41 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
     required String indexName,
     required String documentId,
     required Map<String, dynamic> fields,
-  }) => _json(
-    'PATCH',
-    '${_index(indexName)}/documents/${Uri.encodeComponent(documentId)}',
-    UpdateSearchDocumentResponse.fromJson,
-    body: fields,
-  );
+  }) async {
+    if (fields.isEmpty) {
+      throw ArgumentError('Supply at least one document field.');
+    }
+    try {
+      return await _json(
+        'PATCH',
+        '${_index(indexName)}/documents/${Uri.encodeComponent(documentId)}',
+        UpdateSearchDocumentResponse.fromJson,
+        body: fields,
+      );
+    } on ApiException catch (error, stack) {
+      if (error.statusCode != 404 || error.details.isNotEmpty) rethrow;
+      // A missing index has a detail message. A missing document carries
+      // its ID in a top-level object retained by the interceptor.
+      Object? body;
+      try {
+        body = jsonDecode(error.message);
+      } on FormatException {
+        body = null;
+      }
+      if (body case {
+        'type': 'document_not_found',
+        'document_id': final String id,
+      }) {
+        Error.throwWithStackTrace(
+          ManagedSearchQueryException._(error, [
+            SearchDocumentNotFound(documentId: id),
+          ]),
+          stack,
+        );
+      }
+      rethrow;
+    }
+  }
 
   /// Deletes up to 1000 matching documents. Repeat while `hasMore` is true.
   Future<DeleteSearchDocumentsByFilterResponse> deleteDocumentsByFilter({
@@ -149,6 +178,7 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
     'POST',
     '${_index(indexName)}/documents/delete',
     DeleteSearchDocumentsByFilterResponse.fromJson,
+    queryErrors: true,
     body: request.toJson(),
   );
 
@@ -164,6 +194,7 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
       'POST',
       '${_index(indexName)}/search',
       ManagedSearchResults.fromJson,
+      queryErrors: true,
       body: request.toJson(),
     );
   }
@@ -268,12 +299,14 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
     T Function(Map<String, dynamic>) decode, {
     Map<String, dynamic>? query,
     Map<String, dynamic>? body,
+    bool queryErrors = false,
   }) async {
     try {
       final response = await _send(method, path, query: query, body: body);
       return decode(jsonDecode(response.body) as Map<String, dynamic>);
     } on ApiException catch (error, stack) {
-      if (error.statusCode != 400 ||
+      if (!queryErrors ||
+          error.statusCode != 400 ||
           error.responseMetadata == null ||
           error.details.isNotEmpty) {
         rethrow;

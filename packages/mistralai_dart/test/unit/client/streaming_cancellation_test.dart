@@ -60,6 +60,8 @@ final _routes = <String, Stream<Object> Function(MistralClient, Future<void>?)>{
     language: SummaryLanguage.en,
     abortTrigger: a,
   ),
+  'workflow history': (c, a) =>
+      c.workflows.runs.streamHistory(runId: 'r', abortTrigger: a),
   'workflow events': (c, a) => c.workflows.events.stream(abortTrigger: a),
   'workflow executions': (c, a) =>
       c.workflows.executions.stream(executionId: 'e', abortTrigger: a),

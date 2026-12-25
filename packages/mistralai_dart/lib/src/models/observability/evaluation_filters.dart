@@ -392,8 +392,12 @@ class EvaluationRunFilterInput {
 /// The EvaluationRunRecordFilterInput wire payload.
 @immutable
 class EvaluationRunRecordFilterInput {
+  /// Record states: in_progress, completed, failed or waiting.
+  final List<String>? statuses;
+
   /// Creates a [EvaluationRunRecordFilterInput].
   const EvaluationRunRecordFilterInput({
+    this.statuses,
     this.goalFilters,
     this.inputFilters,
     this.outputFilters,
@@ -419,6 +423,7 @@ class EvaluationRunRecordFilterInput {
   /// Parses a [EvaluationRunRecordFilterInput] from JSON.
   factory EvaluationRunRecordFilterInput.fromJson(Map<String, dynamic> json) {
     return EvaluationRunRecordFilterInput(
+      statuses: (json['statuses'] as List?)?.cast<String>(),
       goalFilters: json['goal_filters'] == null
           ? null
           : GoalStatusFilterGroup.fromJson(
@@ -447,6 +452,7 @@ class EvaluationRunRecordFilterInput {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
+    'statuses': ?statuses,
     if (goalFilters != null) 'goal_filters': goalFilters!.toJson(),
     if (inputFilters != null) 'input_filters': inputFilters!.toJson(),
     if (outputFilters != null) 'output_filters': outputFilters!.toJson(),
@@ -456,12 +462,16 @@ class EvaluationRunRecordFilterInput {
 
   /// Creates a copy with the given fields replaced.
   EvaluationRunRecordFilterInput copyWith({
+    Object? statuses = unsetCopyWithValue,
     Object? goalFilters = unsetCopyWithValue,
     Object? inputFilters = unsetCopyWithValue,
     Object? outputFilters = unsetCopyWithValue,
     Object? scoreFilters = unsetCopyWithValue,
     Object? sort = unsetCopyWithValue,
   }) => EvaluationRunRecordFilterInput(
+    statuses: statuses == unsetCopyWithValue
+        ? this.statuses
+        : (statuses as List?)?.cast<String>(),
     goalFilters: goalFilters == unsetCopyWithValue
         ? this.goalFilters
         : goalFilters as GoalStatusFilterGroup?,
@@ -483,6 +493,7 @@ class EvaluationRunRecordFilterInput {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvaluationRunRecordFilterInput &&
+          valuesDeepEqual(statuses, other.statuses) &&
           runtimeType == other.runtimeType &&
           goalFilters == other.goalFilters &&
           inputFilters == other.inputFilters &&
@@ -492,6 +503,7 @@ class EvaluationRunRecordFilterInput {
 
   @override
   int get hashCode => Object.hashAll([
+    valueDeepHashCode(statuses),
     goalFilters,
     inputFilters,
     outputFilters,

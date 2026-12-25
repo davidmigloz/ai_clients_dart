@@ -88,7 +88,7 @@ void main() {
       expect(await client.workflows.core.getSchedulerNamespace(), 'worker');
       check('GET', '/v1/workflows/workers/whoami');
       result =
-          'id: 42\nevent: history_event\ndata: {"eventId":"42","eventType":"workflow"}\n\nevent: done\ndata: {}\n\nevent: history_event\ndata: {"eventId":"43"}\n\n';
+          'id: 42\nretry: 500\nevent: history_event\ndata: {"eventId":"42","eventType":"workflow"}\n\nevent: done\n\nevent: history_event\ndata: {"eventId":"43"}\n\n';
       final event = await client.workflows.runs
           .streamHistory(
             runId: 'run/a',
@@ -104,6 +104,16 @@ void main() {
       });
       expect(calls.last.headers['last-event-id'], '41');
       expect(calls.last.headers['accept'], 'text/event-stream');
+      final streamed = StreamEventSsePayload.fromJson(const {
+        'workflow_context': <String, dynamic>{},
+        'timestamp_unix_nano': 123456789,
+      });
+      expect(streamed.toJson()['timestamp_unix_nano'], 123456789);
+      expect(
+        streamed.copyWith(timestampUnixNano: null).timestampUnixNano,
+        isNull,
+      );
+      expect(event.retry, 500);
       expect(event.eventId, '42');
       expect(event.data, {'eventId': '42', 'eventType': 'workflow'});
       expect(WorkflowHistoryEvent.fromJson(event.toJson()), event.copyWith());
@@ -121,6 +131,12 @@ void main() {
       const image = DeploymentWorkerSpecInput(
         image: 'worker:v2',
         registrySecret: 'secret:workspace:registry',
+      );
+      const git = DeploymentWorkerSpecInput(repositoryUrl: 'repo');
+      expect(git.toJson()['revision'], 'main');
+      expect(
+        git.copyWith(revision: null).toJson(),
+        isNot(contains('revision')),
       );
       expect(image.toJson(), {
         'image': 'worker:v2',
@@ -156,6 +172,30 @@ void main() {
       );
     },
   );
+  test('legacy backend fields may coexist with matching worker settings', () {
+    const legacy = DeploymentMistralCloudBackendSpec(
+      buildDirectory: 'build',
+      secrets: [],
+    );
+    const spec = DeploymentWorkerSpecInput(
+      repositoryUrl: 'repo',
+      backendSpec: legacy,
+      buildDirectory: 'build',
+      secrets: [],
+      dockerfilePath: 'Dockerfile',
+    );
+    expect(spec.toJson()['build_directory'], 'build');
+    expect(
+      spec.copyWith(buildDirectory: 'different').toJson,
+      throwsArgumentError,
+    );
+    const update = WorkflowsWorkerSpecUpdate(backendSpec: legacy, secrets: []);
+    expect(update.toJson()['secrets'], isEmpty);
+    expect(
+      update.copyWith(buildDirectory: 'different').toJson,
+      throwsArgumentError,
+    );
+  });
   test(
     'trigger state and protected responses support activation and deactivation',
     () async {
@@ -227,6 +267,39 @@ void main() {
         },
       });
       expect(deleted.hasMore, isTrue);
+      Future<UpdateSearchDocumentResponse> patch(Map<String, dynamic> fields) =>
+          search.updateDocument(
+            indexName: 'docs',
+            documentId: 'missing',
+            fields: fields,
+          );
+      await expectLater(patch({}), throwsArgumentError);
+      status = 404;
+      result = {'type': 'document_not_found', 'document_id': 'missing'};
+      await expectLater(
+        patch({'tag': 'x'}),
+        throwsA(
+          isA<ManagedSearchQueryException>()
+              .having(
+                (e) => e.errors.single,
+                'missing document',
+                isA<SearchDocumentNotFound>(),
+              )
+              .having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+      result = {'detail': 'missing index'};
+      await expectLater(
+        patch({'tag': 'x'}),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e,
+            'index',
+            isNot(isA<ManagedSearchQueryException>()),
+          ),
+        ),
+      );
+
       expect(
         const SearchContainsFilter(
           field: 'tags',
@@ -322,6 +395,14 @@ void main() {
         'k': 5,
       });
       expect(pass, isA<PassStatisticSpec>());
+      expect(
+        const PassStatisticSpec(kind: 'pass_at', threshold: 1, k: 0).toJson,
+        throwsArgumentError,
+      );
+      expect(
+        const PassStatisticSpec(kind: 'bad', threshold: 1, k: 1).toJson,
+        throwsArgumentError,
+      );
       expect(EvaluatorStatisticSpec.fromJson(pass.toJson()), pass);
       final stats = NumericStatistics.fromJson(const {
         'expected_count': 5,
@@ -392,14 +473,41 @@ void main() {
       );
       check('POST', '/v1/observability/destinations');
       expect(calls.last.followRedirects, isFalse);
-      expect(jsonDecode(calls.last.body), create.toJson());
+      const settings = {
+        'name': 'trace',
+        'slug': 'trace',
+        'selectors': <Object>[],
+        'protocol': 'grpc',
+        'endpoint': 'https://example.test',
+      };
+      expect(jsonDecode(calls.last.body), {
+        ...settings,
+        'headers': {'x-secret': 'private'},
+      });
       await api.get(destinationId: 'd');
       check('GET', '/v1/observability/destinations/d');
-      await api.update(
-        destinationId: 'd',
-        request: UpdateDestinationRequest.fromJson(dest),
-      );
-      check('PUT', '/v1/observability/destinations/d');
+      const update = {...settings, 'enabled': true, 'insecure': false};
+      for (final body in <Map<String, dynamic>>[
+        update,
+        {...update, 'headers': <String, String>{}},
+        {...update, 'headers': null},
+        {
+          ...update,
+          'headers': {'x-new': 'value'},
+        },
+      ]) {
+        final value = UpdateDestinationRequest.fromJson(body);
+        expect(value.copyWith(), value);
+        await api.update(destinationId: 'd', request: value);
+        check('PUT', '/v1/observability/destinations/d');
+        expect(jsonDecode(calls.last.body), body);
+      }
+      final keep = UpdateDestinationRequest.fromJson(update);
+      expect(keep.copyWith(headers: null), isNot(keep));
+      expect(keep.copyWith(clearHeaders: true).toJson(), {
+        ...update,
+        'headers': null,
+      });
       result = null;
       await api.delete(destinationId: 'd');
       check('DELETE', '/v1/observability/destinations/d');
