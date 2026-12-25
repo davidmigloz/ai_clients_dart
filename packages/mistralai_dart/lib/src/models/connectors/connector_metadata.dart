@@ -190,6 +190,12 @@ final class ConnectorOpenApiUrlSource extends ConnectorOpenApiSource {
 
 /// Values for ConnectorErrorCode.
 enum ConnectorErrorCode {
+  /// Service account sharing is unavailable.
+  serviceAccountShareNotSupported('service_account_share_not_supported'),
+
+  /// More than one shared credential matched.
+  sharedCredentialsAmbiguous('shared_credentials_ambiguous'),
+
   /// Represents connectors_count_limit_reached.
   connectorsCountLimitReached('connectors_count_limit_reached'),
 

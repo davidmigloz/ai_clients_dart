@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 
 import '../../auth/auth_provider.dart';
@@ -68,7 +70,8 @@ class ConnectorGateway {
     Map<String, dynamic>? query,
     Map<String, String> headers = const {},
     List<int>? body,
-  }) => _send(method, 'http', pathSegments, query, headers, body);
+    Future<void>? abortTrigger,
+  }) => _send(method, 'http', pathSegments, query, headers, body, abortTrigger);
 
   /// Forwards an MCP message or opens the MCP event stream. The caller
   /// manages JSON-RPC, Accept, session and protocol version headers.
@@ -76,7 +79,8 @@ class ConnectorGateway {
     String method, {
     Map<String, String> headers = const {},
     List<int>? body,
-  }) => _send(method, 'mcp', const [], null, headers, body);
+    Future<void>? abortTrigger,
+  }) => _send(method, 'mcp', const [], null, headers, body, abortTrigger);
 
   Future<http.StreamedResponse> _send(
     String method,
@@ -85,6 +89,7 @@ class ConnectorGateway {
     Map<String, dynamic>? query,
     Map<String, String> headers,
     List<int>? body,
+    Future<void>? abortTrigger,
   ) async {
     _resource.ensureNotClosed?.call();
     final path = [
@@ -93,7 +98,16 @@ class ConnectorGateway {
       protocol,
       ...segments.map(_segment),
     ].join('/');
-    final uri = _resource.requestBuilder.buildUrl(path, queryParams: query);
+    // A proxy's default query and headers may contain credentials for
+    // Mistral. Only forward explicit connector parameters to the upstream.
+    final base = Uri.parse(_resource.config.baseUrl);
+    final uri = Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: base.path.replaceFirst(RegExp(r'/$'), '') + path,
+      queryParameters: query,
+    );
     const reserved = {
       'authorization',
       'x-api-key',
@@ -107,22 +121,63 @@ class ConnectorGateway {
         'Connector authentication and routing headers are reserved.',
       );
     }
-    final request = http.Request(method, uri)..followRedirects = false;
-    request.headers.addAll(_resource.requestBuilder.buildHeaders());
-    request.headers.removeWhere((k, v) => reserved.contains(k.toLowerCase()));
+    final abort = Completer<void>();
+    final request = http.AbortableRequest(
+      method,
+      uri,
+      abortTrigger: abort.future,
+    )..followRedirects = false;
     request.headers.addAll(headers);
     if (body != null) request.bodyBytes = body;
-    final credentials = await _resource.config.authProvider?.getCredentials();
-    if (credentials is BearerTokenCredentials) {
-      request.headers['Authorization'] = 'Bearer ${credentials.token}';
+    final pending = Completer<http.StreamedResponse>();
+    void cancel(Object reason) {
+      if (!abort.isCompleted) abort.complete();
+      if (!pending.isCompleted) pending.completeError(reason);
     }
-    if (credentialsName != null) {
-      request.headers['x-credentials-name'] = credentialsName!;
+
+    if (abortTrigger != null) {
+      unawaited(
+        abortTrigger.then(
+          (_) => cancel(http.RequestAbortedException(uri)),
+          onError: cancel,
+        ),
+      );
     }
-    _resource.ensureNotClosed?.call();
-    final response = await _resource.httpClient
-        .send(request)
-        .timeout(_resource.config.timeout);
+    final timer = Timer(
+      _resource.config.timeout,
+      () => cancel(
+        TimeoutException(
+          'Connector gateway response timed out.',
+          _resource.config.timeout,
+        ),
+      ),
+    );
+    Future<void> dispatch() async {
+      try {
+        final credentials = await _resource.config.authProvider
+            ?.getCredentials();
+        if (pending.isCompleted) return;
+        if (credentials is BearerTokenCredentials) {
+          request.headers['Authorization'] = 'Bearer ${credentials.token}';
+        }
+        if (credentialsName != null) {
+          request.headers['x-credentials-name'] = credentialsName!;
+        }
+        _resource.ensureNotClosed?.call();
+        final result = await _resource.httpClient.send(request);
+        if (pending.isCompleted) {
+          // A borrowed client may ignore native cancellation.
+          await result.stream.listen(null).cancel();
+        } else {
+          pending.complete(result);
+        }
+      } catch (error, stack) {
+        if (!pending.isCompleted) pending.completeError(error, stack);
+      }
+    }
+
+    unawaited(dispatch());
+    final response = await pending.future.whenComplete(timer.cancel);
     if (response.statusCode >= 400) {
       final failure = _failure(response);
       if (failure != null) {
@@ -138,28 +193,40 @@ class ConnectorGateway {
     if (status == null) return null;
     for (final member in _split(status, ',')) {
       final params = _split(member, ';').iterator;
-      if (!params.moveNext() || params.current != 'connectors-gateway') {
-        continue;
-      }
+      if (!params.moveNext()) break;
+      final name = params.current;
+      if (!RegExp(r'^(?:[a-zA-Z*][^ ,;"]*|"[^"]*")$').hasMatch(name)) break;
       final fields = <String, String>{};
       while (params.moveNext()) {
         final item = params.current;
         final eq = item.indexOf('=');
-        if (eq < 1) continue;
+        final key = eq < 0 ? item : item.substring(0, eq);
+        if (!RegExp(r'^[a-z*][a-z0-9_.*-]*$').hasMatch(key)) return null;
+        if (eq < 0) {
+          fields[key] = '?1';
+          continue;
+        }
         final value = item.substring(eq + 1).trim();
-        fields[item.substring(0, eq).trim()] =
+        if (!RegExp(r'^(?:"(?:[^"\\]|\\["\\])*"|[^\s;,"]+)$').hasMatch(value)) {
+          return null;
+        }
+        fields[key] =
             value.length >= 2 && value.startsWith('"') && value.endsWith('"')
             ? value
                   .substring(1, value.length - 1)
                   .replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!)
             : value;
       }
+      if (name != 'connectors-gateway') continue;
+      final statusCode = fields['status-code'] ?? '';
       final error = fields['error'];
       if (error != null) {
         return ConnectorGatewayException(
           response.statusCode,
           error,
-          proxyStatusCode: int.tryParse(fields['status-code'] ?? ''),
+          proxyStatusCode: RegExp(r'^[0-9]+$').hasMatch(statusCode)
+              ? int.tryParse(statusCode)
+              : null,
           details: fields['details'],
         );
       }

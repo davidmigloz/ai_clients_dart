@@ -31,13 +31,35 @@ class AdminUsersResource {
   );
 
   /// Creates a single user, returning the organization profile.
-  Future<AdminUser> createSingle({required CreateAdminUserRequest request}) =>
-      _transport.json(
-        'POST',
-        '/v1/admin/users/single',
-        AdminUser.fromJson,
-        body: request.toJson(),
+  Future<AdminUser> createSingle({required CreateAdminUserRequest request}) {
+    final seats = request.subscriptionTypes;
+    if (seats != null &&
+        (seats.toSet().length != seats.length ||
+            seats.any(
+              (s) => s != AdminPlanType.chat && s != AdminPlanType.mistralCode,
+            ))) {
+      throw ArgumentError(
+        'Single user seats must be unique CHAT or MISTRAL_CODE values.',
       );
+    }
+    const allowed = {'member', 'billing_manager', 'organization_admin'};
+    final names = request.roleNames;
+    if ((names != null &&
+            (names.isEmpty ||
+                names.toSet().length != names.length ||
+                !names.every(allowed.contains) ||
+                request.roles != null)) ||
+        (request.roleName != null &&
+            (!allowed.contains(request.roleName) || request.role != null))) {
+      throw ArgumentError('Use unique role names or legacy role values.');
+    }
+    return _transport.json(
+      'POST',
+      '/v1/admin/users/single',
+      AdminUser.fromJson,
+      body: request.toJson(),
+    );
+  }
 
   /// Create Users.
   Future<CreateAdminUserResponse> create({

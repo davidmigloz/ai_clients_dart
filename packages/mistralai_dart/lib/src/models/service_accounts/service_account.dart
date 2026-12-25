@@ -119,10 +119,10 @@ class ServiceAccount {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
-    'suspended_at': ?suspendedAt,
+    if (kind != null || suspendedAt != null) 'suspended_at': suspendedAt,
     'role_ids': ?roleIds,
-    'owner_id': ?ownerId,
-    'owner_type': ?ownerType,
+    if (kind != null || ownerId != null) 'owner_id': ownerId,
+    if (kind != null || ownerType != null) 'owner_type': ownerType,
     'kind': ?kind,
     'created_at': createdAt,
     'customer_id': customerId,

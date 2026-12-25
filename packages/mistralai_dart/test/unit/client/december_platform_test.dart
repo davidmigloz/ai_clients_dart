@@ -1,3 +1,4 @@
+import 'dart:async' as async;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -34,7 +35,7 @@ void main() {
       const page = {'page': 1, 'page_size': 20, 'total': 0};
       const audit = {
         'locked': false,
-        'set_by_actor_type': 'USER',
+        'set_by_actor_type': 'HUMAN',
         'set_by_actor_metadata': {'name': 'user'},
         'starts_at': 'now',
         'updated_at': 'now',
@@ -160,23 +161,23 @@ void main() {
       response = null;
       await spending.deleteExemption(exemptionId: 'e');
       await spending.deleteLimit(limitId: 'id');
-      expect(calls.map((r) => '${r.method} ${r.url.path.substring(9)}'), [
-        'GET /budget/seats',
-        'GET /spending-cap',
-        'POST /spending-cap',
-        'POST /spending-limits',
-        'GET /spending-limits/a%2Fb',
-        'PATCH /spending-limits/id',
-        'GET /spending-limits',
-        'GET /spending-limits/applied',
-        'GET /spending-limits/id/users',
-        'GET /spending-limits/id/api-keys',
-        'GET /spending-limits/id/spend',
-        'POST /spending-limits/exemptions',
-        'GET /spending-limits/exemptions/e',
-        'GET /spending-limits/exemptions',
-        'DELETE /spending-limits/exemptions/e',
-        'DELETE /spending-limits/id',
+      expect(calls.map((r) => '${r.method} ${r.url.path}'), [
+        'GET /v1/admin/budget/seats',
+        'GET /v1/admin/spending-cap',
+        'POST /v1/admin/spending-cap',
+        'POST /v1/admin/spending-limits',
+        'GET /v1/admin/spending-limits/a%2Fb',
+        'PATCH /v1/admin/spending-limits/id',
+        'GET /v1/admin/spending-limits',
+        'GET /v1/admin/spending-limits/applied',
+        'GET /v1/admin/spending-limits/id/users',
+        'GET /v1/admin/spending-limits/id/api-keys',
+        'GET /v1/admin/spending-limits/id/spend',
+        'POST /v1/admin/spending-limits/exemptions',
+        'GET /v1/admin/spending-limits/exemptions/e',
+        'GET /v1/admin/spending-limits/exemptions',
+        'DELETE /v1/admin/spending-limits/exemptions/e',
+        'DELETE /v1/admin/spending-limits/id',
       ]);
       for (final r in calls) {
         expect(r.headers['x-api-key'], 'admin');
@@ -236,6 +237,9 @@ void main() {
         lastName: 'B',
       ),
     );
+    expect(calls.last.method, 'POST');
+    expect(calls.last.headers['x-api-key'], 'admin');
+    expect(calls.last.headers['authorization'], isNull);
     expect(user.roleNames, ['member']);
     expect(calls.last.url.path, '/v1/admin/users/single');
     expect(jsonDecode(calls.last.body), isA<Map<String, dynamic>>());
@@ -248,24 +252,34 @@ void main() {
       'hidden_key': '***',
     });
     expect(key.actions.delete, isNull);
-    expect(key.toString(), isNot(contains('secret')));
+    final missingSecret = key.toJson()..['key'] = null;
     expect(
-      AdminApiKeySummary.fromJson(const {
-        'key_id': 'k',
-        'created_at': null,
-        'created_by': null,
-        'expiration_date': null,
-        'name': null,
-        'hidden_key': '***',
-        'last_used': null,
-        'workspace_id': null,
-        'workspace_name': null,
-        'product': null,
-        'service_account_id': null,
-        'user_id': null,
+      () => AdminCreatedApiKey.fromJson(missingSecret),
+      throwsFormatException,
+    );
+    expect(
+      AdminCreatedApiKey.fromJson({
+        ...missingSecret,
+        'actions': const <String, dynamic>{},
       }).key,
       isNull,
     );
+    expect(key.toString(), isNot(contains('secret')));
+    const summary = {
+      'key_id': 'k',
+      'created_at': null,
+      'created_by': null,
+      'expiration_date': null,
+      'name': null,
+      'hidden_key': '***',
+      'last_used': null,
+      'workspace_id': null,
+      'workspace_name': null,
+      'product': null,
+      'service_account_id': null,
+      'user_id': null,
+    };
+    expect(AdminApiKeySummary.fromJson(summary).toJson(), summary);
   });
 
   test(
@@ -296,13 +310,27 @@ void main() {
         'limit': '100',
         'kind': 'agent',
       });
+      final active = <String, dynamic>{
+        ...account,
+        'kind': 'service',
+        'suspended_at': null,
+        'owner_id': null,
+        'owner_type': null,
+      };
+      expect(ServiceAccount.fromJson(active).toJson(), active);
       response = account;
       final suspended = await client.serviceAccounts.suspend(
         serviceAccountId: 'a',
       );
       expect(suspended.suspendedAt, 'now');
+      expect(calls.last.method, 'POST');
+      expect(calls.last.headers['authorization'], 'Bearer workspace');
+      expect(calls.last.headers['x-api-key'], isNull);
       expect(calls.last.url.path, '/v1/service-accounts/a/suspend');
       await client.serviceAccounts.resume(serviceAccountId: 'a');
+      expect(calls.last.method, 'POST');
+      expect(calls.last.headers['authorization'], 'Bearer workspace');
+      expect(calls.last.headers['x-api-key'], isNull);
       expect(calls.last.url.path, '/v1/service-accounts/a/resume');
       await client.serviceAccounts.update(
         serviceAccountId: 'a',
@@ -317,6 +345,8 @@ void main() {
         'user': null,
       };
       expect((await client.billing.getMySpendingLimits()).toJson(), response);
+      expect(calls.last.url.path, '/v1/billing/spending-limits/me');
+      expect(calls.last.method, 'GET');
       expect(calls.last.headers['x-api-key'], 'workspace');
       expect(calls.last.headers['authorization'], isNull);
       response = null;
@@ -332,7 +362,8 @@ void main() {
     () async {
       final raw = MistralClient.withApiKey(
         'workspace',
-        baseUrl: 'https://example.test/proxy/',
+        baseUrl: 'https://example.test/proxy/?hidden=true',
+        defaultHeaders: {'x-proxy-secret': 'example'},
         httpClient: MockClient((r) async {
           calls.add(r);
           return http.Response(
@@ -380,6 +411,10 @@ void main() {
         calls.single.url.path,
         '/proxy/v1/connectors-gateway/my%20service/http/tasks',
       );
+      expect(calls.single.url.queryParametersAll, {
+        'tag': ['a', 'b'],
+      });
+      expect(calls.single.headers['x-proxy-secret'], isNull);
       expect(calls.single.headers['authorization'], 'Bearer workspace');
       expect(calls.single.headers['x-credentials-name'], 'test');
       expect(calls.single.followRedirects, isFalse);
@@ -394,4 +429,178 @@ void main() {
       expect(calls.last.url.path, endsWith('/mcp'));
     },
   );
+
+  test('SDK-only connector codes, credentials, grant and budget windows', () {
+    expect(
+      ConnectorErrorCode.fromJson('service_account_share_not_supported'),
+      ConnectorErrorCode.serviceAccountShareNotSupported,
+    );
+    expect(
+      ConnectorErrorCode.fromJson('shared_credentials_ambiguous'),
+      ConnectorErrorCode.sharedCredentialsAmbiguous,
+    );
+    final config = AuthenticationConfiguration.fromJson(const {
+      'name': 'test',
+      'scope': 'workspace',
+      'authentication_type': 'linear_app',
+      'scopes_outdated': true,
+    });
+    expect(config.scopesOutdated, isTrue);
+    expect(config.authenticationType, OutboundAuthenticationType.linearApp);
+    final grant = OAuthAuthorizationCodeConnectorAuthMethod.fromJson(const {
+      'token_endpoint_auth_method': 'client_secret_basic',
+      'auth_data': {'client_id': 'id'},
+    });
+    expect(grant.toJson()['token_endpoint_auth_method'], 'client_secret_basic');
+    expect(
+      grant
+          .copyWith(
+            tokenEndpointAuthMethod:
+                ConnectorOAuthTokenAuthMethod.privateKeyJwt,
+          )
+          .toJson,
+      throwsArgumentError,
+    );
+    final detail = BillingBudgetDetail.fromJson(const {
+      'reset_at': 'now',
+      'usage_percentage': 0,
+      'initial_budget': 100,
+      'included': true,
+      'windows': [
+        {
+          'name': '5h',
+          'amount': 100,
+          'resets_at': null,
+          'used': 1,
+          'usage_percentage': 1,
+          'counts_for': 'user',
+          'included': true,
+        },
+      ],
+    });
+    expect(detail.windows!.single.included, isTrue);
+    expect(BillingBudgetDetail.fromJson(detail.toJson()), detail);
+  });
+  test('single-user validation does not restrict bulk creation', () async {
+    const req = CreateAdminUserRequest(
+      email: 'a@example.test',
+      firstName: 'A',
+      lastName: 'B',
+      subscriptionTypes: [AdminPlanType.api],
+    );
+    await expectLater(
+      () => admin.users.createSingle(request: req),
+      throwsArgumentError,
+    );
+    await expectLater(
+      () => admin.users.createSingle(
+        request: req.copyWith(
+          subscriptionTypes: null,
+          roleNames: const ['member', 'member'],
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(calls, isEmpty);
+    expect(req.toJson()['subscription_types'], ['API']);
+    expect(
+      const CreateAdminLimitRequest(
+        amount: 2,
+        period: 'none',
+        periodCount: 1,
+        target: SpendingLimitTarget(type: 'every_user'),
+      ).toJson,
+      throwsArgumentError,
+    );
+    expect(
+      const CreateAdminLimitRequest(
+        amount: 2,
+        period: 'month',
+        product: 'all',
+        target: SpendingLimitTarget(type: 'every_api_key'),
+      ).toJson,
+      throwsArgumentError,
+    );
+  });
+  test(
+    'malformed proxy members stop parsing and status codes are decimal',
+    () async {
+      var status = 'bad member, connectors-gateway; error=denied';
+      final raw = MistralClient.withApiKey(
+        'workspace',
+        httpClient: MockClient(
+          (_) async =>
+              http.Response('', 400, headers: {'proxy-status': status}),
+        ),
+      );
+      addTearDown(raw.close);
+      final gateway = raw.connectors.gateway(connectorIdOrName: 'test');
+      await (await gateway.send('GET')).stream.drain<void>();
+      status = 'connectors-gateway; error=denied; status-code=0x10';
+      await expectLater(
+        gateway.send('GET'),
+        throwsA(
+          isA<ConnectorGatewayException>().having(
+            (e) => e.proxyStatusCode,
+            'status',
+            isNull,
+          ),
+        ),
+      );
+    },
+  );
+  for (final timeout in [false, true]) {
+    test(
+      'gateway cleans up late responses after ${timeout ? "timeout" : "cancellation"}',
+      () async {
+        final transport = _PendingClient();
+        final raw = MistralClient(
+          config: MistralConfig(
+            timeout: Duration(milliseconds: timeout ? 100 : 5000),
+          ),
+          httpClient: transport,
+        );
+        addTearDown(raw.close);
+        final abort = async.Completer<void>();
+        final result = raw.connectors
+            .gateway(connectorIdOrName: 'test')
+            .sendMcp('GET', abortTrigger: abort.future);
+        final request = await transport.started.future;
+        if (!timeout) abort.complete();
+        await expectLater(
+          result,
+          throwsA(
+            timeout
+                ? isA<async.TimeoutException>()
+                : isA<http.RequestAbortedException>(),
+          ),
+        );
+        await request.abortTrigger;
+        final canceled = async.Completer<void>();
+        final stream = async.StreamController<List<int>>(
+          onCancel: canceled.complete,
+        );
+        transport.response.complete(http.StreamedResponse(stream.stream, 200));
+        await canceled.future.timeout(const Duration(seconds: 2));
+        await stream.close();
+        expect(transport.closed, isFalse);
+      },
+    );
+  }
+}
+
+class _PendingClient extends http.BaseClient {
+  final started = async.Completer<http.AbortableRequest>();
+  final response = async.Completer<http.StreamedResponse>();
+  bool closed = false;
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    started.complete(request as http.AbortableRequest);
+    return response.future;
+  }
+
+  @override
+  void close() {
+    closed = true;
+  }
 }

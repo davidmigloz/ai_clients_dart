@@ -687,6 +687,12 @@ class CreateAdminLimitRequest {
         }.contains(product)) {
       throw ArgumentError('Invalid product.');
     }
+    if (period == 'none' && (periodCount != null || anchor != null)) {
+      throw ArgumentError('A fixed limit has no period count or anchor.');
+    }
+    if (target.type == 'every_api_key' && product != null && product != 'api') {
+      throw ArgumentError('The default API key limit only counts API usage.');
+    }
     if ((anchor == 'start') != (anchorAt != null)) {
       throw ArgumentError('anchorAt is required exactly for a start anchor.');
     }

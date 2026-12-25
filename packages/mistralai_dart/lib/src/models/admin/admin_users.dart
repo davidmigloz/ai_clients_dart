@@ -31,7 +31,7 @@ class AdminOrganizationUsersPage {
   /// Maximum number of results per page.
   final int? pageSize;
 
-  /// Total number of users and invitations that match the request.
+  /// Total matching members, excluding invitations. Null with cursor paging.
   final int? total;
 
   /// Parses a [AdminOrganizationUsersPage] from JSON.

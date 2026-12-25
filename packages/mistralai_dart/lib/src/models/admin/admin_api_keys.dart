@@ -187,7 +187,8 @@ class AdminCreatedApiKey {
     if (json['hidden_key'] == null) {
       throw const FormatException('AdminCreatedApiKey: missing hidden_key');
     }
-    if (!json.containsKey('key')) {
+    if (!json.containsKey('key') ||
+        (json['key'] == null && json['actions'] == null)) {
       throw const FormatException('AdminCreatedApiKey: missing key');
     }
     if (json['key_id'] == null) {
@@ -329,6 +330,9 @@ class AdminDeletedApiKey {
 /// Administrative api key summary.
 @immutable
 class AdminApiKeySummary {
+  bool get _hasLegacyActions =>
+      canDelete != null || actions.delete != null || actions.rotate != null;
+
   /// Creates a [AdminApiKeySummary].
   const AdminApiKeySummary({
     required this.actions,
@@ -468,18 +472,19 @@ class AdminApiKeySummary {
   Map<String, dynamic> toJson() => {
     if (actions.delete != null || actions.rotate != null)
       'actions': actions.toJson(),
-    'can_delete': canDelete,
+    if (_hasLegacyActions) 'can_delete': canDelete,
     'created_at': createdAt,
     'created_by': createdBy,
     'expiration_date': expirationDate,
     'hidden_key': hiddenKey,
-    'key': key,
+    if (key != null || _hasLegacyActions) 'key': key,
     'key_id': keyId,
     'last_used': lastUsed,
     'name': name,
     'product': product?.toJson(),
-    'service_account_id': ?serviceAccountId,
-    'user_id': ?userId,
+    if (serviceAccountId != null || !_hasLegacyActions)
+      'service_account_id': serviceAccountId,
+    if (userId != null || !_hasLegacyActions) 'user_id': userId,
     'workspace_id': workspaceId,
     'workspace_name': workspaceName,
   };
