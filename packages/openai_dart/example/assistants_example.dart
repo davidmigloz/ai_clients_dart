@@ -1,10 +1,10 @@
 // ignore_for_file: avoid_print, deprecated_member_use_from_same_package, unreachable_from_main
-/// Example demonstrating the Assistants API with OpenAI.
+/// Historical Assistants example for compatible providers.
 ///
 /// This example shows how to create assistants, threads, and runs.
 /// Run with: dart run example/assistants_example.dart
 ///
-/// Note: The Assistants API is deprecated. Use the Responses API instead.
+/// The hosted Assistants API shut down on August 26, 2026. Use the Responses API instead.
 library;
 
 import 'dart:io';

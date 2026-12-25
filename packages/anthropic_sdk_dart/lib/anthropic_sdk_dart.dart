@@ -93,6 +93,7 @@ export 'src/models/content/browser_state.dart';
 export 'src/models/content/citations_config.dart';
 export 'src/models/content/content_block.dart';
 export 'src/models/content/image_transformations.dart';
+export 'src/models/content/incomplete_content_block.dart';
 export 'src/models/content/input_content_block.dart';
 export 'src/models/content/web_fetch_result_error.dart'
     show WebFetchToolResultErrorCode;

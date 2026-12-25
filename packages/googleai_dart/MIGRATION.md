@@ -6,6 +6,31 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Migrating from v14.x
+
+### Schema and model calls
+
+SchemaType now includes JSON null. Add a branch to exhaustive switches.
+For example, replace the previous fallback for an unrecognized type.
+
+```dart
+// Before
+bool isUnknown(SchemaType type) => type == SchemaType.unspecified;
+
+// After
+String describeType(SchemaType type) => switch (type) {
+  SchemaType.nullType => 'JSON null',
+  SchemaType.unspecified => 'unspecified',
+  _ => type.name,
+};
+```
+
+Projectless Cloud configuration continues to work for supported Interactions
+calls. Use a scoped client for model requests. The client now rejects an
+incomplete model route before sending it. Implementations of ModelsResource
+must implement computeTokens. Overrides of extended copyWith methods need
+the new optional named parameters.
+
 ## Migrating from v13.x to v14.0.0
 
 Handle new cases in exhaustive switches and check nullable file timestamps.

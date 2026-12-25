@@ -27,8 +27,8 @@ class MessageDelta {
 
   /// Structured information about why model output stopped.
   ///
-  /// This is non-null when [stopReason] is [StopReason.refusal].
-  final RefusalStopDetails? stopDetails;
+  /// Beta responses can include details for any stop reason.
+  final StopDetails? stopDetails;
 
   /// Whether the delta specifies stop details, including an explicit null.
   final bool hasStopDetails;
@@ -82,9 +82,7 @@ class MessageDelta {
       hasStopReason: json.containsKey('stop_reason'),
       stopReasonValue: stopReasonValue,
       stopDetails: json['stop_details'] != null
-          ? RefusalStopDetails.fromJson(
-              json['stop_details'] as Map<String, dynamic>,
-            )
+          ? StopDetails.fromJson(json['stop_details'] as Map<String, dynamic>)
           : null,
       hasStopDetails: json.containsKey('stop_details'),
       stopSequence: json['stop_sequence'] as String?,
@@ -120,7 +118,7 @@ class MessageDelta {
       hasStopReason: replaceStopReason || hasStopReason,
       stopReasonValue: replaceStopReason ? null : _rawStopReason,
       stopDetails: replaceStopDetails
-          ? stopDetails as RefusalStopDetails?
+          ? stopDetails as StopDetails?
           : this.stopDetails,
       hasStopDetails: replaceStopDetails || hasStopDetails,
       stopSequence: replaceStopSequence

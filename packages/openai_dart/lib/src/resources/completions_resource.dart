@@ -9,7 +9,7 @@ import 'streaming_resource.dart';
 
 /// Resource for Completions API operations (Legacy).
 ///
-/// **Note:** This API is deprecated. Use chat completions for new applications.
+/// Historical example for compatible providers. On OpenAI use Responses.
 ///
 /// Access this resource through [OpenAIClient.completions].
 ///
@@ -18,8 +18,8 @@ import 'streaming_resource.dart';
 /// ```dart
 /// final completion = await client.completions.create(
 ///   CompletionRequest(
-///     model: 'gpt-3.5-turbo-instruct',
-///     prompt: 'Say this is a test',
+///     model: 'legacy-instruct-model',
+///     prompt: CompletionPrompt.text('Say this is a test'),
 ///     maxTokens: 10,
 ///   ),
 /// );
@@ -55,8 +55,8 @@ class CompletionsResource extends ResourceBase with StreamingResource {
   /// ```dart
   /// final completion = await client.completions.create(
   ///   CompletionRequest(
-  ///     model: 'gpt-3.5-turbo-instruct',
-  ///     prompt: 'Once upon a time',
+  ///     model: 'legacy-instruct-model',
+  ///     prompt: CompletionPrompt.text('Once upon a time'),
   ///     maxTokens: 50,
   ///   ),
   /// );
@@ -126,8 +126,8 @@ class CompletionsResource extends ResourceBase with StreamingResource {
   /// ```dart
   /// final stream = client.completions.createStream(
   ///   CompletionRequest(
-  ///     model: 'gpt-3.5-turbo-instruct',
-  ///     prompt: 'Once upon a time',
+  ///     model: 'legacy-instruct-model',
+  ///     prompt: CompletionPrompt.text('Once upon a time'),
   ///     maxTokens: 50,
   ///   ),
   /// );

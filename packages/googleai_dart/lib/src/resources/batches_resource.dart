@@ -112,7 +112,7 @@ class BatchesResource extends ResourceBase {
     required GenerateContentBatch batch,
     String? updateMask,
   }) async {
-    validateBatchFunctionArguments(batch);
+    validateBatchFunctionArguments(config, batch);
     final queryParams = <String, String>{'updateMask': ?updateMask};
 
     final url = requestBuilder.buildUrl(

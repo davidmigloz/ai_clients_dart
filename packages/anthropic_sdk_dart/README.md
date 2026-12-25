@@ -339,6 +339,12 @@ The stream emits a terminal `ErrorEvent` for an in-band API error. Its
 same event. Future event types arrive as
 `UnknownMessageStreamEvent` and retain their JSON payload.
 
+In the resumption beta, `Message.incompleteContent` holds unfinished output.
+Never parse partial JSON or run an unfinished tool. Only complete blocks
+belong in the next request. Delta helpers skip replayed output while
+`finalMessage()` includes the full text. Raw event consumers can check
+`ContentBlockDeltaEvent.replayed` and `ContentBlockStopEvent.incomplete`.
+
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart)
 
 </details>
@@ -377,7 +383,7 @@ final result = await client.messages.parse(
 print(result.parsedOutput);
 ```
 
-`parseStream(...).finalParsedMessage()` decodes after streaming finishes. The result keeps the original message, including refusal details and token usage. For a refusal, tool request, or truncated generation, inspect the raw stop reason. The decoder handles application validation. Supply a schema compatible with your selected model and platform.
+`parseStream(...).finalParsedMessage()` decodes after streaming finishes. The result keeps the original message, including refusal details and token usage. For a refusal, tool request, truncated generation, or `StopReason.schemaEnforcementFailed`, inspect the stop reason and raw text. A schema enforcement failure can occur on models after Claude 5.5 even with strict tool calls. The decoder handles application validation. Supply a schema compatible with your selected model and platform.
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart)
 

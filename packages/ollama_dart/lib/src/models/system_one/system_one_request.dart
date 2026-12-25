@@ -9,8 +9,9 @@ import 'system_one_question.dart';
 
 /// Request for the System One decision API, available in Ollama v0.35.0+.
 ///
-/// Each question is evaluated independently against the shared state and full
-/// question schema. The server validates limits and never truncates input.
+/// Encoders may process questions together or individually. The Dart API
+/// requires state and instructions. To use the question name as the default
+/// description on Clef, pass `SystemOneContent.scalar(null)` for instructions.
 /// Cloud models can be used through a signed-in local server (v0.40.5+) with a
 /// `:cloud` model name, or directly with a client configured for `ollama.com`.
 @immutable
@@ -73,7 +74,7 @@ class SystemOneRequest {
           ? null
           : systemOneString(json['runner'], 'SystemOneRequest.runner'),
       state: SystemOneContent.fromJson(
-        json['state'],
+        systemOneRequired(json, 'state', 'SystemOneRequest'),
         context: 'SystemOneRequest.state',
       ),
       images: images == null

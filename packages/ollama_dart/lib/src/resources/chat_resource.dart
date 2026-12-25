@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/chat/chat_request.dart';
 import '../models/chat/chat_response.dart';
 import '../models/chat/chat_stream_event.dart';
+import '../utils/native_request.dart';
 import 'base_resource.dart';
 import 'streaming_resource.dart';
 
@@ -38,7 +39,7 @@ class ChatResource extends ResourceBase with StreamingResource {
 
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(requestData.toJson());
+      ..body = encodeNativeRequest(requestData.toJson());
 
     final response = await interceptorChain.execute(httpRequest);
 
@@ -69,7 +70,7 @@ class ChatResource extends ResourceBase with StreamingResource {
 
         final httpRequest = http.Request('POST', url)
           ..headers.addAll(headers)
-          ..body = jsonEncode(requestData.toJson());
+          ..body = encodeNativeRequest(requestData.toJson());
         return httpRequest;
       },
       abortTrigger: abortTrigger,

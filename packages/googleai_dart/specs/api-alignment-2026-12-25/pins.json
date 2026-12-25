@@ -1,0 +1,12 @@
+{
+  "openapi.json": "0fd965903a2e57b27bc8da78dec2c47c748d3901ac6f6e2f7d7383926a03e1df",
+  "openapi-interactions.json": "565aa2c65f09fda6a470e207a82f4d5596cd0f64769de24e208babb143352128",
+  "live-api-schema.json": "669aad1d9a3102e06c33a43b44d5f4d6c5c600f9ce04f02ecce8bc0164edfb70",
+  "live-api-schema.source.json": "669aad1d9a3102e06c33a43b44d5f4d6c5c600f9ce04f02ecce8bc0164edfb70",
+  "spec_metadata.json": "361c5619f349b1243e8d09f777d04032e627e32a550456814d0a9ff84691d784",
+  "interactions.raw.json": "587623a2c6d1e84489a1aa2f435adc9ec0e2f6633f87e6b693d6a7a701b96328",
+  "latest-interactions.json": "ee71176eed32500f7129d242b3e6de50d90254b88ca8e1b670f31026ec516bde",
+  "latest-live.json": "4753430c5525e8e87fe046797fe296f683c16170739f0089c86a2d048cdf335f",
+  "js-genai": "07312814319c71ab8cdafabbd571242c280c2b04",
+  "python-genai": "fbf8b6b61fd370863164474307e48c71bcbc0962"
+}

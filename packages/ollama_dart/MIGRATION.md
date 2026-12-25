@@ -6,6 +6,54 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Migrating from v5.x (unreleased)
+
+### Model inspection and generation options
+
+Existing const calls, constructor tear-offs and the joined license remain valid.
+Custom implementations of `ShowResponse` must add `List<String>? licenses`,
+`int? servingContextLength` and the corresponding optional `Object?` parameters
+to `copyWith`. Regenerate mocks or use the concrete response.
+
+```dart
+// Before
+String? joined(ShowResponse model) => model.license;
+
+// After
+List<String> layers(ShowResponse model) => model.licenses ?? [?model.license];
+```
+
+A single stop string now travels as a one-element array to match the server
+decoder. Keep existing factories and stored JSON. Update request snapshots
+that expected a scalar at `options.stop` or `parameters.stop`.
+
+### System One JSON values
+
+Nemotron accepts scalar state and instructions and can return structured
+score labels. Include `SystemOneScalarContent` in exhaustive switches.
+`SystemOneContent.toJson()` now returns `Object?`. A null value is distinct
+from a missing state or instructions key. Choice criteria, score criteria
+and score legends now hold `Object?` values. Existing string inputs still work.
+Regenerate implementations and mocks with the wider read and copy types.
+
+```dart
+// Before
+String? label(SystemOneScoreAnswer answer) => answer.legend['0'];
+
+// After
+String? textLabel(SystemOneScoreAnswer answer) => switch (answer.legend['0']) {
+  final String text => text,
+  _ => null,
+};
+
+Object? value(SystemOneContent content) => switch (content) {
+  SystemOneStringContent(:final value) => value,
+  SystemOneObjectContent(:final value) => value,
+  SystemOneArrayContent(:final values) => values,
+  SystemOneScalarContent(:final value) => value,
+};
+```
+
 ## Migrating from v4.x to v5.0.0
 
 `EmbedInput` gains two variants for media and mixed batches. Update exhaustive

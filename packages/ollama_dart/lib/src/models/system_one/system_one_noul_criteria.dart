@@ -5,66 +5,85 @@ import '_system_one_helpers.dart';
 
 /// Optional descriptions for the false and true outcomes of a Noul question.
 ///
-/// Omitted descriptions use the server defaults of `No` and `Yes`.
+/// Omitted descriptions use model defaults. Use [SystemOneNoulCriteria.fromJson] for
+/// arbitrary descriptions, including explicit nulls, on compatible models.
 @immutable
 class SystemOneNoulCriteria {
   /// Creates descriptions for either or both outcomes.
-  const SystemOneNoulCriteria({this.falseDescription, this.trueDescription});
+  const SystemOneNoulCriteria({
+    String? falseDescription,
+    String? trueDescription,
+  }) : _values = null,
+       _falseText = falseDescription,
+       _trueText = trueDescription;
 
-  /// Description of the false outcome; omitted when null.
-  final String? falseDescription;
+  const SystemOneNoulCriteria._(this._values)
+    : _falseText = null,
+      _trueText = null;
+  final String? _falseText;
+  final String? _trueText;
+  final Map<String, dynamic>? _values;
 
-  /// Description of the true outcome; omitted when null.
-  final String? trueDescription;
+  /// Text description of the false outcome, or null for omitted or non-text values.
+  String? get falseDescription => switch (_values?['false']) {
+    final String text => text,
+    _ => _falseText,
+  };
 
-  /// Creates criteria from JSON, rejecting unknown outcomes and null values.
+  /// Text description of the true outcome, or null for omitted or non-text values.
+  String? get trueDescription => switch (_values?['true']) {
+    final String text => text,
+    _ => _trueText,
+  };
+
+  /// Decodes ordered descriptions. Only the two outcome keys are valid.
   factory SystemOneNoulCriteria.fromJson(Map<String, dynamic> json) {
     if (json.keys.any((key) => key != 'false' && key != 'true')) {
-      throw const FormatException(
-        'SystemOneNoulCriteria may contain only false and true descriptions',
-      );
+      throw const FormatException('Expected only false and true outcomes');
     }
-    return SystemOneNoulCriteria(
-      falseDescription: json.containsKey('false')
-          ? systemOneString(json['false'], 'SystemOneNoulCriteria.false')
-          : null,
-      trueDescription: json.containsKey('true')
-          ? systemOneString(json['true'], 'SystemOneNoulCriteria.true')
-          : null,
+    return SystemOneNoulCriteria._(
+      systemOneFreezeJson(json, 'SystemOneNoulCriteria')!
+          as Map<String, dynamic>,
     );
   }
 
-  /// Converts to JSON, omitting unspecified outcome descriptions.
-  Map<String, dynamic> toJson() => {
-    if (falseDescription != null) 'false': falseDescription,
-    if (trueDescription != null) 'true': trueDescription,
-  };
+  /// Returns all supplied JSON descriptions including explicit null values.
+  Map<String, dynamic> toJson() => _values == null
+      ? {
+          if (falseDescription != null) 'false': falseDescription,
+          if (trueDescription != null) 'true': trueDescription,
+        }
+      : {..._values};
 
-  /// Creates a copy; passing null clears an outcome description.
+  /// Replaces descriptions, retaining omitted values. Null clears the key.
   SystemOneNoulCriteria copyWith({
     Object? falseDescription = unsetCopyWithValue,
     Object? trueDescription = unsetCopyWithValue,
-  }) => SystemOneNoulCriteria(
-    falseDescription: falseDescription == unsetCopyWithValue
-        ? this.falseDescription
-        : falseDescription as String?,
-    trueDescription: trueDescription == unsetCopyWithValue
-        ? this.trueDescription
-        : trueDescription as String?,
-  );
+  }) {
+    final values = {...toJson()};
+    void replace(String key, Object? value) {
+      if (identical(value, unsetCopyWithValue)) return;
+      if (value == null) {
+        values.remove(key);
+      } else {
+        values[key] = value;
+      }
+    }
+
+    replace('false', falseDescription);
+    replace('true', trueDescription);
+    return SystemOneNoulCriteria.fromJson(values);
+  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SystemOneNoulCriteria &&
-          falseDescription == other.falseDescription &&
-          trueDescription == other.trueDescription;
+          systemOneJsonEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(falseDescription, trueDescription);
+  int get hashCode => systemOneJsonHash(toJson());
 
   @override
-  String toString() =>
-      'SystemOneNoulCriteria(falseDescription: $falseDescription, '
-      'trueDescription: $trueDescription)';
+  String toString() => 'SystemOneNoulCriteria(${toJson().length} entries)';
 }

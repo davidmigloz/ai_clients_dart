@@ -42,7 +42,7 @@ class TokenLogprob {
       token: token == unsetCopyWithValue ? this.token : token as String?,
       logprob: logprob == unsetCopyWithValue
           ? this.logprob
-          : logprob as double?,
+          : (logprob as num?)?.toDouble(),
       bytes: bytes == unsetCopyWithValue ? this.bytes : bytes as List<int>?,
     );
   }
@@ -115,7 +115,7 @@ class Logprob {
       token: token == unsetCopyWithValue ? this.token : token as String?,
       logprob: logprob == unsetCopyWithValue
           ? this.logprob
-          : logprob as double?,
+          : (logprob as num?)?.toDouble(),
       bytes: bytes == unsetCopyWithValue ? this.bytes : bytes as List<int>?,
       topLogprobs: topLogprobs == unsetCopyWithValue
           ? this.topLogprobs

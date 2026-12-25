@@ -213,6 +213,10 @@ final response = await client.chat.create(
 print('Cached prompt tokens: ${response.promptEvalCachedCount}');
 ```
 
+Model inspection also returns `details.licenses` in layer order when available. Use `details.license` as a fallback for older servers. A positive `details.servingContextLength` is the configured local limit per request. On v0.40.26, use normal `models.show` with a local GGUF model and explicit context to read this limit. All-manifest responses omit it. The architecture maximum in `modelInfo` can be larger.
+
+Native requests encode `StopSequence.string('END')` as `["END"]`, including a scalar stop in saved model parameters. Standalone JSON preserves its original shape. Ollama rejects new LoRA adapters and saved `typical_p` settings.
+
 Thinking values are model-defined; use a value returned by `thinking.values`. `promptEvalCount` includes cached prompt tokens, while `promptEvalDuration` measures uncached prompt evaluation. The cached count is nullable because older servers omit it.
 
 → [Full model-inspection example](example/models_example.dart)
@@ -582,7 +586,23 @@ final response = await client.systemOne.create(
 print(response.answers['intent']);
 ```
 
-State and instructions also accept `SystemOneContent.object(...)` and `SystemOneContent.array(...)`, serialized as JSON text. Send 1–64 named questions; choice questions need 2–26 criteria locally (up to 255 in the cloud), and score questions need 2–10 criteria. A `noul` answer is a probability of true. A score is the probability-weighted average of zero-based criterion indices. Confidence measures probability concentration, not calibrated correctness. Questions are evaluated independently against the shared state. Set `SystemOneRequest.images` to base64 file contents shared by all questions, in order. Vision models accept images; audio-capable models also accept WAV clips in this field. URLs, data URLs, and video input are unsupported. The optional `runner` selects a local variant, and responses can report `promptEvalCachedCount`. Direct cloud access uses `OllamaClient.withApiKey(key, baseUrl: 'https://ollama.com')`.
+Use `SystemOneContent.object(...)` and `SystemOneContent.array(...)` for JSON state or instructions. Send 1–64 named questions. A `noul` answer is the probability of true. A score is the probability-weighted average of zero-based criterion indices. Confidence measures probability concentration. It does not estimate correctness.
+
+Ollama v0.40.26 validates criteria by model. For portable prompts use string descriptions. For models supporting structured descriptions, choice and score criteria and score legends can include nested JSON. Use `SystemOneNoulCriteria.fromJson` to preserve explicit nulls separately from omitted descriptions.
+
+| Local decision encoder | Choice count | Score levels |
+| --- | --- | --- |
+| Default, Clef and D1 | 2–26 | 2–10 |
+| Strands | 2–255 | 2–10 |
+| PPLX | 1–255 | 2–10 |
+| D3 | 1–255 | 2–10 distinct nonempty descriptions |
+| AutoTrust | 2–255 | Exactly six distinct nonempty descriptions |
+| Kev | 1–255 | 1–255 |
+| Nemotron Decision | 2–256 | 2–256, subject to checkpoint limits |
+
+Dart requires both state and instructions keys even when an encoder permits omissions. On Clef, `SystemOneContent.scalar(null)` instructions use the question name. D3 also permits an empty string as state. Nemotron accepts JSON scalars in state and instructions, including `SystemOneContent.scalar(null)`. It does not accept media. See the [Nemotron example](example/decision_json_example.dart).
+
+Set `SystemOneRequest.images` to base64 file contents shared by all questions, in order. Vision models accept images. Audio-capable models can also accept WAV clips in this field. URLs, data URLs and video input are unsupported. The optional `runner` selects a local variant, and responses can report `promptEvalCachedCount`. Direct cloud access uses `OllamaClient.withApiKey(key, baseUrl: 'https://ollama.com')`. Consult the [decision guide](https://docs.ollama.com/capabilities/decision) for separate cloud limits and supported models.
 
 → [Full example with all question types](example/system_one_example.dart)
 
@@ -698,6 +718,7 @@ See the [example/](example/) directory for complete examples:
 | [`account_example.dart`](example/account_example.dart) | Cloud balance and usage |
 | [`models_example.dart`](example/models_example.dart) | Model management |
 | [`system_one_example.dart`](example/system_one_example.dart) | Choice, yes/no, and score decisions |
+| [`decision_json_example.dart`](example/decision_json_example.dart) | Structured System One scoring |
 | [`blobs_example.dart`](example/blobs_example.dart) | Binary upload and file-based model creation |
 | [`web_example.dart`](example/web_example.dart) | Hosted web search and page fetch |
 | [`image_generation_example.dart`](example/image_generation_example.dart) | Experimental image generation (unavailable in Ollama 0.40.14) |

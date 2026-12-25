@@ -467,6 +467,10 @@ LogprobsResult? _mergeGenerationLogprobs(
 ) => previous == null || next == null
     ? next ?? previous
     : LogprobsResult(
+        logProbabilitySum:
+            previous.logProbabilitySum == null && next.logProbabilitySum == null
+            ? null
+            : (previous.logProbabilitySum ?? 0) + (next.logProbabilitySum ?? 0),
         topCandidates: _appendGenerationLists(
           previous.topCandidates,
           next.topCandidates,

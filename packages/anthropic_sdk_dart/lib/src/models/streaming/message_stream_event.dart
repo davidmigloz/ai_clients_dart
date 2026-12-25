@@ -301,12 +301,20 @@ class ContentBlockDeltaEvent extends MessageStreamEvent {
   /// The delta update.
   final ContentBlockDelta delta;
 
+  /// Whether this output was already displayed before resumption.
+  final bool? replayed;
+
   /// Creates a [ContentBlockDeltaEvent].
-  const ContentBlockDeltaEvent({required this.index, required this.delta});
+  const ContentBlockDeltaEvent({
+    this.replayed,
+    required this.index,
+    required this.delta,
+  });
 
   /// Creates a [ContentBlockDeltaEvent] from JSON.
   factory ContentBlockDeltaEvent.fromJson(Map<String, dynamic> json) {
     return ContentBlockDeltaEvent(
+      replayed: json['replayed'] as bool?,
       index: json['index'] as int,
       delta: ContentBlockDelta.fromJson(json['delta'] as Map<String, dynamic>),
     );
@@ -315,13 +323,21 @@ class ContentBlockDeltaEvent extends MessageStreamEvent {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
+    'replayed': ?replayed,
     'index': index,
     'delta': delta.toJson(),
   };
 
   /// Creates a copy with replaced values.
-  ContentBlockDeltaEvent copyWith({int? index, ContentBlockDelta? delta}) {
+  ContentBlockDeltaEvent copyWith({
+    Object? replayed = unsetCopyWithValue,
+    int? index,
+    ContentBlockDelta? delta,
+  }) {
     return ContentBlockDeltaEvent(
+      replayed: identical(replayed, unsetCopyWithValue)
+          ? this.replayed
+          : replayed as bool?,
       index: index ?? this.index,
       delta: delta ?? this.delta,
     );
@@ -332,14 +348,16 @@ class ContentBlockDeltaEvent extends MessageStreamEvent {
       identical(this, other) ||
       other is ContentBlockDeltaEvent &&
           runtimeType == other.runtimeType &&
+          replayed == other.replayed &&
           index == other.index &&
           delta == other.delta;
 
   @override
-  int get hashCode => Object.hash(index, delta);
+  int get hashCode => Object.hash(index, delta, replayed);
 
   @override
-  String toString() => 'ContentBlockDeltaEvent(index: $index, delta: $delta)';
+  String toString() =>
+      'ContentBlockDeltaEvent(replayed: $replayed, index: $index, delta: $delta)';
 }
 
 /// Event indicating the end of a content block.
@@ -351,20 +369,38 @@ class ContentBlockStopEvent extends MessageStreamEvent {
   /// The index of the content block that finished.
   final int index;
 
+  /// Whether to exclude the unfinished block from completed content.
+  final bool? incomplete;
+
   /// Creates a [ContentBlockStopEvent].
-  const ContentBlockStopEvent({required this.index});
+  const ContentBlockStopEvent({this.incomplete, required this.index});
 
   /// Creates a [ContentBlockStopEvent] from JSON.
   factory ContentBlockStopEvent.fromJson(Map<String, dynamic> json) {
-    return ContentBlockStopEvent(index: json['index'] as int);
+    return ContentBlockStopEvent(
+      incomplete: json['incomplete'] as bool?,
+      index: json['index'] as int,
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'index': index};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'incomplete': ?incomplete,
+    'index': index,
+  };
 
   /// Creates a copy with replaced values.
-  ContentBlockStopEvent copyWith({int? index}) {
-    return ContentBlockStopEvent(index: index ?? this.index);
+  ContentBlockStopEvent copyWith({
+    Object? incomplete = unsetCopyWithValue,
+    int? index,
+  }) {
+    return ContentBlockStopEvent(
+      incomplete: identical(incomplete, unsetCopyWithValue)
+          ? this.incomplete
+          : incomplete as bool?,
+      index: index ?? this.index,
+    );
   }
 
   @override
@@ -372,13 +408,15 @@ class ContentBlockStopEvent extends MessageStreamEvent {
       identical(this, other) ||
       other is ContentBlockStopEvent &&
           runtimeType == other.runtimeType &&
+          incomplete == other.incomplete &&
           index == other.index;
 
   @override
-  int get hashCode => index.hashCode;
+  int get hashCode => Object.hash(index, incomplete);
 
   @override
-  String toString() => 'ContentBlockStopEvent(index: $index)';
+  String toString() =>
+      'ContentBlockStopEvent(incomplete: $incomplete, index: $index)';
 }
 
 /// Ping event to keep connection alive.

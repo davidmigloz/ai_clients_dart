@@ -35,11 +35,14 @@ class ModelsResource extends ResourceBase {
 
   static const _endpoint = '/models';
 
-  /// Lists all available models.
+  /// Lists a page of available models.
+  ///
+  /// Keep [order] unchanged and pass the previous page's last ID as [after]
+  /// when [ModelList.hasMore] is true. Omit all options for older servers.
   ///
   /// ## Returns
   ///
-  /// A [ModelList] containing all available models.
+  /// A [ModelList] containing the returned models.
   ///
   /// ## Example
   ///
@@ -54,9 +57,27 @@ class ModelsResource extends ResourceBase {
   ///   print('${model.id}: owned by ${model.ownedBy}');
   /// }
   /// ```
-  Future<ModelList> list({Future<void>? abortTrigger}) async {
+  Future<ModelList> list({
+    int? limit,
+    PageOrder? order,
+    String? after,
+    Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl(_endpoint);
+    if (limit != null) {
+      RangeError.checkValueInInterval(limit, 1, 10000, 'limit');
+    }
+    if (after != null && after.isEmpty) {
+      throw ArgumentError('after cannot be empty');
+    }
+    final url = requestBuilder.buildUrl(
+      _endpoint,
+      queryParams: {
+        if (limit != null) 'limit': '$limit',
+        if (order != null) 'order': order.name,
+        'after': ?after,
+      },
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(

@@ -1,7 +1,7 @@
 // ignore_for_file: avoid_print
 /// Example demonstrating legacy Completions API usage.
 ///
-/// **Note:** This API is deprecated. Use chat completions for new applications.
+/// Historical example for compatible providers. On OpenAI use Responses.
 ///
 /// Run with: dart run example/completions_example.dart
 library;
@@ -19,7 +19,7 @@ Future<void> main() async {
 
     final completion = await client.completions.create(
       const CompletionRequest(
-        model: 'gpt-3.5-turbo-instruct',
+        model: 'legacy-instruct-model',
         prompt: CompletionPrompt.text('Once upon a time'),
         maxTokens: 50,
       ),
@@ -34,7 +34,7 @@ Future<void> main() async {
 
     final stream = client.completions.createStream(
       const CompletionRequest(
-        model: 'gpt-3.5-turbo-instruct',
+        model: 'legacy-instruct-model',
         prompt: CompletionPrompt.text('The quick brown fox'),
         maxTokens: 30,
       ),

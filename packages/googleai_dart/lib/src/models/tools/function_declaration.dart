@@ -31,6 +31,15 @@ enum FunctionDeclarationBehavior {
 
 /// Structured representation of a function declaration.
 class FunctionDeclaration {
+  /// Structured function result.
+  final Schema? response;
+
+  /// JSON Schema alternative to [response].
+  final Map<String, dynamic>? responseJsonSchema;
+
+  /// JSON Schema alternative to [parameters].
+  final Map<String, dynamic>? parametersJsonSchema;
+
   /// The name of the function.
   final String name;
 
@@ -45,6 +54,9 @@ class FunctionDeclaration {
 
   /// Creates a [FunctionDeclaration].
   const FunctionDeclaration({
+    this.response,
+    this.responseJsonSchema,
+    this.parametersJsonSchema,
     required this.name,
     required this.description,
     this.parameters,
@@ -54,6 +66,12 @@ class FunctionDeclaration {
   /// Creates a [FunctionDeclaration] from JSON.
   factory FunctionDeclaration.fromJson(Map<String, dynamic> json) =>
       FunctionDeclaration(
+        response: json['response'] == null
+            ? null
+            : Schema.fromJson(json['response'] as Map<String, dynamic>),
+        responseJsonSchema: json['responseJsonSchema'] as Map<String, dynamic>?,
+        parametersJsonSchema:
+            json['parametersJsonSchema'] as Map<String, dynamic>?,
         name: json['name'] as String,
         description: json['description'] as String,
         parameters: json['parameters'] != null
@@ -65,21 +83,44 @@ class FunctionDeclaration {
       );
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'description': description,
-    'behavior': ?behavior?.toJson(),
-    if (parameters != null) 'parameters': parameters!.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (parameters != null && parametersJsonSchema != null ||
+        response != null && responseJsonSchema != null) {
+      throw ArgumentError(
+        'Specify only one schema per function input or output.',
+      );
+    }
+    return {
+      'response': ?response?.toJson(),
+      'responseJsonSchema': ?responseJsonSchema,
+      'parametersJsonSchema': ?parametersJsonSchema,
+      'name': name,
+      'description': description,
+      'behavior': ?behavior?.toJson(),
+      if (parameters != null) 'parameters': parameters!.toJson(),
+    };
+  }
 
   /// Creates a copy with replaced values.
   FunctionDeclaration copyWith({
+    Object? response = unsetCopyWithValue,
+    Object? responseJsonSchema = unsetCopyWithValue,
+    Object? parametersJsonSchema = unsetCopyWithValue,
     Object? name = unsetCopyWithValue,
     Object? description = unsetCopyWithValue,
     Object? parameters = unsetCopyWithValue,
     Object? behavior = unsetCopyWithValue,
   }) {
     return FunctionDeclaration(
+      response: response == unsetCopyWithValue
+          ? this.response
+          : response as Schema?,
+      responseJsonSchema: responseJsonSchema == unsetCopyWithValue
+          ? this.responseJsonSchema
+          : responseJsonSchema as Map<String, dynamic>?,
+      parametersJsonSchema: parametersJsonSchema == unsetCopyWithValue
+          ? this.parametersJsonSchema
+          : parametersJsonSchema as Map<String, dynamic>?,
       name: name == unsetCopyWithValue ? this.name : name! as String,
       description: description == unsetCopyWithValue
           ? this.description

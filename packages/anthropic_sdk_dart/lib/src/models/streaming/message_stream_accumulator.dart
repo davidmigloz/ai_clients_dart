@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../beta/config/container.dart';
 import '../content/content_block.dart';
+import '../content/incomplete_content_block.dart';
 import '../messages/context_management.dart';
 import '../messages/diagnostics.dart';
 import '../messages/input_transformation.dart';
@@ -51,13 +52,14 @@ class _AccumulatedContentBlock {
 /// Calling [toMessage] mid-stream returns a snapshot that is not affected
 /// by further calls to [add].
 class MessageStreamAccumulator {
+  List<IncompleteContentBlock>? _incomplete;
   String? _id;
   String? _model;
   MessageRole? _role;
   Usage? _usage;
   StopReason? _stopReason;
   String? _stopReasonValue;
-  RefusalStopDetails? _stopDetails;
+  StopDetails? _stopDetails;
   String? _stopSequence;
   Container? _container;
   Diagnostics? _diagnostics;
@@ -87,6 +89,7 @@ class MessageStreamAccumulator {
         }
         _id = message.id;
         _model = message.model;
+        _incomplete = message.incompleteContent?.toList();
         _role = message.role;
         _stopReason = message.stopReason;
         _stopReasonValue = message.stopReasonValue;
@@ -102,6 +105,8 @@ class MessageStreamAccumulator {
         if (_id == null || index != _blocks.length) {
           _invalidBlockSequence = true;
         }
+        if (_incomplete != null) _incomplete = const [];
+        if (contentBlock is FallbackBlock) _model = contentBlock.to.model;
         _blocks.add(_AccumulatedContentBlock(contentBlock));
       case ContentBlockDeltaEvent(:final index, :final delta):
         if (index < 0 || index >= _blocks.length) {
@@ -115,7 +120,16 @@ class MessageStreamAccumulator {
         if (index < 0 || index >= _blocks.length || _blocks[index].stopped) {
           _invalidBlockSequence = true;
         } else {
-          _blocks[index].stopped = true;
+          if (event.incomplete == true) {
+            if (index != _blocks.length - 1) {
+              _invalidBlockSequence = true;
+            } else {
+              final partial = _unfinished(_blocks.removeLast());
+              _incomplete = [?partial];
+            }
+          } else {
+            _blocks[index].stopped = true;
+          }
         }
       case MessageDeltaEvent(
         :final delta,
@@ -141,6 +155,15 @@ class MessageStreamAccumulator {
           throw StateError(
             'Message stream received message_stop before message_start',
           );
+        }
+        // Strict tool calls may be cut short without a block stop. Never
+        // decode their partial input or expose them as executable calls.
+        if ((_stopReason == StopReason.schemaEnforcementFailed ||
+                _stopReason == StopReason.maxTokens) &&
+            _blocks.isNotEmpty &&
+            !_blocks.last.stopped &&
+            _blocks.last.initialBlock is ToolUseBlock) {
+          _blocks.removeLast();
         }
         _receivedStop = true;
       case PingEvent():
@@ -225,9 +248,8 @@ class MessageStreamAccumulator {
   /// The stop reason from the `message_delta` event.
   StopReason? get stopReason => _stopReason;
 
-  /// Structured refusal details, only populated when
-  /// [stopReason] is [StopReason.refusal].
-  RefusalStopDetails? get stopDetails => _stopDetails;
+  /// Structured stop details, including beta continuation status.
+  StopDetails? get stopDetails => _stopDetails;
 
   /// The stop sequence from the `message_delta` event.
   String? get stopSequence => _stopSequence;
@@ -370,6 +392,7 @@ class MessageStreamAccumulator {
       content: [
         for (final block in _blocks) _buildBlock(block, strict: strict),
       ],
+      incompleteContent: _incomplete?.toList(),
       stopReason: _stopReason,
       stopDetails: _stopDetails,
       stopSequence: _stopSequence,
@@ -411,6 +434,7 @@ class MessageStreamAccumulator {
 
   /// Resets all accumulated state.
   void reset() {
+    _incomplete = null;
     _id = null;
     _model = null;
     _role = null;
@@ -432,6 +456,41 @@ class MessageStreamAccumulator {
   }
 
   // -- Internals -------------------------------------------------------------
+
+  IncompleteContentBlock? _unfinished(_AccumulatedContentBlock acc) {
+    final block = acc.initialBlock;
+    if (block is TextBlock) {
+      final text = _buildBlock(acc) as TextBlock;
+      return IncompleteContentBlock.fromJson({
+        'type': 'incomplete_text',
+        'text': text.text,
+        'citations': (text.citations?.isEmpty ?? true)
+            ? null
+            : text.citations!.map((c) => c.toJson()).toList(),
+      });
+    }
+    if (block is ThinkingBlock) {
+      return IncompleteContentBlock.fromJson({
+        'type': 'incomplete_thinking',
+        'thinking': '${block.thinking}${acc.thinkingBuffer}',
+      });
+    }
+    if (block is! ToolUseBlock &&
+        block is! ServerToolUseBlock &&
+        block is! MCPToolUseBlock) {
+      return null;
+    }
+    final wire = block.toJson();
+    return IncompleteContentBlock.fromJson({
+      'type': 'incomplete_${wire['type']}',
+      'name': wire['name'],
+      'tool_use_id': wire['id'],
+      'partial_json': acc.inputJsonBuffer.toString(),
+      'caller': ?wire['caller'],
+      'server_name': ?wire['server_name'],
+      if (block is ToolUseBlock) 'toolset_name': block.toolsetName,
+    });
+  }
 
   ContentBlock _buildBlock(
     _AccumulatedContentBlock acc, {

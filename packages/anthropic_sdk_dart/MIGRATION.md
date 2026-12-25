@@ -6,6 +6,59 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Migrating from 11.x to the next major version
+
+### Handle stops beyond refusals
+
+The beta API can return stop details for any stop reason. Message, delta
+and accumulator getters now return `StopDetails?`. Refusal getters remain
+available, but narrow the type before assigning to a refusal variable or
+calling its `copyWith`.
+
+```dart
+// Before
+RefusalStopDetails? refusalOf(Message message) => message.stopDetails;
+
+// After
+RefusalStopDetails? refusalFor(Message message) {
+  final details = message.stopDetails;
+  return details is RefusalStopDetails ? details : null;
+}
+```
+
+Add `StopReason.serverTimeout`, `StopReason.schemaEnforcementFailed` and
+`RefusalCategory.cryptanalysis` to exhaustive switches. A failed schema
+check can leave invalid JSON. Inspect the raw text and avoid dispatching
+tool calls from that output. Treat continuation tokens as sensitive.
+
+
+### Update response and stream event implementations
+
+Existing constructors still work. Implementations and mocks of `Message`,
+`ContentBlockDeltaEvent` and `ContentBlockStopEvent` need the new nullable
+getters (`incompleteContent`, `replayed` and `incomplete` respectively).
+Regenerate mocks and extend handwritten `copyWith` overrides. Use a private
+sentinel to distinguish omission from an explicit null.
+
+```dart
+// Before, inside a ContentBlockStopEvent subclass
+@override
+ContentBlockStopEvent copyWith({int? index}) =>
+    ContentBlockStopEvent(index: index ?? this.index);
+
+// After, inside the subclass
+static const _unset = Object();
+
+@override
+ContentBlockStopEvent copyWith({int? index, Object? incomplete = _unset}) =>
+    ContentBlockStopEvent(
+      index: index ?? this.index,
+      incomplete: identical(incomplete, _unset)
+          ? this.incomplete
+          : incomplete as bool?,
+    );
+```
+
 ## Migrating from v10.x to v11.0.0
 
 The new default API version changes which inputs Messages accepts. Update your

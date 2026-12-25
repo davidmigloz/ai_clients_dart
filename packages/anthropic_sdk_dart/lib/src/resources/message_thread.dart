@@ -219,7 +219,9 @@ final class MessageThread {
           );
           await for (final event in stream) {
             accumulator.add(event);
-            if (event case ContentBlockStopEvent(:final index)) {
+            if (event case ContentBlockStopEvent(
+              :final index,
+            ) when event.incomplete != true) {
               completedBlocks.add(index);
             }
             if (event is MessageStopEvent && !completed) {
@@ -326,8 +328,9 @@ final class MessageThread {
 
   void _recordReply(_ThreadTurn turn, Message reply) {
     _hasCompletedTurn = true;
-    if (reply.stopReason == StopReason.refusal) {
-      _dropRefusedTurn(turn);
+    if (reply.stopReason == StopReason.refusal ||
+        reply.stopReason == StopReason.schemaEnforcementFailed) {
+      _dropRejectedTurn(turn);
       return;
     }
     final fellBack = reply.usage.iterations?.any(
@@ -350,8 +353,9 @@ final class MessageThread {
   }
 
   void _recordPartial(_ThreadTurn turn, Message reply) {
-    if (reply.stopReason == StopReason.refusal) {
-      _dropRefusedTurn(turn);
+    if (reply.stopReason == StopReason.refusal ||
+        reply.stopReason == StopReason.schemaEnforcementFailed) {
+      _dropRejectedTurn(turn);
       return;
     }
     InputMessage? partial;
@@ -381,7 +385,7 @@ final class MessageThread {
     _staged.clear();
   }
 
-  void _dropRefusedTurn(_ThreadTurn turn) {
+  void _dropRejectedTurn(_ThreadTurn turn) {
     _history = turn.history;
     _interruptedTurn = null;
     _previousMessageId = null;

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
 import '../models/chat/chat.dart';
+import '../models/models/models.dart';
 import '../models/streaming/streaming.dart';
 import 'base_resource.dart';
 import 'streaming_resource.dart';
@@ -88,6 +89,127 @@ class ChatCompletionsResource extends ResourceBase with StreamingResource {
   });
 
   static const _endpoint = '/chat/completions';
+
+  /// Lists stored completions. Filters are combined and metadata uses bracket keys.
+  Future<StoredChatPage<ChatCompletion>> list({
+    String? model,
+    Map<String, String>? metadata,
+    String? after,
+    int? limit,
+    PageOrder? order,
+    Future<void>? abortTrigger,
+  }) async => StoredChatPage.fromJson(
+    await _stored(
+      'GET',
+      query: {
+        'model': ?model,
+        if (metadata != null)
+          for (final entry in metadata.entries)
+            'metadata[${entry.key}]': entry.value,
+        ..._page(after, limit, order),
+      },
+      abortTrigger: abortTrigger,
+    ),
+    _readStoredCompletion,
+  );
+
+  /// Retrieves a stored completion, including any returned metadata.
+  Future<ChatCompletion> retrieve(
+    String completionId, {
+    Future<void>? abortTrigger,
+  }) async => _readStoredCompletion(
+    await _stored('GET', id: completionId, abortTrigger: abortTrigger),
+  );
+
+  /// Updates the stored metadata. Passing null sends an explicit JSON null.
+  Future<ChatCompletion> update(
+    String completionId, {
+    required Map<String, String>? metadata,
+    Future<void>? abortTrigger,
+  }) async => _readStoredCompletion(
+    await _stored(
+      'POST',
+      id: completionId,
+      body: {'metadata': metadata},
+      abortTrigger: abortTrigger,
+    ),
+  );
+
+  /// Deletes a stored completion.
+  Future<ChatCompletionDeleted> delete(
+    String completionId, {
+    Future<void>? abortTrigger,
+  }) async => ChatCompletionDeleted.fromJson(
+    await _stored('DELETE', id: completionId, abortTrigger: abortTrigger),
+  );
+
+  /// Lists the original messages with their storage IDs and separate media parts.
+  Future<StoredChatPage<StoredChatMessage>> listMessages(
+    String completionId, {
+    String? after,
+    int? limit,
+    PageOrder? order,
+    Future<void>? abortTrigger,
+  }) async => StoredChatPage.fromJson(
+    await _stored(
+      'GET',
+      id: completionId,
+      messages: true,
+      query: _page(after, limit, order),
+      abortTrigger: abortTrigger,
+    ),
+    StoredChatMessage.fromJson,
+  );
+
+  static Map<String, String> _page(
+    String? after,
+    int? limit,
+    PageOrder? order,
+  ) => {
+    'after': ?after,
+    if (limit != null) 'limit': '$limit',
+    if (order != null) 'order': order.name,
+  };
+
+  static ChatCompletion _readStoredCompletion(Map<String, dynamic> json) {
+    if (json['object'] != 'chat.completion' ||
+        json['id'] is! String ||
+        json['created'] is! int ||
+        json['model'] is! String ||
+        json['choices'] is! List) {
+      throw const FormatException('Invalid stored Chat completion');
+    }
+    return ChatCompletion.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> _stored(
+    String method, {
+    String? id,
+    bool messages = false,
+    Map<String, String>? query,
+    Map<String, Object?>? body,
+    Future<void>? abortTrigger,
+  }) async {
+    ensureNotClosed?.call();
+    if (id != null && (id.isEmpty || id == '.' || id == '..')) {
+      throw ArgumentError('Invalid completion ID');
+    }
+    final path = id == null
+        ? _endpoint
+        : '$_endpoint/${Uri.encodeComponent(id)}';
+    final url = requestBuilder.buildUrl(
+      messages ? '$path/messages' : path,
+      queryParams: query,
+    );
+    final request = http.Request(method, url)
+      ..headers.addAll(requestBuilder.buildHeaders());
+    if (body != null) request.body = jsonEncode(body);
+    final result = await interceptorChain.execute(
+      request,
+      abortTrigger: abortTrigger,
+    );
+    return jsonDecode(utf8.decode(result.bodyBytes)) as Map<String, dynamic>;
+  }
 
   /// Creates a chat completion.
   ///

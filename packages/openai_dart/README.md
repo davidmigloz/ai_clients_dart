@@ -40,7 +40,7 @@ Dart and Flutter client for the **[OpenAI API](https://platform.openai.com/docs/
 - Responses API: text generation, streaming, conversations, structured output, vision, and tool calling.
 - Chat Completions, Decisions, embeddings, and image and audio generation.
 - Built-in web search, file search, Code Interpreter, computer use, and custom tools.
-- Files, batches, fine-tuning, signed webhooks, and safety resources.
+- Files, batches, signed webhooks, and safety resources.
 - Realtime and Live sessions, persistent Responses WebSockets, Agents, and Vaults.
 - Pure Dart support for Dart and Flutter on mobile, desktop, web, and servers.
 
@@ -726,6 +726,23 @@ Future<void> main() async {
 }
 ```
 
+Set `store: true` to request storage for later retrieval or `store: false`
+to opt out for this request. Omission follows your project's logging settings.
+Use `list` with optional model and metadata filters, `retrieve` for one
+completion, and `listMessages` for the original messages and media parts.
+Use `update` to change metadata and `delete` to remove a stored completion.
+
+```dart
+final chat = client.chat.completions;
+final page = await chat.list(limit: 10, order: PageOrder.desc);
+for (final completion in page.data) {
+  final id = completion.id;
+  if (id == null) continue;
+  final messages = await chat.listMessages(id);
+  print(messages.data.map((message) => message.role));
+}
+```
+
 → [Full example](example/chat_example.dart)
 
 For an OpenAI-compatible provider, pass provider-specific fields using the per-call `extraBody` argument on `create`, `createStream`, or `createStreamWithAccumulator`.
@@ -1022,9 +1039,14 @@ Use `client.batches.create` to submit a JSONL input file for asynchronous proces
 <details>
 <summary><b>How do I fine-tune a model?</b></summary>
 
-Create a job through `client.fineTuning.jobs` with a training file ID, then retrieve its status and resulting model name.
+OpenAI shut down self-serve fine-tuning on December 15, 2026. Job history,
+checkpoint permissions, standalone graders and training limits return HTTP 410.
+Existing permissions remain in effect. Use `client.models.list()` to find
+accessible models. You can run inference until the base model shuts down.
+The job methods remain available for compatible backends.
+[Service changes](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning)
 
-→ [Full example](example/fine_tuning_example.dart)
+→ [Historical example](example/fine_tuning_example.dart)
 
 </details>
 
@@ -1963,10 +1985,13 @@ identity provider and OpenAI's token exchange.
 <details>
 <summary><b>Which models and APIs are retiring?</b></summary>
 
-When model listing or retrieval returns a shutdown date, read it from
+Use `client.models.list(limit: 100, order: PageOrder.desc)`. While
+`page.hasMore == true`, pass `after: page.lastId` and keep the same order.
+Legacy servers may omit pagination. When listing or retrieval returns
+a shutdown date, read it from
 `Model.shutdownDate` in `YYYY-MM-DD` format.
 
-- Reusable prompt objects and Agent Builder retire on November 30, 2026.
+- Reusable prompt objects and Agent Builder retired on November 30, 2026.
   Move prompt content into application code and follow the Agent Builder
   migration guide for existing workflows. ChatKit remains available.
   [Prompt migration](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object) · [Agent Builder migration](https://developers.openai.com/api/docs/guides/agent-builder/migrate-from-agent-builder)
@@ -1991,7 +2016,7 @@ The Videos API and Sora 2 shut down on September 24, 2026. Retained types and th
 <details>
 <summary><b>What is the Evals retirement timeline?</b></summary>
 
-Evals became read-only on October 31 and is scheduled to shut down on November 30, 2026. The retained example documents the historical API. [Promptfoo migration guide](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo)
+Evals became read-only on October 31 and shut down on November 30, 2026. The retained example documents the historical API. [Promptfoo migration guide](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo)
 
 → [Historical example](example/evals_example.dart)
 
@@ -2184,7 +2209,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | API | Support |
 | --- | --- |
 | Responses | HTTP and SSE, persistent WebSockets, bounded lane sessions, steering, opt-in connection recovery, and beta tool-result injection |
-| Chat Completions | Generation and streaming; stored-completion management pending |
+| Chat Completions | Generation, streaming and stored completion management |
 | Decisions | Predicate, choice, and score questions |
 | Embeddings | Text vectors with dimension control |
 | Images | Generation, editing, and streaming |
@@ -2196,7 +2221,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | Batches | Asynchronous batch processing |
 | Models | Listing and retrieval |
 | Moderations | Text and image moderation, plus model-specific image classification |
-| Fine-tuning | Legacy bindings; OpenAI shuts down self-serve fine-tuning endpoints December 15, 2026 |
+| Fine-tuning | Legacy bindings; OpenAI shut down self-serve fine-tuning endpoints December 15, 2026 |
 | Evals | Legacy bindings; OpenAI Evals shut down November 30, 2026 |
 | Conversations | Conversation and item management |
 | Containers | Memory, network policy, skills, and files |

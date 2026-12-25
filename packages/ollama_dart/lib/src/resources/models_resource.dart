@@ -14,6 +14,7 @@ import '../models/models/show_request.dart';
 import '../models/models/show_response.dart';
 import '../models/models/status_event.dart';
 import '../models/models/status_response.dart';
+import '../utils/native_request.dart';
 import 'base_resource.dart';
 import 'streaming_resource.dart';
 
@@ -79,7 +80,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
 
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+      ..body = encodeNativeRequest(request.toJson());
 
     final response = await interceptorChain.execute(httpRequest);
 
@@ -105,7 +106,9 @@ class ModelsResource extends ResourceBase with StreamingResource {
               additionalHeaders: {'Content-Type': 'application/json'},
             ),
           )
-          ..body = jsonEncode(request.copyWith(allManifests: true).toJson());
+          ..body = encodeNativeRequest(
+            request.copyWith(allManifests: true).toJson(),
+          );
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
@@ -132,7 +135,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
 
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(requestData.toJson());
+      ..body = encodeNativeRequest(requestData.toJson());
 
     final response = await interceptorChain.execute(httpRequest);
 
@@ -163,7 +166,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
 
         final httpRequest = http.Request('POST', url)
           ..headers.addAll(headers)
-          ..body = jsonEncode(requestData.toJson());
+          ..body = encodeNativeRequest(requestData.toJson());
         return httpRequest;
       },
       abortTrigger: abortTrigger,

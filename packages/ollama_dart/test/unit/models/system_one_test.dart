@@ -39,7 +39,7 @@ void main() {
     });
 
     test('validates root shape and nested JSON values', () {
-      for (final value in <Object?>[null, true, 42, 1.5]) {
+      for (final value in <Object?>[const Object(), double.infinity]) {
         expect(() => SystemOneContent.fromJson(value), throwsFormatException);
       }
       expect(
@@ -204,8 +204,8 @@ void main() {
         question,
       );
       for (final json in <Map<String, dynamic>>[
-        {'false': null},
-        {'true': true},
+        {'false': double.nan},
+        {'true': const Object()},
         {'yes': 'Yes'},
       ]) {
         expect(
@@ -242,13 +242,13 @@ void main() {
           {'type': 'choice', 'instructions': 'q'},
           {
             'type': 'choice',
-            'instructions': true,
+            'instructions': double.nan,
             'criteria': <String, dynamic>{},
           },
           {
             'type': 'choice',
             'instructions': 'q',
-            'criteria': {'a': 1},
+            'criteria': {'a': double.infinity},
           },
           {'type': 'noul'},
           {
@@ -259,7 +259,7 @@ void main() {
           {
             'type': 'score',
             'instructions': 'q',
-            'criteria': ['a', null],
+            'criteria': ['a', double.nan],
           },
         ]) {
           expect(() => SystemOneQuestion.fromJson(json), throwsFormatException);
@@ -428,7 +428,7 @@ void main() {
       final json = request().toJson();
       for (final entry in <String, Object?>{
         'model': null,
-        'state': true,
+        'state': const Object(),
         'questions': [],
         'keep_alive': false,
         'runner': 42,
@@ -688,7 +688,7 @@ void main() {
         {
           'type': 'score',
           'score': 1,
-          'legend': {'0': 1},
+          'legend': {'0': double.nan},
           'probabilities': <String, dynamic>{},
           'confidence': 0,
         },

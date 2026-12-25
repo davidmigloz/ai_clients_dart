@@ -21,18 +21,31 @@ void validateFunctionArgumentStreaming({
 }
 
 /// Validates a typed request on a route without function argument streaming.
-void validateNonStreamingArguments(GenerateContentRequest? request) =>
-    validateFunctionArgumentStreaming(
-      value: request
-          ?.toolConfig
-          ?.functionCallingConfig
-          ?.streamFunctionCallArguments,
-    );
+void validateNonStreamingArguments(
+  GoogleAIConfig config,
+  GenerateContentRequest? request,
+) {
+  validateCachePolicy(config, request?.cacheControl);
+  validateFunctionArgumentStreaming(
+    value:
+        request?.toolConfig?.functionCallingConfig?.streamFunctionCallArguments,
+  );
+}
+
+/// Cache write controls are currently Developer API only.
+void validateCachePolicy(GoogleAIConfig config, Object? policy) {
+  if (policy != null && config.apiMode == ApiMode.vertexAI) {
+    throw UnsupportedError('cacheControl requires the Gemini Developer API.');
+  }
+}
 
 /// Validates inline generation requests before making a batch request.
-void validateBatchFunctionArguments(GenerateContentBatch batch) {
+void validateBatchFunctionArguments(
+  GoogleAIConfig config,
+  GenerateContentBatch batch,
+) {
   for (final entry
       in batch.inputConfig?.requests?.requests ?? const <InlinedRequest>[]) {
-    validateNonStreamingArguments(entry.request);
+    validateNonStreamingArguments(config, entry.request);
   }
 }

@@ -223,6 +223,16 @@ Vertex AI setup requirements:
 
 ## Usage
 
+On the Developer API, set `GenerateContentRequest.cacheControl` to
+`RequestCacheControl.off` to disable new cache writes while retaining reads.
+Google schedules this policy to take effect on January 12, 2027.
+Omit it to use project defaults. Use `MediaProcessing.auto` on video parts
+for automatic processing. On supported image models, `ImageConfig` accepts
+`ImageTask.upscale`, `ImageTask.svgLayering` and `ImageBackground.transparent`.
+Pair a transparent background with PNG or omit the MIME type. Set
+`ImageMetadata(referenceType: ImageReferenceType.mask)` on the mask part
+and `ImageReferenceType.baseImage` on the source image for masked editing.
+
 ### How do I continue or stream a Gemini interaction?
 
 <details>
@@ -402,7 +412,10 @@ Cloud API keys can use `ApiKeyProvider(..., placement: AuthPlacement.header)`
 with the documented project and location. The client also follows the pinned
 SDK's projectless express route when both the project and location are omitted
 and the Cloud base URL and API mode are configured explicitly. Listing uses
-the project-scoped API.
+the project-scoped API. Model methods such as GenerateContent and countTokens
+also require a project and location on this client. For token IDs and raw
+token bytes, use `await client.models.computeTokens(model: model, contents:
+[Content.text('Hello')])` on Vertex. Individual tokens can split UTF-8 characters.
 [Vertex AI configuration](#configuration) ·
 [Interactions example](example/vertex_interactions_example.dart) ·
 [GenerateContent example](example/vertex_ai_example.dart) ·
@@ -912,6 +925,16 @@ print(execution.interactionId);
 Use `listExecutions(filter: ...)` to inspect matching runs. Use
 `TriggerUpdate(status: TriggerStatus.paused)` with `update` to pause a
 schedule. Pass `updateMask` when a gateway expects the REST update envelope.
+
+Use the Developer v1beta client for managed agents. Call
+`client.agents.templates.list(pageSize: 10)` to discover reusable definitions.
+Pass the returned versioned ID as `Agent(template: 'notes@v1')` to pin a
+version or use `notes@latest` to follow updates. Filter instances with
+`client.agents.list(template: 'notes')`. On creation, use `environment` to
+supply an inline configuration or source environment ID. Read the provisioned
+ID from `environmentId`. Update editable fields with
+`client.agents.update(id, agent: const Agent(description: 'Notes'), updateMask: 'description')`.
+Webhooks support both v1 and v1beta.
 
 [Agent setup example](example/agents_example.dart) ·
 [Trigger example](example/triggers_example.dart) ·

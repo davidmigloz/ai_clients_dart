@@ -17,7 +17,7 @@ sealed class SystemOneQuestion {
   /// Asks the model to select one named option.
   factory SystemOneQuestion.choice({
     required SystemOneContent instructions,
-    required Map<String, String?> criteria,
+    required Map<String, Object?> criteria,
   }) = SystemOneChoiceQuestion;
 
   /// Asks for the probability that a condition is true.
@@ -29,7 +29,7 @@ sealed class SystemOneQuestion {
   /// Asks for a fractional score across ordered descriptions.
   factory SystemOneQuestion.score({
     required SystemOneContent instructions,
-    required List<String> criteria,
+    required List<Object?> criteria,
   }) = SystemOneScoreQuestion;
 
   /// Preserves an unfamiliar question as raw JSON.
@@ -58,17 +58,18 @@ class SystemOneChoiceQuestion extends SystemOneQuestion {
   /// Creates a choice question and copies the ordered criteria.
   SystemOneChoiceQuestion({
     required this.instructions,
-    required Map<String, String?> criteria,
-  }) : criteria = Map.unmodifiable(criteria);
+    required Map<String, Object?> criteria,
+  }) : criteria =
+           systemOneFreezeJson(criteria, 'SystemOneChoiceQuestion.criteria')!
+               as Map<String, Object?>;
 
   /// Instructions describing the decision to make.
   final SystemOneContent instructions;
 
-  /// Ordered option keys and descriptions; null uses the option key itself.
+  /// Ordered option keys and JSON descriptions. Many models use the key for null.
   ///
-  /// Ties select the first option. Local models require 2–26 options;
-  /// cloud models allow up to 255.
-  final Map<String, String?> criteria;
+  /// Ties select the first option. Limits and JSON support depend on the model.
+  final Map<String, Object?> criteria;
 
   @override
   String get type => 'choice';
@@ -82,18 +83,10 @@ class SystemOneChoiceQuestion extends SystemOneQuestion {
     );
     return SystemOneChoiceQuestion(
       instructions: SystemOneContent.fromJson(
-        json['instructions'],
+        systemOneRequired(json, 'instructions', 'SystemOneQuestion'),
         context: 'SystemOneChoiceQuestion.instructions',
       ),
-      criteria: {
-        for (final entry in criteria.entries)
-          entry.key: entry.value == null
-              ? null
-              : systemOneString(
-                  entry.value,
-                  'SystemOneChoiceQuestion.criteria.${entry.key}',
-                ),
-      },
+      criteria: criteria,
     );
   }
 
@@ -107,7 +100,7 @@ class SystemOneChoiceQuestion extends SystemOneQuestion {
   /// Creates a copy with replaced values.
   SystemOneChoiceQuestion copyWith({
     SystemOneContent? instructions,
-    Map<String, String?>? criteria,
+    Map<String, Object?>? criteria,
   }) => SystemOneChoiceQuestion(
     instructions: instructions ?? this.instructions,
     criteria: criteria ?? this.criteria,
@@ -150,7 +143,7 @@ class SystemOneNoulQuestion extends SystemOneQuestion {
     systemOneDiscriminator(json, 'noul', 'SystemOneNoulQuestion');
     return SystemOneNoulQuestion(
       instructions: SystemOneContent.fromJson(
-        json['instructions'],
+        systemOneRequired(json, 'instructions', 'SystemOneQuestion'),
         context: 'SystemOneNoulQuestion.instructions',
       ),
       criteria: json.containsKey('criteria')
@@ -203,14 +196,16 @@ class SystemOneScoreQuestion extends SystemOneQuestion {
   /// Creates a score question and copies the ordered criteria.
   SystemOneScoreQuestion({
     required this.instructions,
-    required List<String> criteria,
-  }) : criteria = List.unmodifiable(criteria);
+    required List<Object?> criteria,
+  }) : criteria =
+           systemOneFreezeJson(criteria, 'SystemOneScoreQuestion.criteria')!
+               as List<Object?>;
 
   /// Instructions describing the rubric to evaluate.
   final SystemOneContent instructions;
 
-  /// Descriptions ordered from index zero upwards; the server requires 2–10.
-  final List<String> criteria;
+  /// JSON descriptions ordered from index zero upwards. Model limits vary.
+  final List<Object?> criteria;
 
   @override
   String get type => 'score';
@@ -226,13 +221,10 @@ class SystemOneScoreQuestion extends SystemOneQuestion {
     }
     return SystemOneScoreQuestion(
       instructions: SystemOneContent.fromJson(
-        json['instructions'],
+        systemOneRequired(json, 'instructions', 'SystemOneQuestion'),
         context: 'SystemOneScoreQuestion.instructions',
       ),
-      criteria: [
-        for (var i = 0; i < criteria.length; i++)
-          systemOneString(criteria[i], 'SystemOneScoreQuestion.criteria[$i]'),
-      ],
+      criteria: criteria,
     );
   }
 
@@ -246,7 +238,7 @@ class SystemOneScoreQuestion extends SystemOneQuestion {
   /// Creates a copy with replaced values.
   SystemOneScoreQuestion copyWith({
     SystemOneContent? instructions,
-    List<String>? criteria,
+    List<Object?>? criteria,
   }) => SystemOneScoreQuestion(
     instructions: instructions ?? this.instructions,
     criteria: criteria ?? this.criteria,
@@ -257,10 +249,10 @@ class SystemOneScoreQuestion extends SystemOneQuestion {
       identical(this, other) ||
       other is SystemOneScoreQuestion &&
           instructions == other.instructions &&
-          listsEqual(criteria, other.criteria);
+          systemOneJsonEqual(criteria, other.criteria);
 
   @override
-  int get hashCode => Object.hash(instructions, listHash(criteria));
+  int get hashCode => Object.hash(instructions, systemOneJsonHash(criteria));
 
   @override
   String toString() =>
