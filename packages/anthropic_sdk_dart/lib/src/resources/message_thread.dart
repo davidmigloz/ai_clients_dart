@@ -3,6 +3,7 @@ import 'dart:async';
 import '../errors/exceptions.dart';
 import '../extensions/message_extensions.dart';
 import '../models/beta/config/container.dart';
+import '../models/content/input_content_block.dart';
 import '../models/messages/input_message.dart';
 import '../models/messages/message.dart';
 import '../models/messages/message_create_request.dart';
@@ -14,6 +15,7 @@ import '../models/streaming/message_stream_accumulator.dart';
 import '../models/streaming/message_stream_event.dart';
 import '../utils/message_snapshot.dart';
 import 'base_resource.dart';
+import 'message_request_validation.dart';
 import 'messages_resource.dart';
 
 const _threadsBeta = 'message-threads-2026-08-12';
@@ -101,7 +103,7 @@ final class MessageThread {
 
   final MessagesResource _resource;
   MessageCreateRequest _request;
-  final List<String> _betas;
+  List<String> _betas;
   final String? _userProfileId;
   final String? _workspaceId;
   final bool _replayOnThreadError;
@@ -360,6 +362,20 @@ final class MessageThread {
                 : _history.length,
             disable: _disableOnEmpty && messages.isEmpty && _staged.isEmpty,
           );
+    // A continuation sends only new messages. Keep the image beta even
+    // when the original MCP result now lives only in server-held history.
+    if (!_betas.contains(mcpImageBeta) &&
+        turn.history
+            .followedBy(turn.inputs)
+            .expand((m) => m.blocks)
+            .whereType<MCPToolResultInputBlock>()
+            .any(
+              (block) =>
+                  block.items?.any((item) => item is MCPResultInputImage) ??
+                  false,
+            )) {
+      _betas = [..._betas, mcpImageBeta];
+    }
     _activeTurn = turn;
     return turn;
   }

@@ -283,7 +283,7 @@ final class McpConnectorToolset extends BuiltInTool {
   final Map<String, McpConnectorToolSettings>? configs;
 
   /// Tool listing pinned by the application when using
-  /// `mcp-client-2026-09-15`. An empty list pins no tools.
+  /// `mcp-client-2026-09-15` or `mcp-client-2026-11-21`. An empty list pins no tools.
   final List<McpListedTool>? tools;
 
   /// Optional prompt-cache breakpoint.

@@ -487,7 +487,7 @@ Add a system turn containing `InputContentBlock.toolAddition` with
 `ToolChangeReference.definition`. Send `inline-tools-2026-09-15` for this beta
 on the Claude API, Claude Platform on AWS, or Claude Models on Google Cloud
 (Anthropic managed). For an MCP toolset declaration, also send
-`mcp-client-2026-09-15` on the Claude API. Keep the MCP server URL and token
+`mcp-client-2026-09-15` or `mcp-client-2026-11-21` on the Claude API. Keep the MCP server URL and token
 in `mcpServers`. Reference a browser or computer tool declared in `tools` by
 name. To withdraw a tool, send a tool-removal block with its reference.
 

@@ -209,7 +209,7 @@ class ToolChangeMCPToolsetReference extends ToolChangeReference {
 /// A tool carried by value rather than referenced by name.
 ///
 /// Use it in a tool-addition block with `inline-tools-2026-09-15`. For an MCP
-/// connector toolset, also send `mcp-client-2026-09-15`.
+/// connector toolset, also send `mcp-client-2026-09-15` or `mcp-client-2026-11-21`.
 @immutable
 final class ToolChangeInlineDefinition extends ToolChangeReference {
   /// Creates an inline definition from a typed Messages tool declaration.

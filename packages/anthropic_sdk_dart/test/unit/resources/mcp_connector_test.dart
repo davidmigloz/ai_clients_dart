@@ -204,6 +204,55 @@ void main() {
       {'type': 'text', 'text': 'last'},
     ],
   };
+  test(
+    'thread retains inferred image beta during resume and streamed continuation',
+    () async {
+      transport
+        ..queueJsonResponse({
+          ...MockResponses.message(
+            id: 'msg_pause',
+            stopReason: 'max_tokens',
+            text: 'start',
+          ),
+          'stop_details': {
+            'type': 'max_tokens',
+            'resumption': {'type': 'available', 'token': 'tok'},
+          },
+        })
+        ..queueJsonResponse(MockResponses.message())
+        ..queueStreamingResponse(MockResponses.streamingEvents());
+      final request = _request();
+      final thread = client.messages.createThread(
+        request.copyWith(
+          resumption: const Resumption.enabled(),
+          messages: [
+            ...request.messages,
+            InputMessage.assistantBlocks([
+              InputContentBlock.fromJson(_mcpUse),
+              InputContentBlock.fromJson(mixed),
+            ]),
+            InputMessage.user('Next'),
+          ],
+        ),
+        betas: const ['custom'],
+      );
+      await thread.send();
+      await thread.send();
+      await thread.stream(messages: [InputMessage.user('More')]).drain<void>();
+      expect(transport.requests, hasLength(3));
+      expect(_body(transport.requests[1])['messages'], isEmpty);
+      expect(_body(transport.requests[1])['resumption'], {
+        'type': 'enabled',
+        'token': 'tok',
+      });
+      for (final sent in transport.requests) {
+        expect(
+          sent.headers['anthropic-beta'],
+          'custom,message-threads-2026-08-12,$beta,resumption-2026-10-08',
+        );
+      }
+    },
+  );
   test('input preserves transformations, cache control and ordered bytes', () {
     final data = {
       ...mixed,
@@ -242,6 +291,40 @@ void main() {
       image,
     ]);
   });
+  test('malformed nested MCP images fail the streaming result', () async {
+    transport.queueStreamingResponse([
+      {
+        'type': 'message_start',
+        'message': {
+          ...MockResponses.message(),
+          'content': <Object>[],
+          'stop_reason': null,
+        },
+      },
+      {
+        'type': 'content_block_start',
+        'index': 0,
+        'content_block': {
+          ...mixed,
+          'content': [
+            {
+              'type': 'image',
+              'source': {'type': 'file', 'file_id': 'unsupported'},
+            },
+          ],
+        },
+      },
+      {'type': 'content_block_stop', 'index': 0},
+      {'type': 'message_stop'},
+    ]);
+    await expectLater(
+      client.messages
+          .createStream(_request(), betas: const [beta])
+          .finalMessage(),
+      throwsFormatException,
+    );
+  });
+
   test('reject invalid image sources and unexpected item tags', () {
     for (final item in [
       {

@@ -102,6 +102,9 @@ Never _reject(String field, String advice) {
   );
 }
 
+/// Connector version for tool results with base64 images.
+const mcpImageBeta = 'mcp-client-2026-11-21';
+
 /// Add selectors only for explicitly requested beta fields, preserving
 /// effective caller headers. Batch items share the same header.
 void applyMessageOptions(
@@ -109,7 +112,6 @@ void applyMessageOptions(
   Map<String, dynamic> body, {
   bool countTokens = false,
 }) {
-  const imageBeta = 'mcp-client-2026-11-21';
   final required = <String>{};
   void inspect(Map<String, dynamic> params, {bool batch = false}) {
     if (params['messages'] case final List<Object?> messages) {
@@ -121,7 +123,7 @@ void applyMessageOptions(
               'content': final List<Object?> items,
             }) {
               if (items.any((item) => item is Map && item['type'] == 'image')) {
-                required.add(imageBeta);
+                required.add(mcpImageBeta);
               }
             }
           }
@@ -185,9 +187,9 @@ void applyMessageOptions(
       if (value.trim().isNotEmpty) value.trim(),
     ...required,
   };
-  if (flags.contains(imageBeta) &&
+  if (flags.contains(mcpImageBeta) &&
       flags.any(
-        (flag) => flag.startsWith('mcp-client-') && flag != imageBeta,
+        (flag) => flag.startsWith('mcp-client-') && flag != mcpImageBeta,
       )) {
     throw const ValidationException(
       message: 'Use only mcp-client-2026-11-21 for MCP images',
