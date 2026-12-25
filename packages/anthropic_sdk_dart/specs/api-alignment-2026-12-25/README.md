@@ -54,6 +54,9 @@ their consuming routes' tests. Issue numbers assign initial review, with final m
 1. [Messages #735](https://github.com/davidmigloz/ai_clients_dart/issues/735) retains the 2026-10-21 default and explicit 2023-06-01 support.
    Test [resumption](https://platform.claude.com/docs/en/build-with-claude/resumption), linked billing,
    titles, 402, schema enforcement, unknown stops, incomplete blocks, replay and fallback model changes.
+   Check bounded automatic resume and opt-in predicates against Rust helpers/beta/auto_resume
+   and TS src/lib/internal/auto-resume. Default to manual continuation. Preserve history,
+   reject stale tokens and stop on unavailable tokens or exhausted limits.
    [Tools #736](https://github.com/davidmigloz/ai_clients_dart/issues/736) covers running results, wait, model capabilities and MCP images.
 2. [Agents #737](https://github.com/davidmigloz/ai_clients_dart/issues/737) covers async work, permission policies and event variants.
    Follow TS bedrock-sdk/src/client.ts and Python cloud routing where Rust lacks a provider helper.

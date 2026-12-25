@@ -25,16 +25,46 @@ def changes(a, b, path=""):
     return [path]
 
 
+def route_owner(wire):
+    if wire.startswith("DELETE ") and re.search("skills|messages/batches|sessions/.*/resources|vaults|environments|user_profiles|external_keys|webhook_endpoints|invites|organizations/users", wire):
+        return 738
+    if re.search("/(organizations|user_profiles|compliance)(/|$)", wire):
+        return 739
+    if re.search("/(messages|files|models|skills)(/|$)", wire):
+        return 735
+    return 737
+
+
 def owner(n):
     if re.search("Webhook|Deleted|Delete.*Response|DeleteSessionResource", n):
         return 738
-    if re.search("ManagedAgent|Environment|Dream|Vault|Session|Deployment|MemoryStore", n):
+    if re.search("Analytics|Compliance|Workspace|Organization|ClaudeTag|Plugin|Telemetry|ConnectorRequest|UserProfile", n):
+        return 739
+    if re.search("ManagedAgent|Environment|Dream|Vault|Session|Deployment|MemoryStore|Tunnel", n):
         return 737
-    if re.search("WaitTool|ToolResult|ToolUse|ModelCapabilities|ToolSearch|AsyncTool|MCP", n):
-        return 736
-    if re.search("Message|Stop|Thinking|Resum|Refusal|ContentBlock|BillingPolicy|Skill|FileMetadata|ModelId|TokenCount|Incomplete|Delta|AnthropicBeta|ErrorResponse", n):
+    if re.search("StopDetails|Incomplete|BillTo|BillingPolicy|Resum|Thinking|MessageDelta", n):
         return 735
-    return 739
+    if re.search("Tool|ModelCapabilities|MCP|Browser|Computer", n):
+        return 736
+    if re.search("Message|Stop|Refusal|ContentBlock|Skill|skill_|FileMetadata|Model|TokenCount|Delta|AnthropicBeta|ErrorResponse", n):
+        return 735
+    return next((i for i in (735, 737, 739, 738) if i in consumers.get(n, set())), 740)
+
+
+def trace(node, issue):
+    if isinstance(node, dict):
+        ref = node.get("$ref", "")
+        if ref.startswith("#/components/schemas/"):
+            name = ref.split("/")[-1]
+            seen = consumers.setdefault(name, set())
+            if issue not in seen:
+                seen.add(issue)
+                trace(new["components"]["schemas"][name], issue)
+        for value in node.values():
+            trace(value, issue)
+    elif isinstance(node, list):
+        for value in node:
+            trace(value, issue)
 
 
 old = baseline("specs/openapi.yaml")
@@ -67,8 +97,7 @@ def rows(a, b, mode):
         if mode == "endpoints":
             wire = name.split("?")[0]
             key = wire if wire in prior else "-"
-            issue = (739 if re.search("/(organizations|user_profiles|compliance)(/|$)", wire)
-                     else 735 if re.search("/(messages|files|models|skills)(/|$)", wire) else 737)
+            issue = route_owner(wire)
         elif mode == "schemas":
             key = mapping.get(name, "-")
             issue = owner(name)
@@ -84,6 +113,10 @@ def rest(doc):
     return {**{k: v for k, v in doc.items() if k not in ("paths", "webhooks", "components")},
             **{"components/" + k: v for k, v in doc["components"].items() if k != "schemas"}}
 
+
+consumers = {}
+for op, body in flatten(new).items():
+    trace(body, route_owner(op.split("?")[0]))
 
 with (HERE / "inventory.tsv").open("w") as out:
     print("group", "identity", "raw", "toolkit", "issue", "baseline_key", "changed_paths", sep="\t", file=out)
