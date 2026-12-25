@@ -136,7 +136,7 @@ class InterceptorChain {
 
     void fail(Object error, [StackTrace? trace]) {
       if (result.isCompleted) return;
-      result.completeError(error, trace);
+      result.completeError(transportError(error), trace);
       signal.complete();
       body?.cancel().ignore();
     }
@@ -153,7 +153,7 @@ class InterceptorChain {
           stage: body == null
               ? AbortionStage.beforeRequest
               : AbortionStage.duringResponse,
-          reason: cause,
+          reason: cause == null ? null : transportError(cause),
         ),
       );
     }
@@ -161,6 +161,7 @@ class InterceptorChain {
     Future<void> send() async {
       try {
         if (result.isCompleted) return;
+        ensureNotClosed?.call();
         final response = await httpClient.send(
           _AbortableRequestWrapper(request, signal.future),
         );

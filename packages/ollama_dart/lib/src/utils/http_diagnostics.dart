@@ -21,6 +21,10 @@ bool _private(String key, List<String> extra) {
       extra.any((field) => name.contains(field.toLowerCase()));
 }
 
+/// Keep private caller IDs on the wire and use a separate ID in diagnostics.
+String? visibleRequestId(http.BaseRequest request, List<String> extra) =>
+    _private('X-Request-ID', extra) ? null : request.headers['X-Request-ID'];
+
 /// Strip query, fragment and URI credentials before logging a request.
 Uri diagnosticUrl(Uri uri) => Uri(
   scheme: uri.scheme,
@@ -54,4 +58,15 @@ String? signInHint(String body) {
     return null;
   }
   return null;
+}
+
+/// HTTP clients may repeat the full URI in both message and uri.
+Object transportError(Object error) {
+  if (error is! http.ClientException) return error;
+  final uri = error.uri;
+  final safe = uri == null ? null : diagnosticUrl(uri);
+  if (error is http.RequestAbortedException) {
+    return http.RequestAbortedException(safe);
+  }
+  return http.ClientException('HTTP transport failed', safe);
 }

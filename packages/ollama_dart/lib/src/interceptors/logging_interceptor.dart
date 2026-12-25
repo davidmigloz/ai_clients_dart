@@ -41,7 +41,7 @@ class LoggingInterceptor implements Interceptor {
     // Always derive a request ID for log/error correlation. Only add it to the
     // outgoing request when enabled; a caller-supplied header is preserved.
     final requestId =
-        context.request.headers['X-Request-ID'] ?? generateRequestId();
+        visibleRequestId(context.request, redactionList) ?? generateRequestId();
 
     final request = sendRequestIdHeader
         ? _ensureRequestId(context.request, requestId)

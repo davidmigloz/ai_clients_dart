@@ -43,15 +43,16 @@ class ErrorInterceptor implements Interceptor {
       headers: diagnosticHeaders(context.request.headers, redactionList),
       correlationId:
           context.metadata['correlationId'] as String? ??
-          context.request.headers['X-Request-ID'] ??
+          visibleRequestId(context.request, redactionList) ??
           'unknown',
       timestamp: DateTime.now(),
     );
 
+    final hint = signInHint(response.body);
     final responseMetadata = ResponseMetadata(
       statusCode: response.statusCode,
       headers: diagnosticHeaders(response.headers, redactionList),
-      bodyExcerpt: response.statusCode == 401
+      bodyExcerpt: response.statusCode == 401 || hint != null
           ? '[REDACTED]'
           : _truncateBody(response.body),
       latency: latency,
@@ -63,7 +64,7 @@ class ErrorInterceptor implements Interceptor {
     // Handle authentication errors
     if (response.statusCode == 401) {
       return AuthenticationException(
-        signinUrl: signInHint(response.body),
+        signinUrl: hint,
         message: message,
         details: details,
         requestMetadata: requestMetadata,
@@ -108,7 +109,13 @@ class ErrorInterceptor implements Interceptor {
           return (error, []);
         }
         if (error is Map) {
-          return (error['message']?.toString() ?? 'Unknown error', [error]);
+          return (
+            error['message']?.toString() ?? 'Unknown error',
+            [Map<Object?, Object?>.of(error)..remove('signin_url')],
+          );
+        }
+        if (json.containsKey('signin_url')) {
+          return ('Authentication required', []);
         }
         return (body, []);
       }

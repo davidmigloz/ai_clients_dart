@@ -47,7 +47,9 @@ mixin StreamingResource on ResourceBase {
     var req = request;
 
     // Apply auth
-    final credentials = config.authProvider != null
+    final credentials =
+        !request.headers.containsKey('Authorization') &&
+            config.authProvider != null
         ? await config.authProvider!.getCredentials()
         : null;
     req = _applyAuthToRequest(req, credentials);
@@ -76,9 +78,9 @@ mixin StreamingResource on ResourceBase {
         final response = await http.Response.fromStream(streamedResponse);
         throw mapHttpError(response);
       }
-    } catch (e) {
+    } catch (e, trace) {
       _logStreamError(e, requestId);
-      rethrow;
+      Error.throwWithStackTrace(transportError(e), trace);
     }
 
     return streamedResponse;
@@ -182,7 +184,7 @@ mixin StreamingResource on ResourceBase {
 
     void finish([Object? error, StackTrace? trace]) {
       if (stopped) return;
-      if (error != null) controller.addError(error, trace);
+      if (error != null) controller.addError(transportError(error), trace);
       stop(abort: error != null);
       unawaited(controller.close());
     }
@@ -209,7 +211,8 @@ mixin StreamingResource on ResourceBase {
       try {
         ensureNotClosed?.call();
         final request = createRequest();
-        requestId = request.headers['X-Request-ID'] ?? requestId;
+        requestId =
+            visibleRequestId(request, config.redactionList) ?? requestId;
         final (prepared, correlationId) = await prepareStreamingRequest(
           request,
         );
@@ -348,7 +351,8 @@ mixin StreamingResource on ResourceBase {
   /// [OllamaConfig.sendRequestIdHeader] is enabled and the caller didn't
   /// already supply one; otherwise the ID is used for logging only.
   (http.Request, String) _applyLoggingToRequest(http.Request request) {
-    final requestId = request.headers['X-Request-ID'] ?? generateRequestId();
+    final requestId =
+        visibleRequestId(request, config.redactionList) ?? generateRequestId();
 
     if (config.logLevel.value <= Level.INFO.value) {
       Logger('Ollama.HTTP').info(

@@ -29,21 +29,22 @@ class AuthInterceptor implements Interceptor {
     RequestContext context,
     InterceptorNext next,
   ) async {
+    if (context.request.headers.containsKey('Authorization')) {
+      return next(context);
+    }
+    Never abort([Object? cause]) => throw AbortedException(
+      message: 'Request aborted during authentication',
+      stage: AbortionStage.beforeRequest,
+      correlationId: generateRequestId(),
+      timestamp: DateTime.now(),
+      reason: cause,
+    );
     final elapsed = Stopwatch()..start();
     final credentials =
         await Future.any<AuthCredentials>([
           if (context.abortTrigger case final trigger?)
-            trigger.then<AuthCredentials>(
-              (_) => throw AbortedException(
-                message: 'Request aborted during authentication',
-                stage: AbortionStage.beforeRequest,
-                correlationId:
-                    context.request.headers['X-Request-ID'] ??
-                    generateRequestId(),
-                timestamp: DateTime.now(),
-              ),
-            ),
-          authProvider.getCredentials(),
+            trigger.then<AuthCredentials>((_) => abort(), onError: abort),
+          Future<AuthCredentials>.sync(authProvider.getCredentials),
         ]).timeout(
           timeout,
           onTimeout: () => throw TimeoutException(

@@ -11,7 +11,108 @@ import 'package:test/test.dart';
 import '../resources/streaming_cancellation_test.dart'
     show DelayedAuth, PendingTransport, startStream;
 
+class _ThrowingAuth implements AuthProvider {
+  const _ThrowingAuth();
+
+  @override
+  Future<AuthCredentials> getCredentials() => throw StateError('unavailable');
+}
+
 void main() {
+  for (final stream in [false, true]) {
+    for (final lateError in [false, true]) {
+      test(
+        'transport exceptions redact uri and message (stream $stream, body $lateError)',
+        () async {
+          final transport = PendingTransport();
+          addTearDown(transport.dispose);
+          final client = OllamaClient(
+            httpClient: transport,
+            config: const OllamaConfig(
+              baseUrl: 'https://user:private@example.org/p?token=private',
+            ),
+          );
+          addTearDown(client.close);
+          final sent = transport.sent.stream.first;
+          final result = stream
+              ? startStream(client, 'chat').toList()
+              : client.whoami();
+          final pending = await sent;
+          final uri = pending.request.url;
+          final error = http.ClientException('failure at $uri', uri);
+          if (lateError) {
+            pending.response.complete(
+              http.StreamedResponse(Stream.error(error), 200),
+            );
+          } else {
+            pending.response.completeError(error);
+          }
+          await expectLater(
+            result,
+            throwsA(
+              isA<http.ClientException>()
+                  .having((e) => e.uri!.host, 'host', 'example.org')
+                  .having((e) => e.uri!.userInfo, 'user info', isEmpty)
+                  .having((e) => e.uri!.hasQuery, 'query', isFalse)
+                  .having(
+                    (e) => e.toString(),
+                    'description',
+                    isNot(contains('private')),
+                  ),
+            ),
+          );
+        },
+      );
+    }
+  }
+
+  test('synchronous credential failure absorbs later cancellation', () async {
+    final client = OllamaClient(
+      config: const OllamaConfig(authProvider: _ThrowingAuth()),
+    );
+    addTearDown(client.close);
+    final abort = Completer<void>();
+    await expectLater(
+      client.whoami(abortTrigger: abort.future),
+      throwsStateError,
+    );
+    abort.complete();
+    await Future<void>.delayed(Duration.zero);
+  });
+
+  test('failed buffered abort signal cancels pending credentials', () async {
+    final auth = DelayedAuth();
+    final transport = PendingTransport();
+    addTearDown(transport.dispose);
+    final client = OllamaClient(
+      httpClient: transport,
+      config: OllamaConfig(authProvider: auth),
+    );
+    addTearDown(client.close);
+    final abort = Completer<void>();
+    final check = expectLater(
+      client.whoami(abortTrigger: abort.future),
+      throwsA(isA<AbortedException>()),
+    );
+    await auth.started.future;
+    abort.completeError(StateError('signal'));
+    await check;
+    auth.credentials.complete(const NoAuthCredentials());
+    await Future<void>.delayed(Duration.zero);
+    expect(transport.requests, isEmpty);
+  });
+
+  test('closing before the abortable send prevents a later request', () async {
+    final transport = PendingTransport();
+    addTearDown(transport.dispose);
+    final client = OllamaClient(httpClient: transport);
+    final result = client.whoami(abortTrigger: Completer<void>().future);
+    client.close();
+    await expectLater(result, throwsStateError);
+    expect(transport.requests, isEmpty);
+    expect(transport.closeCount, 0);
+  });
+
   test('environment host normalization preserves proxy settings', () {
     for (final entry in {
       ' ': 'http://localhost:11434',
@@ -123,9 +224,10 @@ void main() {
               'Authorization': 'Bearer selected-private',
               'X-API-Key': 'header-private',
               'X-Custom': 'custom-private',
+              'X-Request-ID': 'id-private',
             },
-            redactionList: ['x-custom'],
-            authProvider: BearerTokenProvider('other-private'),
+            redactionList: ['x-custom', 'x-request-id'],
+            authProvider: _ThrowingAuth(),
             retryPolicy: RetryPolicy(maxRetries: 0),
           ),
         );
@@ -138,13 +240,18 @@ void main() {
           final pending = await sent;
           final wire = pending.request;
           expect(wire.followRedirects, isFalse);
+          expect(wire.headers['x-request-id'], 'id-private');
           expect(wire.headers['authorization'], 'Bearer selected-private');
           expect(wire.url.queryParameters['token'], 'query-private');
           const url = 'https://ollama.com/connect?code=login-private';
           pending.response.complete(
             http.StreamedResponse(
               Stream.value(
-                utf8.encode('{"error":"denied","signin_url":"$url"}'),
+                utf8.encode(
+                  status == 401
+                      ? '{"StatusCode":401,"signin_url":"$url"}'
+                      : '{"error":"denied","signin_url":"$url"}',
+                ),
               ),
               status,
               headers: {'set-cookie': 'cookie-private'},
@@ -169,9 +276,11 @@ void main() {
                 e.responseMetadata!.headers.toString(),
                 isNot(contains('private')),
               );
-              if (status == 401) {
-                expect(e.responseMetadata!.bodyExcerpt, '[REDACTED]');
-              }
+              expect(e.responseMetadata!.bodyExcerpt, '[REDACTED]');
+              expect(
+                e.requestMetadata!.correlationId,
+                isNot(contains('private')),
+              );
             }
           }
         }
