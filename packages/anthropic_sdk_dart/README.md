@@ -924,6 +924,9 @@ Future<void> main() async {
 <summary><b>Show example</b></summary>
 
 Use `client.skills` to list and manage reusable skills. Use a model that supports code execution when loading skills in Messages. Upload `SKILL.md` at the root or under one enclosing directory. The ZIP download endpoint appears in the official SDK beta namespaces and requires no beta header. Deleting a skill also deletes all its versions.
+Read `skillId` and `skillVersionId` from deletion responses. Batch deletion
+returns `messageBatchId`. Managed Agents, user profiles and Admin resources
+also expose named IDs where supported. The legacy `id` remains available.
 
 ```dart
 import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';

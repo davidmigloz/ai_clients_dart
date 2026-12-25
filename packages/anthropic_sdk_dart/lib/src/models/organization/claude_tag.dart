@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
@@ -336,11 +337,22 @@ final class DeletedClaudeTagRecord extends _ClaudeTagRecord {
     required String type,
   }) : super(json) {
     checkOrganizationType(json, type);
+    id = deletionId(json, switch (type) {
+      'slack_channel_deleted' => 'slack_channel_id',
+      'bundle_target_deleted' => 'bundle_target_id',
+      _ => 'id',
+    });
   }
 
   /// Deleted record discriminator.
   String get type => _field<String>('type');
 
   /// ID of the removed record.
-  String get id => _field<String>('id');
+  late final String id;
+
+  /// Deleted Slack channel, when applicable.
+  String? get slackChannelId => type == 'slack_channel_deleted' ? id : null;
+
+  /// Detached bundle target, when applicable.
+  String? get bundleTargetId => type == 'bundle_target_deleted' ? id : null;
 }

@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../../utils/deletion_id.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import 'environment_config.dart';
@@ -208,21 +209,35 @@ final class EnvironmentDeleteResponse {
   /// Identifier of the deleted environment.
   final String id;
 
+  /// Resource identifier from `environment_id`, with legacy `id` fallback.
+  String get environmentId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Creates a [EnvironmentDeleteResponse].
-  const EnvironmentDeleteResponse({required this.id});
+  const EnvironmentDeleteResponse({required this.id})
+    : _keys = DeletionIdKeys.legacy;
+
+  const EnvironmentDeleteResponse._(this._keys, {required this.id});
 
   /// Reads a [EnvironmentDeleteResponse] from JSON.
   factory EnvironmentDeleteResponse.fromJson(Map<String, dynamic> json) {
     _validateType(json, 'environment_deleted');
-    return EnvironmentDeleteResponse(id: json['id'] as String);
+    return EnvironmentDeleteResponse._(
+      DeletionIdKeys.fromJson(json, 'environment_id'),
+      id: deletionId(json, 'environment_id'),
+    );
   }
 
   /// Serializes to API JSON.
-  Map<String, dynamic> toJson() => {'type': type, 'id': id};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    ..._keys.encode('environment_id', id),
+  };
 
   /// Copies this object with the selected values replaced.
   EnvironmentDeleteResponse copyWith({String? id}) =>
-      EnvironmentDeleteResponse(id: id ?? this.id);
+      EnvironmentDeleteResponse._(_keys, id: id ?? this.id);
 
   @override
   bool operator ==(Object other) =>

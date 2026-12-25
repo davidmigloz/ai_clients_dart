@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
+
 /// An action offered to the entity that a user profile represents.
 enum UserProfileAction {
   /// Enrolls the end user in an Anthropic program.
@@ -81,8 +83,15 @@ class DeletedUserProfile {
   /// The ID of the deleted user profile.
   final String id;
 
+  /// Resource identifier from `user_profile_id`, with legacy `id` fallback.
+  String get userProfileId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Creates a [DeletedUserProfile].
-  const DeletedUserProfile({required this.id});
+  const DeletedUserProfile({required this.id}) : _keys = DeletionIdKeys.legacy;
+
+  const DeletedUserProfile._(this._keys, {required this.id});
 
   /// Parses a [DeletedUserProfile] from JSON.
   factory DeletedUserProfile.fromJson(Map<String, dynamic> json) {
@@ -91,15 +100,21 @@ class DeletedUserProfile {
         'Expected user_profile_deleted, got ${json["type"]}',
       );
     }
-    return DeletedUserProfile(id: json['id'] as String);
+    return DeletedUserProfile._(
+      DeletionIdKeys.fromJson(json, 'user_profile_id'),
+      id: deletionId(json, 'user_profile_id'),
+    );
   }
 
   /// Converts this object to JSON.
-  Map<String, dynamic> toJson() => {'type': type, 'id': id};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    ..._keys.encode('user_profile_id', id),
+  };
 
   /// Creates a copy with replaced values.
   DeletedUserProfile copyWith({String? id}) =>
-      DeletedUserProfile(id: id ?? this.id);
+      DeletedUserProfile._(_keys, id: id ?? this.id);
 
   @override
   bool operator ==(Object other) =>

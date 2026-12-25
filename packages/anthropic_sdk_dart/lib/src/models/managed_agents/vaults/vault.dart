@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../../utils/deletion_id.dart';
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 
@@ -137,26 +138,38 @@ class DeletedVault {
   /// Unique identifier of the deleted vault.
   final String id;
 
+  /// Resource identifier from `vault_id`, with legacy `id` fallback.
+  String get vaultId => id;
+
+  final DeletionIdKeys _keys;
+
   /// Object type. Always "vault_deleted".
   final String type;
 
   /// Creates a [DeletedVault].
-  const DeletedVault({required this.id, this.type = 'vault_deleted'});
+  const DeletedVault({required this.id, this.type = 'vault_deleted'})
+    : _keys = DeletionIdKeys.legacy;
+
+  const DeletedVault._(this._keys, {required this.id, required this.type});
 
   /// Creates a [DeletedVault] from JSON.
   factory DeletedVault.fromJson(Map<String, dynamic> json) {
-    return DeletedVault(
-      id: json['id'] as String,
+    return DeletedVault._(
+      DeletionIdKeys.fromJson(json, 'vault_id'),
+      id: deletionId(json, 'vault_id'),
       type: json['type'] as String? ?? 'vault_deleted',
     );
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {'id': id, 'type': type};
+  Map<String, dynamic> toJson() => {
+    ..._keys.encode('vault_id', id),
+    'type': type,
+  };
 
   /// Creates a copy with replaced values.
   DeletedVault copyWith({String? id, String? type}) {
-    return DeletedVault(id: id ?? this.id, type: type ?? this.type);
+    return DeletedVault._(_keys, id: id ?? this.id, type: type ?? this.type);
   }
 
   @override

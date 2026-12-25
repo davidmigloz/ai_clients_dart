@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../../utils/deletion_id.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/equality_helpers.dart';
 
@@ -502,11 +503,15 @@ final class DeletedOrganizationPlugin extends _PluginRecord {
   /// Parses a provider response.
   DeletedOrganizationPlugin.fromJson(Map<String, dynamic> json) : super(json) {
     checkOrganizationType(json, type);
+    id = deletionId(json, 'plugin_id');
   }
 
   /// Resource identifier.
-  String get id => _field<String>('id');
+  late final String id;
 
   /// Resource discriminator.
   String get type => 'plugin_deleted';
+
+  /// Resource identifier from `plugin_id`, with legacy `id` fallback.
+  String get pluginId => id;
 }
