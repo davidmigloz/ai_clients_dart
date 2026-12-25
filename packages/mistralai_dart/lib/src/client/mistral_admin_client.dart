@@ -1,17 +1,8 @@
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
-import '../resources/admin/admin_api_keys_resource.dart';
-import '../resources/admin/admin_audit_logs_resource.dart';
-import '../resources/admin/admin_groups_resource.dart';
-import '../resources/admin/admin_roles_resource.dart';
-import '../resources/admin/admin_scim_resource.dart';
-import '../resources/admin/admin_spending_resource.dart';
+import '../resources/admin/admin_resource.dart';
 import '../resources/admin/admin_transport.dart';
-import '../resources/admin/admin_usage_resource.dart';
-import '../resources/admin/admin_users_resource.dart';
-import '../resources/admin/admin_vibe_analytics_resource.dart';
-import '../resources/admin/admin_workspaces_resource.dart';
 import 'mistral_client.dart';
 
 /// Mistral's Enterprise Preview Admin API.

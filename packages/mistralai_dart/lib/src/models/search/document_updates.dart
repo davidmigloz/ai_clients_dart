@@ -46,7 +46,9 @@ class DeleteSearchDocumentsByFilterRequest {
   int get hashCode => Object.hashAll([filter]);
 
   @override
-  String toString() => 'DeleteSearchDocumentsByFilterRequest()';
+  String toString() =>
+      'DeleteSearchDocumentsByFilterRequest('
+      'filter: ${filter.runtimeType})';
 }
 
 /// Delete Search Documents By Filter Response.
@@ -128,7 +130,11 @@ class DeleteSearchDocumentsByFilterResponse {
       Object.hashAll([valueDeepHashCode(deletedDocumentIds), hasMore, matched]);
 
   @override
-  String toString() => 'DeleteSearchDocumentsByFilterResponse()';
+  String toString() =>
+      'DeleteSearchDocumentsByFilterResponse('
+      'deletedDocumentIds: ${deletedDocumentIds.length}, '
+      'hasMore: $hasMore, '
+      'matched: $matched)';
 }
 
 /// Update Search Document Response.
@@ -188,5 +194,8 @@ class UpdateSearchDocumentResponse {
   int get hashCode => Object.hashAll([chunkCount, documentId]);
 
   @override
-  String toString() => 'UpdateSearchDocumentResponse()';
+  String toString() =>
+      'UpdateSearchDocumentResponse('
+      'chunkCount: $chunkCount, '
+      'documentId: $documentId)';
 }

@@ -179,7 +179,10 @@ final class CategoricalStatistics extends EvaluatorStatistics {
       'excludedCount: $excludedCount, '
       'frequencies: ${frequencies.length}, '
       'mode: ${mode.length}, '
-      'values: ${values?.length})';
+      'values: ${values?.length}, '
+      'expectedCount: $expectedCount, '
+      'scorerErrorCount: $scorerErrorCount, '
+      'taskErrorCount: $taskErrorCount)';
 }
 
 /// A classification metric (``precision``/``recall``/``f1``) over ``(expected, predicted)`` pairs. The predicted label is the score ``value``; the expected label is read from the score ``metadata`` under ``expected_key`` (default ``"expected"``). Provide **exactly one** of ``positive_label`` (a binary metric scored against that one class) or ``average`` (a multi-class averaging scheme). ``labels`` pins the class universe so filtered views keep a stable, comparable denominator.
@@ -762,7 +765,9 @@ class GoalResultItem {
       'passed: $passed, '
       'target: $target, '
       'targetMax: $targetMax, '
-      'targetMin: $targetMin)';
+      'targetMin: $targetMin, '
+      'coverage: $coverage, '
+      'minCoverage: $minCoverage)';
 }
 
 /// The GoalSpec wire payload.
@@ -883,7 +888,8 @@ class GoalSpec {
       'min: $min, '
       'operator: $operator, '
       'value: $value, '
-      'values: ${values?.length})';
+      'values: ${values?.length}, '
+      'minCoverage: $minCoverage)';
 }
 
 /// Which way a run evaluator metric improves. The main value's direction stays the evaluator's ``direction``.
@@ -1282,7 +1288,12 @@ final class NumericStatistics extends EvaluatorStatistics {
       'min: $min, '
       'sampleCount: $sampleCount, '
       'std: $std, '
-      'values: ${values?.length})';
+      'values: ${values?.length}, '
+      'expectedCount: $expectedCount, '
+      'histogram: ${histogram?.length}, '
+      'scorerErrorCount: $scorerErrorCount, '
+      'stdError: $stdError, '
+      'taskErrorCount: $taskErrorCount)';
 }
 
 /// The ``p``-th percentile (``0 &lt;= p &lt;= 100``), computed with the type-7 algorithm.
@@ -1696,7 +1707,10 @@ final class UnsupportedStatistics extends EvaluatorStatistics {
   @override
   String toString() =>
       'UnsupportedStatistics('
-      'count: $count)';
+      'count: $count, '
+      'expectedCount: $expectedCount, '
+      'scorerErrorCount: $scorerErrorCount, '
+      'taskErrorCount: $taskErrorCount)';
 }
 
 /// A variant of [EvaluatorStatisticSpec] returned or accepted by Observability.
@@ -1809,7 +1823,11 @@ class HistogramBin {
   int get hashCode => Object.hashAll([count, end, start]);
 
   @override
-  String toString() => 'HistogramBin()';
+  String toString() =>
+      'HistogramBin('
+      'count: $count, '
+      'end: $end, '
+      'start: $start)';
 }
 
 /// Pass statistic over generations of the same output record.
@@ -1894,5 +1912,10 @@ final class PassStatisticSpec extends EvaluatorStatisticSpec {
   int get hashCode => Object.hashAll([goal, k, kind, threshold]);
 
   @override
-  String toString() => 'PassStatisticSpec()';
+  String toString() =>
+      'PassStatisticSpec('
+      'hasGoal: ${goal != null}, '
+      'k: $k, '
+      'kind: $kind, '
+      'threshold: $threshold)';
 }

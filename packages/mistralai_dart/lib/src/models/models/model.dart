@@ -327,7 +327,8 @@ class Model {
       'root: $root, '
       'archived: $archived, '
       'audioSpeechCapabilities: $audioSpeechCapabilities, '
-      'audioTranscriptionCapabilities: $audioTranscriptionCapabilities)';
+      'audioTranscriptionCapabilities: $audioTranscriptionCapabilities, '
+      'releasedAt: $releasedAt)';
 }
 
 /// Capabilities of a model.
@@ -553,5 +554,6 @@ class ModelCapabilities {
       'audio: $audio, '
       'moderation: $moderation, '
       'ocr: $ocr, '
-      'unifiedResources: $unifiedResources)';
+      'unifiedResources: $unifiedResources, '
+      'embedding: $embedding)';
 }

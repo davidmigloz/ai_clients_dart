@@ -18,6 +18,11 @@ const Map<String, Object?> _connector = {
   'protocol': 'http',
   'supports_mcp': true,
   'blocked_by': ['workspace'],
+  'locale': {
+    'name': {'fr': 'Catalogue', 'pt-BR': 'Catálogo'},
+    'description': {'fr': 'Parcourir les produits'},
+    'usage_sentence': {'fr': 'Lire les fiches'},
+  },
   'openapi_spec': {
     'source': {'type': 'file', 'filename': 'catalog.yaml'},
   },
@@ -112,6 +117,8 @@ void main() {
     );
     final result = await client.connectors.create(request: request);
     expect(result.protocol, ConnectorProtocol.http);
+    expect(result.locale?.name['pt-BR'], 'Catálogo');
+    expect(result.toJson()['locale'], _connector['locale']);
     expect(result.supportsMcp, isTrue);
     expect(result.ownerScope, ConsumerType.user);
     expect(result.ownerType, ResourceType.user);

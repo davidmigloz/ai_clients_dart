@@ -4,9 +4,9 @@
 
 ## Docs
 
-- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/README.md) (~14.6k tokens): Primary package documentation with installation, configuration, and usage examples.
+- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/README.md) (~15.7k tokens): Primary package documentation with installation, configuration, and usage examples.
 - [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/CHANGELOG.md) (~11.6k tokens): Release history and version-by-version changes.
-- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/MIGRATION.md) (~11.6k tokens): Upgrade notes and breaking-change guidance.
+- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/MIGRATION.md) (~12.1k tokens): Upgrade notes and breaking-change guidance.
 
 ## Examples
 
@@ -36,7 +36,7 @@
 - [prompts_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/prompts_example.dart) (~755 tokens): Versioned prompt templates (beta).
 - [skills_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/skills_example.dart) (~827 tokens): Versioned model instructions and assets (beta).
 - [connectors_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/connectors_example.dart) (~414 tokens): MCP and HTTP connector management (Public Preview).
-- [observability_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/observability_example.dart) (~561 tokens): Observability projects, datasets, scorers, and telemetry.
+- [observability_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/observability_example.dart) (~616 tokens): Observability projects, datasets, scorers, and telemetry.
 - [managed_search_indexes_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/managed_search_indexes_example.dart) (~259 tokens): Mistral-hosted Managed Search.
 - [rag_index_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/rag_index_example.dart) (~365 tokens): RAG ingestion pipeline configuration (beta).
 - [workflows_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/workflows_example.dart) (~1.2k tokens): Workflow execution, scheduling, and management.
@@ -44,9 +44,11 @@
 - [platform_identity_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/platform_identity_example.dart) (~503 tokens): Caller identity, memberships, billing, and workspace roles.
 - [workflow_trigger_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/workflow_trigger_example.dart) (~381 tokens): Provider webhook setup and workflow trigger events.
 - [admin_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/admin_example.dart) (~268 tokens): Organization roles and workspaces (Enterprise Preview).
-- [admin_usage_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/admin_usage_example.dart) (~409 tokens): Usage, audit logs, workspace key inventory, and Vibe analytics (Enterprise Preview).
+- [admin_usage_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/admin_usage_example.dart) (~496 tokens): Usage, spending limits, audit logs, workspace key inventory, and Vibe analytics (Enterprise Preview).
 - [error_handling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/error_handling_example.dart) (~893 tokens): Exception handling patterns.
+- [mistralai_dart_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/mistralai_dart_example.dart) (~616 tokens): Chat, embeddings and document OCR.
 - [users_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/users_example.dart) (~286 tokens): Legacy current user profile.
+- [api_keys_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/api_keys_example.dart) (~127 tokens): Offline workspace key self-revocation with a mock transport.
 - [config_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/config_example.dart) (~844 tokens): Client configuration options.
 - [multi_turn_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/multi_turn_example.dart) (~1.3k tokens): Multi-turn conversation management.
 - [parallel_requests_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/example/parallel_requests_example.dart) (~1k tokens): Parallel and concurrent requests.
@@ -58,4 +60,4 @@
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/mistralai_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~74.7k tokens**
+**Total: ~77.1k tokens**

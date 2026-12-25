@@ -179,7 +179,18 @@ class CreateDestinationRequest {
   ]);
 
   @override
-  String toString() => 'CreateDestinationRequest()';
+  String toString() =>
+      'CreateDestinationRequest('
+      'nameLength: ${name.length}, '
+      'slugLength: ${slug.length}, '
+      'selectors: ${selectors.length}, '
+      'hasSampling: ${sampling != null}, '
+      'protocol: $protocol, '
+      'insecure: $insecure, '
+      'endpointLength: ${endpoint.length}, '
+      'enabled: $enabled, '
+      'hasWorkspaceId: ${workspaceId != null}, '
+      'headers: ${headers?.length})';
 }
 
 /// Replaces export settings for an OTLP destination. Omitted or empty headers
@@ -363,7 +374,18 @@ class UpdateDestinationRequest {
   ]);
 
   @override
-  String toString() => 'UpdateDestinationRequest()';
+  String toString() =>
+      'UpdateDestinationRequest('
+      'nameLength: ${name.length}, '
+      'slugLength: ${slug.length}, '
+      'selectors: ${selectors.length}, '
+      'hasSampling: ${sampling != null}, '
+      'protocol: $protocol, '
+      'insecure: $insecure, '
+      'endpointLength: ${endpoint.length}, '
+      'enabled: $enabled, '
+      'clearHeaders: $clearHeaders, '
+      'headers: ${headers?.length})';
 }
 
 /// An OTLP export destination, with header names only.
@@ -589,7 +611,21 @@ class ObservabilityDestination {
   ]);
 
   @override
-  String toString() => 'ObservabilityDestination()';
+  String toString() =>
+      'ObservabilityDestination('
+      'nameLength: ${name.length}, '
+      'slugLength: ${slug.length}, '
+      'selectors: ${selectors.length}, '
+      'hasSampling: ${sampling != null}, '
+      'protocol: $protocol, '
+      'insecure: $insecure, '
+      'endpointLength: ${endpoint.length}, '
+      'enabled: $enabled, '
+      'id: $id, '
+      'workspaceId: $workspaceId, '
+      'headerNames: ${headerNames.length}, '
+      'createdAt: $createdAt, '
+      'updatedAt: $updatedAt)';
 }
 
 /// Destination Page.
@@ -676,7 +712,12 @@ class DestinationPage {
       Object.hashAll([valueDeepHashCode(results), count, next, previous]);
 
   @override
-  String toString() => 'DestinationPage()';
+  String toString() =>
+      'DestinationPage('
+      'results: ${results?.length}, '
+      'count: $count, '
+      'hasNext: ${next != null}, '
+      'hasPrevious: ${previous != null})';
 }
 
 /// Destinations Response.
@@ -731,5 +772,8 @@ class DestinationsResponse {
   int get hashCode => Object.hashAll([destinations, scope]);
 
   @override
-  String toString() => 'DestinationsResponse()';
+  String toString() =>
+      'DestinationsResponse('
+      'destinations: ${destinations.count}, '
+      'scope: $scope)';
 }

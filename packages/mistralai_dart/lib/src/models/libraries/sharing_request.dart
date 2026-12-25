@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import 'entity_type.dart';
 import 'share_level.dart';
 
@@ -41,6 +42,19 @@ class SharingRequest {
     'share_with_uuid': shareWithUuid,
     'share_with_type': shareWithType.value,
   };
+
+  /// Copies the value. Pass null to clear a nullable field.
+  SharingRequest copyWith({
+    Object? orgId = unsetCopyWithValue,
+    ShareLevel? level,
+    String? shareWithUuid,
+    EntityType? shareWithType,
+  }) => SharingRequest(
+    orgId: orgId == unsetCopyWithValue ? this.orgId : orgId as String?,
+    level: level ?? this.level,
+    shareWithUuid: shareWithUuid ?? this.shareWithUuid,
+    shareWithType: shareWithType ?? this.shareWithType,
+  );
 
   @override
   bool operator ==(Object other) =>

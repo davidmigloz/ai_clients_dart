@@ -197,7 +197,8 @@ class AudioTranscriptionCapabilities {
 
   @override
   String toString() =>
-      'AudioTranscriptionCapabilities(modes: $modes, diarization: $diarization, contextBias: $contextBias, turnDetection: $turnDetection, timestampGranularities: $timestampGranularities, languages: $languages, streamingDelaysMs: $streamingDelaysMs)';
+      'AudioTranscriptionCapabilities(modes: $modes, diarization: $diarization, contextBias: $contextBias, turnDetection: $turnDetection, timestampGranularities: $timestampGranularities, languages: $languages, streamingDelaysMs: $streamingDelaysMs, '
+      'multiLanguage: $multiLanguage)';
 }
 
 /// Speech synthesis features available on a model.
@@ -298,5 +299,7 @@ class AudioSpeechCapabilities {
 
   @override
   String toString() =>
-      'AudioSpeechCapabilities(modes: $modes, instruction: $instruction, responseFormats: $responseFormats)';
+      'AudioSpeechCapabilities(modes: $modes, instruction: $instruction, responseFormats: $responseFormats, '
+      'expressiveness: $expressiveness, '
+      'phonemeHints: $phonemeHints)';
 }

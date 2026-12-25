@@ -43,5 +43,8 @@ class ExecutionError {
   int get hashCode => Object.hashAll([code, detail]);
 
   @override
-  String toString() => 'ExecutionError()';
+  String toString() =>
+      'ExecutionError('
+      'code: $code, '
+      'detailLength: ${detail.length})';
 }

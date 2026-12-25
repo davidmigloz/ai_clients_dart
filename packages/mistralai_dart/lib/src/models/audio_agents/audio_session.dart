@@ -204,7 +204,8 @@ class CreateAudioSessionRequest {
       'tools: ${tools?.length}, '
       'tts: $tts, '
       'turn: $turn, '
-      'welcomeMessage: $welcomeMessage)';
+      'welcomeMessage: $welcomeMessage, '
+      'hasWorkerName: ${workerName != null})';
 }
 
 /// The AudioSessionCreateResponse wire payload.
@@ -482,7 +483,8 @@ class UpdateAudioSessionRequest {
       'instructions: $instructions, '
       'tools: ${tools?.length}, '
       'turn: $turn, sendNullInstructions: $sendNullInstructions, '
-      'sendNullTools: $sendNullTools, sendNullTurn: $sendNullTurn)';
+      'sendNullTools: $sendNullTools, sendNullTurn: $sendNullTurn, '
+      'hasStt: ${stt != null})';
 }
 
 /// The AudioSessionResponse wire payload.

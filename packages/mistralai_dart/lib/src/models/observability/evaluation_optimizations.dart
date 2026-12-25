@@ -431,7 +431,8 @@ class EvaluationOptimization {
       'tags: ${tags?.length}, '
       'updatedAt: $updatedAt, '
       'workflowExecutionId: $workflowExecutionId, '
-      'workflowRunId: $workflowRunId)';
+      'workflowRunId: $workflowRunId, '
+      'config: ${config?.length})';
 }
 
 /// The OptimizationDetail wire payload.
@@ -807,7 +808,8 @@ class EvaluationOptimizationDetail {
       'tags: ${tags?.length}, '
       'updatedAt: $updatedAt, '
       'workflowExecutionId: $workflowExecutionId, '
-      'workflowRunId: $workflowRunId)';
+      'workflowRunId: $workflowRunId, '
+      'config: ${config?.length})';
 }
 
 /// The OptimizationReference wire payload.

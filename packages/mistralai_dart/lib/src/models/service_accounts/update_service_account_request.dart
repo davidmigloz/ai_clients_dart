@@ -79,5 +79,6 @@ class UpdateServiceAccountRequest {
   @override
   String toString() =>
       'UpdateServiceAccountRequest(description: $description, '
-      'clearDescription: $clearDescription)';
+      'clearDescription: $clearDescription, '
+      'roleIds: ${roleIds?.length})';
 }

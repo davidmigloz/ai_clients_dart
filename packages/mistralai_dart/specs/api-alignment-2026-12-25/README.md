@@ -134,3 +134,5 @@ the _test.dart suffix.
 | /v1/connectors-gateway/{idOrName}/http{path} and /mcp | Python extra/connectors_gateway.py and TS src/extra/connectors.ts. Check confined forwarding, x-credentials-name and Proxy-Status independently of callTool | add gateway fixtures | #752 |
 | POST /telemetry/v1/traces | Both extra/observability/telemetry modules configure external OpenTelemetry exporters. Document OTLP collector configuration separately from reading traces. No Dart exporter dependency assumed | documentation | #753 |
 | Batch helpers | Python extra/batch/client.py combines existing file and batch job routes. Check upload, polling and retrieval separately | resources/batch/batch_jobs_resource | #754 |
+
+See the [verification record](verification.md) for the promoted mappings, fixture coverage and remaining limits.

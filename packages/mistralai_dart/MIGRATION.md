@@ -8,6 +8,16 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 9.0.0 (unreleased)
 
+Library sharing supports `EntityType.group`. Include it in exhaustive
+switches. Sharing responses compare the target type, UUID and user ID as
+well as the library, organization and role. A null `share_with_uuid` is
+now present in serialized responses. Update stored snapshots accordingly.
+When creating a skill, remove duplicate aliases before calling `create`.
+
+`ProcessingStatusOut` equality includes the machine state and
+failure code. A retry that changes the state clears the previous failure
+code on copies. Agent copies still compare by ID.
+
 Update exhaustive switches for the new Search filter and query errors,
 trigger states, webhook providers, evaluation operators and pass statistics.
 Add `destinations` to Observability mocks and cover the new workflow,
@@ -20,7 +30,8 @@ names survive serialization. Use top-level deployment build fields in
 place of `backendSpec` on current platforms. Supply a single source per
 worker, such as a repository, archive or prebuilt image.
 
-Update mocks for `MistralClient.apiKeys`, `MistralAdminClient.spending` and
+Update mocks for `MistralClient.apiKeys`, `MistralClient.watermarking`,
+`MistralAdminClient.spending` and
 the added resource methods. Handle new audit, usage and connector enum
 values in exhaustive switches. Key list responses can omit actions. Keep
 the key returned at creation in secure storage. Admin prices now arrive as

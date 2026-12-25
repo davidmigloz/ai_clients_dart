@@ -1,6 +1,0 @@
-["Agent", "lib/src/models/agents/agent.dart", ["Missing copyWith implementation"]]
-["ListLibrariesResponse", "lib/src/models/libraries/library.dart", ["Missing copyWith implementation"]]
-["SharingDelete", "lib/src/models/libraries/sharing_delete_request.dart", ["Missing copyWith implementation"]]
-["SharingRequest", "lib/src/models/libraries/sharing_request.dart", ["Missing copyWith implementation"]]
-["ToolCall", "lib/src/models/tools/tool_call.dart", ["Missing copyWith implementation"]]
-["admin", null, ["No matching resource file"]]

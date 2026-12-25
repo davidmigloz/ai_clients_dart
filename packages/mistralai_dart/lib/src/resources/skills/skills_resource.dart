@@ -85,8 +85,13 @@ class SkillsResource extends ResourceBase {
   /// Creates a new skill.
   ///
   /// [request] contains the skill's name, initial definition, and metadata.
+  /// Throws [ArgumentError] before sending a request with duplicate aliases.
   Future<Skill> create({required CreateSkillRequest request}) async {
     ensureNotClosed?.call();
+    final aliases = request.aliases;
+    if (aliases != null && aliases.toSet().length != aliases.length) {
+      throw ArgumentError('Skill aliases must be unique.');
+    }
     final url = requestBuilder.buildUrl('/v2/skills');
     final headers = requestBuilder.buildHeaders(
       additionalHeaders: {'Content-Type': 'application/json'},

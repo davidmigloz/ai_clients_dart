@@ -52,7 +52,6 @@ EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
 # These are failing verifier runs. Keep their exact diagnostics visible and
 # reject additions, removals and substitutions. See fixtures/README.md.
 ERROR_BASELINES = {
-    "mistralai_dart/openapi-mistral": "mistral-errors.jsonl",
     "open_responses/openapi-open-responses": "open-responses-errors.jsonl",
     "openai_dart/openapi-openai": "openai-errors.jsonl",
 }

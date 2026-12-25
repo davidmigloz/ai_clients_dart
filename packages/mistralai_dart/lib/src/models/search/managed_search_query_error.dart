@@ -400,6 +400,10 @@ final class SearchZeroEmbedding extends ManagedSearchQueryError {
 
 /// Search validation failure with wire type `document_not_found`.
 final class SearchDocumentNotFound extends ManagedSearchQueryError {
+  /// Copies the issue for the given document.
+  SearchDocumentNotFound copyWith({String? documentId}) =>
+      SearchDocumentNotFound(documentId: documentId ?? this.documentId);
+
   /// Creates the reported validation failure.
   const SearchDocumentNotFound({required this.documentId});
 
@@ -423,11 +427,19 @@ final class SearchDocumentNotFound extends ManagedSearchQueryError {
   @override
   int get hashCode => Object.hashAll([type, documentId]);
   @override
-  String toString() => 'SearchDocumentNotFound()';
+  String toString() => 'SearchDocumentNotFound(documentId: $documentId)';
 }
 
 /// Search validation failure with wire type `value_out_of_range`.
 final class SearchValueOutOfRange extends ManagedSearchQueryError {
+  /// Copies the issue with the supplied bounds.
+  SearchValueOutOfRange copyWith({String? name, num? min, num? max}) =>
+      SearchValueOutOfRange(
+        name: name ?? this.name,
+        min: min ?? this.min,
+        max: max ?? this.max,
+      );
+
   /// Creates the reported validation failure.
   const SearchValueOutOfRange({
     required this.name,
@@ -471,5 +483,6 @@ final class SearchValueOutOfRange extends ManagedSearchQueryError {
   @override
   int get hashCode => Object.hashAll([type, name, min, max]);
   @override
-  String toString() => 'SearchValueOutOfRange()';
+  String toString() =>
+      'SearchValueOutOfRange(name: $name, min: $min, max: $max)';
 }

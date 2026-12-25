@@ -1501,7 +1501,8 @@ class EvaluationRun {
       'status: $status, '
       'system: $system, '
       'tags: ${tags.length}, '
-      'updatedAt: $updatedAt)';
+      'updatedAt: $updatedAt, '
+      'hasDatasetQuery: ${datasetQuery != null})';
 }
 
 /// The EvaluationRunV2WithRefsResponse wire payload.
@@ -2067,7 +2068,10 @@ class SearchEvaluationRun {
       'status: $status, '
       'system: $system, '
       'tags: ${tags.length}, '
-      'updatedAt: $updatedAt)';
+      'updatedAt: $updatedAt, '
+      'hasDatasetQuery: ${datasetQuery != null}, '
+      'hasOrganizationId: ${organizationId != null}, '
+      'hasWorkspaceId: ${workspaceId != null})';
 }
 
 /// The EvaluatorV2 wire payload.
@@ -3003,7 +3007,11 @@ class DatasetQuerySplit {
   int get hashCode => Object.hashAll([key, path, recordCount]);
 
   @override
-  String toString() => 'DatasetQuerySplit()';
+  String toString() =>
+      'DatasetQuerySplit('
+      'keyLength: ${key.length}, '
+      'hasPath: ${path != null}, '
+      'recordCount: $recordCount)';
 }
 
 /// The part of its dataset a run evaluated: a `split`, a range (`offset`,
@@ -3108,7 +3116,13 @@ class DatasetQuery {
   ]);
 
   @override
-  String toString() => 'DatasetQuery()';
+  String toString() =>
+      'DatasetQuery('
+      'datasetRecordCount: $datasetRecordCount, '
+      'limit: $limit, '
+      'offset: $offset, '
+      'recordIds: ${recordIds?.length}, '
+      'hasSplit: ${split != null})';
 }
 
 /// Active Record Progress.
@@ -3199,7 +3213,13 @@ class ActiveRecordProgress {
   ]);
 
   @override
-  String toString() => 'ActiveRecordProgress()';
+  String toString() =>
+      'ActiveRecordProgress('
+      'completedGenerations: $completedGenerations, '
+      'failedGenerations: $failedGenerations, '
+      'runningGenerations: $runningGenerations, '
+      'inputRecordId: $inputRecordId, '
+      'totalGenerations: $totalGenerations)';
 }
 
 /// Run Progress Snapshot.
@@ -3313,5 +3333,12 @@ class RunProgressSnapshot {
   ]);
 
   @override
-  String toString() => 'RunProgressSnapshot()';
+  String toString() =>
+      'RunProgressSnapshot('
+      'completedGenerations: $completedGenerations, '
+      'failedGenerations: $failedGenerations, '
+      'runningGenerations: $runningGenerations, '
+      'totalGenerations: $totalGenerations, '
+      'activeRecords: ${activeRecords?.length}, '
+      'activeRecordsTotal: $activeRecordsTotal)';
 }

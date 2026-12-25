@@ -279,14 +279,16 @@ class LibraryList {
   /// Deprecated: this offset-pagination metadata is only populated for
   /// callers using the deprecated `page` parameter. Use [nextPageToken]
   /// instead.
-  final int? total;
+  int? get total => pagination?.totalItems ?? _total;
+  final int? _total;
 
   /// Whether there are more libraries to fetch.
   ///
   /// Deprecated: this offset-pagination metadata is only populated for
   /// callers using the deprecated `page` parameter. Use [nextPageToken]
   /// instead.
-  final bool? hasMore;
+  bool? get hasMore => pagination?.hasMore ?? _hasMore;
+  final bool? _hasMore;
 
   /// Pagination details returned for an offset page.
   final PaginationInfo? pagination;
@@ -299,11 +301,13 @@ class LibraryList {
   final String? nextPageToken;
 
   /// Creates a [LibraryList].
+  ///
+  /// Nested [pagination] takes precedence over flat `total` and `hasMore`.
   const LibraryList({
     this.object = 'list',
     required this.data,
-    this.total,
-    this.hasMore,
+    this._total,
+    this._hasMore,
     this.pagination,
     this.nextPageToken,
   });
@@ -348,6 +352,44 @@ class LibraryList {
 
   /// The number of libraries in this page.
   int get length => data.length;
+
+  /// Copies the page, deriving [total] and [hasMore] from [pagination].
+  ///
+  /// Replacing or clearing nested pagination also replaces or clears both
+  /// derived values. Conflicting arguments throw an [ArgumentError]. Pass
+  /// `pagination: null` with explicit totals to switch to the flat format.
+  LibraryList copyWith({
+    String? object,
+    List<Library>? data,
+    Object? total = unsetCopyWithValue,
+    Object? hasMore = unsetCopyWithValue,
+    Object? pagination = unsetCopyWithValue,
+    Object? nextPageToken = unsetCopyWithValue,
+  }) {
+    final page = pagination == unsetCopyWithValue
+        ? this.pagination
+        : pagination as PaginationInfo?;
+    if (page != null &&
+        ((total != unsetCopyWithValue && total != page.totalItems) ||
+            (hasMore != unsetCopyWithValue && hasMore != page.hasMore))) {
+      throw ArgumentError('Use pagination to change offset page metadata.');
+    }
+
+    return LibraryList(
+      object: object ?? this.object,
+      data: data ?? this.data,
+      total: total == unsetCopyWithValue
+          ? (this.pagination == null ? _total : null)
+          : total as int?,
+      hasMore: hasMore == unsetCopyWithValue
+          ? (this.pagination == null ? _hasMore : null)
+          : hasMore as bool?,
+      pagination: page,
+      nextPageToken: nextPageToken == unsetCopyWithValue
+          ? this.nextPageToken
+          : nextPageToken as String?,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
