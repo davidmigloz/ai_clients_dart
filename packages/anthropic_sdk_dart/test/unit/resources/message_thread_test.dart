@@ -232,6 +232,71 @@ void main() {
     },
   );
 
+  test(
+    'only current turn cache markers survive token replay and fork',
+    () async {
+      InputMessage marked(String text) => InputMessage.userBlocks([
+        TextInputBlock(text, cacheControl: const CacheControlEphemeral()),
+      ]);
+      Map<String, dynamic> pause(String token) => {
+        ...MockResponses.message(stopReason: 'max_tokens', text: token),
+        'stop_details': {
+          'type': 'max_tokens',
+          'resumption': {'type': 'available', 'token': token},
+        },
+      };
+      transport
+        ..queueJsonResponse(MockResponses.message())
+        ..queueJsonResponse(pause('first'))
+        ..queueJsonResponse(pause('second'))
+        ..queueJsonResponse(_error('thread_not_found'), statusCode: 404)
+        ..queueJsonResponse(MockResponses.message())
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(
+        _request().copyWith(
+          messages: [marked('prior')],
+          resumption: const Resumption.enabled(),
+        ),
+        replayOnThreadError: true,
+      );
+      await thread.send();
+      await thread.send(messages: [marked('current')]);
+      await thread.send();
+      final fork = thread.fork();
+      await thread.send();
+      await fork.send();
+      for (final request in transport.requests.skip(4)) {
+        final body = _body(request);
+        final history = body['messages'] as List;
+        expect(jsonEncode(history.first), isNot(contains('cache_control')));
+        expect(jsonEncode(history[2]), contains('cache_control'));
+        expect(body['resumption'], {'type': 'enabled', 'token': 'second'});
+      }
+    },
+  );
+
+  test(
+    'replacing interrupted inputs never restores an initial token by count',
+    () async {
+      transport
+        ..queueStreamingResponse(
+          MockResponses.streamingEvents(text: 'partial').take(3).toList(),
+        )
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(
+        _request().copyWith(
+          resumption: const Resumption.enabled(token: 'initial'),
+        ),
+      );
+      await expectLater(thread.stream().finalMessage(), throwsStateError);
+      thread.append([InputMessage.user('replacement')]);
+      expect(thread.params.resumption?.token, isNull);
+      expect(thread.fork().params.resumption?.token, isNull);
+      await thread.send();
+      expect(_body(transport.lastRequest!)['resumption'], {'type': 'enabled'});
+    },
+  );
+
   test('listener cancellation releases a stalled thread transport', () async {
     final stalled = _StalledThreadTransport();
     final streamingClient = AnthropicClient(httpClient: stalled);
