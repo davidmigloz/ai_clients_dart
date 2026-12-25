@@ -354,15 +354,15 @@ void main() {
       expect(connection.session.voiceId, 'preset_fixture');
       expect(connection.session.expressiveness, 2);
       expect(connection.session.watermarking, isTrue);
+      expect(connection.session.phonemeHints?['Voxtral'], [
+        IpaPhoneme.o,
+        IpaPhoneme.k,
+      ]);
       await connection.updateSession(
         const RealtimeSpeechOptions(watermarking: false),
       );
       expect(connection.session.watermarking, isFalse);
       expect(connection.session.toJson()['watermarking'], isFalse);
-      expect(connection.session.phonemeHints?['Voxtral'], [
-        IpaPhoneme.o,
-        IpaPhoneme.k,
-      ]);
       final audio = connection.events
           .where((event) => event.data != null)
           .take(4)
