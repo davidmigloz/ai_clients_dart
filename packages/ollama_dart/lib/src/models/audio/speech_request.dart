@@ -3,7 +3,7 @@ import 'package:meta/meta.dart';
 import '../common/copy_with_sentinel.dart';
 import 'speech_response_format.dart';
 
-/// Text-to-speech request for `/v1/audio/speech` (Ollama 0.40.8+).
+/// Text-to-speech request for `/v1/audio/speech` (route in Ollama 0.40.9+, announced for macOS in 0.40.11).
 ///
 /// Ollama validates model capabilities, input length, voices, and options.
 @immutable
@@ -20,13 +20,13 @@ class SpeechRequest {
   /// Audio format. Omission selects WAV on Ollama, rather than MP3.
   final SpeechResponseFormat? responseFormat;
 
-  /// Playback speed. Ollama 0.40.14 accepts only `1`.
+  /// Playback speed. Ollama 0.40.26 accepts only `1`.
   final double? speed;
 
-  /// Voice instructions. Ollama 0.40.14 rejects nonempty instructions.
+  /// Voice instructions. Ollama 0.40.26 rejects nonempty instructions.
   final String? instructions;
 
-  /// Streaming representation. Ollama 0.40.14 accepts only `audio`.
+  /// Streaming representation. Ollama 0.40.26 accepts only `audio`.
   final String? streamFormat;
 
   /// Creates a [SpeechRequest].

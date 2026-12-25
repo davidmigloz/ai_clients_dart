@@ -510,6 +510,8 @@ class MigratedSkillContractTests(unittest.TestCase):
                     "generate": "completions",
                     "embed": "embeddings",
                     "systemone": "system_one",
+                    "web_fetch": "web",
+                    "web_search": "web",
                 },
                 "excluded_resources": [],
             },

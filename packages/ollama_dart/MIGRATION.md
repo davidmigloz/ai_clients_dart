@@ -8,6 +8,22 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from v5.x (unreleased)
 
+### Diagnostics and public types
+
+A failed abort future now cancels streaming requests as well as buffered
+requests. While waiting for headers, buffered requests report
+`AbortionStage.duringRequest` and streams report `AbortionStage.duringStream`.
+Streamed HTTP errors preserve nested audio
+details. The public library now exports the resource classes, `AbortionStage`,
+`RequestMetadata` and `ResponseMetadata`. Use a prefixed import if those names
+conflict with other clients.
+
+### Metadata responses
+
+`ErrorResponse` and `VersionResponse` gain `copyWith` with a nullable
+`Object?` override for the corresponding field. Update custom implementers
+and regenerate mocks. Constructors and decoding are unchanged.
+
 ### Model inspection and generation options
 
 Existing const calls, constructor tear-offs and the joined license remain valid.
@@ -53,6 +69,12 @@ Object? value(SystemOneContent content) => switch (content) {
   SystemOneScalarContent(:final value) => value,
 };
 ```
+
+### Verbose speech recognition
+
+Serializing a verbose transcript with task and duration now includes
+`segments: null` for silence. Plain text and JSON responses still serialize
+with only `text`. Update snapshots that omitted the verbose key.
 
 ### Stream completion
 
