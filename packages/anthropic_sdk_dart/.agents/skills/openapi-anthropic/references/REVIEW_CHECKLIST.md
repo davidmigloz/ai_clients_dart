@@ -8,6 +8,7 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 
 ### Package-Specific Checks
 
+- [ ] When public APIs or documented behavior change, update affected consumer skills and references in `skills/` in the same PR. Check model compatibility, retries and stream behavior.
 - [ ] **Built-in tool routing**: New built-in tools are added to `_isBuiltInType` in `tool_definition.dart` (prefix check), `BuiltInTool.fromJson` dispatch, and have a convenience factory on `BuiltInTool`.
 - [ ] **Wire behavior**: Import the public library and check the exact method, path, query, headers and body for every gated endpoint. Derive required, alternative and opt-in beta selectors from the pinned SDKs and HTTP guides. Assert composition with caller flags and absence on GA paths where appropriate. Cover current and legacy versions, provider routing and rejected requests before dispatch.
 - [ ] **Failure and streaming paths**: Cover partial SSE chunks, unknown events, errors, early cancellation, pagination termination and malformed responses as applicable. Include a negative fixture that would fail if the behavior regressed.

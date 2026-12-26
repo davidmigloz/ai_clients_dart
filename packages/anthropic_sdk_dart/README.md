@@ -8,7 +8,7 @@
 Dart client for the **[Anthropic API](https://platform.claude.com/docs/en/api/overview)** to build with Claude — messages, streaming, tool calling, extended thinking, multimodal prompts, files, skills, and batches. It gives Dart and Flutter applications a pure Dart, type-safe client across iOS, Android, macOS, Windows, Linux, Web, and server-side Dart.
 
 > [!TIP]
-> Coding agents: start with [llms.txt](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/llms.txt). It links to the package docs, examples, and optional references in a compact format.
+> Coding agents: start with [llms.txt](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/llms.txt). Run `dart run skills@ get` in your project to install the skills that match your version of `anthropic_sdk_dart`. Running `dart pub get` alone does not install skills.
 
 <details>
 <summary><b>Table of Contents</b></summary>
