@@ -4,6 +4,8 @@
 
 Note: Google lists several Vertex AI products and features (e.g. Vertex AI Platform, Generative AI on Vertex AI) under the Gemini Enterprise Agent Platform brand; the API and SDKs still use the Vertex AI name, which this client keeps. See the [Vertex AI name changes](https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes) page.
 
+For this package version, run `dart run skills@ get` to install `googleai-dart-error-handling`, `googleai-dart-gemini`, `googleai-dart-live`, `googleai-dart-retrieval`, `googleai-dart-setup`.
+
 ## Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/README.md) (~4.9k tokens): Primary package documentation with installation, configuration, and usage examples.
@@ -77,4 +79,4 @@ Note: Google lists several Vertex AI products and features (e.g. Vertex AI Platf
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/googleai_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~54.4k tokens**
+**Total: ~54.5k tokens**

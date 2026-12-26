@@ -8,6 +8,7 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 
 ## Offline protocol sequences
 
+- [ ] Update affected consumer skills and references in `skills/` in the same PR as public API or documented behavior changes. Check model compatibility, retries and stream behavior.
 - [ ] Rebuild the [directional inventory](live-api-schema.md) and apply
   [delivery checks](implementation-patterns.md). Verify both backends and
   negative auth cases from the [joint guide](../../../google-alignment.md).
