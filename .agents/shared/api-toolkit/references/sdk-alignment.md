@@ -141,6 +141,10 @@ against README discoverability, runnable example or justified omission,
 example index, `llms.txt`, public Dartdoc, migration guidance and platform,
 access or beta limits. Remove stale defaults, capabilities and retired advice.
 
+Where the package ships `skills/`, update affected skills and references in
+the same PR as the public API change. Run the package's skill lint and example
+unit tests and check the skill names in the regenerated `llms.txt`.
+
 ## 4. Gate every PR
 
 Run the [verification checks](REVIEW_CHECKLIST-core.md#verification) and use

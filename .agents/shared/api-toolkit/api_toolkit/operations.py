@@ -5118,9 +5118,21 @@ def _render_package_llms_txt(repo_root: Path, package_info: dict[str, Any]) -> s
         if isinstance(tokens_total, int) and tokens_total > 0
         else None
     )
+    # Point agents to the installed version. Links to main may describe unreleased APIs.
+    skills = sorted(
+        path.parent.name
+        for path in (package_info["package_root"] / "skills").glob("*/SKILL.md")
+        if path.is_file()
+    )
+    intro = None
+    if skills:
+        names = ", ".join(f"`{name}`" for name in skills)
+        intro = f"For this package version, run `dart run skills@ get` to install {names}."
+
     return _render_llms_document(
         title=package_info["display_name"],
         summary=package_info["summary"],
+        intro=intro,
         sections=[
             ("Docs", package_info["docs"]),
             ("Examples", package_info["examples"]),

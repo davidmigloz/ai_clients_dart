@@ -8,7 +8,7 @@
 Dart and Flutter client for the **[OpenAI API](https://platform.openai.com/docs/api-reference)**. Generate text with the Responses API, stream output, call tools, and work with images, audio, and embeddings.
 
 > [!TIP]
-> Coding agents: start with [llms.txt](./llms.txt) for documentation and examples.
+> Coding agents: start with [llms.txt](./llms.txt) for documentation and examples. Run `dart run skills@ get` in your project to install the skills for your installed version of `openai_dart`.
 
 <details>
 <summary><b>Table of Contents</b></summary>

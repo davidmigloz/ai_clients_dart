@@ -51,6 +51,7 @@ melos:
         coverage: ^1.15.0
         # Keep HTTP/2 evaluation fixtures on a reproducible version.
         http2: 3.2.0
+        skills_lint: ^0.5.5
 
   scripts:
     test:

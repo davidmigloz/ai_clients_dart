@@ -6109,6 +6109,50 @@ class ApiToolkitCommandTests(unittest.TestCase):
             self.assertNotIn("Platforms:", preview)
             self.assertNotIn("Quickstart entry point:", preview)
 
+    def test_llms_intro_lists_only_consumer_skills_in_name_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            self._write_llms_workspace(root)
+            package = self._write_llms_package(
+                root, name="sample", description="Sample.", readme="# Sample\n\nSample.\n", example_files={}
+            )
+            for directory in ("skills/sample-setup", "skills/sample-chat", ".agents/skills/internal"):
+                skill = package / directory
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").write_text("# Instructions\n")
+            (package / "skills" / "empty").mkdir()
+
+            output = toolkit_operations._render_package_llms_txt(root, toolkit_operations._package_snapshot(root, package))
+            intro, links = output.split("## Docs", 1)
+            self.assertIn("`dart run skills@ get`", intro)
+            self.assertIn("`sample-chat`, `sample-setup`", intro)
+            self.assertNotIn("internal", output)
+            self.assertNotIn("empty", output)
+            self.assertNotIn("skills/", output)
+            self.assertNotIn("sample-chat", links)
+
+    def test_llms_without_consumer_skills_is_byte_identical(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            self._write_llms_workspace(root)
+            package = self._write_llms_package(
+                root, name="sample", description="Sample.", readme="# Sample\n\nSample.\n", example_files={}
+            )
+            with patch.object(toolkit_operations, "count_tokens", return_value=7):
+                output = toolkit_operations._render_package_llms_txt(
+                    root, toolkit_operations._package_snapshot(root, package)
+                )
+            self.assertEqual(
+                output,
+                "# Sample\n\n> Sample.\n\n## Docs\n\n"
+                "- [README](https://github.com/example/ai_clients_dart/blob/main/packages/sample/README.md)"
+                " (~7 tokens): Primary package documentation with installation, configuration, and usage examples.\n\n"
+                "## Optional\n\n"
+                "- [Package directory](https://github.com/example/ai_clients_dart/tree/main/packages/sample)"
+                ": Source tree, pubspec, and package-local files.\n\n"
+                "**Total: ~7 tokens**\n",
+            )
+
     def test_generate_llms_txt_repo_mode_builds_ctx_files_and_fallback_examples(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)

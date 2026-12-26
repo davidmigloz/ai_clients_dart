@@ -262,6 +262,8 @@ Canonical URL: https://github.com/davidmigloz/ai_clients_dart/blob/main/packages
 
 > Dart client for the OpenAI API with Responses API, Chat Completions, images, videos, audio, custom tools, embeddings, evals, realtime, and more.
 
+For this package version, run `dart run skills@ get` to install `openai-dart-error-handling`, `openai-dart-responses`, `openai-dart-setup`.
+
 #### Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/README.md) (~6.3k tokens): Primary package documentation with installation, configuration, and usage examples.
