@@ -294,6 +294,9 @@ final class ClaudeTagBundle extends _ClaudeTagRecord {
   /// Optional description.
   String? get description => _field<String?>('description');
 
+  /// Instructions added to new sessions, absent on older replies.
+  String? get instructions => _json['instructions'] as String?;
+
   /// When this bundle was created.
   DateTime get createdAt => _timestamp('created_at');
 

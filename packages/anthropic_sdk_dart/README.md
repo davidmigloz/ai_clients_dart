@@ -96,7 +96,7 @@ Future<void> main() async {
 - Claude Enterprise activity reports for users, projects, skills, connectors, plugins, and artifacts
 - Organization webhook management, signed delivery verification and key and storage events (beta)
 - Organization OpenTelemetry destination setup, test spans, and workspace selection
-- Claude Tag Slack settings, inheritance and access bundle attachments for Claude Enterprise (beta)
+- Claude Tag Slack settings, inheritance, access bundles, credentials and domain rules for Claude Enterprise (beta)
 - Claude Enterprise plugins, version archives, installation settings and marketplace validation
 - Files (expiration, cursor pagination) and skills (multi-file uploads, container skills)
 - Managed agents with environments, self-hosted work, sessions, thread status filters, execution principals, tool permission evaluation, vaults, and streaming events (beta)
@@ -1962,6 +1962,44 @@ Compliance Activity Feed. A plugin deletion removes every stored version.
 
 </details>
 
+### How do I inspect Claude Tag bundles?
+
+<details>
+<summary><b>Audit plugin, repository, credential and network grants (Enterprise beta)</b></summary>
+
+Use a scoped Enterprise Admin key with Claude Tag enabled and
+`read:claude_tag`. Changes need separate enablement and `write:claude_tag`.
+Use `client.organization.claudeTag.bundles`. The client adds the experimental
+Claude Tag header. A new bundle grants nothing until configured.
+Creation can produce duplicates. List bundles after an ambiguous failure
+before creating another one.
+
+```dart
+final bundles = client.organization.claudeTag.bundles;
+final grants = await bundles.repositories(bundleId);
+print(grants.readOnlyRepositories.length);
+final rules = await bundles.domains.list(bundleId);
+for (final rule in rules.data) {
+  print(rule.action);
+}
+```
+
+Updates replace each supplied grant list. Omitted lists stay unchanged.
+Null or empty lists clear grants. To move a repository between lists,
+send both. Instructions apply to new sessions.
+
+Credential secrets are write-only. Never print serialized requests.
+Repeat the secret when broadening access or changing authentication.
+A null or empty list of path prefixes permits every path. Domain allow
+rules default to GET, HEAD and OPTIONS on port 443. Explicit null methods
+allow all methods. Specify ports, methods and path patterns when switching
+actions. A more specific bundle may override a block. Anthropic-hosted
+fetch and GitHub API and Git operations are outside these rules.
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_bundles_example.dart)
+
+</details>
+
 ### How do I audit Claude Tag settings in Slack?
 
 <details>
@@ -2175,6 +2213,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`organization_webhooks_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_webhooks_example.dart) | List organization webhook endpoints (beta) |
 | [`organization_webhook_receiver_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_webhook_receiver_example.dart) | Verify and parse signed webhook deliveries |
 | [`organization_telemetry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_telemetry_example.dart) | Page through OpenTelemetry destinations and inspect delivery health |
+| [`organization_bundles_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_bundles_example.dart) | Inspect Claude Tag bundles and access grants (beta) |
 | [`organization_claude_tag_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_claude_tag_example.dart) | Audit Slack channel settings and inheritance in Claude Tag (beta) |
 | [`organization_plugins_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_plugins_example.dart) | List plugins and optionally validate a marketplace repository |
 | [`models_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/models_example.dart) | Model lifecycle filters, pagination, and capabilities |
