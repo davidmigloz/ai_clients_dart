@@ -356,6 +356,38 @@ void main() {
       expect(updated.storage.retiredBuckets, isEmpty);
       expect(updated.storage.buckets, isNull);
       expect(GoogleDataControlsUpdate.new, throwsArgumentError);
+      for (final (params, fields) in [
+        (GoogleCmekParams.enabled(), <String, dynamic>{}),
+        (
+          GoogleCmekParams.enabled(externalKeyIds: {}),
+          {'external_key_ids': <String, dynamic>{}},
+        ),
+        (
+          const GoogleCmekParams.profileNullKeyMap(),
+          {'external_key_ids': null},
+        ),
+      ]) {
+        transport.queueJsonResponse(_controls);
+        await profile.update('u/p', GoogleDataControlsUpdate(cmek: params));
+        check(
+          'POST',
+          userPath,
+          _profile,
+          body: {
+            'cmek': {'type': 'enabled', ...fields},
+          },
+          workspace: 'default',
+        );
+      }
+      expect(
+        () => project.update(
+          '123',
+          GoogleDataControlsUpdate(
+            cmek: const GoogleCmekParams.profileNullKeyMap(),
+          ),
+        ),
+        throwsArgumentError,
+      );
     },
   );
   test(

@@ -1541,12 +1541,19 @@ Use `client.organization.externalStorage` to manage organization external storag
 registrations for AWS and Google Cloud with `efs-2026-10-01` access.
 An empty string in `userProfileIds` matches buckets without a profile.
 Activation checks pending registrations. Other states return without a new check.
+Deletion can be immediate for pending, available or never-attached active storage
+unless workspace policy references it. **On draining storage even HTTP 400 can
+start irreversible removal.** Retrieve the registration before retrying. If
+`status.removalStarted` is true, delete again later to finish.
 
 Organization Google controls and profile controls have distinct routes.
 For Claude on Google Cloud Agent Platform, use
 `client.organization.googleDataControls` for a verified project number or
 `client.userProfiles.current.googleDataControls` for a user profile.
-Both add `google-managed-data-controls-2026-09-01`. Profile Google data controls
+Only one organization can enable project controls at a time. Project updates
+require OAuth with `org:admin` or an organization-scoped user or service account
+key with an admin, owner or primary owner role. An Admin API key gets HTTP 403.
+Both routes add `google-managed-data-controls-2026-09-01`. Profile Google data controls
 also add `user-profiles-2026-09-04` and support workspace selection.
 Omitted controls and regions retain their configuration. Null entries in the
 region map remove assignments. Check effective regional status before relying

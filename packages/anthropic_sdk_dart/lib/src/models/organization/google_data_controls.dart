@@ -10,6 +10,11 @@ final class GoogleCmekParams {
         'external_key_ids': ?externalKeyIds,
       });
 
+  /// Send an explicit null key map. Only profile updates accept this form.
+  /// Use individual null entries to remove specific regional assignments.
+  const GoogleCmekParams.profileNullKeyMap()
+    : _data = const {'type': 'enabled', 'external_key_ids': null};
+
   /// Disable this control.
   const GoogleCmekParams.disabled() : _data = const {'type': 'disabled'};
   final Map<String, dynamic> _data;

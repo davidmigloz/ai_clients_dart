@@ -109,6 +109,10 @@ final class OrganizationExternalStorageResource {
   }
 
   /// Deletes a registration when permitted by attachment and workspace policy.
+  ///
+  /// On draining storage even an HTTP 400 can start irreversible removal.
+  /// Call [retrieve] and inspect `status.removalStarted` before retrying.
+  /// If true, delete again later to finish.
   Future<DeletedExternalStorage> delete(
     String externalStorageId, {
     List<String> betas = const [],
