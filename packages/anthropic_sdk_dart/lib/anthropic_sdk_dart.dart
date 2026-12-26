@@ -72,6 +72,8 @@ export 'src/models/batches/batch_request.dart';
 export 'src/models/batches/message_batch.dart';
 
 // Models - Amazon Bedrock
+export 'src/models/bedrock/bedrock_agent.dart'
+    hide bedrockCoordinator, bedrockModel, bedrockOptions;
 export 'src/models/bedrock/bedrock_memory.dart';
 
 // Models - Beta Config
@@ -327,6 +329,7 @@ export 'src/providers/cloud_access_token.dart' show CloudAccessTokenProvider;
 
 // Resources
 export 'src/resources/agents_resource.dart';
+export 'src/resources/bedrock/bedrock_agents_resource.dart';
 export 'src/resources/bedrock/bedrock_memory_stores.dart';
 export 'src/resources/compliance_resource.dart';
 export 'src/resources/deployment_runs_resource.dart';

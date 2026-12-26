@@ -105,7 +105,7 @@ Future<void> main() async {
 - Memory stores for persistent agent memories with versioning and redaction (beta)
 - Dreams: asynchronous memory-consolidation jobs over memory stores and session transcripts, with `create_new`/`update_existing` output behavior (Claude API research preview with access approval)
 - Generally available user profiles with end-customer attribution, enforcement filters, program status, and action URLs. The legacy beta profile methods remain available.
-- Claude Platform on AWS, Amazon Bedrock Mantle, Runtime and Managed Agents memory, Anthropic-managed Google Cloud, Vertex AI, and Microsoft Foundry transports
+- Claude Platform on AWS, Amazon Bedrock Mantle, Runtime and Managed Agents, Anthropic-managed Google Cloud, Vertex AI, and Microsoft Foundry transports
 
 ## Why choose this client?
 
@@ -1114,6 +1114,45 @@ InvokeModel body. Check account linking, model and regional restrictions.
 
 </details>
 
+### How do I manage agents on Amazon Bedrock?
+
+<details>
+<summary><b>Create and version an AWS agent definition</b></summary>
+
+Manage Bedrock agents through `AnthropicBedrockAgentsClient.agents` in
+a region with Managed Agents beta access. Use an inference profile ID for
+the model. Supply the execution role separately from the IAM credentials
+used to sign API requests.
+
+```dart
+final agent = await client.agents.create(
+  name: 'Research assistant',
+  model: ModelParamsId(id: modelId),
+  executionRoleArn: roleArn,
+  tools: [
+    BedrockToolParams.memory(
+      defaultConfig: const AgentToolsetDefaultConfigParams(
+        permissionPolicy: AlwaysAskPolicy(),
+      ),
+    ),
+  ],
+);
+await client.agents.update(agent.id, version: agent.version, name: 'Research');
+```
+
+A model update replaces the whole model. Repeat any desired effort setting.
+Memory tools default to `always_allow`, including writes and deletions.
+Set an explicit policy before granting access. Bedrock accepts
+coordinator rosters, AgentCore MCP gateways paired with
+toolsets, and skills from S3 or the sandbox. S3 mounts require account
+enablement, AgentCore Runtime V2, the read tool and sandbox IAM access
+to the source objects. Mount under `/mnt/`. Web fetch and web search
+are unavailable. Use `agents.versions` to inspect previous versions.
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_agents_example.dart)
+
+</details>
+
 ### How do I access Managed Agents memory on Amazon Bedrock?
 
 <details>
@@ -1955,6 +1994,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`mcp_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/mcp_example.dart) | Connect an MCP server and pin its tool listing (beta) |
 | [`claude_aws_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/claude_aws_example.dart) | Native Claude Platform on AWS authentication and Messages |
 | [`bedrock_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart) | Stream Claude through Bedrock Mantle or Runtime |
+| [`bedrock_agents_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_agents_example.dart) | Inspect Bedrock agent definitions and versions (beta) |
 | [`bedrock_memory_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_memory_example.dart) | List Amazon Bedrock memory stores and inspect version metadata (beta) |
 | [`google_cloud_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/google_cloud_example.dart) | Send a message through Anthropic-managed Google Cloud or Vertex |
 | [`foundry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/foundry_example.dart) | Stream a Foundry deployment with Azure authentication |
