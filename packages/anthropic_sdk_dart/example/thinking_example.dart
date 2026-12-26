@@ -61,6 +61,7 @@ void main() async {
     print('  Output tokens: ${thinkingResponse.usage.outputTokens}');
 
     // Example 2: Streaming with thinking
+    // On Sonnet 5.6 summaries can arrive after reasoning finishes.
     print('\n=== Streaming with Thinking ===');
     final thinkingStream = client.messages.createStream(
       MessageCreateRequest(
@@ -277,7 +278,7 @@ void main() async {
     }
 
     final toolUses = toolResponse.toolUseBlocks;
-    if (toolUses.isNotEmpty) {
+    if (toolResponse.isToolUse && toolUses.isNotEmpty) {
       // Every replayed tool_use block needs its own tool_result in the next
       // message — Claude can request several tools in a single turn, and the
       // API rejects the request if any of them goes unanswered.

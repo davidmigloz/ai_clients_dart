@@ -16,12 +16,13 @@ model ID you choose. Changing the version header does not restore model
 features that have been removed.
 
 ```dart
-// Before, with thinking disabled on Sonnet 5.5
+// Before, with up-front thinking disabled on Sonnet 5.5
 final before = MessageCreateRequest(
   model: 'claude-sonnet-5-5',
   messages: [InputMessage.user('Summarize this report.')],
   maxTokens: 1024,
-  thinking: ThinkingConfig.disabled(),
+  thinking: const ThinkingConfig.betweenTools(),
+  outputConfig: const OutputConfig(effort: EffortLevel.high),
 );
 
 // After, allow headroom for adaptive thinking on Sonnet 5.6

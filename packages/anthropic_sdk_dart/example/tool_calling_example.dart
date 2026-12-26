@@ -35,52 +35,39 @@ void main() async {
 
     // Send message with tool
     print('Asking Claude about the weather...');
-    final response = await client.messages.create(
-      MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
-        tools: [ToolDefinition.custom(weatherTool)],
-        messages: [InputMessage.user('What is the weather in San Francisco?')],
+    final request = MessageCreateRequest(
+      model: 'claude-sonnet-5-6',
+      maxTokens: 4096,
+      tools: [ToolDefinition.custom(weatherTool)],
+      messages: [
+        InputMessage.user('What is the weather in San Francisco and Madrid?'),
+      ],
+    );
+    final response = await client.messages.create(request);
+    if (!response.isToolUse || response.toolUseBlocks.isEmpty) {
+      print('Response: ${response.text}');
+      return;
+    }
+
+    // Reply once to the complete turn, including every parallel call.
+    final results = [
+      for (final call in response.toolUseBlocks)
+        InputContentBlock.toolResult(
+          toolUseId: call.id,
+          content: [ToolResultContent.text(_executeWeatherTool(call.input))],
+        ),
+    ];
+    final next = await client.messages.create(
+      request.copyWith(
+        messages: [
+          ...request.messages,
+          response.toInputMessage(),
+          InputMessage.userBlocks(results),
+        ],
       ),
     );
-
-    // Check if Claude wants to use a tool
-    if (response.hasToolUse) {
-      for (final toolUse in response.toolUseBlocks) {
-        print('Claude wants to use tool: ${toolUse.name}');
-        print('With input: ${jsonEncode(toolUse.input)}');
-
-        // Simulate tool execution
-        final toolResult = _executeWeatherTool(toolUse.input);
-        print('Tool result: $toolResult');
-
-        // Send tool result back to Claude
-        final finalResponse = await client.messages.create(
-          MessageCreateRequest(
-            model: 'claude-sonnet-5',
-            maxTokens: 1024,
-            tools: [ToolDefinition.custom(weatherTool)],
-            messages: [
-              InputMessage.user('What is the weather in San Francisco?'),
-              response.toInputMessage(),
-              InputMessage(
-                role: MessageRole.user,
-                content: MessageContent.blocks([
-                  ToolResultInputBlock(
-                    toolUseId: toolUse.id,
-                    content: [ToolResultTextContent(toolResult)],
-                  ),
-                ]),
-              ),
-            ],
-          ),
-        );
-
-        print("\nClaude's final response: ${finalResponse.text}");
-      }
-    } else {
-      print('Response: ${response.text}');
-    }
+    // This example handles one round. Use runTools for a bounded loop.
+    print('Next response (${next.stopReasonValue}): ${next.text}');
   } finally {
     client.close();
   }

@@ -436,7 +436,10 @@ print(result.parsedOutput);
 <details>
 <summary><b>Show example</b></summary>
 
-Anthropic tool calling supports custom schemas plus built-in tools. Keep the first request focused on the tool declaration, then feed the tool result back as another message turn.
+Anthropic supports custom schemas and built-in tools. Check
+`response.isToolUse` before executing calls. A truncated turn may contain
+complete calls alongside an incomplete one. Once the turn stops for tool use,
+return all results together in one user message, each with its own call ID.
 
 ```dart
 import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
@@ -761,6 +764,7 @@ document citations to reference the text at its original block boundaries.
 Claude Sonnet 5.6 and Opus 5.6 always use adaptive thinking. Leave
 `thinking` unset for the model default, or select `ThinkingConfig.adaptive`
 to request a display mode. Signed blocks may arrive with empty text.
+On 5.6 the reasoning summary can arrive after reasoning finishes.
 Use `ThinkingDisplayMode.summarized` for summaries, or stream
 `ThinkingDisplayMode.titles` for short status lines on supported models.
 The client adds the titles beta automatically. For progress summaries with
