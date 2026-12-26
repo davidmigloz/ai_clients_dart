@@ -85,7 +85,7 @@ Future<void> main() async {
 - Workload Identity Federation rules and workspace bindings
 - Message batches for large-scale offline processing
 - Lazy page and item streams over list operations
-- Compliance review cases, Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is beta.
+- Compliance review cases, Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is generally available for Claude Enterprise.
 - Model discovery with lifecycle filters, model lines, and thinking and server-tool capabilities
 - MCP tunnel and certificate management in approved Claude API workspaces (research preview)
 - Organization Admin API for connectors (beta), keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
@@ -2209,9 +2209,8 @@ Compliance Access Key. Review cases and items have separate requirements above. 
 Use `read:compliance_org_data` for organizations, roles, groups, and effective
 settings. Use `read:compliance_user_data` for organization users, member
 preferences, and group members. Security Posture accepts
-`read:compliance_org_data` or `read:org_audit`. Member preferences and Security
-Posture are beta. Pass the organization UUID to organization-specific routes.
-A key with `read:org_audit` can use the Compliance read endpoints.
+`read:compliance_org_data` or `read:org_audit`. Member preferences are beta. Security Posture is generally available for Enterprise. Pass the organization UUID to organization-specific routes.
+Check the individual endpoint scopes before using an audit key.
 Use a server or CLI when Compliance is enabled for the organization.
 
 ```dart
@@ -2251,6 +2250,37 @@ and request ID through `onResponse`. Code Artifact downloads accept
 `allowZip: true` for multi-file content. Chat artifact version content is a
 JSON object containing the version's text. Check that a binary transfer
 completed before using its bytes.
+
+An Activity Feed page can be short. Continue while `hasMore` is true using
+`lastId` as `afterId`. For remote sessions, first list all pages with the
+default order. Then use `listRemoteSessions(updatedAt: ComplianceTimeRange(gte:
+since))` to poll in order of last transcript activity. This selects
+`order_by=updated_at` and accepts only an organization filter. Use the same
+parameters until `nextPage` is null, including after an empty page. Overlap
+by about two hours from the previous completed run's start, deduplicate by
+ID and fetch transcripts again. The initial bound must be within 30 days.
+Repeat full scans periodically and after longer gaps. Tag updates may require
+the Activity Feed.
+
+Use `project.isCoordinated` to distinguish projects. List remote sessions for
+up to ten coordinated projects in one organization using `projectIds`, without
+user filters. The projects can cover at most 5,000 sessions. **Export required
+content before deletion.** Classic projects with attached chats return 409.
+Deleting a coordinated project removes remote sessions, attachments and memory,
+can affect chats outside the project and may leave other content behind.
+A default scan can miss scheduled task sessions and those from before project
+coverage. Use the project filter as well. Even filtered results can omit
+sessions started before November 13, 2026 that deletion may still remove.
+Deletion receipts accept historical `id` and check the resource-specific ID
+when present. Conflicting IDs raise a format error.
+See [project deletion guidance](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#delete-a-project-or-file-in-the-new-projects-experience).
+
+Microsoft Purview sensitivity labels are beta for eligible Enterprise
+organizations. Read `purviewSensitivityLabels` on file metadata, message files
+and relevant upload activities. An absent, unreadable or unfamiliar result
+does not establish that the file has no labels. Only an explicit empty list
+with `type: found` indicates no active labels. Nonempty lists can be partial.
+Treat the unsigned metadata as a signal, never proof of classification.
 
 [Activity Feed example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_example.dart) · [Content example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_content_example.dart) · [Compliance API access](https://platform.claude.com/docs/en/manage-claude/compliance-api-access) · [Directory guide](https://platform.claude.com/docs/en/manage-claude/compliance-org-data)
 
@@ -2404,7 +2434,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | Organization telemetry | OpenTelemetry destinations, test deliveries, and workspace selection |
 | Enterprise plugins | Plugins, versions, ZIP archives, installation settings, shares, and marketplace validation |
 | Claude Tag | Slack channels, inherited settings, and access bundles for Claude Enterprise (beta) |
-| Compliance | Activity Feed, directory, settings, Security Posture (beta), app content, sessions, and Code Artifacts |
+| Compliance | Activity Feed, directory, settings, Security Posture, app content, sessions, and Code Artifacts |
 
 API availability depends on the model, provider, and organization access. [Claude features overview](https://platform.claude.com/docs/en/build-with-claude/overview)
 

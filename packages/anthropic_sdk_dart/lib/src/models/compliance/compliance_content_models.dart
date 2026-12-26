@@ -14,6 +14,32 @@ enum ComplianceChatOrderBy {
   const ComplianceChatOrderBy(this.wireValue);
 }
 
+/// Remote sessions can be scanned by creation or polled by activity.
+enum ComplianceSessionOrderBy {
+  /// Newest first.
+  createdAt('created_at'),
+
+  /// Least recently active first. Requires an update lower bound.
+  updatedAt('updated_at');
+
+  const ComplianceSessionOrderBy(this.wireValue);
+
+  /// Value for the order_by query parameter.
+  final String wireValue;
+}
+
+/// Tags on the chat itself, excluding any inherited project tags.
+extension ComplianceChatTags on ComplianceChat {
+  /// The server may return an empty map even when some tags exist.
+  Map<String, String>? get tags => _tags(raw);
+}
+
+Map<String, String>? _tags(Map<String, dynamic> json) => switch (json['tags']) {
+  null => null,
+  final Map<String, dynamic> values => Map<String, String>.unmodifiable(values),
+  _ => throw const FormatException('Expected Compliance tags'),
+};
+
 /// A chat in a linked Claude Enterprise organization.
 class ComplianceChat extends ComplianceRecord {
   /// The chat's tagged ID.
@@ -84,6 +110,11 @@ final class ComplianceChatMessage extends ComplianceRecord {
   /// Content blocks in their original wire format.
   List<Object?> get content => _list<Object?>('content');
 
+  /// Uploaded files, including sensitivity labels where available.
+  List<ComplianceFileMetadata>? get files => raw['files'] == null
+      ? null
+      : _records('files', ComplianceFileMetadata.fromJson);
+
   /// Decodes a chat message.
   ComplianceChatMessage.fromJson(super.json) : super._();
 }
@@ -108,6 +139,17 @@ final class ComplianceFileMetadata extends ComplianceRecord {
   /// When the file was created, if known.
   DateTime? get createdAt => _optionalDate('created_at');
 
+  /// Chats referencing this file, when reported.
+  List<String>? get claudeChatIds =>
+      raw['claude_chat_ids'] == null ? null : _list('claude_chat_ids');
+
+  /// Messages referencing this file, when reported.
+  List<String>? get messageIds =>
+      raw['message_ids'] == null ? null : _list('message_ids');
+
+  /// Microsoft Purview information recorded at upload, if available.
+  CompliancePurviewLabels? get purviewSensitivityLabels => _purview(raw);
+
   /// Decodes file metadata.
   ComplianceFileMetadata.fromJson(super.json) : super._();
 }
@@ -122,6 +164,12 @@ final class ComplianceProject extends ComplianceRecord {
 
   /// The organization UUID.
   String get organizationUuid => _required<String>('organization_uuid');
+
+  /// True for the new projects experience. Older records may omit this flag.
+  bool? get isCoordinated => _optional<bool>('is_coordinated');
+
+  /// Tags returned by the project details endpoint.
+  Map<String, String>? get tags => _tags(raw);
 
   /// Whether the project is private.
   bool get isPrivate => _required<bool>('is_private');
@@ -249,6 +297,38 @@ final class ComplianceSession extends ComplianceRecord {
   /// Whether the local session was truncated, when available.
   bool? get truncated => _optional<bool>('truncated');
 
+  /// Owning project on remote session listings. Transcripts may return null.
+  String? get claudeProjectId => _optional<String>('claude_project_id');
+
+  /// Task whose run started this session.
+  String? get scheduledTaskId => _optional<String>('scheduled_task_id');
+
+  /// What triggered the task.
+  String? get scheduledTaskTrigger =>
+      _optional<String>('scheduled_task_trigger');
+
+  /// Agent owner, if any.
+  String? get agentId => _optional<String>('agent_id');
+
+  /// Human owner, if any.
+  ComplianceUserReference? get user => _reference('user');
+
+  /// User initiating an agent session, when known.
+  ComplianceUserReference? get startedByUser => _reference('started_by_user');
+  ComplianceUserReference? _reference(String key) {
+    final value = _optional<Map<String, dynamic>>(key);
+    return value == null ? null : ComplianceUserReference.fromJson(value);
+  }
+
+  /// Slack conversation for this session, when applicable.
+  ComplianceSessionSlack? get slack {
+    final value = _optional<Map<String, dynamic>>('slack');
+    return value == null ? null : ComplianceSessionSlack.fromJson(value);
+  }
+
+  /// Tags on this session, excluding project tags.
+  Map<String, String>? get tags => _tags(raw);
+
   /// Decodes session metadata.
   ComplianceSession.fromJson(super.json) : super._();
 }
@@ -342,12 +422,38 @@ final class ComplianceDeletion extends ComplianceRecord {
 
   /// Decodes a JSON deletion receipt.
   ComplianceDeletion.fromJson(super.json) : super._() {
-    id = _required<String>('id');
-    if (id.trim().isEmpty) {
-      throw const FormatException('Missing Compliance deletion ID');
-    }
     type = raw.containsKey('type') ? _required<String>('type') : null;
+    final keys = const {
+      'claude_chat_id',
+      'claude_file_id',
+      'claude_project_id',
+      'claude_project_document_id',
+      'code_artifact_id',
+    }.where(raw.containsKey);
+    if (keys.length > 1) {
+      throw const FormatException('Ambiguous Compliance receipt');
+    }
+    final key = keys.firstOrNull;
+    if (key != null) {
+      final expected = '${key.substring(0, key.length - 3)}_deleted';
+      if ((type != null ||
+              key == 'code_artifact_id' ||
+              key == 'claude_project_document_id') &&
+          type != expected) {
+        throw const FormatException('Mismatched Compliance receipt type');
+      }
+    }
+    id = _required<String>(key ?? 'id');
+    if (id.trim().isEmpty || (raw.containsKey('id') && raw['id'] != id)) {
+      throw const FormatException(
+        'Missing or inconsistent Compliance deletion ID',
+      );
+    }
+    resourceIdKey = key;
   }
+
+  /// Canonical field identifying the resource, absent on historical receipts.
+  late final String? resourceIdKey;
 }
 
 /// Headers supplied before a Compliance download's body begins.
@@ -385,4 +491,68 @@ final class ComplianceDownloadHeaders {
       requestId: normalized['request-id'],
     );
   }
+}
+
+/// Slack context for a remote session.
+final class ComplianceSessionSlack extends ComplianceRecord {
+  /// Reads the Slack context.
+  ComplianceSessionSlack.fromJson(super.json) : super._();
+
+  /// Channel identifier.
+  String get channelId => _required('channel_id');
+
+  /// Thread, if known.
+  String? get threadId => _optional('thread_id');
+
+  /// Slack workspace, if known.
+  String? get workspaceId => _optional('workspace_id');
+}
+
+CompliancePurviewLabels? _purview(Map<String, dynamic> raw) =>
+    switch (raw['purview_sensitivity_labels']) {
+      null => null,
+      final Map<String, dynamic> json => CompliancePurviewLabels.fromJson(json),
+      _ => throw const FormatException('Invalid Purview result'),
+    };
+
+/// Sensitivity label extraction result. Only found reports a successful read.
+final class CompliancePurviewLabels extends ComplianceRecord {
+  /// Retains unknown outcomes so callers can treat them as unchecked.
+  CompliancePurviewLabels.fromJson(super.json) : super._() {
+    type = _optional<String>('type');
+    labels = type == 'found' && raw.containsKey('labels')
+        ? _records('labels', CompliancePurviewLabel.fromJson)
+        : null;
+  }
+
+  /// Raw result such as found, not_checked, unreadable or not_applicable.
+  /// Treat missing and unknown tags as unknown.
+  late final String? type;
+
+  /// Only an explicit empty list on a found result indicates no active labels.
+  /// A nonempty list may be incomplete. Missing labels remain unknown.
+  late final List<CompliancePurviewLabel>? labels;
+}
+
+/// One Microsoft Purview sensitivity label as reported by Claude.
+final class CompliancePurviewLabel extends ComplianceRecord {
+  /// Parses one reported label.
+  CompliancePurviewLabel.fromJson(super.json) : super._() {
+    labelId = _required('label_id');
+  }
+
+  /// Label GUID.
+  late final String labelId;
+
+  /// Directory tenant, if present.
+  String? get entraTenantId => _optional('entra_tenant_id');
+
+  /// Display name, when visible.
+  String? get labelName => _optional('label_name');
+
+  /// Whether the label indicates protection.
+  bool? get hasProtection => _optional('has_protection');
+
+  /// Recorded application time, when readable.
+  DateTime? get setAt => _optionalDate('set_at');
 }
