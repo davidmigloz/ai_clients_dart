@@ -35,7 +35,7 @@ def route_owner(wire):
     return 737
 
 
-def owner(n):
+def owner(n, consumers):
     if n.endswith("ErrorDetails") and len(consumers.get(n, set())) == 1:
         return next(iter(consumers[n]))
     if re.search("Webhook|Deleted|Delete.*Response|DeleteSessionResource", n):
@@ -53,7 +53,7 @@ def owner(n):
     return next((i for i in (735, 737, 739, 738) if i in consumers.get(n, set())), 740)
 
 
-def trace(node, issue):
+def trace(node, issue, new, consumers):
     if isinstance(node, dict):
         ref = node.get("$ref", "")
         if ref.startswith("#/components/schemas/"):
@@ -61,23 +61,12 @@ def trace(node, issue):
             seen = consumers.setdefault(name, set())
             if issue not in seen:
                 seen.add(issue)
-                trace(new["components"]["schemas"][name], issue)
+                trace(new["components"]["schemas"][name], issue, new, consumers)
         for value in node.values():
-            trace(value, issue)
+            trace(value, issue, new, consumers)
     elif isinstance(node, list):
         for value in node:
-            trace(value, issue)
-
-
-old = baseline("specs/openapi.yaml")
-data = Path(sys.argv[1]).read_bytes()
-if hashlib.sha256(data).hexdigest() != "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456":
-    raise ValueError("wrong December candidate")
-new = json.loads(data)
-review = json.loads(Path(sys.argv[2]).read_text())["diff"]
-prior = baseline("specs/api-alignment-2026-11-11/reconciliation-evidence.json")["route_evidence"]
-manifest = baseline(".agents/skills/openapi-anthropic/config/manifest.json")["types"]
-mapping = {m.get("schema", k): k for k, m in manifest.items()}
+            trace(value, issue, new, consumers)
 
 
 def flatten(doc):
@@ -85,7 +74,7 @@ def flatten(doc):
             for m, o in methods.items()}
 
 
-def rows(a, b, mode):
+def rows(a, b, mode, review, prior, mapping, consumers):
     norm = {}
     for status, items in review.get(mode, {}).items():
         for item in items:
@@ -102,7 +91,7 @@ def rows(a, b, mode):
             issue = route_owner(wire)
         elif mode == "schemas":
             key = mapping.get(name, "-")
-            issue = owner(name)
+            issue = owner(name, consumers)
         else:
             issue, key = (738 if mode == "webhooks" else 740), "-"
         yield [name, delta, norm.get(name, "same" if mode in review else "n/a"),
@@ -116,17 +105,32 @@ def rest(doc):
             **{"components/" + k: v for k, v in doc["components"].items() if k != "schemas"}}
 
 
-consumers = {}
-for op, body in flatten(new).items():
-    trace(body, route_owner(op.split("?")[0]))
+def rebuild(data, review, out):
+    old = baseline("specs/openapi.yaml")
+    if hashlib.sha256(data).hexdigest() != "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456":
+        raise ValueError("wrong December candidate")
+    new = json.loads(data)
+    prior = baseline("specs/api-alignment-2026-11-11/reconciliation-evidence.json")["route_evidence"]
+    manifest = baseline(".agents/skills/openapi-anthropic/config/manifest.json")["types"]
+    mapping = {m.get("schema", k): k for k, m in manifest.items()}
 
-with (HERE / "inventory.tsv").open("w") as out:
+    consumers = {}
+    for op, body in flatten(new).items():
+        trace(body, route_owner(op.split("?")[0]), new, consumers)
+
     print("group", "identity", "raw", "toolkit", "issue", "baseline_key", "changed_paths", sep="\t", file=out)
     for group, select in (("endpoints", flatten), ("schemas", lambda d: d["components"]["schemas"]),
                           ("webhooks", lambda d: d["webhooks"]), ("other", rest)):
-        for row in rows(select(old), select(new), group):
+        for row in rows(select(old), select(new), group, review, prior, mapping, consumers):
             print(group, *row, sep="\t", file=out)
     for row in baseline("specs/api-alignment-2026-11-11/inventory.json")["http_only"]:
         name = row["method"] + " " + row["path"]
         print("HTTP", name, "recheck", "n/a", 739 if "compliance" in name else 740,
               name if name in prior else "-", "[]", sep="\t", file=out)
+
+
+if __name__ == "__main__":
+    data = Path(sys.argv[1]).read_bytes()
+    diff = json.loads(Path(sys.argv[2]).read_text())["diff"]
+    with (HERE / "inventory.tsv").open("w") as out:
+        rebuild(data, diff, out)

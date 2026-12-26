@@ -1,0 +1,69 @@
+state	check	level	name	file	message	decision
+added	implementation	info	AdvisorTool (beta)	lib/src/models/beta/tools/advisor_tool.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	AgentCustomToolUseEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'input' is typed as 'Map<String, dynamic>' but spec suggests 'AgentToolUseEvent'	nested JSON
+added	implementation	info	AgentMcpToolResultEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	info	AgentMcpToolUseEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'input' is typed as 'Map<String, dynamic>' but spec suggests 'AgentToolUseEvent'	nested JSON
+added	implementation	info	AgentThreadMessageReceivedEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<UserMessageEvent>'	nested JSON
+added	implementation	info	AgentThreadMessageSentEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<UserMessageEvent>'	nested JSON
+added	implementation	info	AgentToolResultEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	info	AgentToolUseEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'input' is typed as 'Map<String, dynamic>' but spec suggests 'AgentToolUseEvent'	nested JSON
+added	implementation	info	BetaAdvisorMessageIterationUsage	lib/src/models/metadata/usage.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaCountMessageTokensParams	lib/src/models/tokens/token_count.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaCreateMessageParams	lib/src/models/messages/message_create_request.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaFallbackMessageIterationUsage	lib/src/models/metadata/usage.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaManagedAgentsSearchResultBlock	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	info	BetaMessage	lib/src/models/messages/message.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaMessageIterationUsage	lib/src/models/metadata/usage.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaPlugin	lib/src/models/organization/organization_plugin.dart	Property 'organization_installation_preference' is typed as 'String' but spec suggests 'PluginInstallationPreference'	scalar
+added	implementation	info	BetaPlugin	lib/src/models/organization/organization_plugin.dart	Property 'reach' is typed as 'String' but spec suggests 'OrganizationPlugin'	scalar
+added	implementation	info	BetaPluginInstallationSetting	lib/src/models/organization/organization_plugin.dart	Property 'installation_preference' is typed as 'String' but spec suggests 'PluginInstallationPreference'	scalar
+added	implementation	info	BetaPluginInstallationSetting	lib/src/models/organization/organization_plugin.dart	Property 'target' is typed as 'OrganizationPluginTarget' but spec suggests 'PluginInstallationTarget'	response target
+added	implementation	info	BetaPluginInstallationSettingDeleted	lib/src/models/organization/organization_plugin.dart	Property 'target' is typed as 'OrganizationPluginTarget' but spec suggests 'PluginInstallationTarget'	response target
+added	implementation	info	BetaPluginMarketplace	lib/src/models/organization/organization_plugin.dart	Property 'default_installation_preference' is typed as 'String' but spec suggests 'PluginInstallationPreference'	scalar
+added	implementation	info	BetaPluginMarketplace	lib/src/models/organization/organization_plugin.dart	Property 'source' is typed as 'String' but spec suggests 'OrganizationPluginMarketplace'	scalar
+added	implementation	info	BetaPluginVersion	lib/src/models/organization/organization_plugin.dart	Property 'reach' is typed as 'String' but spec suggests 'OrganizationPlugin'	scalar
+added	implementation	info	BetaRequestFallbackHopInfo	lib/src/models/messages/fallback_config.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	BetaUserProfileCyberProgram	lib/src/models/user_profiles/user_profile_programs.dart	Property 'status' is typed as 'String' but spec suggests 'UserProfileProgramAccess'	scalar
+added	implementation	info	BetaUserProfileEfsProgram	lib/src/models/user_profiles/user_profile_programs.dart	Property 'status' is typed as 'String' but spec suggests 'UserProfileProgramAccess'	scalar
+added	implementation	info	CountMessageTokensParams	lib/src/models/tokens/token_count.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	CreateMessageRequest	lib/src/models/messages/message_create_request.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	DeploymentSystemMessageEvent	lib/src/models/managed_agents/deployments/deployment_initial_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<SystemMessageEvent>'	nested JSON
+added	implementation	info	DeploymentUserMessageEvent	lib/src/models/managed_agents/deployments/deployment_initial_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<UserMessageEvent>'	nested JSON
+added	implementation	info	FallbackConfigV2	lib/src/models/messages/fallback_config.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	FallbackHopInfo	lib/src/models/messages/fallback_config.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	Message	lib/src/models/messages/message.dart	Property 'model' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	ModelConfig	lib/src/models/managed_agents/config/model_config.dart	Property 'id' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	ModelConfigParams	lib/src/models/managed_agents/config/model_config.dart	Property 'id' is typed as 'String' but spec suggests 'ModelConfig'	scalar
+added	implementation	info	MonetaryAmount	lib/src/models/managed_agents/common/budget.dart	Property 'currency' is typed as 'String' but spec suggests 'MonetaryAmount'	scalar
+added	implementation	info	SendSessionEvents	lib/src/models/managed_agents/events/session_event_list_response.dart	Property 'data' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<SessionEvent>'	nested JSON
+added	implementation	info	SystemMessageEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<SystemMessageEvent>'	nested JSON
+added	implementation	info	SystemMessageEventParams	lib/src/models/managed_agents/events/send_event_params.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<SystemMessageEvent>'	nested JSON
+added	implementation	info	ToolResultBlockParam	lib/src/models/content/input_content_block.dart	Property 'status' is typed as 'ToolResultStatus' but spec suggests 'String'	status enum
+added	implementation	info	UserCustomToolResultEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	info	UserCustomToolResultEventParams	lib/src/models/managed_agents/events/send_event_params.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	info	UserMessageEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<UserMessageEvent>'	nested JSON
+added	implementation	info	UserMessageEventParams	lib/src/models/managed_agents/events/send_event_params.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<UserMessageEvent>'	nested JSON
+added	implementation	info	UserProfile	lib/src/models/user_profiles/current_user_profile.dart	Property 'created_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfile	lib/src/models/user_profiles/current_user_profile.dart	Property 'updated_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileActionUrl	lib/src/models/user_profiles/user_profile_action.dart	Property 'expires_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileEnforcementActionBan	lib/src/models/user_profiles/user_profile_enforcement.dart	Property 'expires_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileEnforcementActionBan	lib/src/models/user_profiles/user_profile_enforcement.dart	Property 'opened_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileEnforcementActionRestriction	lib/src/models/user_profiles/user_profile_enforcement.dart	Property 'expires_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileEnforcementActionRestriction	lib/src/models/user_profiles/user_profile_enforcement.dart	Property 'opened_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileExternalUserDetails	lib/src/models/user_profiles/user_profile_external_user_details.dart	Property 'onboarded_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserProfileExternalUserDetailsParams	lib/src/models/user_profiles/user_profile_external_user_details.dart	Property 'onboarded_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	DateTime alias
+added	implementation	info	UserToolResultEvent	lib/src/models/managed_agents/events/session_event.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	info	UserToolResultEventParams	lib/src/models/managed_agents/events/send_event_params.dart	Property 'content' generic parameter mismatch: 'List<Map<String, dynamic>>' vs expected 'List<AgentToolResultEvent>'	nested JSON
+added	implementation	warning	AgentCustomToolUseEvent	lib/src/models/managed_agents/events/session_event.dart	toString does not reference all expected fields: evaluation	diagnostic omission
+added	implementation	warning	CreateDeploymentParams	lib/src/models/managed_agents/deployments/create_deployment_params.dart	toString does not reference all expected fields: asyncTools	diagnostic omission
+added	implementation	warning	CreateSessionParams	lib/src/models/managed_agents/sessions/create_session_params.dart	toString does not reference all expected fields: asyncTools	diagnostic omission
+added	implementation	warning	CustomTool	lib/src/models/managed_agents/config/agent_tool.dart	toString does not reference all expected fields: permissionPolicy	diagnostic omission
+added	implementation	warning	CustomToolParams	lib/src/models/managed_agents/config/agent_tool.dart	toString does not reference all expected fields: permissionPolicy	diagnostic omission
+added	implementation	warning	ToolResultBlockParam	lib/src/models/content/input_content_block.dart	toString does not reference all expected fields: status	diagnostic omission
+added	implementation	warning	UpdateDeploymentParams	lib/src/models/managed_agents/deployments/update_deployment_params.dart	toString does not reference all expected fields: asyncTools	diagnostic omission
+removed	implementation	info	BetaMessage	lib/src/models/messages/message.dart	Property 'stop_reason' is typed as 'StopReason' but spec suggests 'BetaStopReason'	superseded
+removed	implementation	info	BetaTelemetryDestinationDeliveryHealth	lib/src/models/organization/telemetry_destination.dart	Property 'last_error_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	superseded
+removed	implementation	info	BetaTelemetryDestinationDeliveryHealth	lib/src/models/organization/telemetry_destination.dart	Property 'last_success_at' is typed as 'DateTime' but spec suggests 'BetaTimestamp'	superseded
+removed	implementation	info	McpToolset (beta)	lib/src/models/beta/tools/mcp_connector.dart	Property 'default_config' is typed as 'McpConnectorToolSettings' but spec suggests 'BetaMCPToolDefaultConfig'	superseded
+removed	implementation	info	MonetaryAmount	lib/src/models/managed_agents/common/budget.dart	Property 'currency' is typed as 'String' but spec suggests 'BetaCurrency'	superseded
+removed	implementation	info	UserProfileTrustGrant	lib/src/models/user_profiles/user_profile_trust_grant.dart	Property 'status' is typed as 'TrustGrantStatus' but spec suggests 'String'	superseded
