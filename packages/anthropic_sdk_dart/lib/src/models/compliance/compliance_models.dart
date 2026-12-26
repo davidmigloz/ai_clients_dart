@@ -1,8 +1,10 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../messages/message.dart';
 
 part 'compliance_content_models.dart';
+part 'compliance_review.dart';
 
 /// Ordering by timestamp on Compliance lists and transcripts.
 enum ComplianceOrder {

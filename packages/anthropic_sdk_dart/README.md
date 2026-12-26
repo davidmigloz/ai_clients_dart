@@ -85,7 +85,7 @@ Future<void> main() async {
 - Workload Identity Federation rules and workspace bindings
 - Message batches for large-scale offline processing
 - Lazy page and item streams over list operations
-- Compliance Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is beta.
+- Compliance review cases, Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is beta.
 - Model discovery with lifecycle filters, model lines, and thinking and server-tool capabilities
 - MCP tunnel and certificate management in approved Claude API workspaces (research preview)
 - Organization Admin API for connectors (beta), keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
@@ -2083,6 +2083,48 @@ Removing a channel deletes its Claude Tag data, including sessions and memory.
 
 </details>
 
+### How do I review flagged cases?
+
+<details>
+<summary><b>Read Compliance cases, notices and stored messages</b></summary>
+
+Use an Admin API key with `read:compliance_review_cases` for cases and notices.
+You can list cases even when you cannot read the stored messages.
+
+```dart
+final review = client.compliance.review;
+final page = await review.listCases(
+  status: ComplianceReviewCaseFilter.open,
+  orderBy: ComplianceReviewOrderBy.updatedAt,
+  order: ComplianceOrder.asc,
+);
+final notices = await review.listNotices();
+```
+
+Continue with the same filters and `page: result.nextPage` until the cursor is
+null, even after an empty page. For incremental sync, include closed cases,
+deduplicate by ID and advance your inclusive update watermark after the last page.
+Use `userProfileId` to filter cases. A matching case may include other profiles.
+If a profile header is configured, explicitly supply the case query filter.
+
+Read sensitive content only with appropriate access, such as a Compliance
+Access Key with `read:compliance_review_items` or a Console Admin OAuth token
+with `flagged_messages:read`. Use a separately configured client. Pass
+`retrieveItem(ref.itemId, userProfileId: ref.userProfileId)` for a transcript
+reference. This sets the profile header only for attributed items, overriding
+client defaults. A stored request may be redacted and the response may be null.
+Check `details.contentUnavailableReason` when content is absent.
+
+**Responding permanently closes a case.** Use `review.respond` with
+`write:compliance_review_cases` on an Admin API key only after human review.
+A violation needs one to four distinct policy categories. A no-violation
+response takes none. An identical retry is safe. Check `ApiException.errorCode`
+for `case_closed` or `case_reviewed_by_end_customer` on failure.
+
+[Read-only pagination example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_review_example.dart)
+
+</details>
+
 ### How do I use the Compliance API?
 
 <details>
@@ -2091,8 +2133,8 @@ Removing a channel deletes its Claude Tag data, including sessions and memory.
 Use a client configured with a separate Compliance Access Key. For the
 Activity Feed, a Claude Console organization can also use an Admin API key
 created while Compliance is enabled. It carries `read:compliance_activities`
-as its sole Compliance scope. Other Compliance endpoints require a scoped
-Compliance Access Key. [Compliance key setup](https://platform.claude.com/docs/en/manage-claude/compliance-api-access)
+as its sole Compliance scope. For directory and content endpoints use a scoped
+Compliance Access Key. Review cases and items have separate requirements below. [Compliance key setup](https://platform.claude.com/docs/en/manage-claude/compliance-api-access)
 
 Use `read:compliance_org_data` for organizations, roles, groups, and effective
 settings. Use `read:compliance_user_data` for organization users, member
@@ -2266,6 +2308,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`organization_claude_tag_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_claude_tag_example.dart) | Audit Slack channel settings and inheritance in Claude Tag (beta) |
 | [`organization_plugins_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_plugins_example.dart) | List plugins and optionally validate a marketplace repository |
 | [`models_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/models_example.dart) | Model lifecycle filters, pagination, and capabilities |
+| [`compliance_review_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_review_example.dart) | Count review cases across pages without reading flagged content |
 | [`compliance_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_example.dart) | Scoped Compliance Activity Feed |
 | [`compliance_content_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_content_example.dart) | Scoped Compliance app content and artifact downloads |
 | [`error_handling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/error_handling_example.dart) | Exception handling patterns |

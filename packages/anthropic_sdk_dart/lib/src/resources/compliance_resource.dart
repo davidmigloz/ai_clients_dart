@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../errors/response_error.dart';
@@ -6,6 +8,7 @@ import '../utils/path_segment.dart';
 import 'base_resource.dart';
 import 'streaming_resource.dart';
 
+part 'compliance_review_resource.dart';
 part 'compliance_apps_resource.dart';
 
 /// Access to the Claude Compliance API.

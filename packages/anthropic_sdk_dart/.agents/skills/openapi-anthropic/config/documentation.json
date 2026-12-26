@@ -68,6 +68,7 @@
     "memoryVersions": "memory_stores",
     "deployments": "deployments",
     "deploymentRuns": "deployments",
+    "complianceReview": "compliance_review",
     "compliance": "compliance",
     "complianceApps": "compliance_content"
   },
