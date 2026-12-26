@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../errors/exceptions.dart';
 import '../platform/http_utils.dart';
 import '../providers/vertex_provider.dart';
+import 'diagnostic_url.dart';
 import 'speech_redaction.dart';
 
 /// Guards caller callbacks for child inspection, automations and image routes.
@@ -45,7 +46,22 @@ Future<T> privateAgentInspectionTransport<T>(
       !isAgentStoreRequest(request) &&
       !isImagesRequest(request) &&
       !redactDiagnostics) {
-    return callback();
+    // These routes already redact diagnostics and retain the original cause.
+    if (isLiveRequest(request) ||
+        isSpeechRequest(request) ||
+        isAudioFileRequest(request) ||
+        isVoiceConsentRequest(request) ||
+        isCustomVoiceRequest(request)) {
+      return callback();
+    }
+    try {
+      return await callback();
+    } on http.ClientException catch (error, stack) {
+      Error.throwWithStackTrace(
+        protectTransportFailure(request.url, error),
+        stack,
+      );
+    }
   }
   try {
     return await callback();

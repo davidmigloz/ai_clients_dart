@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
+import '../utils/diagnostic_url.dart';
 import '../utils/monitoring_error_redaction.dart';
 import '../utils/private_agent_inspection_http.dart';
 import '../utils/speech_redaction.dart';
@@ -62,6 +63,20 @@ mixin StreamingResource on ResourceBase {
               ),
       ),
     );
+    if (additionalHeaders?['OpenAI-Beta'] == 'responses_multi_agent=v1') {
+      request.headers
+        ..['openai-beta'] = 'responses_multi_agent=v1'
+        ..['accept'] = 'text/event-stream';
+      if (jsonBody != null) {
+        request.headers['content-type'] = 'application/json';
+      }
+    }
+    if (request.method == 'GET') {
+      if (additionalHeaders != null) request.headers.addAll(additionalHeaders);
+      request.headers
+        ..remove('content-type')
+        ..['accept'] = 'text/event-stream';
+    }
     if (isImagesRequest(request)) {
       request.headers['accept'] = 'text/event-stream';
       if (request is http.MultipartRequest) {
@@ -81,7 +96,7 @@ mixin StreamingResource on ResourceBase {
       }
     }
     Logger('OpenAIClient').fine(
-      'Streaming ${request.method} ${isImagesRequest(request) ? '[REDACTED]' : request.url}',
+      'Streaming ${request.method} ${isImagesRequest(request) ? '[REDACTED]' : diagnosticRequestUrl(request.url)}',
     );
 
     final transport = useDedicatedClient
@@ -277,7 +292,14 @@ mixin StreamingResource on ResourceBase {
   Stream<Map<String, dynamic>> streamSseEventsForRequest({
     required http.BaseRequest request,
     Future<void>? abortTrigger,
-  }) => _streamSseEvents(() => request, abortTrigger: abortTrigger);
+    Map<String, String>? additionalHeaders,
+    bool includeEventType = true,
+  }) => _streamSseEvents(
+    () => request,
+    abortTrigger: abortTrigger,
+    additionalHeaders: additionalHeaders,
+    includeEventType: includeEventType,
+  );
 
   Stream<Map<String, dynamic>> _streamSseEvents(
     http.BaseRequest Function() buildRequest, {
@@ -337,7 +359,10 @@ mixin StreamingResource on ResourceBase {
           return;
         }
         final requestId =
-            response.headers['x-request-id'] ??
+            response.headers.entries
+                .where((e) => e.key.toLowerCase() == 'x-request-id')
+                .firstOrNull
+                ?.value ??
             response.request?.headers['X-Request-ID'] ??
             'unknown';
         final responseBytes = isImagesRequest(builtRequest)
@@ -358,7 +383,14 @@ mixin StreamingResource on ResourceBase {
                       ),
                 ),
               )
-            : response.stream;
+            : response.stream.transform(
+                StreamTransformer<List<int>, List<int>>.fromHandlers(
+                  handleError: (error, stack, sink) => sink.addError(
+                    protectTransportFailure(builtRequest.url, error),
+                    stack,
+                  ),
+                ),
+              );
         Stream<Map<String, dynamic>> events;
         if (response.statusCode >= 300) {
           final body = StringBuffer();
@@ -494,6 +526,9 @@ http.BaseRequest _abortableRequest(
           )
           ..encoding = source.encoding
           ..bodyBytes = source.bodyBytes;
+    if (source.method == 'GET' && !source.headers.containsKey('content-type')) {
+      request.headers.remove('content-type');
+    }
   } else if (source is http.MultipartRequest) {
     request =
         http.AbortableMultipartRequest(

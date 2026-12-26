@@ -427,6 +427,13 @@ See the [hosted video example](example/responses_video_example.dart).
 <summary><b>How do I run a response in the background?</b></summary>
 
 Set `background: true` and retrieve the response by ID to check its status.
+To reconnect to a stored streaming response, start with `createStream` and
+save the response ID and the last processed sequence number. Call
+`client.responses.retrieveStream(responseId, startingAfter: sequenceNumber)`
+with the same beta selection. A resumed stream can start partway through
+a message. Keep the earlier events if you need to reconstruct the full text.
+
+→ [Offline stream retrieval example](example/resume_stream_example.dart)
 For eligible models, pass `BackgroundOptions(completionWindow: BackgroundCompletionWindow.twoHours)`
 or choose `eightHours` for discounted processing. These windows require a
 nonstreaming HTTP request on Standard. Use `ServiceTier.defaultTier` to
@@ -2341,6 +2348,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [vertex_responses_example.dart](example/vertex_responses_example.dart) | **Offline.** injected Google tokens, exact Vertex root and all six Responses lifecycle paths |
 | [runtime_config_example.dart](example/runtime_config_example.dart) | **Offline.** configuration snapshots, refreshed handles and request-local credential rotation |
 | [responses_example.dart](example/responses_example.dart) | Responses API with built-in tools |
+| [resume_stream_example.dart](example/resume_stream_example.dart) | **Offline.** Resume from an event sequence number |
 | [responses_background_example.dart](example/responses_background_example.dart) | **Offline.** Schedule a background response and inspect completed metadata |
 | [openai_dart_example.dart](example/openai_dart_example.dart) | Quick-start overview |
 | [web_search_example.dart](example/web_search_example.dart) | Web search with Responses API |

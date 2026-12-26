@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
 
-import '../assistants/tool_resources.dart';
+import '../models/assistants/tool_resources.dart';
 
 /// Validates the scalar attributes used by files, batches and search results.
 @internal

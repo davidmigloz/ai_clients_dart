@@ -1,10 +1,10 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 import '../responses/tools/response_tool.dart';
-import 'vector_contract.dart';
 import 'vector_store.dart';
 import 'vector_store_file.dart';
 

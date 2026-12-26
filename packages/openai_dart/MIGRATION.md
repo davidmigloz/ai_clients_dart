@@ -67,6 +67,20 @@ if (item.type == 'user_message') print(item.id);
 if (item.isUserMessage) print(item.id);
 ```
 
+## Unreleased Responses retrieval
+
+Existing calls to `responses.retrieve(id)` still return one response.
+Add `retrieveStream` to mocks implementing `ResponsesResource`. Overrides
+of `streamSseEventsForRequest` must accept optional `additionalHeaders`
+and `includeEventType` arguments. Response IDs now occupy one path segment.
+
+```dart
+// Before, checking current state
+final state = await client.responses.retrieve(id);
+// After, resuming a stored event stream
+final events = client.responses.retrieveStream(id, startingAfter: lastSequence);
+```
+
 ## Unreleased Responses tools
 
 Function results can identify a tool by name. Replace `dispatch(item.callId)`
