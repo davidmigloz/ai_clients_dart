@@ -262,8 +262,7 @@ sealed class BuiltInTool {
   ///
   /// Migrating from `computer_20251124`: use this toolset instead of
   /// [BuiltInTool.computerUse] to get batch actions and per-member control.
-  /// Available on Claude Fable 5.1, Mythos 5.1, Opus 5, Sonnet 5, and Opus
-  /// 4.8.
+  /// Claude Sonnet 5.6 and Opus 5.6 require this toolset for computer use.
   factory BuiltInTool.computerToolset({
     ComputerToolsetConfigs? configs,
     CacheControlEphemeral? cacheControl,
@@ -1701,8 +1700,7 @@ class CodeExecutionBuiltInTool extends BuiltInTool {
 ///
 /// This GA toolset supersedes the versioned single-tool `computer_*` entries
 /// for callers that want batched actions and per-member enable/disable
-/// control. Available on Claude Fable 5.1, Mythos 5.1, Opus 5, Sonnet 5, and
-/// Opus 4.8.
+/// control. Claude Sonnet 5.6 and Opus 5.6 require this version.
 @immutable
 class ComputerToolset extends BuiltInTool {
   /// The tool type, always `computer_toolset_20260801`.

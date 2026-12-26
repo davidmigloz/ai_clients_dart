@@ -18,8 +18,8 @@ void main() async {
     print('=== Simple Message ===');
     final simpleResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [InputMessage.user('What is the capital of France?')],
       ),
     );
@@ -33,8 +33,8 @@ void main() async {
     print('\n=== With System Prompt ===');
     final systemResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         system: SystemPrompt.text(
           'You are a helpful assistant that speaks like a pirate. '
           'Use nautical terms and say "Arrr" occasionally.',
@@ -48,8 +48,8 @@ void main() async {
     print('\n=== Multi-turn Conversation ===');
     final conversationResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [
           InputMessage.user('My name is Alice.'),
           InputMessage.assistant('Hello Alice! Nice to meet you.'),
@@ -63,8 +63,8 @@ void main() async {
     print('\n=== Content Blocks ===');
     final contentBlockResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [
           InputMessage.userBlocks([
             InputContentBlock.text('Please analyze this text:'),
@@ -81,8 +81,8 @@ void main() async {
     print('\n=== Stop Sequences ===');
     final stopResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         stopSequences: const ['END'],
         messages: [InputMessage.user('Count from 1 to 10, say END after 5')],
       ),
@@ -90,18 +90,18 @@ void main() async {
     print('Response: ${stopResponse.text}');
     print('Stop reason: ${stopResponse.stopReason}');
 
-    // Example 6: Temperature and metadata
+    // Example 6: Request metadata
     print('\n=== Metadata ===');
-    final tempResponse = await client.messages.create(
+    final metadataResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         metadata: const Metadata(userId: 'example-user-123'),
         messages: [InputMessage.user('What is 2 + 2?')],
       ),
     );
-    print('Response: ${tempResponse.text}');
-    print('Model: ${tempResponse.model}');
+    print('Response: ${metadataResponse.text}');
+    print('Model: ${metadataResponse.model}');
   } finally {
     client.close();
   }

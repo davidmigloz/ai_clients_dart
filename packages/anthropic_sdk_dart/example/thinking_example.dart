@@ -13,7 +13,7 @@ import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 /// - Preserved thinking / block binding controls
 /// - Multi-turn conversation with thinking replay (tool use)
 ///
-/// Claude Sonnet 5.5 accepts [ThinkingConfig.adaptive]. Thinking settings
+/// Claude Sonnet 5.6 uses [ThinkingConfig.adaptive]. Thinking settings
 /// and effort limits differ by model.
 ///
 /// Set ANTHROPIC_API_KEY before running. Enable web search to see progress
@@ -26,7 +26,7 @@ void main() async {
     print('=== Extended Thinking ===');
     final thinkingResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 16000,
         thinking: ThinkingConfig.adaptive(
           display: ThinkingDisplayMode.summarized,
@@ -44,7 +44,7 @@ void main() async {
     for (final block in thinkingResponse.content) {
       switch (block) {
         case ThinkingBlock(:final thinking):
-          print('Thinking process:');
+          print('Thinking summary:');
           print(thinking);
           print('');
         case TextBlock(:final text):
@@ -61,10 +61,11 @@ void main() async {
     print('  Output tokens: ${thinkingResponse.usage.outputTokens}');
 
     // Example 2: Streaming with thinking
+    // On Sonnet 5.6 summaries can arrive after reasoning finishes.
     print('\n=== Streaming with Thinking ===');
     final thinkingStream = client.messages.createStream(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 16000,
         thinking: ThinkingConfig.adaptive(
           display: ThinkingDisplayMode.summarized,
@@ -110,7 +111,7 @@ void main() async {
     print('\n=== Complex Reasoning ===');
     final complexResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 16000,
         thinking: ThinkingConfig.adaptive(
           display: ThinkingDisplayMode.summarized,
@@ -154,7 +155,7 @@ void main() async {
     print('\n=== Progress Updates ===');
     final updatesResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 16000,
         thinking: ThinkingConfig.adaptive(display: ThinkingDisplayMode.updates),
         tools: [ToolDefinition.builtIn(const WebSearchTool(maxUses: 3))],
@@ -186,7 +187,7 @@ void main() async {
     print('\n=== Preserved Thinking / Block Binding ===');
     final bindingResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 16000,
         thinking: ThinkingConfig.adaptive(
           display: ThinkingDisplayMode.summarized,
@@ -252,7 +253,7 @@ void main() async {
 
     final toolResponse = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 16000,
         thinking: ThinkingConfig.adaptive(
           display: ThinkingDisplayMode.summarized,
@@ -265,7 +266,7 @@ void main() async {
     for (final block in toolResponse.content) {
       switch (block) {
         case ThinkingBlock(:final thinking):
-          print('Thinking process:');
+          print('Thinking summary:');
           print(thinking);
           print('');
         case ToolUseBlock(:final name, :final input):
@@ -277,7 +278,7 @@ void main() async {
     }
 
     final toolUses = toolResponse.toolUseBlocks;
-    if (toolUses.isNotEmpty) {
+    if (toolResponse.isToolUse && toolUses.isNotEmpty) {
       // Every replayed tool_use block needs its own tool_result in the next
       // message — Claude can request several tools in a single turn, and the
       // API rejects the request if any of them goes unanswered.
@@ -294,7 +295,7 @@ void main() async {
 
       final finalResponse = await client.messages.create(
         MessageCreateRequest(
-          model: 'claude-sonnet-5-5',
+          model: 'claude-sonnet-5-6',
           maxTokens: 16000,
           thinking: ThinkingConfig.adaptive(
             display: ThinkingDisplayMode.summarized,

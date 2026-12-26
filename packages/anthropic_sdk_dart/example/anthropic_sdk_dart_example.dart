@@ -16,8 +16,8 @@ void main() async {
     print('=== Basic Message ===');
     final response = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [InputMessage.user('What is the capital of France?')],
       ),
     );
@@ -33,8 +33,8 @@ void main() async {
     print('\n=== Multi-turn Conversation ===');
     final conversation = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [
           InputMessage.user('My name is Alice.'),
           InputMessage.assistant('Nice to meet you, Alice!'),
@@ -48,8 +48,8 @@ void main() async {
     print('\n=== System Prompt ===');
     final pirate = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         system: SystemPrompt.text(
           'You are a friendly pirate. Respond in pirate speak.',
         ),
@@ -63,8 +63,8 @@ void main() async {
     stdout.write('Streaming response: ');
     final stream = client.messages.createStream(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 256,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [InputMessage.user('Count from 1 to 5 slowly.')],
       ),
     );

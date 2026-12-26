@@ -8,6 +8,58 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Move Messages to Claude 5.6
+
+The client still defaults to API version `2026-10-21`. You can still select
+`AnthropicConfig.legacyApiVersion` for `2023-06-01`. The client sends the
+model ID you choose. Changing the version header does not restore model
+features that have been removed.
+
+```dart
+// Before, with up-front thinking disabled on Sonnet 5.5
+final before = MessageCreateRequest(
+  model: 'claude-sonnet-5-5',
+  messages: [InputMessage.user('Summarize this report.')],
+  maxTokens: 1024,
+  thinking: const ThinkingConfig.betweenTools(),
+  outputConfig: const OutputConfig(effort: EffortLevel.high),
+);
+
+// After, allow headroom for adaptive thinking on Sonnet 5.6
+final after = MessageCreateRequest(
+  model: 'claude-sonnet-5-6',
+  messages: before.messages,
+  maxTokens: 2048,
+);
+```
+
+- Both 5.6 models require adaptive thinking. Omit thinking budgets,
+  `between_tools`, sampling controls and trailing assistant prefill.
+  Sonnet defaults to medium effort. Budget extra output tokens and allow
+  for a longer wait before the first text. Preserve signed thinking blocks,
+  including empty ones, with `message.toInputMessage()`. Append turns
+  without changing earlier messages, system instructions or tools.
+- Use auto or none for tool choice, including token counts. Forced tools
+  are unsupported. Use `computer_toolset_20260801`, `text_editor_20250728`
+  and `code_execution_20260521` where applicable. Use short MCP server names
+  such as `example-mcp`. Check the supported advisor list on Sonnet.
+- Move structured output to `output_config.format` with supported schema
+  keywords. Check for `StopReason.schemaEnforcementFailed` before using
+  the output. Handle context-window limits and recheck batch output limits.
+- For `claude-opus-5-6`, confirm 30-day retention or eligibility for zero
+  data retention. At the December 2026 cutoff, Opus 5.6 fast mode is
+  available on Claude Models on Google Cloud. For Google-managed Sonnet
+  5.6, use a global or multi-region endpoint.
+- Claude API retired Sonnet 4.5 on November 30, 2026 and removed fast mode
+  for Opus 4.8 that day. Remove fast mode from requests, agents and
+  fallback settings targeting Opus 4.8. Opus 4.5 was deprecated on
+  November 23 with retirement scheduled for January 22, 2027.
+  Partner schedules can differ.
+
+See the [Sonnet guide](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide),
+[Opus guide](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide)
+and [model retirements](https://platform.claude.com/docs/en/about-claude/model-deprecations).
+
 ### Update plugin scan checks and telemetry credentials
 
 Plugins, marketplaces and telemetry destinations now use the generally
