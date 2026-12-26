@@ -140,9 +140,33 @@ void main() {
         'status': const {'type': 'new', 'completed_at': true},
         'actor': const {'type': 'anon', 'email_address': 5},
       };
-      page(future);
+      transport.queueJsonResponse({
+        'data': [future],
+        'next_page': null,
+      });
       final next = await org.academy.listEnrollments(
         page: progress.nextPage,
+        limit: 1,
+        order: ListOrder.desc,
+        updatedAtGte: _time,
+        updatedAtLt: '2026-12-02T00:00:00Z',
+      );
+      check(
+        'GET',
+        '/academy/enrollments',
+        null,
+        query: {
+          'updated_at[gte]': _time,
+          'updated_at[lt]': '2026-12-02T00:00:00Z',
+          'order_by': 'updated_at',
+          'order': 'desc',
+          'page': 'next',
+          'limit': '1',
+        },
+      );
+      expect(next.hasMore, isFalse);
+      page(_enrollment);
+      await org.academy.listEnrollments(
         updatedAtGt: _time,
         updatedAtLte: _time,
         betas: const ['caller'],
@@ -152,7 +176,7 @@ void main() {
         '/academy/enrollments',
         'caller',
         query: {
-          'page': 'next',
+          'order_by': 'updated_at',
           'updated_at[gt]': _time,
           'updated_at[lte]': _time,
         },
@@ -275,6 +299,27 @@ void main() {
         },
       );
       expect(transport.requests, hasLength(2));
+      final replaced = {
+        ..._allowlist,
+        'ip_ranges': const ['2001:db8::/48'],
+        'ip_ranges_version': 'v4',
+      };
+      transport.queueJsonResponse(replaced);
+      final result = await org.ipAllowlist.replace(
+        ipRanges: const ['2001:db8::/48'],
+        ipRangesVersion: 'v3',
+      );
+      check(
+        'POST',
+        '/ip_allowlist',
+        _ip,
+        body: {
+          'ip_ranges': ['2001:db8::/48'],
+          'ip_ranges_version': 'v3',
+        },
+      );
+      expect(result.ipRangesVersion, 'v4');
+      expect(result.toJson(), replaced);
     },
   );
   test(
@@ -354,6 +399,13 @@ void main() {
       throwsArgumentError,
     );
     expect(() => org.projectTags.retrieve('..'), throwsArgumentError);
+    expect(
+      () => org.academy.listEnrollments(
+        updatedAtGt: _time,
+        orderBy: AcademyOrderBy.createdAt,
+      ),
+      throwsArgumentError,
+    );
     expect(transport.requests, isEmpty);
     expect(
       () =>

@@ -11,6 +11,8 @@ final class OrganizationAcademyResource {
   final OrganizationTransport _transport;
 
   /// Lists course enrollments. Keep the same filters when following the cursor.
+  /// Update bounds imply updated-at ordering. Lower bounds can overlap the
+  /// previous interval, so deduplicate by enrollment ID across polls.
   Future<OrganizationCursorPage<AcademyEnrollment>> listEnrollments({
     String? page,
     int? limit,
@@ -23,6 +25,15 @@ final class OrganizationAcademyResource {
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
+    final filtered =
+        updatedAtGt != null ||
+        updatedAtGte != null ||
+        updatedAtLt != null ||
+        updatedAtLte != null;
+    if (filtered && orderBy == AcademyOrderBy.createdAt) {
+      throw ArgumentError('Update bounds require updated-at ordering');
+    }
+    final sort = filtered ? AcademyOrderBy.updatedAt : orderBy;
     if (order == ListOrder.unknown) {
       throw ArgumentError('Expected asc or desc');
     }
@@ -34,7 +45,7 @@ final class OrganizationAcademyResource {
       query: {
         'page': ?page,
         'limit': ?limit?.toString(),
-        'order_by': ?orderBy?.value,
+        'order_by': ?sort?.value,
         'order': ?order?.value,
         'updated_at[gte]': ?updatedAtGte,
         'updated_at[gt]': ?updatedAtGt,
