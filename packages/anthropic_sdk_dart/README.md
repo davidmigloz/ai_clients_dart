@@ -85,13 +85,13 @@ Future<void> main() async {
 - Workload Identity Federation rules and workspace bindings
 - Message batches for large-scale offline processing
 - Lazy page and item streams over list operations
-- Compliance Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is beta.
+- Compliance review cases, Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is beta.
 - Model discovery with lifecycle filters, model lines, and thinking and server-tool capabilities
 - MCP tunnel and certificate management in approved Claude API workspaces (research preview)
 - Organization Admin API for connectors (beta), keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
 - Academy enrollment reporting and beta Claude Code managed settings, project tags and IP allowlists
 - Service account lifecycle and workspace memberships with scoped OAuth
-- Customer-managed encryption keys and validation through the Admin API
+- Customer-managed encryption keys, external storage, Google Cloud data controls and platform eligibility lists (restricted betas)
 - Usage and cost analytics with actor, workspace, and organization dimensions (beta)
 - Claude Enterprise activity reports for users, projects, skills, connectors, plugins, and artifacts
 - Organization webhook management, signed delivery verification and key and storage events (beta)
@@ -1253,7 +1253,7 @@ redaction time. Avoid sensitive data in path prefix filters.
 <details>
 <summary><b>Choose an Anthropic-managed or Google-managed project</b></summary>
 
-Use `AnthropicGoogleCloudClient` for the native Claude gateway through your Google Cloud project. Provide the project and workspace IDs. Organization routes and user profile management use the project-level gateway automatically. Managed Agents remain subject to beta and IAM access. MCP tunnels and prebuilt sandbox workers are unavailable on this provider. [Anthropic-managed Google Cloud](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed)
+Use `AnthropicGoogleCloudClient` for the native Claude gateway through your Google Cloud project. Provide the project and workspace IDs. Organization routes, Compliance and user profile management use the project-level gateway automatically. Managed Agents remain subject to beta and IAM access. MCP tunnels and prebuilt sandbox workers are unavailable on this provider. [Anthropic-managed Google Cloud](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed)
 
 ```dart
 final client = AnthropicGoogleCloudClient(
@@ -1529,6 +1529,51 @@ Future<void> main() async {
 ```
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/memory_stores_example.dart)
+
+</details>
+
+### How do I inspect external storage, data controls and eligibility lists?
+
+<details>
+<summary><b>Check restricted storage and policy settings (beta)</b></summary>
+
+Use `client.organization.externalStorage` to manage organization external storage
+registrations for AWS and Google Cloud with `efs-2026-10-01` access.
+An empty string in `userProfileIds` matches buckets without a profile.
+Activation checks pending registrations. Other states return without a new check.
+Deletion can be immediate for pending, available or never-attached active storage
+unless workspace policy references it. **On draining storage even HTTP 400 can
+start irreversible removal.** Retrieve the registration before retrying. If
+`status.removalStarted` is true, delete again later to finish.
+
+Organization Google controls and profile controls have distinct routes.
+For Claude on Google Cloud Agent Platform, use
+`client.organization.googleDataControls` for a verified project number or
+`client.userProfiles.current.googleDataControls` for a user profile.
+Only one organization can enable project controls at a time. Project updates
+require OAuth with `org:admin` or an organization-scoped user or service account
+key with an admin, owner or primary owner role. An Admin API key gets HTTP 403.
+Both routes add `google-managed-data-controls-2026-09-01`. Profile Google data controls
+also add `user-profiles-2026-09-04` and support workspace selection.
+Omitted controls and regions retain their configuration. Null entries in the
+region map remove assignments. Check effective regional status before relying
+on a change. Retired keys and buckets have their own expiration times.
+
+Approved platforms can read eligibility lists with
+`platform-efs-attestation-2026-11-05`. Use the metadata for the exact version
+to verify the file size and SHA-256 before use. Discard a failed download.
+
+```dart
+final lists = client.userProfiles.current.eligibilityLists;
+final page = await lists.list(policy: policyName, limit: 1);
+if (page.data.isNotEmpty) {
+  final latest = page.data.first;
+  final bytes = await lists.content(latest.id, expected: latest.file);
+  print(bytes.length);
+}
+```
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_storage_example.dart)
 
 </details>
 
@@ -1827,6 +1872,17 @@ for (final row in report.data) {
 
 Cost amounts are decimal strings in the currency's minor unit.
 
+For Enterprise project and tag attribution use `claudeProjectIds`, `projectTags` and
+`appTags` on `UsageCostAnalyticsQuery`. For example, filter with
+`projectTags: const {'cost_code': ['CC4410', '']}` to include that code or
+no value. Group with `groupBy: const ['tags.claude_project[cost_code]']`.
+Keys in `row.group.tags` can differ in case from the requested spelling.
+Tag values may be null or carry an unknown label. Filters appear in URLs
+and logs. Parent organization keys cannot filter or group by tags.
+Do not combine project or tag grouping with RBAC grouping or filtering.
+When grouping by both Project and Apps tags, set an explicit end within
+three days and use daily buckets or omit the bucket width.
+
 The legacy Console reports remain available as `messagesUsageReport`,
 `consoleCostReport` and `claudeCodeUsageReport`. Enterprise reports retain
 `usageReport`, `costReport`, `userUsageReport` and `userCostReport`.
@@ -1838,6 +1894,16 @@ Claude Enterprise activity reports cover daily adoption summaries, users, Chat
 projects, skills, connectors, plugins, and artifacts. Use a key with
 `read:analytics`. Pass UTC dates as `YYYY-MM-DD`. Activity summaries include
 Claude Tag active-user counts when the organization reports them.
+
+Use `analytics.sessionProjects(query)` for the new projects experience and
+`analytics.projects(query)` for classic Chat projects. Both accept
+`AnalyticsActivityQuery`. For session projects, omit sorting when grouping
+or filtering by member or RBAC group. Sorting by spend requires a date range
+with `startingDate`. The user report exposes optional tagged request
+and connector upload and download counts. Null means unavailable. Connector
+transfers are counted from December 14, 2026. For plugins, use
+`organizationPluginId` for the organization's ID and `qualifiedPluginName`
+for the marketplace name.
 
 [Runnable activity example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_activity_example.dart) · [Claude Enterprise Analytics](https://platform.claude.com/docs/en/manage-claude/analytics-api)
 
@@ -2038,6 +2104,53 @@ Removing a channel deletes its Claude Tag data, including sessions and memory.
 
 </details>
 
+### How do I review flagged cases?
+
+<details>
+<summary><b>Read Compliance cases, notices and stored messages</b></summary>
+
+For Claude Platform on AWS and Anthropic-managed Google Cloud, use platform
+credentials for Safety Cases and Activity Feed requests. Google routes these
+through the organization gateway without a workspace. With a custom base URL,
+supply that gateway explicitly. See [Compliance setup](https://platform.claude.com/docs/en/manage-claude/compliance-api).
+
+On the direct Claude API, use an Admin API key with `read:compliance_review_cases` for cases and notices.
+You can list cases even when you cannot read the stored messages.
+
+```dart
+final review = client.compliance.review;
+final page = await review.listCases(
+  status: ComplianceReviewCaseFilter.open,
+  orderBy: ComplianceReviewOrderBy.updatedAt,
+  order: ComplianceOrder.asc,
+);
+final notices = await review.listNotices();
+```
+
+Continue with the same filters and `page: result.nextPage` until the cursor is
+null, even after an empty page. For incremental sync, include closed cases,
+deduplicate by ID and advance your inclusive update watermark after the last page.
+Use `userProfileId` to filter cases. A matching case may include other profiles.
+If a profile header is configured, explicitly supply the case query filter.
+
+Read sensitive content only with appropriate access, such as a Compliance
+Access Key with `read:compliance_review_items` or a Console Admin OAuth token
+with `flagged_messages:read`. Use a separately configured client. Pass
+`retrieveItem(ref.itemId, userProfileId: ref.userProfileId)` for a transcript
+reference. This sets the profile header only for attributed items, overriding
+client defaults. A stored request may be redacted and the response may be null.
+Check `details.contentUnavailableReason` when content is absent.
+
+**Responding permanently closes a case.** Use `review.respond` with
+`write:compliance_review_cases` on an Admin API key only after human review.
+A violation needs one to four distinct policy categories. A no-violation
+response takes none. An identical retry is safe. Check `ApiException.errorCode`
+for `case_closed` or `case_reviewed_by_end_customer` on failure.
+
+[Read-only pagination example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_review_example.dart)
+
+</details>
+
 ### How do I use the Compliance API?
 
 <details>
@@ -2046,8 +2159,8 @@ Removing a channel deletes its Claude Tag data, including sessions and memory.
 Use a client configured with a separate Compliance Access Key. For the
 Activity Feed, a Claude Console organization can also use an Admin API key
 created while Compliance is enabled. It carries `read:compliance_activities`
-as its sole Compliance scope. Other Compliance endpoints require a scoped
-Compliance Access Key. [Compliance key setup](https://platform.claude.com/docs/en/manage-claude/compliance-api-access)
+as its sole Compliance scope. For directory and content endpoints use a scoped
+Compliance Access Key. Review cases and items have separate requirements above. [Compliance key setup](https://platform.claude.com/docs/en/manage-claude/compliance-api-access)
 
 Use `read:compliance_org_data` for organizations, roles, groups, and effective
 settings. Use `read:compliance_user_data` for organization users, member
@@ -2205,6 +2318,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`service_accounts_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/service_accounts_example.dart) | List service accounts and their workspace memberships |
 | [`organization_settings_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_settings_example.dart) | Inspect Academy progress, managed settings, IP policy or project tags |
 | [`organization_connectors_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_connectors_example.dart) | Inspect installed connectors, requests and blocks (beta) |
+| [`organization_storage_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_storage_example.dart) | Inspect external storage, Google data controls or eligibility lists (beta) |
 | [`organization_admin_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_admin_example.dart) | Read-only organization and workspace administration |
 | [`external_keys_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/external_keys_example.dart) | List registered customer-managed encryption keys |
 | [`organization_analytics_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_analytics_example.dart) | Dimensioned organization usage and cost with cursor pagination (beta) |
@@ -2220,6 +2334,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`organization_claude_tag_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_claude_tag_example.dart) | Audit Slack channel settings and inheritance in Claude Tag (beta) |
 | [`organization_plugins_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_plugins_example.dart) | List plugins and optionally validate a marketplace repository |
 | [`models_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/models_example.dart) | Model lifecycle filters, pagination, and capabilities |
+| [`compliance_review_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_review_example.dart) | Count review cases across pages without reading flagged content |
 | [`compliance_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_example.dart) | Scoped Compliance Activity Feed |
 | [`compliance_content_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_content_example.dart) | Scoped Compliance app content and artifact downloads |
 | [`error_handling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/error_handling_example.dart) | Exception handling patterns |

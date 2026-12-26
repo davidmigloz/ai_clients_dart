@@ -45,6 +45,13 @@ Future<void> main(List<String> args) async {
       cursor = users.nextPage;
     } while (cursor != null);
     stdout.writeln('Received $rows user activity rows.');
+    var projects = 0;
+    do {
+      final result = await analytics.sessionProjects(query.withPage(cursor));
+      projects += result.data.length;
+      cursor = result.nextPage;
+    } while (cursor != null);
+    stdout.writeln('Received $projects project activity rows.');
   } finally {
     client.close();
   }

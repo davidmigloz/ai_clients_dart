@@ -54,7 +54,7 @@ class RealtimeCallCreateRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'sdp': sdp,
-    if (session != null) 'session': session!.toJson(),
+    if (session != null) 'session': session!.toSessionJson(),
   };
 
   @override
@@ -62,10 +62,11 @@ class RealtimeCallCreateRequest {
       identical(this, other) ||
       other is RealtimeCallCreateRequest &&
           runtimeType == other.runtimeType &&
-          sdp == other.sdp;
+          sdp == other.sdp &&
+          session == other.session;
 
   @override
-  int get hashCode => sdp.hashCode;
+  int get hashCode => Object.hash(sdp, session);
 
   @override
   String toString() => 'RealtimeCallCreateRequest(sdp: ${sdp.length} chars)';
@@ -115,7 +116,7 @@ class RealtimeCallReferRequest {
   int get hashCode => targetUri.hashCode;
 
   @override
-  String toString() => 'RealtimeCallReferRequest(targetUri: $targetUri)';
+  String toString() => 'RealtimeCallReferRequest(targetUri: <redacted>)';
 }
 
 // =============================================================================
@@ -132,7 +133,7 @@ class RealtimeCallReferRequest {
 /// ```dart
 /// await client.realtimeSessions.calls.reject(
 ///   callId,
-///   RealtimeCallRejectRequest(statusCode: 486), // Busy Here
+///   request: RealtimeCallRejectRequest(statusCode: 486), // Busy Here
 /// );
 /// ```
 @immutable
@@ -171,4 +172,50 @@ class RealtimeCallRejectRequest {
 
   @override
   String toString() => 'RealtimeCallRejectRequest(statusCode: $statusCode)';
+}
+
+/// Answer to a WebRTC offer. Treat the SDP and call location as private.
+@immutable
+class RealtimeCallCreateResponse {
+  /// Creates a WebRTC result from the HTTP status, headers and answer.
+  RealtimeCallCreateResponse({
+    required this.sdp,
+    required this.statusCode,
+    required Map<String, String> headers,
+  }) : headers = Map.unmodifiable({
+         for (final entry in headers.entries)
+           entry.key.toLowerCase(): entry.value,
+       });
+
+  /// SDP answer for the peer connection.
+  final String sdp;
+
+  /// HTTP response status, normally 201.
+  final int statusCode;
+
+  /// Response headers with lowercase keys.
+  final Map<String, String> headers;
+
+  /// Location for subsequent controls, if exposed by the transport.
+  String? get location => headers['location'];
+
+  /// Opaque identifier from the location, without following the URL.
+  String? get callId {
+    final List<String>? path;
+    try {
+      path = Uri.tryParse(location ?? '')?.pathSegments;
+    } on FormatException {
+      return null;
+    }
+    if (path == null ||
+        path.length < 2 ||
+        path[path.length - 2] != 'calls' ||
+        const {'', '.', '..'}.contains(path.last)) {
+      return null;
+    }
+    return path.last;
+  }
+
+  @override
+  String toString() => 'RealtimeCallCreateResponse(statusCode: $statusCode)';
 }

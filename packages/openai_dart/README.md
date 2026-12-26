@@ -1485,6 +1485,14 @@ null `turn_detection`.
 
 Import `openai_dart_realtime.dart` for Realtime WebSocket and WebRTC sessions with audio events. Use `client.realtimeSessions` for ephemeral client secrets and WebRTC calls; your application owns capture, playback, and peer-connection setup.
 
+Use `client.realtimeSessions.calls.createWithResponse(request)` for the
+SDP answer and the call ID from the Location header. On transports that
+hide this header, `callId` is null. The existing `create` returns the SDP
+string. For raw SDP, configure a separate client with the ephemeral
+credential and call `calls.createSdp(offer)`. Keep permanent credentials
+on your server. Treat SDP, session secrets and MCP credentials as private.
+
+
 ```dart
 import 'dart:io';
 

@@ -7,7 +7,9 @@ import 'organization_analytics_resource.dart';
 import 'organization_claude_tag_resource.dart';
 import 'organization_connectors_resource.dart';
 import 'organization_external_keys_resource.dart';
+import 'organization_external_storage_resource.dart';
 import 'organization_federation_resource.dart';
+import 'organization_google_controls_resource.dart';
 import 'organization_plugins_resource.dart';
 import 'organization_rbac_resources.dart';
 import 'organization_service_accounts_resource.dart';
@@ -46,6 +48,8 @@ final class OrganizationResource {
       connectorRequestBlocks = OrganizationConnectorRequestBlocksResource(
         _transport,
       ),
+      externalStorage = OrganizationExternalStorageResource(_transport),
+      googleDataControls = OrganizationGoogleDataControlsResource(_transport),
       invites = OrganizationInvitesResource(_transport),
       users = OrganizationUsersResource(_transport),
       workspaces = OrganizationWorkspacesResource(_transport),
@@ -88,6 +92,12 @@ final class OrganizationResource {
 
   /// Blocks on new connector requests.
   final OrganizationConnectorRequestBlocksResource connectorRequestBlocks;
+
+  /// Customer-owned buckets.
+  final OrganizationExternalStorageResource externalStorage;
+
+  /// Encryption keys and storage for a verified Google Cloud project.
+  final OrganizationGoogleDataControlsResource googleDataControls;
 
   /// API key metadata and lifecycle.
   final OrganizationApiKeysResource apiKeys;

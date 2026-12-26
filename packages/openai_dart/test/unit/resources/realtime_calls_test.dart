@@ -10,7 +10,7 @@ import 'package:test/test.dart';
 void main() {
   group('RealtimeCallsResource.accept', () {
     test(
-      'with no request body posts {} to /realtime/calls/{id}/accept',
+      'with no request posts the default discriminator to /realtime/calls/{id}/accept',
       () async {
         final requestCompleter = Completer<http.BaseRequest>();
 
@@ -34,7 +34,7 @@ void main() {
           request.url.path,
           endsWith('/realtime/calls/call_abc123/accept'),
         );
-        expect(jsonDecode(request.body), equals(<String, dynamic>{}));
+        expect(jsonDecode(request.body), equals({'type': 'realtime'}));
       },
     );
 

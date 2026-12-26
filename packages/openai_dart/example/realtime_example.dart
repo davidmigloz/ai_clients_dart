@@ -57,9 +57,9 @@ Future<void> main() async {
 
     // Generates a short-lived (`ek_…`) credential for use with the
     // Realtime API. Use cases:
-    //   • WebRTC SDP exchange (`realtimeSessions.calls.create(...)`) —
-    //     the SDK uses the secret server-side; the browser only sees
-    //     the SDP answer.
+    //   • Raw SDP via calls.createSdp(offer) on a separate client with
+    //     ApiKeyProvider(secretResponse.value). The server-side multipart
+    //     example below uses the original client's configured credentials.
     //   • Server-side WebSocket sessions where you'd rather not pass
     //     the main API key around (the secret has narrower scope and a
     //     ~10-minute lifetime).
@@ -101,7 +101,7 @@ Future<void> main() async {
     // Create a WebRTC call by sending an SDP offer and receiving an SDP answer.
     // In a real application, use the SDP offer from your RTCPeerConnection:
     //
-    // final sdpAnswer = await client.realtimeSessions.calls.create(
+    // final answer = await client.realtimeSessions.calls.createWithResponse(
     //   realtime.RealtimeCallCreateRequest(
     //     sdp: offer.sdp!,
     //     session: realtime.RealtimeSessionCreateRequest(
@@ -115,14 +115,14 @@ Future<void> main() async {
     //
     // // Set the SDP answer to complete the WebRTC handshake
     // await pc.setRemoteDescription(
-    //   RTCSessionDescription(sdpAnswer, 'answer'),
+    //   RTCSessionDescription(answer.sdp, 'answer'),
     // );
     print('calls.create(request) - Create a WebRTC call with SDP exchange');
 
     // --- WebRTC: Call management ---
     print('\n=== WebRTC: Call Management ===\n');
 
-    // These operations require a valid call ID from a previous call
+    // Use answer.callId when Location is exposed, or an incoming call ID.
     const callId = 'call_example_id';
 
     // Accept an incoming SIP call (optionally override the session
@@ -206,7 +206,7 @@ Future<void> main() async {
           ),
         );
 
-    print('Translation secret: ${translationSecret.value}');
+    print('Translation expiry: ${translationSecret.expiresAt}');
     print('Translation session: ${translationSecret.session.id}');
 
     print('\nDone!');

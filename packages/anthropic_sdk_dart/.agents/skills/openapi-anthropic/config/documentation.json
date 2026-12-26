@@ -33,6 +33,10 @@
     "organizationConnectors": "organization_connectors",
     "organizationConnectorRequests": "organization_connectors",
     "organizationConnectorRequestBlocks": "organization_connectors",
+    "organizationExternalStorage": "organization_storage",
+    "organizationGoogleControls": "organization_storage",
+    "profileControls": "organization_storage",
+    "eligibilityLists": "organization_storage",
     "organization": "organization_admin",
     "organizationAnalytics": "organization_analytics",
     "organizationExternalKeys": "external_keys",
@@ -64,6 +68,7 @@
     "memoryVersions": "memory_stores",
     "deployments": "deployments",
     "deploymentRuns": "deployments",
+    "complianceReview": "compliance_review",
     "compliance": "compliance",
     "complianceApps": "compliance_content"
   },

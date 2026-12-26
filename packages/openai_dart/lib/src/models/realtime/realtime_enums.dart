@@ -121,6 +121,10 @@ sealed class RealtimeToolChoice {
   const factory RealtimeToolChoice.function(String name) =
       RealtimeToolChoiceFunction;
 
+  /// Restricts tool use to a server and optionally one of its tools.
+  const factory RealtimeToolChoice.mcp(String serverLabel, {String? name}) =
+      RealtimeToolChoiceMcp;
+
   /// Creates from JSON.
   factory RealtimeToolChoice.fromJson(Object json) {
     if (json == 'auto') return const RealtimeToolChoiceAuto();
@@ -129,11 +133,21 @@ sealed class RealtimeToolChoice {
     if (json is Map<String, dynamic>) {
       final type = json['type'] as String?;
       if (type == 'function') {
-        final function = json['function'] as Map<String, dynamic>;
-        return RealtimeToolChoiceFunction(function['name'] as String);
+        final function = json['function'];
+        final name =
+            json['name'] ??
+            (function is Map<String, dynamic> ? function['name'] : null);
+        if (name is String) return RealtimeToolChoiceFunction(name);
+      } else if (type == 'mcp' &&
+          json['server_label'] is String &&
+          (json['name'] == null || json['name'] is String)) {
+        return RealtimeToolChoiceMcp(
+          json['server_label'] as String,
+          name: json['name'] as String?,
+        );
       }
     }
-    throw FormatException('Invalid RealtimeToolChoice: $json');
+    throw const FormatException('Invalid RealtimeToolChoice');
   }
 
   /// Converts to JSON.
@@ -213,10 +227,7 @@ class RealtimeToolChoiceFunction extends RealtimeToolChoice {
   final String name;
 
   @override
-  Object toJson() => {
-    'type': 'function',
-    'function': {'name': name},
-  };
+  Object toJson() => {'type': 'function', 'name': name};
 
   @override
   bool operator ==(Object other) =>
@@ -230,4 +241,33 @@ class RealtimeToolChoiceFunction extends RealtimeToolChoice {
 
   @override
   String toString() => 'RealtimeToolChoice.function($name)';
+}
+
+/// A specific MCP server or one tool on it.
+@immutable
+class RealtimeToolChoiceMcp extends RealtimeToolChoice {
+  /// Selects the server and optionally a single tool.
+  const RealtimeToolChoiceMcp(this.serverLabel, {this.name});
+
+  /// Server in the session's tool list.
+  final String serverLabel;
+
+  /// Tool restriction within the server.
+  final String? name;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'mcp',
+    'server_label': serverLabel,
+    if (name != null) 'name': name,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is RealtimeToolChoiceMcp &&
+      other.serverLabel == serverLabel &&
+      other.name == name;
+
+  @override
+  int get hashCode => Object.hash(serverLabel, name);
 }

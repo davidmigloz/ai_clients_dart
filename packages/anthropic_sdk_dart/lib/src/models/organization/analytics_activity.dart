@@ -138,6 +138,18 @@ final class AnalyticsSingleDayActivitySummary extends AnalyticsResponseRecord {
 
 /// Enterprise activity for a member or a grouped row.
 final class AnalyticsUserActivity extends AnalyticsResponseRecord {
+  /// Requests made under a tag, when available.
+  int? get claudeAppsTaggedRequestCount =>
+      rawJson['claude_apps_tagged_request_count'] as int?;
+
+  /// Completed connector downloads since December 14, 2026, when available.
+  int? get connectorFileDownloadCount =>
+      rawJson['connector_file_download_count'] as int?;
+
+  /// Completed connector uploads since December 14, 2026, when available.
+  int? get connectorFileUploadCount =>
+      rawJson['connector_file_upload_count'] as int?;
+
   /// Parses the reported fields and preserves the original response.
   AnalyticsUserActivity.fromJson(super.json);
 
@@ -250,6 +262,9 @@ final class AnalyticsProjectActivity extends AnalyticsResponseRecord {
 
 /// Skill usage, visibility, and cost attribution.
 final class AnalyticsSkillActivity extends AnalyticsResponseRecord {
+  /// Plugin from which the skill originated, when available.
+  String? get pluginId => rawJson['plugin_id'] as String?;
+
   /// Parses the reported fields and preserves the original response.
   AnalyticsSkillActivity.fromJson(super.json);
 
@@ -406,6 +421,14 @@ final class AnalyticsConnectorActivity extends AnalyticsResponseRecord {
 
 /// Plugin installation and invocation counts.
 final class AnalyticsPluginActivity extends AnalyticsResponseRecord {
+  /// Organization plugin ID returned by the Plugins API, when available.
+  String? get organizationPluginId =>
+      rawJson['organization_plugin_id'] as String?;
+
+  /// Plugin and marketplace name, when available.
+  String? get qualifiedPluginName =>
+      rawJson['qualified_plugin_name'] as String?;
+
   /// Parses the reported fields and preserves the original response.
   AnalyticsPluginActivity.fromJson(super.json);
 
@@ -438,7 +461,7 @@ final class AnalyticsPluginActivity extends AnalyticsResponseRecord {
   /// Reported invocation count.
   int get invocationCount => rawJson['invocation_count'] as int;
 
-  /// Identifier for plugin.
+  /// Historical plugin name. Use [organizationPluginId] for the actual ID.
   String? get pluginId => rawJson['plugin_id'] as String?;
 
   /// Plugin name.
@@ -1237,4 +1260,112 @@ final class AnalyticsActivityPage<T> extends AnalyticsResponseRecord {
     allowLegacySummaries && !json.containsKey('data') ? 'summaries' : 'data',
     'Activity page',
   );
+}
+
+/// Enterprise project activity in the new projects experience.
+final class AnalyticsSessionProjectActivity extends AnalyticsResponseRecord {
+  /// Decodes a row and keeps unrecognized fields.
+  AnalyticsSessionProjectActivity.fromJson(super.json) {
+    const name = 'Project activity';
+    attributedListPrice = requiredOrganizationField<String?>(
+      rawJson,
+      'attributed_list_price',
+      name,
+    );
+    createdAt = _optionalReportTime(
+      requiredOrganizationField<String?>(rawJson, 'created_at', name),
+    );
+    final creator = requiredOrganizationField<Map<String, dynamic>?>(
+      rawJson,
+      'created_by',
+      name,
+    );
+    if (creator != null) {
+      checkOrganizationType(creator, 'user_actor');
+      requiredOrganizationField<String>(creator, 'user_id', name);
+      requiredOrganizationField<String>(creator, 'email_address', name);
+    }
+    createdBy = creator == null ? null : AnalyticsActor.fromJson(creator);
+    currency = requiredOrganizationField<String?>(rawJson, 'currency', name);
+    distinctSessionCount = requiredOrganizationField<int?>(
+      rawJson,
+      'distinct_session_count',
+      name,
+    );
+    distinctUserCount = requiredOrganizationField<int>(
+      rawJson,
+      'distinct_user_count',
+      name,
+    );
+    estimatedOverageSpend = requiredOrganizationField<String?>(
+      rawJson,
+      'estimated_overage_spend',
+      name,
+    );
+    messageCount = requiredOrganizationField<int>(
+      rawJson,
+      'message_count',
+      name,
+    );
+    product = rawJson['product'] as String?;
+    projectId = requiredOrganizationField<String>(rawJson, 'project_id', name);
+    projectName = requiredOrganizationField<String?>(
+      rawJson,
+      'project_name',
+      name,
+    );
+    projectStatus = requiredOrganizationField<String?>(
+      rawJson,
+      'project_status',
+      name,
+    );
+    rbacGroupId = rawJson['rbac_group_id'] as String?;
+    rbacGroupName = rawJson['rbac_group_name'] as String?;
+    userId = rawJson['user_id'] as String?;
+  }
+
+  /// Attributed list price.
+  late final String? attributedListPrice;
+
+  /// Project creation timestamp in RFC 3339 format.
+  late final DateTime? createdAt;
+
+  /// User who created the project.
+  late final AnalyticsActor? createdBy;
+
+  /// Currency.
+  late final String? currency;
+
+  /// Number of sessions (the project chat or a thread) that made at least one request to Claude.
+  late final int? distinctSessionCount;
+
+  /// Distinct user count.
+  late final int distinctUserCount;
+
+  /// Estimated overage spend.
+  late final String? estimatedOverageSpend;
+
+  /// Number of messages users sent in the project on the requested day.
+  late final int messageCount;
+
+  /// Product.
+  late final String? product;
+
+  /// Tagged project identifier.
+  late final String projectId;
+
+  /// Name a member gave the project.
+  late final String? projectName;
+
+  /// Current state of the project.
+  late final String? projectStatus;
+
+  /// Tagged RBAC group identifier (`rbac_group_...`), matching the spend-limits API spelling.
+  late final String? rbacGroupId;
+
+  /// Resolved RBAC group display name, alongside `rbac_group_id` when name resolution is available.
+  late final String? rbacGroupName;
+
+  /// Tagged user identifier.
+  late final String? userId;
 }

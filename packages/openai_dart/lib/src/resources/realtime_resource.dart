@@ -171,7 +171,7 @@ class RealtimeResource extends ResourceBase {
     if (intent != null && intent != 'realtime' && intent != 'transcription') {
       throw ArgumentError('intent must be realtime or transcription.');
     }
-    if (config != null && model != null && config.model != model) {
+    if (config?.model != null && model != null && config!.model != model) {
       throw ArgumentError(
         'config.model must match the connect(model:) argument.',
       );
@@ -553,17 +553,10 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
   /// has produced audio output; the server will ignore those fields if you
   /// supply them on update.
   void updateSession(RealtimeSessionCreateRequest config, {String? eventId}) {
-    // The `session.update` event requires a discriminated session payload
-    // (`type: 'realtime'` vs `'transcription'`). Inject the realtime
-    // discriminator when the caller didn't set it so the bare
-    // `RealtimeSessionCreateRequest.toJson` (which omits `type` to keep the
-    // HTTP endpoint happy) still works on the WebSocket wire.
-    final sessionJson = config.toJson();
-    sessionJson['type'] ??= 'realtime';
     send({
       'type': 'session.update',
       'event_id': ?eventId,
-      'session': sessionJson,
+      'session': config.toSessionJson(),
     });
   }
 
@@ -877,8 +870,10 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
       'instructions': ?instructions,
       'input': ?input?.map((item) => item.toJson()).toList(),
       'audio': ?(audio == null ? null : {'output': audio.toJson()}),
-      'tools': ?tools?.map((t) => t.toJson()).toList(),
-      'tool_choice': ?toolChoice,
+      'tools': ?tools?.map((t) => t.toRequestJson()).toList(),
+      'tool_choice': ?(toolChoice is RealtimeToolChoice
+          ? toolChoice.toJson()
+          : toolChoice),
       'max_output_tokens': ?maxOutputTokens,
       'parallel_tool_calls': ?parallelToolCalls,
       'reasoning': ?reasoning?.toJson(),

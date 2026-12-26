@@ -11,13 +11,13 @@ import 'realtime_transcription_session.dart';
 @immutable
 class ExpiresAfter {
   /// Creates an [ExpiresAfter].
-  const ExpiresAfter({this.anchor, required this.seconds});
+  const ExpiresAfter({this.anchor, this.seconds = 600});
 
   /// Creates an [ExpiresAfter] from JSON.
   factory ExpiresAfter.fromJson(Map<String, dynamic> json) {
     return ExpiresAfter(
       anchor: json['anchor'] as String?,
-      seconds: json['seconds'] as int,
+      seconds: json.containsKey('seconds') ? json['seconds'] as int : 600,
     );
   }
 
@@ -28,20 +28,25 @@ class ExpiresAfter {
   final int seconds;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    if (anchor != null) 'anchor': anchor,
-    'seconds': seconds,
-  };
+  Map<String, dynamic> toJson() {
+    if ((anchor != null && anchor != 'created_at') ||
+        seconds < 10 ||
+        seconds > 7200) {
+      throw const FormatException('Expected created_at and 10 to 7200 seconds');
+    }
+    return {if (anchor != null) 'anchor': anchor, 'seconds': seconds};
+  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ExpiresAfter &&
           runtimeType == other.runtimeType &&
+          anchor == other.anchor &&
           seconds == other.seconds;
 
   @override
-  int get hashCode => seconds.hashCode;
+  int get hashCode => Object.hash(anchor, seconds);
 
   @override
   String toString() => 'ExpiresAfter(seconds: $seconds)';
@@ -76,10 +81,7 @@ class ExpiresAfter {
 @immutable
 class RealtimeClientSecretCreateRequest {
   /// Creates a [RealtimeClientSecretCreateRequest].
-  const RealtimeClientSecretCreateRequest({
-    this.expiresAfter,
-    required this.session,
-  });
+  const RealtimeClientSecretCreateRequest({this.expiresAfter, this.session});
 
   /// Creates a [RealtimeClientSecretCreateRequest] from JSON.
   factory RealtimeClientSecretCreateRequest.fromJson(
@@ -89,9 +91,11 @@ class RealtimeClientSecretCreateRequest {
       expiresAfter: json['expires_after'] != null
           ? ExpiresAfter.fromJson(json['expires_after'] as Map<String, dynamic>)
           : null,
-      session: RealtimeSessionCreateRequest.fromJson(
-        json['session'] as Map<String, dynamic>,
-      ),
+      session: json.containsKey('session')
+          ? RealtimeSessionCreateRequest.fromJson(
+              json['session'] as Map<String, dynamic>,
+            )
+          : null,
     );
   }
 
@@ -99,7 +103,7 @@ class RealtimeClientSecretCreateRequest {
   final ExpiresAfter? expiresAfter;
 
   /// The session configuration.
-  final RealtimeSessionCreateRequest session;
+  final RealtimeSessionCreateRequest? session;
 
   /// Converts to JSON.
   ///
@@ -109,11 +113,9 @@ class RealtimeClientSecretCreateRequest {
   /// bare `/realtime/sessions` payload (which rejects `type`) stays
   /// untouched.
   Map<String, dynamic> toJson() {
-    final sessionJson = session.toJson();
-    sessionJson['type'] ??= 'realtime';
     return {
       if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-      'session': sessionJson,
+      if (session != null) 'session': session!.toSessionJson(),
     };
   }
 
@@ -181,7 +183,10 @@ class RealtimeTranscriptionClientSecretCreateRequest {
   /// session if the caller didn't set it explicitly.
   Map<String, dynamic> toJson() {
     final sessionJson = session.toJson();
-    sessionJson['type'] ??= 'transcription';
+    if (session.type != null && session.type != 'transcription') {
+      throw const FormatException('Expected a transcription session');
+    }
+    sessionJson['type'] = 'transcription';
     return {
       if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
       'session': sessionJson,
@@ -201,7 +206,7 @@ class RealtimeTranscriptionClientSecretCreateRequest {
 
   @override
   String toString() =>
-      'RealtimeTranscriptionClientSecretCreateRequest(session: $session, '
+      'RealtimeTranscriptionClientSecretCreateRequest('
       'expiresAfter: $expiresAfter)';
 }
 
