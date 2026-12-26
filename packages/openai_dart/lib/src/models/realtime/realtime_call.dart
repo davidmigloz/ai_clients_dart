@@ -201,7 +201,12 @@ class RealtimeCallCreateResponse {
 
   /// Opaque identifier from the location, without following the URL.
   String? get callId {
-    final path = Uri.tryParse(location ?? '')?.pathSegments;
+    final List<String>? path;
+    try {
+      path = Uri.tryParse(location ?? '')?.pathSegments;
+    } on FormatException {
+      return null;
+    }
     if (path == null ||
         path.length < 2 ||
         path[path.length - 2] != 'calls' ||

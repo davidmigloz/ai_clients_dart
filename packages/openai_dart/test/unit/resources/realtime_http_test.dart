@@ -254,16 +254,16 @@ void main() {
       rt.ExpiresAfter(seconds: 7201),
       rt.ExpiresAfter(anchor: 'other'),
     ]) {
-      expect(
-        () => client.realtimeSessions.createClientSecret(
+      await expectLater(
+        client.realtimeSessions.createClientSecret(
           rt.RealtimeClientSecretCreateRequest(expiresAfter: expiry),
         ),
         throwsFormatException,
       );
     }
     const wrong = rt.RealtimeSessionCreateRequest(type: 'transcription');
-    expect(
-      () => client.realtimeSessions.calls.accept('id', request: wrong),
+    await expectLater(
+      client.realtimeSessions.calls.accept('id', request: wrong),
       throwsFormatException,
     );
     await expectLater(
@@ -294,4 +294,154 @@ void main() {
     response = http.Response.bytes([255, ...utf8.encode('MARKER')], 201);
     await expectLater(client.realtimeSessions.calls.createSdp('MARKER'), fails);
   });
+
+  test('unreadable Location retains the answer and original header', () async {
+    const location = '/v1/realtime/calls/rtc%FF';
+    response = http.Response('answer', 201, headers: {'location': location});
+    final result = await client.realtimeSessions.calls.createWithResponse(
+      offer,
+    );
+    expect(result.callId, isNull);
+    expect(result.location, location);
+    expect(result.sdp, 'answer');
+  });
+  test(
+    'MCP requests reject missing, ambiguous or malformed destinations and options',
+    () async {
+      const url = 'https://example.invalid';
+      expect(
+        () => rt.RealtimeTool.mcp(serverLabel: 'x'),
+        throwsFormatException,
+      );
+      expect(
+        () => rt.RealtimeTool.mcp(serverLabel: 'x', tunnelId: 'notvalid'),
+        throwsFormatException,
+      );
+      expect(
+        () => rt.RealtimeTool.mcp(
+          serverLabel: 'x',
+          serverUrl: url,
+          connectorId: 'connector_gmail',
+        ),
+        throwsFormatException,
+      );
+      for (final options in <Map<String, dynamic>>[
+        {'server_url': 'https://other.invalid', 'authorization': 'MARKER'},
+        {
+          'headers': {'x': 1},
+        },
+        {
+          'require_approval': {'sometimes': true},
+        },
+        {
+          'allowed_tools': {'read_only': 1},
+        },
+        {'allowed_callers': <String>[]},
+      ]) {
+        expect(
+          () => rt.RealtimeTool.mcp(
+            serverLabel: 'x',
+            serverUrl: url,
+            options: options,
+          ),
+          throwsFormatException,
+        );
+      }
+      final partial = rt.RealtimeTool.fromJson(const {
+        'type': 'mcp',
+        'server_label': 'x',
+      });
+      expect(partial.toJson(), {'type': 'mcp', 'server_label': 'x'});
+      for (final tool in [
+        partial,
+        const rt.RealtimeTool(type: 'mcp', name: 'x'),
+      ]) {
+        final request = rt.RealtimeCallCreateRequest(
+          sdp: 'x',
+          session: rt.RealtimeSessionCreateRequest(tools: [tool]),
+        );
+        await expectLater(
+          client.realtimeSessions.calls.create(request),
+          throwsFormatException,
+        );
+      }
+      expect(sent, isEmpty);
+      final server = rt.RealtimeTool.mcp(
+        serverLabel: 'x',
+        tunnelId: 'tunnel_0123456789abcdef0123456789abcdef',
+        options: const {
+          'headers': {'x': 'MARKER'},
+          'require_approval': {
+            'always': {'read_only': true},
+          },
+          'allowed_callers': ['direct'],
+        },
+      );
+      await client.realtimeSessions.calls.accept(
+        'id',
+        request: rt.RealtimeSessionCreateRequest(tools: [server]),
+      );
+      expect(
+        sent.single.body,
+        contains('tunnel_0123456789abcdef0123456789abcdef'),
+      );
+    },
+  );
+
+  test(
+    'reject malformed or mismatched secret sessions at the HTTP boundary',
+    () async {
+      for (final changes in [
+        {'type': 'transcription'},
+        {'type': 'bogus'},
+        {'object': 'bogus'},
+        {
+          'include': [5],
+        },
+        {
+          'output_modalities': [false],
+        },
+      ]) {
+        response = http.Response(
+          jsonEncode({
+            'value': 'ek_MARKER',
+            'expires_at': 100,
+            'session': {
+              'type': 'realtime',
+              'id': 'id',
+              'object': 'realtime.session',
+              ...changes,
+            },
+          }),
+          200,
+        );
+        await expectLater(
+          client.realtimeSessions.createClientSecret(
+            const rt.RealtimeClientSecretCreateRequest(),
+          ),
+          throwsFormatException,
+        );
+      }
+      response = http.Response(
+        jsonEncode({
+          'value': 'ek_MARKER',
+          'expires_at': 100,
+          'session': {
+            'type': 'bogus',
+            'id': 'id',
+            'model': 'gpt-realtime-translate',
+            'expires_at': 100,
+            'audio': {
+              'output': {'language': 'es'},
+            },
+          },
+        }),
+        200,
+      );
+      await expectLater(
+        client.realtimeSessions.translations.createClientSecret(translation),
+        throwsFormatException,
+      );
+    },
+  );
 }

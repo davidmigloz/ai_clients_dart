@@ -31,24 +31,145 @@ class RealtimeTool {
       parameters = null;
 
   /// Configures an MCP server. Supply filters, headers or other server options
-  /// in [options]. Treat returned JSON as private.
+  /// in [options]. Specify exactly one destination using the named parameters.
+  /// Treat returned JSON as private.
   factory RealtimeTool.mcp({
     required String serverLabel,
     String? serverUrl,
     String? connectorId,
     String? tunnelId,
     Map<String, dynamic> options = const {},
-  }) => RealtimeTool._server(
-    serverLabel,
-    freezeFiniteJsonObject({
-      ...options,
-      'type': 'mcp',
-      'server_label': serverLabel,
-      'server_url': ?serverUrl,
-      'connector_id': ?connectorId,
-      'tunnel_id': ?tunnelId,
-    }, 'MCP server'),
-  );
+  }) {
+    final extra = freezeFiniteJsonObject(options, 'MCP options');
+    if (extra.keys.any(
+      const {
+        'type',
+        'server_label',
+        'server_url',
+        'connector_id',
+        'tunnel_id',
+        'name',
+      }.contains,
+    )) {
+      throw const FormatException(
+        'MCP identity and destination require named arguments',
+      );
+    }
+    return RealtimeTool._server(
+      serverLabel,
+      Map.unmodifiable({
+        ...extra,
+        'type': 'mcp',
+        'server_label': serverLabel,
+        'server_url': ?serverUrl,
+        'connector_id': ?connectorId,
+        'tunnel_id': ?tunnelId,
+      }),
+    ).._validateServer();
+  }
+
+  static bool _validFilter(Object? value) {
+    if (value is! Map<String, dynamic>) return false;
+    return value.keys.every(const {'read_only', 'tool_names'}.contains) &&
+        (!value.containsKey('read_only') || value['read_only'] is bool) &&
+        (!value.containsKey('tool_names') || _strings(value['tool_names']));
+  }
+
+  static bool _strings(Object? value) =>
+      value is List && value.every((Object? item) => item is String);
+
+  void _validateServer() {
+    final fields = _mcp!;
+    const invalid = FormatException(
+      'Invalid Realtime MCP server configuration',
+    );
+    if (name.trim().isEmpty ||
+        fields.containsKey('name') ||
+        const [
+              'server_url',
+              'connector_id',
+              'tunnel_id',
+            ].where(fields.containsKey).length !=
+            1) {
+      throw invalid;
+    }
+    if (fields.containsKey('server_url')) {
+      final url = fields['server_url'];
+      final uri = url is String ? Uri.tryParse(url) : null;
+      if (uri == null ||
+          !const {'http', 'https'}.contains(uri.scheme) ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty ||
+          uri.hasFragment ||
+          url is! String ||
+          RegExp(r'[\s\\]').hasMatch(url)) {
+        throw invalid;
+      }
+    }
+    if (fields.containsKey('connector_id') &&
+        !const {
+          'connector_dropbox',
+          'connector_gmail',
+          'connector_googlecalendar',
+          'connector_googledrive',
+          'connector_microsoftteams',
+          'connector_outlookcalendar',
+          'connector_outlookemail',
+          'connector_sharepoint',
+        }.contains(fields['connector_id'])) {
+      throw invalid;
+    }
+    if (fields.containsKey('tunnel_id')) {
+      final tunnel = fields['tunnel_id'];
+      if (tunnel is! String ||
+          !RegExp(r'^tunnel_[a-z0-9]{32}$').hasMatch(tunnel)) {
+        throw invalid;
+      }
+    }
+    for (final key in ['authorization', 'server_description']) {
+      if (fields.containsKey(key) && fields[key] is! String) throw invalid;
+    }
+    final headers = fields['headers'];
+    if (headers != null &&
+        (headers is! Map<String, dynamic> ||
+            headers.values.any((v) => v is! String))) {
+      throw invalid;
+    }
+    final tools = fields['allowed_tools'];
+    if (tools != null && !_strings(tools) && !_validFilter(tools)) {
+      throw invalid;
+    }
+    final callers = fields['allowed_callers'];
+    if (callers != null &&
+        (callers is! List ||
+            callers.isEmpty ||
+            !callers.every(const {'direct', 'programmatic'}.contains))) {
+      throw invalid;
+    }
+    final approval = fields['require_approval'];
+    if (approval != null &&
+        approval != 'always' &&
+        approval != 'never' &&
+        (approval is! Map<String, dynamic> ||
+            !approval.keys.every(const {'always', 'never'}.contains) ||
+            !approval.values.every(_validFilter))) {
+      throw invalid;
+    }
+    if (fields.containsKey('defer_loading') &&
+        fields['defer_loading'] is! bool) {
+      throw invalid;
+    }
+  }
+
+  /// Validates outgoing tools even when copied from a partial server response.
+  Map<String, dynamic> toRequestJson() {
+    if (_mcp != null) {
+      _validateServer();
+    } else if (type != 'function') {
+      throw const FormatException('Expected a function or an MCP server');
+    }
+    return toJson();
+  }
 
   final Map<String, dynamic>? _mcp;
 
@@ -58,9 +179,9 @@ class RealtimeTool {
   /// Creates a [RealtimeTool] from JSON.
   factory RealtimeTool.fromJson(Map<String, dynamic> json) {
     if (json['type'] == 'mcp') {
-      return RealtimeTool.mcp(
-        serverLabel: requireJsonString(json['server_label'], 'server_label'),
-        options: json,
+      return RealtimeTool._server(
+        requireJsonString(json['server_label'], 'server_label'),
+        freezeFiniteJsonObject(json, 'MCP server'),
       );
     }
     return RealtimeTool(
@@ -108,7 +229,10 @@ class RealtimeTool {
           !identical(parameters, unsetCopyWithValue)) {
         throw ArgumentError('Function fields are unavailable for MCP servers');
       }
-      return RealtimeTool.mcp(serverLabel: name ?? this.name, options: _mcp);
+      return RealtimeTool._server(
+        name ?? this.name,
+        Map.unmodifiable({..._mcp, 'server_label': name ?? this.name}),
+      );
     }
     return RealtimeTool(
       type: type ?? this.type,

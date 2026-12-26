@@ -138,7 +138,8 @@ class RealtimeSessionsResource extends ResourceBase {
   Future<RealtimeClientSecretCreateResponse> createClientSecret(
     RealtimeClientSecretCreateRequest request, {
     Future<void>? abortTrigger,
-  }) => _postClientSecret(request.toJson(), abortTrigger: abortTrigger);
+  }) =>
+      _postClientSecret(request.toJson, 'realtime', abortTrigger: abortTrigger);
 
   /// Creates an ephemeral client secret for a **transcription** session.
   ///
@@ -168,10 +169,15 @@ class RealtimeSessionsResource extends ResourceBase {
   Future<RealtimeClientSecretCreateResponse> createTranscriptionClientSecret(
     RealtimeTranscriptionClientSecretCreateRequest request, {
     Future<void>? abortTrigger,
-  }) => _postClientSecret(request.toJson(), abortTrigger: abortTrigger);
+  }) => _postClientSecret(
+    request.toJson,
+    'transcription',
+    abortTrigger: abortTrigger,
+  );
 
   Future<RealtimeClientSecretCreateResponse> _postClientSecret(
-    Map<String, dynamic> body, {
+    Map<String, dynamic> Function() body,
+    String family, {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
@@ -179,18 +185,25 @@ class RealtimeSessionsResource extends ResourceBase {
     final headers = _headers(requestBuilder);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = _encode(body);
+      ..body = _encode(body());
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
       redactDiagnostics: true,
     );
-    return _decode(
-      response,
-      (text) => RealtimeClientSecretCreateResponse.fromJson(
+    return _decode(response, (text) {
+      final result = RealtimeClientSecretCreateResponse.fromJson(
         jsonDecode(text) as Map<String, dynamic>,
-      ),
-    );
+      );
+      final session = result.session;
+      if (session.type != family ||
+          (session.object != 'realtime.session' &&
+              !(family == 'transcription' &&
+                  session.object == 'realtime.transcription_session'))) {
+        throw const FormatException('Unexpected client secret session');
+      }
+      return result;
+    });
   }
 }
 
@@ -256,7 +269,7 @@ class RealtimeCallsResource extends ResourceBase {
   Future<RealtimeCallCreateResponse> createWithResponse(
     RealtimeCallCreateRequest request, {
     Future<void>? abortTrigger,
-  }) {
+  }) => Future.sync(() {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_callsEndpoint);
     final offer = http.MultipartRequest('POST', url)
@@ -280,7 +293,7 @@ class RealtimeCallsResource extends ResourceBase {
       );
     }
     return _sendOffer(offer, abortTrigger);
-  }
+  });
 
   /// Sends raw SDP using a client authenticated with an ephemeral session token.
   /// The server reads session configuration from that token. Configure the
@@ -288,7 +301,7 @@ class RealtimeCallsResource extends ResourceBase {
   Future<RealtimeCallCreateResponse> createSdp(
     String sdp, {
     Future<void>? abortTrigger,
-  }) {
+  }) => Future.sync(() {
     ensureNotClosed?.call();
     final offer = http.Request('POST', requestBuilder.buildUrl(_callsEndpoint))
       ..headers.addAll(
@@ -300,7 +313,7 @@ class RealtimeCallsResource extends ResourceBase {
       )
       ..bodyBytes = utf8.encode(sdp);
     return _sendOffer(offer, abortTrigger);
-  }
+  });
 
   Future<RealtimeCallCreateResponse> _sendOffer(
     http.BaseRequest offer,
@@ -321,7 +334,7 @@ class RealtimeCallsResource extends ResourceBase {
   Future<void> _control(
     String callId,
     String action,
-    Map<String, dynamic>? body,
+    Map<String, dynamic> Function()? body,
     Future<void>? abortTrigger,
   ) async {
     ensureNotClosed?.call();
@@ -336,7 +349,7 @@ class RealtimeCallsResource extends ResourceBase {
           contentType: body == null ? null : 'application/json',
         ),
       );
-    if (body != null) request.body = _encode(body);
+    if (body != null) request.body = _encode(body());
     await interceptorChain.execute(
       request,
       abortTrigger: abortTrigger,
@@ -375,7 +388,7 @@ class RealtimeCallsResource extends ResourceBase {
   }) => _control(
     callId,
     'accept',
-    (request ?? const RealtimeSessionCreateRequest()).toSessionJson(),
+    (request ?? const RealtimeSessionCreateRequest()).toSessionJson,
     abortTrigger,
   );
 
@@ -406,7 +419,7 @@ class RealtimeCallsResource extends ResourceBase {
     String callId,
     RealtimeCallReferRequest request, {
     Future<void>? abortTrigger,
-  }) => _control(callId, 'refer', request.toJson(), abortTrigger);
+  }) => _control(callId, 'refer', request.toJson, abortTrigger);
 
   /// Rejects an incoming SIP call.
   ///
@@ -427,7 +440,7 @@ class RealtimeCallsResource extends ResourceBase {
     String callId, {
     RealtimeCallRejectRequest? request,
     Future<void>? abortTrigger,
-  }) => _control(callId, 'reject', request?.toJson() ?? {}, abortTrigger);
+  }) => _control(callId, 'reject', () => request?.toJson() ?? {}, abortTrigger);
 }
 
 /// Resource for Realtime translation operations.
@@ -489,11 +502,14 @@ class RealtimeTranslationsResource extends ResourceBase {
       abortTrigger: abortTrigger,
       redactDiagnostics: true,
     );
-    return _decode(
-      response,
-      (text) => RealtimeTranslationClientSecretCreateResponse.fromJson(
+    return _decode(response, (text) {
+      final result = RealtimeTranslationClientSecretCreateResponse.fromJson(
         jsonDecode(text) as Map<String, dynamic>,
-      ),
-    );
+      );
+      if (result.session.type != 'translation') {
+        throw const FormatException('Unexpected translation session');
+      }
+      return result;
+    });
   }
 }

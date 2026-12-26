@@ -69,7 +69,8 @@ class RealtimeSessionCreateRequest {
           ? RealtimeAudioConfig.fromJson(json['audio'] as Map<String, dynamic>)
           : null,
       outputModalities: (json['output_modalities'] as List<dynamic>?)
-          ?.cast<String>(),
+          ?.cast<String>()
+          .toList(),
       instructions: json['instructions'] as String?,
       tools: (json['tools'] as List<dynamic>?)
           ?.map((e) => RealtimeTool.fromJson(e as Map<String, dynamic>))
@@ -92,7 +93,7 @@ class RealtimeSessionCreateRequest {
       truncation: json['truncation'] != null
           ? RealtimeTruncation.fromJson(json['truncation'] as Object)
           : null,
-      include: (json['include'] as List<dynamic>?)?.cast<String>(),
+      include: (json['include'] as List<dynamic>?)?.cast<String>().toList(),
     );
   }
 
@@ -151,7 +152,7 @@ class RealtimeSessionCreateRequest {
     if (audio != null) 'audio': audio!.toJson(),
     if (outputModalities != null) 'output_modalities': outputModalities,
     if (instructions != null) 'instructions': instructions,
-    if (tools != null) 'tools': tools!.map((t) => t.toJson()).toList(),
+    if (tools != null) 'tools': tools!.map((t) => t.toRequestJson()).toList(),
     if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
     if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens!.toJson(),
     if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
@@ -320,7 +321,8 @@ class RealtimeSessionCreateResponse {
           ? RealtimeAudioConfig.fromJson(json['audio'] as Map<String, dynamic>)
           : null,
       outputModalities: (json['output_modalities'] as List<dynamic>?)
-          ?.cast<String>(),
+          ?.cast<String>()
+          .toList(),
       instructions: json['instructions'] as String?,
       tools: (json['tools'] as List<dynamic>?)
           ?.map((e) => RealtimeTool.fromJson(e as Map<String, dynamic>))
@@ -343,7 +345,7 @@ class RealtimeSessionCreateResponse {
       truncation: json['truncation'] != null
           ? RealtimeTruncation.fromJson(json['truncation'] as Object)
           : null,
-      include: (json['include'] as List<dynamic>?)?.cast<String>(),
+      include: (json['include'] as List<dynamic>?)?.cast<String>().toList(),
     );
   }
 

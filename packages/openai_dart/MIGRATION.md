@@ -10,7 +10,11 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 Handle nullable `RealtimeClientSecretCreateRequest.session` and
 `RealtimeSessionCreateRequest.model` when reading requests. Omission uses
-server defaults. Add `RealtimeToolChoiceMcp` to exhaustive switches.
+server defaults. Passing `model: null` to `copyWith` now clears the model.
+Implementers should accept `Object?` for that parameter and add
+`toSessionJson()`. Implementers of `RealtimeTool` need `mcpServer` and
+`toRequestJson()`. Supply one named MCP destination and keep credentials
+in the options for that server. Add `RealtimeToolChoiceMcp` to exhaustive switches.
 Use `RealtimeTool.mcp` for server configuration. Realtime function choices
 now emit the GA top-level `name` and still read the older nested shape.
 Session types must match their request family. Use `created_at` and
