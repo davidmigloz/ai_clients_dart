@@ -165,6 +165,71 @@ void main() {
   );
 
   test(
+    'workspace validation uses merged queries and distinct storage rules',
+    () async {
+      for (final config in [
+        const AnthropicConfig(defaultQueryParams: {'user_profile_ids[]': 'u'}),
+        AnthropicConfig(
+          baseUrl:
+              'https://test.invalid/?${List.filled(11, 'user_profile_ids[]=u').join('&')}',
+        ),
+      ]) {
+        final scoped = AnthropicClient(config: config, httpClient: transport);
+        addTearDown(scoped.close);
+        expect(
+          () => scoped.organization.workspaces.list(
+            beforeId: config.defaultQueryParams.isEmpty ? null : 'prior',
+          ),
+          throwsArgumentError,
+        );
+      }
+      final workspaces = client.organization.workspaces;
+      for (final invalid in [
+        const WorkspacePrivacyParams(
+          transcriptsStorage: WorkspaceStorageParams.none(),
+        ),
+        WorkspacePrivacyParams(
+          safeguardsStorage: WorkspaceStorageParams.external('a'),
+          humanReview: true,
+        ),
+      ]) {
+        expect(
+          () => workspaces.create(name: 'a', inferenceDataPrivacy: invalid),
+          throwsArgumentError,
+        );
+        expect(
+          () => workspaces.update('a', inferenceDataPrivacy: invalid),
+          throwsArgumentError,
+        );
+      }
+      expect(transport.requests, isEmpty);
+      transport.queueJsonResponse({
+        'type': 'error',
+        'error': {
+          'type': 'invalid_request_error',
+          'message': 'requires storage',
+          'details': {'error_code': 'transcripts_storage_required'},
+        },
+      }, statusCode: 400);
+      await expectLater(
+        workspaces.update(
+          'a',
+          inferenceDataPrivacy: const WorkspacePrivacyParams(
+            humanReview: false,
+          ),
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.errorCode,
+            'code',
+            'transcripts_storage_required',
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
     'privacy requests opt in, update only selected members and retain unknowns',
     () async {
       const beta = 'efs-2026-10-01';
@@ -195,6 +260,7 @@ void main() {
         name: 'team',
         inferenceDataPrivacy: WorkspacePrivacyParams(
           safeguardsStorage: WorkspaceStorageParams.external('s'),
+          transcriptsStorage: WorkspaceStorageParams.external('t'),
           humanReview: false,
         ),
         betas: ['caller'],
@@ -209,6 +275,10 @@ void main() {
           'safeguards_storage': {
             'type': 'external',
             'external_storage_id': 's',
+          },
+          'transcripts_storage': {
+            'type': 'external',
+            'external_storage_id': 't',
           },
           'human_review': {'type': 'disabled'},
         },

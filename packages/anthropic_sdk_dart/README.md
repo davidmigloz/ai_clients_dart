@@ -1661,7 +1661,10 @@ Omit unchanged members. Disabling human review requires Anthropic approval.
 Use OAuth or a user or service account key for privacy changes. An Admin key
 can only set safeguards storage to `none` under zero data retention when
 that change does not detach storage. Selecting external safeguards storage
-turns retention on. Under zero data retention, use the Console to switch
+turns retention on and requires human review to be disabled. With human
+review off, the workspace may require external transcript storage for
+the organization to review cases. Only safeguards storage accepts `none`.
+Use `internal` to stop new transcript copies. Under zero data retention, use the Console to switch
 to internal safeguards storage. Check current status before relying on changes.
 
 Compliance settings expose read-only `accessTransparency` with the same beta

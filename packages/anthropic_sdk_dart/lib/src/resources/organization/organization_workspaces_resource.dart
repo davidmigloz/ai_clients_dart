@@ -39,13 +39,18 @@ final class OrganizationWorkspacesResource {
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
-    if (userProfileIds.isNotEmpty) {
-      final effective = _transport.requestBuilder
-          .buildUrl('/v1/organizations/workspaces')
-          .queryParameters;
-      if (beforeId != null ||
-          effective.containsKey('before_id') ||
-          userProfileIds.length > 10) {
+    final query = {
+      ...organizationPageQuery(beforeId, afterId, limit),
+      'include_archived': ?includeArchived?.toString(),
+      'include_default': ?includeDefault?.toString(),
+      if (ids.isNotEmpty) 'ids[]': ids,
+      if (userProfileIds.isNotEmpty) 'user_profile_ids[]': userProfileIds,
+    };
+    final effective = _transport.requestBuilder
+        .buildUrl('/v1/organizations/workspaces', queryParams: query)
+        .queryParametersAll;
+    if (effective['user_profile_ids[]'] case final profiles?) {
+      if (effective.containsKey('before_id') || profiles.length > 10) {
         throw ArgumentError(
           'Filter by up to ten profiles and page with afterId',
         );
@@ -55,13 +60,7 @@ final class OrganizationWorkspacesResource {
       'GET',
       '/workspaces',
       (json) => OrganizationPage.fromJson(json, OrganizationWorkspace.fromJson),
-      query: {
-        ...organizationPageQuery(beforeId, afterId, limit),
-        'include_archived': ?includeArchived?.toString(),
-        'include_default': ?includeDefault?.toString(),
-        if (ids.isNotEmpty) 'ids[]': ids,
-        if (userProfileIds.isNotEmpty) 'user_profile_ids[]': userProfileIds,
-      },
+      query: query,
       beta: betas.isEmpty ? null : betas.join(','),
       abortTrigger: abortTrigger,
     );

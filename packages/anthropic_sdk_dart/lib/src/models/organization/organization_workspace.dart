@@ -233,7 +233,7 @@ final class WorkspaceStorageParams {
     : type = 'internal',
       externalStorageId = null;
 
-  /// Apply zero data retention for eligible organizations.
+  /// Apply zero data retention for safeguards storage only.
   const WorkspaceStorageParams.none() : type = 'none', externalStorageId = null;
 
   /// Use a registered external storage resource.
@@ -279,12 +279,22 @@ final class WorkspacePrivacyParams {
   final WorkspaceStorageParams? transcriptsStorage;
 
   /// Includes only supplied members.
-  Map<String, dynamic> toJson() => {
-    if (humanReview case final enabled?)
-      'human_review': {'type': enabled ? 'enabled' : 'disabled'},
-    'safeguards_storage': ?safeguardsStorage?.toJson(),
-    'transcripts_storage': ?transcriptsStorage?.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (transcriptsStorage?.type == 'none') {
+      throw ArgumentError('Use internal to stop retaining transcript copies');
+    }
+    if (humanReview == true && safeguardsStorage?.type == 'external') {
+      throw ArgumentError(
+        'Human review is incompatible with external safeguards storage',
+      );
+    }
+    return {
+      if (humanReview case final enabled?)
+        'human_review': {'type': enabled ? 'enabled' : 'disabled'},
+      'safeguards_storage': ?safeguardsStorage?.toJson(),
+      'transcripts_storage': ?transcriptsStorage?.toJson(),
+    };
+  }
 }
 
 /// Reported workspace storage, including future variants.

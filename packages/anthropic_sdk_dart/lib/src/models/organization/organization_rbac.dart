@@ -7,7 +7,7 @@ import '../common/equality_helpers.dart';
 /// A group managed directly or synchronized from an identity provider.
 @immutable
 final class OrganizationRbacGroup {
-  /// Parses a group's metadata and nullable custom role IDs.
+  /// Parses a group's metadata and nullable role IDs.
   OrganizationRbacGroup.fromJson(Map<String, dynamic> json)
     : id = requiredOrganizationField<String>(json, 'id', 'RBAC group'),
       name = requiredOrganizationField<String>(json, 'name', 'RBAC group'),
@@ -43,7 +43,7 @@ final class OrganizationRbacGroup {
   /// The source discriminator, currently `direct` or `scim`.
   final String sourceType;
 
-  /// Custom role IDs, or null when the server returns no assignment list.
+  /// Assigned role IDs. Null means temporarily unavailable. Retry to confirm.
   final List<String>? roleIds;
 
   /// When the group was created.
@@ -222,7 +222,7 @@ final class DeletedOrganizationRbacGroupMember {
   int get hashCode => Object.hash(groupId, userId);
 }
 
-/// A custom role and its display metadata.
+/// A built-in or custom role and its display metadata.
 @immutable
 final class OrganizationRbacRole {
   /// Parses a built-in or custom role.

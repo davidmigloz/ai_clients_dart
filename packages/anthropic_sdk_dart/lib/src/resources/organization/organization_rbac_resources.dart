@@ -121,14 +121,14 @@ final class OrganizationRbacGroupsResource {
       '/rbac_groups/${organizationIdSegment(id, 'groupId')}';
 }
 
-/// Reads the organization's custom roles and their permissions.
+/// Reads the organization's built-in and custom roles and their permissions.
 final class OrganizationRbacRolesResource {
   /// Creates the RBAC roles resource.
   const OrganizationRbacRolesResource(this._transport);
 
   final OrganizationTransport _transport;
 
-  /// Lists custom roles.
+  /// Lists built-in and custom roles.
   Future<OrganizationCursorPage<OrganizationRbacRole>> list({
     String? page,
     int? limit,
@@ -145,7 +145,7 @@ final class OrganizationRbacRolesResource {
     abortTrigger: abortTrigger,
   );
 
-  /// Retrieves a custom role.
+  /// Retrieves a built-in or custom role.
   Future<OrganizationRbacRole> retrieve(
     String roleId, {
     Future<void>? abortTrigger,
