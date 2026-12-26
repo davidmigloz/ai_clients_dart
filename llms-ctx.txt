@@ -10,6 +10,8 @@ Canonical URL: https://github.com/davidmigloz/ai_clients_dart/blob/main/packages
 
 > Dart client for the Anthropic API to build with Claude — messages, streaming, tool calling, extended thinking, multimodal prompts, files, skills, and batches.
 
+For this package version, run `dart run skills@ get` to install `anthropic-sdk-dart-error-handling`, `anthropic-sdk-dart-messages`, `anthropic-sdk-dart-setup`.
+
 #### Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/README.md) (~4k tokens): Primary package documentation with installation, configuration, and usage examples.
