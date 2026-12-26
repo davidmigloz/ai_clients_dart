@@ -91,6 +91,19 @@ void main() {
     }
   }
 
+  test('role sources distinguish built-in, custom and legacy roles', () async {
+    for (final source in ['built_in', 'custom', 'future']) {
+      final response = {
+        ..._role,
+        'source': {'type': source},
+      };
+      transport.queueJsonResponse(response);
+      final role = await client.organization.rbacRoles.retrieve('role_fixture');
+      expect(role.source, source);
+      expect(role.toJson(), response);
+      expect(role, isNot(OrganizationRbacRole.fromJson(_role)));
+    }
+  });
   test(
     'list groups follows opaque cursors and preserves nullable role IDs',
     () async {

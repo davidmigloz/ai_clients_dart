@@ -129,7 +129,7 @@ final class OrganizationResource {
   /// Role-based access groups and their members.
   final OrganizationRbacGroupsResource rbacGroups;
 
-  /// Custom roles and permissions.
+  /// Built-in and custom roles and permissions.
   final OrganizationRbacRolesResource rbacRoles;
 
   /// Configured and effective spend limits and increase requests.

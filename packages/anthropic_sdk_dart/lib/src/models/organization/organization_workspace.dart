@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/admin_record.dart';
 import '../../utils/organization_parsing.dart';
 import '../common/equality_helpers.dart';
 
@@ -111,6 +112,7 @@ final class OrganizationWorkspace {
     required this.externalKeyId,
     required this.userProfileId,
     required this.tags,
+    required this.inferenceDataPrivacy,
   });
 
   /// Parses current workspace metadata.
@@ -152,6 +154,11 @@ final class OrganizationWorkspace {
         model,
       ),
       userProfileId: json['user_profile_id'] as String?,
+      inferenceDataPrivacy: json.containsKey('inference_data_privacy')
+          ? WorkspaceInferenceDataPrivacy.fromJson(
+              readField(json, 'inference_data_privacy'),
+            )
+          : null,
       tags: Map<String, String>.unmodifiable(
         requiredOrganizationField<Map<String, dynamic>>(json, 'tags', model),
       ),
@@ -185,6 +192,9 @@ final class OrganizationWorkspace {
   /// The linked user profile ID, if configured.
   final String? userProfileId;
 
+  /// EFS controls when requested and available.
+  final WorkspaceInferenceDataPrivacy? inferenceDataPrivacy;
+
   /// The workspace's tags.
   final Map<String, String> tags;
 
@@ -201,6 +211,7 @@ final class OrganizationWorkspace {
     'external_key_id': externalKeyId,
     'user_profile_id': userProfileId,
     'tags': tags,
+    'inference_data_privacy': ?inferenceDataPrivacy?.toJson(),
   };
 
   @override
@@ -212,4 +223,120 @@ final class OrganizationWorkspace {
 
   @override
   String toString() => 'OrganizationWorkspace(id: $id, name: $name)';
+}
+
+/// Where to send retained data or transcript copies.
+@immutable
+final class WorkspaceStorageParams {
+  /// Use the platform's internal policy.
+  const WorkspaceStorageParams.internal()
+    : type = 'internal',
+      externalStorageId = null;
+
+  /// Apply zero data retention for safeguards storage only.
+  const WorkspaceStorageParams.none() : type = 'none', externalStorageId = null;
+
+  /// Use a registered external storage resource.
+  WorkspaceStorageParams.external(String id)
+    : type = 'external',
+      externalStorageId = id {
+    if (id.trim().isEmpty) {
+      throw ArgumentError('Provide an external storage ID');
+    }
+  }
+
+  /// Storage selection.
+  final String type;
+
+  /// Storage registration when external.
+  final String? externalStorageId;
+
+  /// Encodes the storage selection.
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'external_storage_id': ?externalStorageId,
+  };
+}
+
+/// EFS settings. A missing member uses the default on creation and is left
+/// unchanged on update. Changing storage can change retention.
+@immutable
+final class WorkspacePrivacyParams {
+  /// Select individual settings.
+  const WorkspacePrivacyParams({
+    this.humanReview,
+    this.safeguardsStorage,
+    this.transcriptsStorage,
+  });
+
+  /// Disabling human review requires Anthropic's approval.
+  final bool? humanReview;
+
+  /// Storage for data retained by safeguards.
+  final WorkspaceStorageParams? safeguardsStorage;
+
+  /// Storage for copies of transcripts and cases.
+  final WorkspaceStorageParams? transcriptsStorage;
+
+  /// Includes only supplied members.
+  Map<String, dynamic> toJson() {
+    if (transcriptsStorage?.type == 'none') {
+      throw ArgumentError('Use internal to stop retaining transcript copies');
+    }
+    if (humanReview == true && safeguardsStorage?.type == 'external') {
+      throw ArgumentError(
+        'Human review is incompatible with external safeguards storage',
+      );
+    }
+    return {
+      if (humanReview case final enabled?)
+        'human_review': {'type': enabled ? 'enabled' : 'disabled'},
+      'safeguards_storage': ?safeguardsStorage?.toJson(),
+      'transcripts_storage': ?transcriptsStorage?.toJson(),
+    };
+  }
+}
+
+/// Reported workspace storage, including future variants.
+final class WorkspaceStorage extends AdminRecord {
+  /// Reads the deployment's storage selection.
+  WorkspaceStorage.fromJson(Map<String, dynamic> json)
+    : type = adminTag(json),
+      super(json) {
+    externalStorageId = type == 'external'
+        ? readField<String>(json, 'external_storage_id')
+        : null;
+  }
+
+  /// Storage discriminator.
+  final String type;
+
+  /// External registration when selected.
+  late final String? externalStorageId;
+}
+
+/// Workspace privacy controls visible with the EFS beta.
+final class WorkspaceInferenceDataPrivacy extends AdminRecord {
+  /// Reads only available settings, preserving future fields.
+  WorkspaceInferenceDataPrivacy.fromJson(Map<String, dynamic> json)
+    : super(json) {
+    humanReview = json.containsKey('human_review')
+        ? adminTag(readField(json, 'human_review'))
+        : null;
+    safeguardsStorage = json.containsKey('safeguards_storage')
+        ? WorkspaceStorage.fromJson(readField(json, 'safeguards_storage'))
+        : null;
+    transcriptsStorage = json.containsKey('transcripts_storage')
+        ? WorkspaceStorage.fromJson(readField(json, 'transcripts_storage'))
+        : null;
+  }
+
+  /// Enabled or disabled when the feature is present.
+  late final String? humanReview;
+
+  /// Storage for safeguards data.
+  late final WorkspaceStorage? safeguardsStorage;
+
+  /// Storage for transcript copies.
+  late final WorkspaceStorage? transcriptsStorage;
 }

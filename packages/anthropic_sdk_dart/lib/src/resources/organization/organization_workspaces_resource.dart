@@ -35,19 +35,36 @@ final class OrganizationWorkspacesResource {
     bool? includeArchived,
     bool? includeDefault,
     List<String> ids = const [],
+    List<String> userProfileIds = const [],
+    List<String> betas = const [],
     Future<void>? abortTrigger,
-  }) => _transport.send(
-    'GET',
-    '/workspaces',
-    (json) => OrganizationPage.fromJson(json, OrganizationWorkspace.fromJson),
-    query: {
+  }) {
+    final query = {
       ...organizationPageQuery(beforeId, afterId, limit),
       'include_archived': ?includeArchived?.toString(),
       'include_default': ?includeDefault?.toString(),
       if (ids.isNotEmpty) 'ids[]': ids,
-    },
-    abortTrigger: abortTrigger,
-  );
+      if (userProfileIds.isNotEmpty) 'user_profile_ids[]': userProfileIds,
+    };
+    final effective = _transport.requestBuilder
+        .buildUrl('/v1/organizations/workspaces', queryParams: query)
+        .queryParametersAll;
+    if (effective['user_profile_ids[]'] case final profiles?) {
+      if (effective.containsKey('before_id') || profiles.length > 10) {
+        throw ArgumentError(
+          'Filter by up to ten profiles and page with afterId',
+        );
+      }
+    }
+    return _transport.send(
+      'GET',
+      '/workspaces',
+      (json) => OrganizationPage.fromJson(json, OrganizationWorkspace.fromJson),
+      query: query,
+      beta: betas.isEmpty ? null : betas.join(','),
+      abortTrigger: abortTrigger,
+    );
+  }
 
   /// Creates a workspace. The storage location can only be set at creation.
   Future<OrganizationWorkspace> create({
@@ -56,15 +73,19 @@ final class OrganizationWorkspacesResource {
     String? externalKeyId,
     String? userProfileId,
     Map<String, String>? tags,
+    WorkspacePrivacyParams? inferenceDataPrivacy,
     AllowedInferenceGeos? allowedInferenceGeos,
     String? defaultInferenceGeo,
     String? workspaceGeo,
+    List<String> betas = const [],
     Future<void>? abortTrigger,
   }) => _transport.send(
     'POST',
     '/workspaces',
     OrganizationWorkspace.fromJson,
+    requiredBeta: inferenceDataPrivacy == null ? null : 'efs-2026-10-01',
     body: {
+      'inference_data_privacy': ?inferenceDataPrivacy?.toJson(),
       'name': name,
       'display_color': ?displayColor,
       'external_key_id': ?externalKeyId,
@@ -79,17 +100,20 @@ final class OrganizationWorkspacesResource {
           'workspace_geo': ?workspaceGeo,
         },
     },
+    beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );
 
   /// Retrieves a workspace.
   Future<OrganizationWorkspace> retrieve(
     String workspaceId, {
+    List<String> betas = const [],
     Future<void>? abortTrigger,
   }) => _transport.send(
     'GET',
     _workspace(workspaceId),
     OrganizationWorkspace.fromJson,
+    beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );
 
@@ -104,14 +128,18 @@ final class OrganizationWorkspacesResource {
     String? externalKeyId,
     String? userProfileId,
     Object? tags = unsetCopyWithValue,
+    WorkspacePrivacyParams? inferenceDataPrivacy,
     AllowedInferenceGeos? allowedInferenceGeos,
     String? defaultInferenceGeo,
+    List<String> betas = const [],
     Future<void>? abortTrigger,
   }) => _transport.send(
     'POST',
     _workspace(workspaceId),
     OrganizationWorkspace.fromJson,
+    requiredBeta: inferenceDataPrivacy == null ? null : 'efs-2026-10-01',
     body: {
+      'inference_data_privacy': ?inferenceDataPrivacy?.toJson(),
       'name': ?name,
       'display_color': ?displayColor,
       'external_key_id': ?externalKeyId,
@@ -124,17 +152,20 @@ final class OrganizationWorkspacesResource {
           'default_inference_geo': ?defaultInferenceGeo,
         },
     },
+    beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );
 
   /// Archives a workspace.
   Future<OrganizationWorkspace> archive(
     String workspaceId, {
+    List<String> betas = const [],
     Future<void>? abortTrigger,
   }) => _transport.send(
     'POST',
     '${_workspace(workspaceId)}/archive',
     OrganizationWorkspace.fromJson,
+    beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );
 }

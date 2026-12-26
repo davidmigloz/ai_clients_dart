@@ -35,7 +35,11 @@ final class OrganizationApiKeysResource {
   final OrganizationTransport _transport;
 
   /// Lists API keys. [workspaceId] filters keys and is a query parameter.
+  /// Include `legacy_admin` in [keyTypes] to request Admin API keys.
+  /// An empty entry in [principalIds] selects keys with no principal.
   Future<OrganizationPage<OrganizationApiKey>> list({
+    List<String> keyTypes = const [],
+    List<String> principalIds = const [],
     String? beforeId,
     String? afterId,
     int? limit,
@@ -49,6 +53,8 @@ final class OrganizationApiKeysResource {
     (json) => OrganizationPage.fromJson(json, OrganizationApiKey.fromJson),
     query: {
       ...organizationPageQuery(beforeId, afterId, limit),
+      if (keyTypes.isNotEmpty) 'key_types[]': keyTypes,
+      if (principalIds.isNotEmpty) 'principal_ids[]': principalIds,
       'status': ?status,
       'workspace_id': ?workspaceId,
       'created_by_user_id': ?createdByUserId,

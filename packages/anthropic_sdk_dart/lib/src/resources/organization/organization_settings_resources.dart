@@ -87,17 +87,20 @@ final class OrganizationComplianceSettingsResource {
 
   /// Gets compliance settings for the organization.
   Future<OrganizationComplianceSettings> retrieve({
+    List<String> betas = const [],
     Future<void>? abortTrigger,
   }) => _transport.send(
     'GET',
     '/compliance_settings',
     OrganizationComplianceSettings.fromJson,
+    beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );
 
   /// Changes the organization's compliance settings state.
   Future<OrganizationComplianceSettings> update(
     OrganizationComplianceState state, {
+    List<String> betas = const [],
     Future<void>? abortTrigger,
   }) => _transport.send(
     'POST',
@@ -106,6 +109,7 @@ final class OrganizationComplianceSettingsResource {
     body: {
       'state': {'type': state.name},
     },
+    beta: betas.isEmpty ? null : betas.join(','),
     abortTrigger: abortTrigger,
   );
 }

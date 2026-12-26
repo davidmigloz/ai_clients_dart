@@ -132,6 +132,7 @@ final class OrganizationSpendLimit extends _SpendRecord {
   OrganizationSpendLimit.fromJson(Map<String, dynamic> json) : super(json) {
     checkOrganizationType(json, 'spend_limit');
     id = _field<String>('id');
+    autoRaise = _autoRaise(_json);
     amount = _field<String?>('amount');
     currency = _field<String>('currency');
     period = _field<String>('period');
@@ -146,6 +147,9 @@ final class OrganizationSpendLimit extends _SpendRecord {
 
   /// Exact integer decimal in minor units, or null for no numeric cap.
   late final String? amount;
+
+  /// Active temporary increase, if any.
+  late final OrganizationSpendAutoRaise? autoRaise;
 
   /// ISO 4217 billing currency.
   late final String currency;
@@ -171,6 +175,7 @@ final class OrganizationEffectiveSpendLimit extends _SpendRecord {
   /// Parses a per-actor report row.
   OrganizationEffectiveSpendLimit.fromJson(super.json) {
     actor = OrganizationSpendActor.fromJson(_field('actor'));
+    autoRaise = _autoRaise(_json);
     amount = _field<String?>('amount');
     currency = _field<String>('currency');
     period = _field<String>('period');
@@ -185,6 +190,9 @@ final class OrganizationEffectiveSpendLimit extends _SpendRecord {
 
   /// Exact minor-unit amount, or null when this period is uncapped.
   late final String? amount;
+
+  /// Active temporary increase, if any.
+  late final OrganizationSpendAutoRaise? autoRaise;
 
   /// ISO 4217 billing currency.
   late final String currency;
@@ -217,6 +225,9 @@ final class OrganizationSpendIncreaseRequest extends _SpendRecord {
     status = _field<String>('status');
     period = _field<String>('period');
     createdAt = DateTime.parse(_field('created_at'));
+    resolution = _json['resolution'] == null
+        ? null
+        : OrganizationSpendResolution.fromJson(_field('resolution'));
     final resolved = _field<String?>('resolved_at');
     resolvedAt = resolved == null ? null : DateTime.parse(resolved);
     actor = OrganizationSpendActor.fromJson(_field('actor'));
@@ -245,6 +256,9 @@ final class OrganizationSpendIncreaseRequest extends _SpendRecord {
 
   /// When the request was submitted.
   late final DateTime createdAt;
+
+  /// How the request was resolved, when available.
+  late final OrganizationSpendResolution? resolution;
 
   /// When a pending request was resolved, if applicable.
   late final DateTime? resolvedAt;
@@ -276,4 +290,61 @@ final class DeletedOrganizationSpendLimit extends _SpendRecord {
 
   /// Resource identifier from `spend_limit_id`, with legacy `id` fallback.
   String get spendLimitId => id;
+}
+
+OrganizationSpendAutoRaise? _autoRaise(Map<String, dynamic> json) =>
+    json['auto_raise'] == null
+    ? null
+    : OrganizationSpendAutoRaise.fromJson(
+        requiredOrganizationField(json, 'auto_raise', 'Spend limit'),
+      );
+
+/// Temporary spend limit increase and expiration.
+final class OrganizationSpendAutoRaise extends _SpendRecord {
+  /// Reads the reversion target without converting money to floating point.
+  OrganizationSpendAutoRaise.fromJson(super.json) {
+    expiresAt = DateTime.parse(_field('expires_at'));
+    increaseRequestId = _field('spend_limit_increase_request_id');
+    final target = _field<Map<String, dynamic>>('reverts_to');
+    revertsTo = requiredOrganizationField(target, 'type', 'Reversion');
+    amount = revertsTo == 'amount'
+        ? requiredOrganizationField<String>(target, 'amount', 'Reversion')
+        : null;
+  }
+
+  /// When the temporary increase expires.
+  late final DateTime expiresAt;
+
+  /// Related request.
+  late final String increaseRequestId;
+
+  /// Reversion type, such as inherited or amount.
+  late final String revertsTo;
+
+  /// Amount after expiration for an explicit reversion.
+  late final String? amount;
+}
+
+/// Decision or automatic approval of a spend increase.
+final class OrganizationSpendResolution extends _SpendRecord {
+  /// Decodes automatic approval details and retains future variants.
+  OrganizationSpendResolution.fromJson(super.json) {
+    type = _field('type');
+    final automatic = type == 'auto_approval';
+    currency = automatic ? _field<String>('currency') : null;
+    amount = automatic ? _field<String>('amount') : null;
+    increaseAmount = automatic ? _field<String>('increase_amount') : null;
+  }
+
+  /// Resolution category.
+  late final String type;
+
+  /// Billing currency of an automatic increase.
+  late final String? currency;
+
+  /// New limit in minor currency units.
+  late final String? amount;
+
+  /// Increase in minor currency units.
+  late final String? increaseAmount;
 }

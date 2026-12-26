@@ -7,7 +7,7 @@ import '../common/equality_helpers.dart';
 /// A group managed directly or synchronized from an identity provider.
 @immutable
 final class OrganizationRbacGroup {
-  /// Parses a group's metadata and nullable custom role IDs.
+  /// Parses a group's metadata and nullable role IDs.
   OrganizationRbacGroup.fromJson(Map<String, dynamic> json)
     : id = requiredOrganizationField<String>(json, 'id', 'RBAC group'),
       name = requiredOrganizationField<String>(json, 'name', 'RBAC group'),
@@ -43,7 +43,7 @@ final class OrganizationRbacGroup {
   /// The source discriminator, currently `direct` or `scim`.
   final String sourceType;
 
-  /// Custom role IDs, or null when the server returns no assignment list.
+  /// Assigned role IDs. Null means temporarily unavailable. Retry to confirm.
   final List<String>? roleIds;
 
   /// When the group was created.
@@ -222,12 +222,23 @@ final class DeletedOrganizationRbacGroupMember {
   int get hashCode => Object.hash(groupId, userId);
 }
 
-/// A custom role and its display metadata.
+/// A built-in or custom role and its display metadata.
 @immutable
 final class OrganizationRbacRole {
-  /// Parses a custom role.
+  /// Parses a built-in or custom role.
   OrganizationRbacRole.fromJson(Map<String, dynamic> json)
-    : id = requiredOrganizationField<String>(json, 'id', 'RBAC role'),
+    : source = json.containsKey('source')
+          ? requiredOrganizationField<String>(
+              requiredOrganizationField<Map<String, dynamic>>(
+                json,
+                'source',
+                'RBAC role',
+              ),
+              'type',
+              'RBAC source',
+            )
+          : null,
+      id = requiredOrganizationField<String>(json, 'id', 'RBAC role'),
       displayName = requiredOrganizationField<String>(
         json,
         'display_name',
@@ -242,6 +253,9 @@ final class OrganizationRbacRole {
       ) {
     checkOrganizationType(json, 'rbac_role');
   }
+
+  /// Built-in, custom or a new type. Absent on older responses.
+  final String? source;
 
   /// The role's tagged ID.
   final String id;
@@ -259,6 +273,7 @@ final class OrganizationRbacRole {
   Map<String, dynamic> toJson() => {
     'type': 'rbac_role',
     'id': id,
+    if (source != null) 'source': {'type': source},
     'display_name': displayName,
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -267,13 +282,15 @@ final class OrganizationRbacRole {
   @override
   bool operator ==(Object other) =>
       other is OrganizationRbacRole &&
+      source == other.source &&
       id == other.id &&
       displayName == other.displayName &&
       createdAt == other.createdAt &&
       updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, displayName, createdAt, updatedAt);
+  int get hashCode =>
+      Object.hash(source, id, displayName, createdAt, updatedAt);
 }
 
 /// The organization or connector resource addressed by an RBAC permission.

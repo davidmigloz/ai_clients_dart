@@ -44,6 +44,7 @@ final class OrganizationApiKey {
     required this.id,
     required this.name,
     required this.status,
+    required this.keyType,
     required this.createdAt,
     required this.expiresAt,
     required this.partialKeyHint,
@@ -80,6 +81,9 @@ final class OrganizationApiKey {
     return OrganizationApiKey._(
       id: requiredOrganizationField<String>(json, 'id', model),
       name: requiredOrganizationField<String>(json, 'name', model),
+      keyType: json.containsKey('key_type')
+          ? requiredOrganizationField<String>(json, 'key_type', model)
+          : null,
       status: requiredOrganizationField<String>(json, 'status', model),
       createdAt: DateTime.parse(
         requiredOrganizationField<String>(json, 'created_at', model),
@@ -106,6 +110,9 @@ final class OrganizationApiKey {
 
   /// The server's status value.
   final String status;
+
+  /// Principal or legacy key category, when returned by the API.
+  final String? keyType;
 
   /// The time the key was created.
   final DateTime createdAt;
@@ -137,6 +144,7 @@ final class OrganizationApiKey {
     'type': 'api_key',
     'name': name,
     'status': status,
+    'key_type': ?keyType,
     'created_at': createdAt.toUtc().toIso8601String(),
     'expires_at': expiresAt?.toUtc().toIso8601String(),
     'partial_key_hint': partialKeyHint,
