@@ -89,6 +89,7 @@ Future<void> main() async {
 - Model discovery with lifecycle filters, model lines, and thinking and server-tool capabilities
 - MCP tunnel and certificate management in approved Claude API workspaces (research preview)
 - Organization Admin API for keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
+- Academy enrollment reporting and beta Claude Code managed settings, project tags and IP allowlists
 - Service account lifecycle and workspace memberships with scoped OAuth
 - Customer-managed encryption keys and validation through the Admin API
 - Usage and cost analytics with actor, workspace, and organization dimensions (beta)
@@ -1710,6 +1711,51 @@ and validates the key when attaching it to a workspace.
 
 </details>
 
+### How do I read Academy progress and manage organization settings?
+
+<details>
+<summary><b>Check training progress, Claude Code settings, project tags and IP allowlists</b></summary>
+
+For Enterprise organizations without HIPAA readiness, use a scoped Admin key
+with `read:academy`. Enrollment records cover current members and can
+disappear. Follow `nextPage` with the same filters.
+
+```dart
+final client = AnthropicClient.withApiKey(adminKey);
+try {
+  final page = await client.organization.academy.listEnrollments(
+    orderBy: AcademyOrderBy.updatedAt,
+    order: ListOrder.desc,
+    limit: 20,
+  );
+  for (final enrollment in page.data) {
+    print(enrollment.status.type);
+  }
+} finally {
+  client.close();
+}
+```
+
+The following resources need beta access and their own read or write scopes.
+The SDK adds the required headers.
+
+- `organization.managedSettings` manages Claude Code settings for Enterprise.
+  Read the configuration before changing group order. Pass all group IDs
+  in precedence order and the matching version. A null default document
+  with a timestamp means unreadable. Passing null to `updateDefault` clears it.
+- `organization.projectTags` manages tags for eligible Enterprise projects.
+  Use key IDs to list allowed values. Pass case-sensitive key names to
+  `update`. A null value removes that key and omitted tags stay unchanged.
+- `organization.ipAllowlist` supports enabled Enterprise and Console
+  organizations outside cloud providers. Replacing the list removes
+  omitted ranges and can block other systems. Preserve required ranges
+  and supply the version you read. On conflict read again and reconcile.
+  Enforcement is configured separately.
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_settings_example.dart)
+
+</details>
+
 ### How do I report organization usage and costs?
 
 <details>
@@ -2071,6 +2117,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`current_user_profiles_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/current_user_profiles_example.dart) | Inspect enforcement status and paginate user profiles |
 | [`user_profiles_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/user_profiles_example.dart) | Legacy user profiles and enrollment URLs (beta) |
 | [`service_accounts_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/service_accounts_example.dart) | List service accounts and their workspace memberships |
+| [`organization_settings_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_settings_example.dart) | Inspect Academy progress, managed settings, IP policy or project tags |
 | [`organization_admin_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_admin_example.dart) | Read-only organization and workspace administration |
 | [`external_keys_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/external_keys_example.dart) | List registered customer-managed encryption keys |
 | [`organization_analytics_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_analytics_example.dart) | Dimensioned organization usage and cost with cursor pagination (beta) |
