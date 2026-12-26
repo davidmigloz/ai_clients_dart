@@ -18,7 +18,7 @@ All probes use mocks, local servers or fixtures.
 ## Comparison with openai_dart
 
 At b88da475, openai_dart/lib/src/resources/streaming_resource.dart wires
-cancellation before asynchronous authentication and uses x-request-id first.
+cancellation before request construction and authentication and uses x-request-id first.
 Anthropic uses its own ID ordering and keeps its subscription and abort path
 for both SSE and JSONL. Compare client/request_builder.dart and
 resources/files_resource.dart in OpenAI with Anthropic Files and Skills.
