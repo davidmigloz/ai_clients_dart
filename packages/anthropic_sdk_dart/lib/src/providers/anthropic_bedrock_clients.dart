@@ -12,6 +12,7 @@ import '../models/tokens/token_count.dart';
 import '../resources/base_resource.dart';
 import '../resources/bedrock/bedrock_agents_resource.dart';
 import '../resources/bedrock/bedrock_memory_stores.dart';
+import '../resources/bedrock/bedrock_sessions_resource.dart';
 import '../resources/bedrock/bedrock_transport.dart';
 import '../resources/message_request_validation.dart';
 import 'aws_signing.dart';
@@ -153,6 +154,9 @@ final class AnthropicBedrockAgentsClient {
 
   /// Saved agent definitions and versions.
   late final agents = BedrockAgentsResource(_transport);
+
+  /// Sessions, event streams and coordinator threads.
+  late final sessions = BedrockSessionsResource(_transport);
 
   /// Stores, memories and change history.
   late final memoryStores = BedrockMemoryStoresResource(_transport);

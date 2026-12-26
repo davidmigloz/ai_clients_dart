@@ -1153,6 +1153,51 @@ are unavailable. Use `agents.versions` to inspect previous versions.
 
 </details>
 
+### How do I start Bedrock sessions and read their events?
+
+<details>
+<summary><b>Use an AWS sandbox and stream session events (beta)</b></summary>
+
+Use an existing Bedrock agent and the ARN of its sandbox, such as an
+AgentCore Runtime or endpoint. The session inherits the agent's execution
+role unless you supply an override. The client signs calls with IAM.
+
+```dart
+final aws = AnthropicBedrockAgentsClient(region: 'us-west-2');
+try {
+  final session = await aws.sessions.create(
+    agentId: agentId,
+    environmentId: sandboxArn,
+    initialEvents: [
+      BedrockEventParams.message([BedrockContent.text('Summarize the notes')]),
+    ],
+  );
+  final events = aws.sessions.events(session.id);
+  final history = await events.list();
+  for (final item in history.data) {
+    print(item.type);
+  }
+} finally {
+  aws.close();
+}
+```
+
+Use `events.stream()` for live SSE and `sessions.threads(sessionId)` for
+coordinator threads. Recover missed events from paginated history and
+deduplicate stored IDs. After a mount failure, check the queued input
+before resending it. Treat elicitation URLs as untrusted and get a user's
+decision before answering. Use sandbox paths, inline attachments or
+supported S3 mounts instead of first-party file IDs.
+
+The [Bedrock guide](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock)
+directs hosted users to track usage themselves. The schema also defines
+budget fields. Dart sends an explicit budget and surfaces rejection
+without retrying unbudgeted. Do not rely on hosted budget enforcement.
+
+[Paginated history example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_sessions_example.dart)
+
+</details>
+
 ### How do I access Managed Agents memory on Amazon Bedrock?
 
 <details>
@@ -1995,6 +2040,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`claude_aws_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/claude_aws_example.dart) | Native Claude Platform on AWS authentication and Messages |
 | [`bedrock_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart) | Stream Claude through Bedrock Mantle or Runtime |
 | [`bedrock_agents_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_agents_example.dart) | Inspect Bedrock agent definitions and versions (beta) |
+| [`bedrock_sessions_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_sessions_example.dart) | Inspect Bedrock sessions and event history (beta) |
 | [`bedrock_memory_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_memory_example.dart) | List Amazon Bedrock memory stores and inspect version metadata (beta) |
 | [`google_cloud_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/google_cloud_example.dart) | Send a message through Anthropic-managed Google Cloud or Vertex |
 | [`foundry_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/foundry_example.dart) | Stream a Foundry deployment with Azure authentication |

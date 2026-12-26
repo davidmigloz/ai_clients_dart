@@ -5,9 +5,10 @@ import 'package:http/http.dart' as http;
 import '../../client/anthropic_client.dart';
 import '../../errors/response_error.dart';
 import '../base_resource.dart';
+import '../streaming_resource.dart';
 
 /// Internal control-plane transport. Selector qualifiers never enter URLs.
-final class BedrockTransport extends ResourceBase {
+final class BedrockTransport extends ResourceBase with StreamingResource {
   /// Uses the same middleware and close guard as the provider client.
   BedrockTransport(AnthropicClient client)
     : super(
