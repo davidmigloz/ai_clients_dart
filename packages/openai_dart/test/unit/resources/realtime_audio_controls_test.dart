@@ -47,6 +47,7 @@ void main() {
                 },
               }),
               200,
+              headers: const {'content-type': 'application/json'},
             );
           });
           final client = _client(transport);

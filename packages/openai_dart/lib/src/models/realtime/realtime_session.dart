@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../common/auto_or_value.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import 'realtime_audio_config.dart';
 import 'realtime_enums.dart';
 import 'realtime_reasoning.dart';
@@ -22,10 +23,46 @@ class RealtimeTool {
     required this.name,
     this.description,
     this.parameters,
-  });
+  }) : _mcp = null;
+
+  const RealtimeTool._server(this.name, this._mcp)
+    : type = 'mcp',
+      description = null,
+      parameters = null;
+
+  /// Configures an MCP server. Supply filters, headers or other server options
+  /// in [options]. Treat returned JSON as private.
+  factory RealtimeTool.mcp({
+    required String serverLabel,
+    String? serverUrl,
+    String? connectorId,
+    String? tunnelId,
+    Map<String, dynamic> options = const {},
+  }) => RealtimeTool._server(
+    serverLabel,
+    freezeFiniteJsonObject({
+      ...options,
+      'type': 'mcp',
+      'server_label': serverLabel,
+      'server_url': ?serverUrl,
+      'connector_id': ?connectorId,
+      'tunnel_id': ?tunnelId,
+    }, 'MCP server'),
+  );
+
+  final Map<String, dynamic>? _mcp;
+
+  /// Server configuration for MCP, including any private fields.
+  Map<String, dynamic>? get mcpServer => _mcp;
 
   /// Creates a [RealtimeTool] from JSON.
   factory RealtimeTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'mcp') {
+      return RealtimeTool.mcp(
+        serverLabel: requireJsonString(json['server_label'], 'server_label'),
+        options: json,
+      );
+    }
     return RealtimeTool(
       type: json['type'] as String,
       name: json['name'] as String,
@@ -34,10 +71,10 @@ class RealtimeTool {
     );
   }
 
-  /// The tool type (always "function").
+  /// The tool type, function or mcp.
   final String type;
 
-  /// The function name.
+  /// The function name or MCP server label.
   final String name;
 
   /// The function description.
@@ -47,12 +84,14 @@ class RealtimeTool {
   final Map<String, dynamic>? parameters;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'name': name,
-    if (description != null) 'description': description,
-    if (parameters != null) 'parameters': parameters,
-  };
+  Map<String, dynamic> toJson() => _mcp == null
+      ? {
+          'type': type,
+          'name': name,
+          if (description != null) 'description': description,
+          if (parameters != null) 'parameters': parameters,
+        }
+      : {..._mcp};
 
   /// Returns a copy with the given fields replaced.
   ///
@@ -62,16 +101,26 @@ class RealtimeTool {
     String? name,
     Object? description = unsetCopyWithValue,
     Object? parameters = unsetCopyWithValue,
-  }) => RealtimeTool(
-    type: type ?? this.type,
-    name: name ?? this.name,
-    description: identical(description, unsetCopyWithValue)
-        ? this.description
-        : description as String?,
-    parameters: identical(parameters, unsetCopyWithValue)
-        ? this.parameters
-        : parameters as Map<String, dynamic>?,
-  );
+  }) {
+    if (_mcp != null) {
+      if ((type != null && type != 'mcp') ||
+          !identical(description, unsetCopyWithValue) ||
+          !identical(parameters, unsetCopyWithValue)) {
+        throw ArgumentError('Function fields are unavailable for MCP servers');
+      }
+      return RealtimeTool.mcp(serverLabel: name ?? this.name, options: _mcp);
+    }
+    return RealtimeTool(
+      type: type ?? this.type,
+      name: name ?? this.name,
+      description: identical(description, unsetCopyWithValue)
+          ? this.description
+          : description as String?,
+      parameters: identical(parameters, unsetCopyWithValue)
+          ? this.parameters
+          : parameters as Map<String, dynamic>?,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -81,16 +130,20 @@ class RealtimeTool {
           type == other.type &&
           name == other.name &&
           description == other.description &&
-          mapsDeepEqual(parameters, other.parameters);
+          mapsDeepEqual(parameters, other.parameters) &&
+          mapsDeepEqual(_mcp, other._mcp);
 
   @override
-  int get hashCode =>
-      Object.hash(type, name, description, mapDeepHashCode(parameters));
+  int get hashCode => Object.hash(
+    type,
+    name,
+    description,
+    mapDeepHashCode(parameters),
+    mapDeepHashCode(_mcp),
+  );
 
   @override
-  String toString() =>
-      'RealtimeTool(type: $type, name: $name, description: $description, '
-      'parameters: $parameters)';
+  String toString() => 'RealtimeTool(<redacted>)';
 }
 
 // =============================================================================

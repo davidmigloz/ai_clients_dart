@@ -1,9 +1,42 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+import '../client/request_builder.dart';
 
 import '../models/realtime/realtime.dart';
+import '../utils/file_segment.dart';
+import '../utils/private_agent_inspection_http.dart';
 import 'base_resource.dart';
+
+Map<String, String> _headers(
+  RequestBuilder builder, {
+  String accept = 'application/json',
+  String? contentType = 'application/json',
+}) => privateAgentInspectionExternal(null, () {
+  final headers = builder.buildMultipartHeaders()
+    ..removeWhere(
+      (key, _) => const {'accept', 'content-type'}.contains(key.toLowerCase()),
+    );
+  return {...headers, 'Accept': accept, 'Content-Type': ?contentType};
+}, redactDiagnostics: true);
+
+T _decode<T>(http.Response response, T Function(String) parse) {
+  try {
+    return parse(utf8.decode(response.bodyBytes));
+  } on Object {
+    throw const FormatException('Invalid Realtime HTTP response');
+  }
+}
+
+String _encode(Map<String, dynamic> json) {
+  try {
+    return jsonEncode(json);
+  } on Object {
+    throw const FormatException('Invalid Realtime HTTP request');
+  }
+}
 
 /// Resource for Realtime HTTP API operations.
 ///
@@ -100,7 +133,6 @@ class RealtimeSessionsResource extends ResourceBase {
   ///   ),
   /// );
   ///
-  /// print('Secret: ${response.value}');
   /// print('Expires at: ${response.expiresAt}');
   /// ```
   Future<RealtimeClientSecretCreateResponse> createClientSecret(
@@ -144,16 +176,20 @@ class RealtimeSessionsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_clientSecretsEndpoint);
-    final headers = requestBuilder.buildHeaders();
+    final headers = _headers(requestBuilder);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(body);
+      ..body = _encode(body);
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
-    return RealtimeClientSecretCreateResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    return _decode(
+      response,
+      (text) => RealtimeClientSecretCreateResponse.fromJson(
+        jsonDecode(text) as Map<String, dynamic>,
+      ),
     );
   }
 }
@@ -189,8 +225,7 @@ class RealtimeCallsResource extends ResourceBase {
   ///
   /// ## Returns
   ///
-  /// The SDP answer string. The call ID can be retrieved from the
-  /// 'Location' header if needed for subsequent operations.
+  /// The SDP answer string. Use [createWithResponse] for the call ID.
   ///
   /// ## Example
   ///
@@ -214,25 +249,99 @@ class RealtimeCallsResource extends ResourceBase {
   Future<String> create(
     RealtimeCallCreateRequest request, {
     Future<void>? abortTrigger,
-  }) async {
+  }) async =>
+      (await createWithResponse(request, abortTrigger: abortTrigger)).sdp;
+
+  /// Creates a call with typed multipart parts and retains the response headers.
+  Future<RealtimeCallCreateResponse> createWithResponse(
+    RealtimeCallCreateRequest request, {
+    Future<void>? abortTrigger,
+  }) {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_callsEndpoint);
-    final httpRequest = http.MultipartRequest('POST', url);
-
-    // Add SDP as a field
-    httpRequest.fields['sdp'] = request.sdp;
-
-    // Add session as a field if provided
-    if (request.session != null) {
-      httpRequest.fields['session'] = jsonEncode(request.session!.toJson());
+    final offer = http.MultipartRequest('POST', url)
+      ..headers.addAll(
+        _headers(requestBuilder, accept: 'application/sdp', contentType: null),
+      )
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'sdp',
+          utf8.encode(request.sdp),
+          contentType: MediaType('application', 'sdp'),
+        ),
+      );
+    if (request.session case final session?) {
+      offer.files.add(
+        http.MultipartFile.fromBytes(
+          'session',
+          utf8.encode(_encode(session.toSessionJson())),
+          contentType: MediaType('application', 'json'),
+        ),
+      );
     }
+    return _sendOffer(offer, abortTrigger);
+  }
 
-    httpRequest.headers.addAll(requestBuilder.buildMultipartHeaders());
+  /// Sends raw SDP using a client authenticated with an ephemeral session token.
+  /// The server reads session configuration from that token. Configure the
+  /// token on a separate client and keep standard API keys on your server.
+  Future<RealtimeCallCreateResponse> createSdp(
+    String sdp, {
+    Future<void>? abortTrigger,
+  }) {
+    ensureNotClosed?.call();
+    final offer = http.Request('POST', requestBuilder.buildUrl(_callsEndpoint))
+      ..headers.addAll(
+        _headers(
+          requestBuilder,
+          accept: 'application/sdp',
+          contentType: 'application/sdp',
+        ),
+      )
+      ..bodyBytes = utf8.encode(sdp);
+    return _sendOffer(offer, abortTrigger);
+  }
+
+  Future<RealtimeCallCreateResponse> _sendOffer(
+    http.BaseRequest offer,
+    Future<void>? abortTrigger,
+  ) async {
     final response = await interceptorChain.execute(
-      httpRequest,
+      offer,
       abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
-    return response.body;
+    return RealtimeCallCreateResponse(
+      sdp: _decode(response, (text) => text),
+      statusCode: response.statusCode,
+      headers: response.headers,
+    );
+  }
+
+  Future<void> _control(
+    String callId,
+    String action,
+    Map<String, dynamic>? body,
+    Future<void>? abortTrigger,
+  ) async {
+    ensureNotClosed?.call();
+    final url = requestBuilder.buildUrl(
+      '$_callsEndpoint/${fileSegment(callId)}/$action',
+    );
+    final request = http.Request('POST', url)
+      ..headers.addAll(
+        _headers(
+          requestBuilder,
+          accept: '*/*',
+          contentType: body == null ? null : 'application/json',
+        ),
+      );
+    if (body != null) request.body = _encode(body);
+    await interceptorChain.execute(
+      request,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
+    );
   }
 
   /// Accepts an incoming SIP call, optionally overriding the realtime
@@ -263,42 +372,20 @@ class RealtimeCallsResource extends ResourceBase {
     String callId, {
     RealtimeSessionCreateRequest? request,
     Future<void>? abortTrigger,
-  }) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_callsEndpoint/$callId/accept');
-    final headers = requestBuilder.buildHeaders();
-    // The /realtime/calls/{id}/accept endpoint requires the `type`
-    // discriminator on the embedded session payload (whereas the bare
-    // /realtime/sessions endpoint rejects it). Inject `'realtime'` when
-    // the caller didn't set it explicitly — same trick as
-    // `RealtimeClientSecretCreateRequest.toJson`.
-    final Map<String, dynamic> body;
-    if (request != null) {
-      body = request.toJson();
-      body['type'] ??= 'realtime';
-    } else {
-      body = <String, dynamic>{};
-    }
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(body);
-    await interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
-  }
+  }) => _control(
+    callId,
+    'accept',
+    (request ?? const RealtimeSessionCreateRequest()).toSessionJson(),
+    abortTrigger,
+  );
 
   /// Hangs up an active call.
   ///
   /// ## Parameters
   ///
   /// - [callId] - The ID of the call to hang up.
-  Future<void> hangup(String callId, {Future<void>? abortTrigger}) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_callsEndpoint/$callId/hangup');
-    final headers = requestBuilder.buildHeaders();
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(<String, dynamic>{});
-    await interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
-  }
+  Future<void> hangup(String callId, {Future<void>? abortTrigger}) =>
+      _control(callId, 'hangup', null, abortTrigger);
 
   /// Transfers a call to another destination.
   ///
@@ -319,15 +406,7 @@ class RealtimeCallsResource extends ResourceBase {
     String callId,
     RealtimeCallReferRequest request, {
     Future<void>? abortTrigger,
-  }) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_callsEndpoint/$callId/refer');
-    final headers = requestBuilder.buildHeaders();
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
-    await interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
-  }
+  }) => _control(callId, 'refer', request.toJson(), abortTrigger);
 
   /// Rejects an incoming SIP call.
   ///
@@ -348,15 +427,7 @@ class RealtimeCallsResource extends ResourceBase {
     String callId, {
     RealtimeCallRejectRequest? request,
     Future<void>? abortTrigger,
-  }) async {
-    ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_callsEndpoint/$callId/reject');
-    final headers = requestBuilder.buildHeaders();
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request?.toJson() ?? <String, dynamic>{});
-    await interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
-  }
+  }) => _control(callId, 'reject', request?.toJson() ?? {}, abortTrigger);
 }
 
 /// Resource for Realtime translation operations.
@@ -401,7 +472,7 @@ class RealtimeTranslationsResource extends ResourceBase {
   ///   ),
   /// );
   ///
-  /// print('Secret: ${response.value}');
+  /// print('Expires at: ${response.expiresAt}');
   /// ```
   Future<RealtimeTranslationClientSecretCreateResponse> createClientSecret(
     RealtimeTranslationClientSecretCreateRequest request, {
@@ -409,16 +480,20 @@ class RealtimeTranslationsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_translationClientSecretsEndpoint);
-    final headers = requestBuilder.buildHeaders();
+    final headers = _headers(requestBuilder);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+      ..body = _encode(request.toJson());
     final response = await interceptorChain.execute(
       httpRequest,
       abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
-    return RealtimeTranslationClientSecretCreateResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    return _decode(
+      response,
+      (text) => RealtimeTranslationClientSecretCreateResponse.fromJson(
+        jsonDecode(text) as Map<String, dynamic>,
+      ),
     );
   }
 }

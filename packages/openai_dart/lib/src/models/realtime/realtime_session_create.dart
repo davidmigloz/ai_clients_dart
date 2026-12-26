@@ -45,7 +45,7 @@ class RealtimeSessionCreateRequest {
   /// realtime and transcription sessions, such as when creating client
   /// secrets.
   const RealtimeSessionCreateRequest({
-    required this.model,
+    this.model,
     this.type,
     this.audio,
     this.outputModalities,
@@ -62,13 +62,8 @@ class RealtimeSessionCreateRequest {
 
   /// Creates a [RealtimeSessionCreateRequest] from JSON.
   factory RealtimeSessionCreateRequest.fromJson(Map<String, dynamic> json) {
-    if (json['model'] == null) {
-      throw const FormatException(
-        'RealtimeSessionCreateRequest.fromJson missing required "model" field',
-      );
-    }
     return RealtimeSessionCreateRequest(
-      model: json['model'] as String,
+      model: json['model'] as String?,
       type: json['type'] as String?,
       audio: json['audio'] != null
           ? RealtimeAudioConfig.fromJson(json['audio'] as Map<String, dynamic>)
@@ -108,8 +103,8 @@ class RealtimeSessionCreateRequest {
   /// `'realtime'` for realtime sessions.
   final String? type;
 
-  /// The model identifier (required).
-  final String model;
+  /// The model identifier, if overriding the session default.
+  final String? model;
 
   /// Nested audio configuration.
   final RealtimeAudioConfig? audio;
@@ -152,7 +147,7 @@ class RealtimeSessionCreateRequest {
   /// embedded session.
   Map<String, dynamic> toJson() => {
     if (type != null) 'type': type,
-    'model': model,
+    if (model != null) 'model': model,
     if (audio != null) 'audio': audio!.toJson(),
     if (outputModalities != null) 'output_modalities': outputModalities,
     if (instructions != null) 'instructions': instructions,
@@ -166,11 +161,19 @@ class RealtimeSessionCreateRequest {
     if (include != null) 'include': include,
   };
 
+  /// Serializes the session for GA call and client secret endpoints.
+  Map<String, dynamic> toSessionJson() {
+    if (type != null && type != 'realtime') {
+      throw const FormatException('Expected a realtime session');
+    }
+    return {...toJson(), 'type': 'realtime'};
+  }
+
   /// Returns a copy of this [RealtimeSessionCreateRequest] with the given
   /// fields replaced. Pass `null` for any nullable field to clear the
   /// existing value.
   RealtimeSessionCreateRequest copyWith({
-    String? model,
+    Object? model = unsetCopyWithValue,
     Object? type = unsetCopyWithValue,
     Object? audio = unsetCopyWithValue,
     Object? outputModalities = unsetCopyWithValue,
@@ -184,7 +187,7 @@ class RealtimeSessionCreateRequest {
     Object? truncation = unsetCopyWithValue,
     Object? include = unsetCopyWithValue,
   }) => RealtimeSessionCreateRequest(
-    model: model ?? this.model,
+    model: identical(model, unsetCopyWithValue) ? this.model : model as String?,
     type: identical(type, unsetCopyWithValue) ? this.type : type as String?,
     audio: identical(audio, unsetCopyWithValue)
         ? this.audio
@@ -258,13 +261,7 @@ class RealtimeSessionCreateRequest {
   );
 
   @override
-  String toString() =>
-      'RealtimeSessionCreateRequest(model: $model, type: $type, audio: $audio, '
-      'outputModalities: $outputModalities, instructions: $instructions, '
-      'tools: $tools, toolChoice: $toolChoice, '
-      'maxOutputTokens: $maxOutputTokens, parallelToolCalls: $parallelToolCalls, '
-      'reasoning: $reasoning, tracing: $tracing, truncation: $truncation, '
-      'include: $include)';
+  String toString() => 'RealtimeSessionCreateRequest(<redacted>)';
 }
 
 // =============================================================================
@@ -528,7 +525,5 @@ class RealtimeSessionCreateResponse {
   );
 
   @override
-  String toString() =>
-      'RealtimeSessionCreateResponse(id: $id, model: $model, '
-      'expiresAt: $expiresAt, audio: $audio)';
+  String toString() => 'RealtimeSessionCreateResponse(<redacted>)';
 }

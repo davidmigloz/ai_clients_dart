@@ -171,7 +171,7 @@ class RealtimeResource extends ResourceBase {
     if (intent != null && intent != 'realtime' && intent != 'transcription') {
       throw ArgumentError('intent must be realtime or transcription.');
     }
-    if (config != null && model != null && config.model != model) {
+    if (config?.model != null && model != null && config!.model != model) {
       throw ArgumentError(
         'config.model must match the connect(model:) argument.',
       );

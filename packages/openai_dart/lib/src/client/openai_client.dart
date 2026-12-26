@@ -893,7 +893,7 @@ class OpenAIClient {
   /// );
   ///
   /// // Use the client secret for WebSocket authentication.
-  /// print('Client secret: ${response.value}');
+  /// print('Expires at: ${response.expiresAt}');
   /// ```
   RealtimeSessionsResource get realtimeSessions =>
       _realtimeSessions ??= RealtimeSessionsResource(
@@ -1093,7 +1093,7 @@ class OpenAIClient {
   /// );
   ///
   /// // Use the client secret for client-side auth
-  /// print('Client secret: ${session.clientSecret}');
+  /// // Deliver session.clientSecret only to the intended client.
   ///
   /// // List threads
   /// final threads = await client.chatkit.threads.list();
