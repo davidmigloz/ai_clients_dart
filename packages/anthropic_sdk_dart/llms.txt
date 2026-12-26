@@ -4,7 +4,7 @@
 
 ## Docs
 
-- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/README.md) (~26k tokens): Primary package documentation with installation, configuration, and usage examples.
+- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/README.md) (~26.3k tokens): Primary package documentation with installation, configuration, and usage examples.
 - [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/CHANGELOG.md) (~18.2k tokens): Release history and version-by-version changes.
 - [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md) (~18.4k tokens): Upgrade notes and breaking-change guidance.
 
@@ -62,6 +62,7 @@
 - [organization_sign_out_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_sign_out_example.dart) (~292 tokens): Sign out a specified Claude Enterprise member (beta).
 - [external_keys_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/external_keys_example.dart) (~220 tokens): List registered customer-managed encryption keys.
 - [organization_settings_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_settings_example.dart) (~349 tokens): Inspect Academy progress, managed settings, IP policy or project tags.
+- [organization_connectors_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_connectors_example.dart) (~232 tokens): Inspect installed connectors, requests and blocks (beta).
 - [organization_analytics_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_analytics_example.dart) (~423 tokens): Dimensioned organization usage and cost with cursor pagination (beta).
 - [organization_legacy_analytics_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_legacy_analytics_example.dart) (~369 tokens): Legacy Console or Enterprise usage report with time buckets.
 - [organization_activity_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_activity_example.dart) (~401 tokens): Claude Enterprise daily summaries and paginated user activity.
@@ -94,4 +95,4 @@
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/anthropic_sdk_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~106k tokens**
+**Total: ~107k tokens**

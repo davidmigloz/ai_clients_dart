@@ -88,7 +88,7 @@ Future<void> main() async {
 - Compliance Activity Feed, directory, organization settings, app content, sessions, and artifact downloads. Security Posture is beta.
 - Model discovery with lifecycle filters, model lines, and thinking and server-tool capabilities
 - MCP tunnel and certificate management in approved Claude API workspaces (research preview)
-- Organization Admin API for keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
+- Organization Admin API for connectors (beta), keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
 - Academy enrollment reporting and beta Claude Code managed settings, project tags and IP allowlists
 - Service account lifecycle and workspace memberships with scoped OAuth
 - Customer-managed encryption keys and validation through the Admin API
@@ -1756,6 +1756,40 @@ The SDK adds the required headers.
 
 </details>
 
+### How do I review Enterprise connector requests?
+
+<details>
+<summary><b>Inspect installed connectors, requests and blocks (beta)</b></summary>
+
+The Connectors beta is available to eligible Enterprise organizations
+without HIPAA readiness. Reads accept Admin `read:connectors` or
+`read:org_audit`, or Compliance `read:compliance_org_data` while enabled.
+Decisions and blocks require Admin `write:connector_requests`. The client
+adds `ce-connectors-2026-09-16`.
+
+```dart
+final requests = client.organization.connectorRequests;
+final page = await requests.list(
+  status: const [ConnectorRequestStatus.pending],
+);
+for (final request in page.data) {
+  final id = request.directoryConnector.id;
+  final members = await requests.listRequesters(id);
+  print(members.data.length);
+}
+```
+
+Use directory IDs with `connectorRequests` and `connectorRequestBlocks`.
+Use installation IDs with `client.organization.connectors.retrieve` and
+`client.organization.connectors.listRbacRoles` to audit organization connectors.
+Reads can lag writes. Keep filters on subsequent pages and account for
+duplicates if requests change. Approval can partially succeed on HTTP 503.
+Check current state before repeating an operation.
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_connectors_example.dart)
+
+</details>
+
 ### How do I report organization usage and costs?
 
 <details>
@@ -2118,6 +2152,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`user_profiles_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/user_profiles_example.dart) | Legacy user profiles and enrollment URLs (beta) |
 | [`service_accounts_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/service_accounts_example.dart) | List service accounts and their workspace memberships |
 | [`organization_settings_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_settings_example.dart) | Inspect Academy progress, managed settings, IP policy or project tags |
+| [`organization_connectors_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_connectors_example.dart) | Inspect installed connectors, requests and blocks (beta) |
 | [`organization_admin_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_admin_example.dart) | Read-only organization and workspace administration |
 | [`external_keys_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/external_keys_example.dart) | List registered customer-managed encryption keys |
 | [`organization_analytics_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_analytics_example.dart) | Dimensioned organization usage and cost with cursor pagination (beta) |
