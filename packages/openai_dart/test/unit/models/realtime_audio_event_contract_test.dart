@@ -295,7 +295,12 @@ void main() {
         },
       ]) {
         final event = RealtimeEvent.fromJson(json);
-        expect(event, isA<UnknownRealtimeEvent>());
+        expect(event, isA<RealtimeNotification>());
+        if (event is ConversationItemRetrievedEvent) {
+          expect(event.item['content'], isNotEmpty);
+        } else {
+          expect((event as InputAudioBufferDtmfReceivedEvent).event, '#');
+        }
         expect(event.toJson(), json);
       }
     },

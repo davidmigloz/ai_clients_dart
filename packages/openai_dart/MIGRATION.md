@@ -6,6 +6,33 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Realtime events
+
+Extend exhaustive switches on `RealtimeEvent` with `RealtimeNotification`.
+Its 17 concrete variants cover completed and retrieved items, audio timeouts,
+SIP DTMF, output playback, MCP discovery and calls, and legacy transcription
+session events. Keep the unknown branch for future wire names. The new
+events expose a deeply immutable `json` snapshot. Retrieved items with an ID
+may omit fields on historical beta sessions. Malformed known envelopes
+raise protocol errors on the connection stream. Listen for errors as well
+as data.
+
+```dart
+// Before
+if (event is rt.UnknownRealtimeEvent &&
+    event.type == 'conversation.item.retrieved') {
+  inspect(event.json['item']);
+}
+// After
+if (event is rt.ConversationItemRetrievedEvent) inspect(event.item);
+```
+
+Here `rt` is the prefix for `openai_dart_realtime.dart`. Mocks of
+`RealtimeConnection` must add `retrieveItem(String itemId, {String? eventId})`
+and accept the optional `String? responseId` on `cancelResponse`. Omit it
+for the existing cancellation behavior. Keep the optional event ID within
+512 characters on both operations.
+
 ## Unreleased Vector Stores
 
 Vector Stores and chunking models are exported from the main library.

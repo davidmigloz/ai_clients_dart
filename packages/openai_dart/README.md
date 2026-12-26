@@ -1515,7 +1515,18 @@ Future<void> main() async {
 }
 ```
 
-→ [Full example](example/realtime_example.dart)
+Listen for `ConversationItemDoneEvent` when an item is final. To fetch its
+audio, call `connection.retrieveItem(itemId)` and handle
+`ConversationItemRetrievedEvent`. Target an out-of-band response with
+`connection.cancelResponse(responseId: id)`. WebRTC and SIP clients can
+then send `OutputAudioBufferClearCommand().toJson()` over their control
+channel. WebSocket applications manage their own playback.
+
+Use the typed MCP discovery, progress and argument events to track remote
+tools. DTMF applies to SIP. Keep audio, keypad events, argument text and
+historical session secrets out of logs.
+
+→ [Full example](example/realtime_example.dart) · [Decode MCP fragments offline](example/realtime_notifications_example.dart)
 
 </details>
 
@@ -2378,6 +2389,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [existing_audio_example.dart](example/existing_audio_example.dart) | **Offline.** modern file fields, verbose/raw translation, open/custom Chat voices and AAC |
 | [chat_audio_example.dart](example/chat_audio_example.dart) | Chat audio output, ID-only replay, and partial stream accumulation |
 | [videos_example.dart](example/videos_example.dart) | Historical Videos API reference; endpoint retired |
+| [realtime_notifications_example.dart](example/realtime_notifications_example.dart) | Decode Realtime MCP argument fragments offline |
 | [realtime_example.dart](example/realtime_example.dart) | Realtime API (WebSocket and WebRTC) |
 | [realtime_input_example.dart](example/realtime_input_example.dart) | **Offline.** acknowledged history references, typed new input and out-of-band response output |
 | [realtime_translation_example.dart](example/realtime_translation_example.dart) | **Offline.** scoped translation secret, noise strength, typed audio/transcripts and flush/close |
