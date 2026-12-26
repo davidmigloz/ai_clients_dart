@@ -49,7 +49,11 @@ class AuthInterceptor implements Interceptor {
             for (final entry in providerHeaders.entries)
               if (entry.key.toLowerCase() != 'accept' &&
                   entry.key.toLowerCase() != 'content-type' &&
-                  (!isAgentsApiRequest(context.request) ||
+                  (!(isAgentsApiRequest(context.request) ||
+                          (context.redactDiagnostics &&
+                              context.request.headers.containsKey(
+                                'openai-beta',
+                              ))) ||
                       entry.key.toLowerCase() != 'openai-beta') &&
                   (!(isAgentSessionRequest(context.request) ||
                           isAgentEnvironmentRequest(context.request) ||

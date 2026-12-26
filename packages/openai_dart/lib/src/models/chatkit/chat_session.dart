@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import '../common/json_helpers.dart';
 
 /// A ChatKit session.
 ///
@@ -15,7 +16,7 @@ import 'package:meta/meta.dart';
 /// );
 ///
 /// print('Session: ${session.id}');
-/// print('Client secret: ${session.clientSecret}');
+/// // Deliver the short-lived secret only to the intended user.
 /// ```
 @immutable
 class ChatSession {
@@ -35,6 +36,9 @@ class ChatSession {
 
   /// Creates a [ChatSession] from JSON.
   factory ChatSession.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'chatkit.session') {
+      throw const FormatException('Invalid ChatKit object');
+    }
     return ChatSession(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'chatkit.session',
@@ -139,10 +143,20 @@ class ChatkitWorkflow {
 
   /// Creates a [ChatkitWorkflow] from JSON.
   factory ChatkitWorkflow.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('version') ||
+        !json.containsKey('state_variables') ||
+        json['tracing'] == null) {
+      throw const FormatException('Incomplete ChatkitWorkflow');
+    }
     return ChatkitWorkflow(
       id: json['id'] as String,
       version: json['version'] as String?,
-      stateVariables: json['state_variables'] as Map<String, dynamic>?,
+      stateVariables: json['state_variables'] == null
+          ? null
+          : freezeFiniteJsonObject(
+              requireJsonObject(json['state_variables'], 'state_variables'),
+              'state_variables',
+            ),
       tracing: json['tracing'] != null
           ? ChatkitWorkflowTracing.fromJson(
               json['tracing'] as Map<String, dynamic>,
@@ -302,6 +316,9 @@ class ChatSessionFileUpload {
 
   /// Creates a [ChatSessionFileUpload] from JSON.
   factory ChatSessionFileUpload.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('max_files') || !json.containsKey('max_file_size')) {
+      throw const FormatException('Incomplete ChatSessionFileUpload');
+    }
     return ChatSessionFileUpload(
       enabled: json['enabled'] as bool,
       maxFileSize: json['max_file_size'] as int?,
@@ -337,6 +354,9 @@ class ChatSessionHistory {
 
   /// Creates a [ChatSessionHistory] from JSON.
   factory ChatSessionHistory.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('recent_threads')) {
+      throw const FormatException('Incomplete ChatSessionHistory');
+    }
     return ChatSessionHistory(
       enabled: json['enabled'] as bool,
       recentThreads: json['recent_threads'] as int?,

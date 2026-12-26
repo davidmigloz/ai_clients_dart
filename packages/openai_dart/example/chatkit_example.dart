@@ -38,8 +38,8 @@ Future<void> main() async {
 Future<void> listThreadsExample(OpenAIClient client) async {
   print('=== List ChatKit Threads Example ===\n');
 
-  // List all threads
-  final threads = await client.chatkit.threads.list();
+  // Scope both pages to the signed-in user.
+  final threads = await client.chatkit.threads.list(user: 'example-user');
 
   print('Total threads found: ${threads.data.length}');
   print('Has more: ${threads.hasMore}');
@@ -47,9 +47,6 @@ Future<void> listThreadsExample(OpenAIClient client) async {
 
   // Display each thread
   for (final thread in threads.data) {
-    print('Thread: ${thread.id}');
-    print('  Title: ${thread.title ?? "(untitled)"}');
-    print('  User: ${thread.user}');
     print('  Status: ${thread.status.type}');
     print('  Created: ${thread.createdAtDateTime}');
 
@@ -68,6 +65,7 @@ Future<void> listThreadsExample(OpenAIClient client) async {
   if (threads.hasMore && threads.lastId != null) {
     print('Fetching next page...');
     final nextPage = await client.chatkit.threads.list(
+      user: 'example-user',
       limit: 5,
       after: threads.lastId,
     );
@@ -96,13 +94,12 @@ Future<void> listThreadItemsExample(
     order: 'asc',
   );
 
-  print('Thread $threadId has ${items.data.length} items');
+  print('Thread has ${items.data.length} items');
   print('Has more: ${items.hasMore}');
   print('');
 
   // Display each item
   for (final item in items.data) {
-    print('Item: ${item.id}');
     print('  Type: ${item.type}');
 
     // Use type helper methods
@@ -147,18 +144,12 @@ Future<void> sessionExample(OpenAIClient client) async {
     ),
   );
 
-  print('Created session: ${session.id}');
   print('Status: ${session.status}');
-  print('User: ${session.user}');
-  print('Workflow: ${session.workflow.id}');
   print('Expires at: ${session.expiresAtDateTime}');
   print('');
 
-  // The client secret is used for frontend authentication
-  print(
-    'Client secret (for frontend): ${session.clientSecret.substring(0, 20)}...',
-  );
-  print('');
+  // Send session.clientSecret only to the intended authenticated user.
+  // Never log it or include it in analytics.
 
   // Check session state using helper methods
   print('Session state:');
@@ -183,7 +174,6 @@ Future<void> sessionExample(OpenAIClient client) async {
 
   // Cancel the session when done
   final cancelled = await client.chatkit.sessions.cancel(session.id);
-  print('Cancelled session: ${cancelled.id}');
   print('New status: ${cancelled.status}');
   print('Is cancelled: ${cancelled.isCancelled}');
   print('');
@@ -231,13 +221,11 @@ Future<void> fullSessionExample(OpenAIClient client) async {
     ),
   );
 
-  print('Created fully configured session: ${session.id}');
   print('');
 
   try {
     // Show all configuration details
     print('Configuration applied:');
-    print('  Workflow: ${session.workflow.id}');
     print('  Rate limit: ${session.rateLimits.maxRequestsPer1Minute} req/min');
     print(
       '  Auto titling: ${session.chatkitConfiguration.automaticThreadTitling.enabled}',

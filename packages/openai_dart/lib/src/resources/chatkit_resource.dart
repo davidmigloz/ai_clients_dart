@@ -3,7 +3,19 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/chatkit/chatkit.dart';
+import '../utils/file_segment.dart';
+import '../utils/private_beta_headers.dart';
 import 'base_resource.dart';
+
+T _decode<T>(http.Response response, T Function(Map<String, dynamic>) decode) {
+  try {
+    return decode(
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+    );
+  } on Object {
+    throw const FormatException('Invalid ChatKit response');
+  }
+}
 
 /// Resource for ChatKit operations.
 ///
@@ -24,13 +36,15 @@ import 'base_resource.dart';
 /// );
 ///
 /// // Use the client secret for client-side authentication
-/// print('Client secret: ${session.clientSecret}');
+/// // Send the session secret only to the intended user.
 ///
 /// // List threads for this user
-/// final threads = await client.chatkit.threads.list();
+/// final threads = await client.chatkit.threads.list(user: session.user);
 ///
 /// // Get thread items
-/// final items = await client.chatkit.threads.items.list(threads.data.first.id);
+/// if(threads.data.isNotEmpty){
+///   final items = await client.chatkit.threads.items.list(threads.data.first.id);
+/// }
 /// ```
 class ChatkitResource extends ResourceBase {
   /// Creates a [ChatkitResource].
@@ -106,17 +120,22 @@ class ChatkitSessionsResource extends ResourceBase {
   /// print('Session ID: ${session.id}');
   /// print('Expires: ${session.expiresAtDateTime}');
   /// ```
-  Future<ChatSession> create(CreateChatSessionRequest request) async {
+  Future<ChatSession> create(
+    CreateChatSessionRequest request, {
+    Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(_endpoint);
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
-    final response = await interceptorChain.execute(httpRequest);
-    return ChatSession.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+      ..bodyBytes = utf8.encode(jsonEncode(request.toJson()));
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
+    return _decode(response, ChatSession.fromJson);
   }
 
   /// Cancels an active ChatKit session.
@@ -135,17 +154,22 @@ class ChatkitSessionsResource extends ResourceBase {
   /// final session = await client.chatkit.sessions.cancel('sess-abc123');
   /// print('Status: ${session.status}'); // cancelled
   /// ```
-  Future<ChatSession> cancel(String sessionId) async {
+  Future<ChatSession> cancel(
+    String sessionId, {
+    Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$sessionId/cancel');
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(<String, dynamic>{});
-    final response = await interceptorChain.execute(httpRequest);
-    return ChatSession.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(sessionId)}/cancel',
     );
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
+    );
+    return _decode(response, ChatSession.fromJson);
   }
 }
 
@@ -184,6 +208,7 @@ class ChatkitThreadsResource extends ResourceBase {
   /// - [order] - Sort order (asc or desc).
   /// - [after] - Cursor for pagination (get threads after this ID).
   /// - [before] - Cursor for pagination (get threads before this ID).
+  /// - [user] - Only return threads belonging to this user.
   ///
   /// ## Returns
   ///
@@ -203,24 +228,40 @@ class ChatkitThreadsResource extends ResourceBase {
     String? order,
     String? after,
     String? before,
+    String? user,
+    Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
     final queryParams = <String, String>{};
+    if (limit != null && (limit < 0 || limit > 100)) {
+      throw RangeError.range(limit, 0, 100, 'limit');
+    }
+    if (order != null && order != 'asc' && order != 'desc') {
+      throw ArgumentError('Invalid order');
+    }
     if (limit != null) queryParams['limit'] = limit.toString();
     if (order != null) queryParams['order'] = order;
     if (after != null) queryParams['after'] = after;
     if (before != null) queryParams['before'] = before;
+    if (user != null) {
+      if (user.isEmpty || user.runes.length > 512) {
+        throw const FormatException('Invalid ChatKit user filter');
+      }
+      queryParams['user'] = user;
+    }
 
     final url = requestBuilder.buildUrl(
       _endpoint,
       queryParams: queryParams.isNotEmpty ? queryParams : null,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return ChatkitThreadList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
+    return _decode(response, ChatkitThreadList.fromJson);
   }
 
   /// Retrieves a ChatKit thread.
@@ -240,15 +281,20 @@ class ChatkitThreadsResource extends ResourceBase {
   /// print('Title: ${thread.title}');
   /// print('User: ${thread.user}');
   /// ```
-  Future<ChatkitThread> retrieve(String threadId) async {
+  Future<ChatkitThread> retrieve(
+    String threadId, {
+    Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$threadId');
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(threadId)}');
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return ChatkitThread.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
+    return _decode(response, ChatkitThread.fromJson);
   }
 
   /// Deletes a ChatKit thread.
@@ -267,15 +313,20 @@ class ChatkitThreadsResource extends ResourceBase {
   /// final result = await client.chatkit.threads.delete('thread-abc123');
   /// print('Deleted: ${result.deleted}');
   /// ```
-  Future<DeleteChatkitThreadResponse> delete(String threadId) async {
+  Future<DeleteChatkitThreadResponse> delete(
+    String threadId, {
+    Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$threadId');
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(threadId)}');
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return DeleteChatkitThreadResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
+    return _decode(response, DeleteChatkitThreadResponse.fromJson);
   }
 }
 
@@ -326,23 +377,32 @@ class ChatkitThreadItemsResource extends ResourceBase {
     String? order,
     String? after,
     String? before,
+    Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
     final queryParams = <String, String>{};
+    if (limit != null && (limit < 0 || limit > 100)) {
+      throw RangeError.range(limit, 0, 100, 'limit');
+    }
+    if (order != null && order != 'asc' && order != 'desc') {
+      throw ArgumentError('Invalid order');
+    }
     if (limit != null) queryParams['limit'] = limit.toString();
     if (order != null) queryParams['order'] = order;
     if (after != null) queryParams['after'] = after;
     if (before != null) queryParams['before'] = before;
 
     final url = requestBuilder.buildUrl(
-      '/chatkit/threads/$threadId/items',
+      '/chatkit/threads/${fileSegment(threadId)}/items',
       queryParams: queryParams.isNotEmpty ? queryParams : null,
     );
-    final headers = requestBuilder.buildBetaHeaders(betaFeature: _betaFeature);
+    final headers = privateBetaHeaders(requestBuilder, _betaFeature);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
-    final response = await interceptorChain.execute(httpRequest);
-    return ThreadItemList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+      redactDiagnostics: true,
     );
+    return _decode(response, ThreadItemList.fromJson);
   }
 }

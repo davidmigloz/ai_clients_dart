@@ -2011,6 +2011,34 @@ Use `client.vaults` and `.credentials` to store or rotate OAuth, bearer, and hos
 
 </details>
 
+<a id="how-do-i-start-a-chatkit-session"></a>
+<details>
+<summary><b>How do I start a ChatKit session?</b></summary>
+
+Create the session on your server with a deployed workflow ID and your
+authenticated user's ID. Give the ephemeral client secret only to that
+user. Keep API keys on the server and exclude session payloads from logs.
+The client sends the `chatkit_beta=v1` header automatically.
+
+```dart
+final session = await client.chatkit.sessions.create(
+  CreateChatSessionRequest(
+    user: userId,
+    workflow: WorkflowParam(id: workflowId),
+    expiresAfter: 300,
+  ),
+);
+final threads = await client.chatkit.threads.list(user: userId);
+```
+
+Pass a lifetime of 1 to 600 seconds. Use `threads.items.list(threadId)`
+to inspect messages, widget definitions, client tool calls and tasks.
+Older unprefixed items still expose the original JSON and category helpers.
+
+→ [ChatKit example](example/chatkit_example.dart)
+
+</details>
+
 ### Organization administration
 
 <details>
