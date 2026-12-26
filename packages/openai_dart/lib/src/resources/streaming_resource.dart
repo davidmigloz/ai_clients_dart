@@ -68,7 +68,7 @@ mixin StreamingResource on ResourceBase {
         ..['openai-beta'] = 'responses_multi_agent=v1'
         ..['accept'] = 'text/event-stream';
       if (jsonBody != null) {
-        request.headers['content-type'] = 'application/json; charset=utf-8';
+        request.headers['content-type'] = 'application/json';
       }
     }
     if (request.method == 'GET') {
