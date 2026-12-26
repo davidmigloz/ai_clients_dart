@@ -6,6 +6,7 @@ Use the [package skill](../SKILL.md) for candidate preparation and verification.
 
 Read and apply the [core review checklist](../../../../../../.agents/shared/api-toolkit/references/REVIEW_CHECKLIST-core.md) — it contains the full implementation review checklist applicable to all packages. The following items are OpenAI-specific:
 
+- [ ] When a public API named in `skills/` changes, update the affected skill in the same PR.
 - [ ] **Binary fields**: Follow the [field encoding table](implementation-patterns.md#binary-field-encodings). Test exact offline wire values and reject data URLs on Responses WebSocket audio append.
 - [ ] **Multi-model response shapes**: When OpenAI has multiple model families (e.g., `text-moderation-*` vs `omni-moderation-*`), fields only returned by newer models must be nullable.
 - [ ] **Sibling package check**: When modifying shared patterns (e.g., file content, tool choice), check `open_responses` for the same pattern.

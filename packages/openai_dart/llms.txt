@@ -2,6 +2,8 @@
 
 > Dart and Flutter client for the OpenAI API.
 
+For this package version, run `dart run skills@ get` to install `openai-dart-error-handling`, `openai-dart-responses`, `openai-dart-setup`.
+
 ## Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/README.md) (~26.4k tokens): Primary package documentation with installation, configuration, and usage examples.
