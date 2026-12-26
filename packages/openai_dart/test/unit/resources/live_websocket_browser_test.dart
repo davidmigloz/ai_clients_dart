@@ -98,6 +98,10 @@ void main() {
       final closing = connection.close(code: 3000, reason: _secret);
       expect(_number('__liveCreated[0].addCount'), 4);
       expect(_number('Object.keys(__liveCreated[0].handlers).length'), 4);
+      // Shutdown schedules cleanup after listen has returned. Observe the
+      // local close before simulating the peer's reply.
+      await Future<void>.microtask(() {});
+      expect(_number('__liveCreated[0].closeCount'), 1);
       _run("__liveCreated[0].peerClose(4004, '$_secret');");
       await closing;
       await connection.done;
@@ -110,6 +114,25 @@ void main() {
       expect(connection.toString(), isNot(contains(_secret)));
     },
   );
+  test(
+    'peer closing before scheduled shutdown needs no second close',
+    () async {
+      final socket = await connectLiveWebSocket(
+        Uri.parse('wss://example.invalid/proxy'),
+      );
+      final connection = LiveSidebandConnection(socket);
+      final closing = connection.close(code: 3000, reason: _secret);
+      _run("__liveCreated[0].peerClose(4004, '$_secret');");
+      await closing;
+      await connection.done;
+      expect(connection.closeCode, 4004);
+      expect(connection.closeReason, _secret);
+      expect(_number('__liveCreated[0].closeCount'), 0);
+      expect(_number('__liveCreated[0].removeCount'), 4);
+      expect(_number('Object.keys(__liveCreated[0].handlers).length'), 0);
+    },
+  );
+
   test(
     'browser timed-out owned close detaches DOM listeners without a fabricated peer close',
     () async {

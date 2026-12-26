@@ -482,9 +482,6 @@
     "main": [
       "AdditionalTools",
       "AdditionalToolsItemParam",
-      "AdminApiKey",
-      "AdminApiKeyCreateResponse",
-      "AuditLog",
       "AuditLogEventType",
       "ChatCompletionAllowedToolsChoice",
       "ChatCompletionNamedToolChoice",

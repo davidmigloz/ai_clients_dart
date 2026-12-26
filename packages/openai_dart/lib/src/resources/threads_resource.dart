@@ -11,7 +11,7 @@ import 'runs_resource.dart';
 ///
 /// Threads represent conversations with an assistant.
 ///
-/// Access this resource through [OpenAIClient.beta.threads].
+/// Access this resource through `OpenAIClient.beta.threads`.
 ///
 /// ## Example
 ///

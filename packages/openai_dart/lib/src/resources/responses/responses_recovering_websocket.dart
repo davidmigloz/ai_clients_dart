@@ -176,6 +176,7 @@ class ResponsesRecoveringWebSocket implements WebSocket {
   Future<void>? _closeFuture;
   static final Object _cancelledSignal = Object();
 
+  /// WebSocket events delivered across connection recovery attempts.
   @override
   Stream<WebSocketEvent> get events => _events.stream;
 

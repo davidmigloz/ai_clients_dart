@@ -113,19 +113,10 @@ EXPECTED_DOC_EXCLUSIONS = {
             "assistants",
             "base_resource",
             "beta",
-            "chatkit",
-            "completions",
-            "containers",
-            "conversations",
-            "inputTokens",
             "messages",
-            "models",
             "runs",
-            "skills",
             "streaming",
             "threads",
-            "uploads",
-            "vectorStores",
         ],
         "excluded_from_examples": [],
     },
@@ -197,10 +188,18 @@ class MigratedSkillContractTests(unittest.TestCase):
         config = load_toolkit_config(config_dir)
         _, spec = config.get_spec("main")
         self.assertEqual(spec.fetch_mode, "remote")
-        self.assertEqual(
-            spec.url,
-            "https://raw.githubusercontent.com/openai/openai-openapi/main/openapi.json",
-        )
+        metadata = json.loads((config.package_root / "specs/spec_metadata.json").read_text())["specs"]["main"]
+        revision = metadata["source_commit"]
+        self.assertRegex(revision, r"^[0-9a-f]{40}$")
+        self.assertEqual(spec.url, f"https://raw.githubusercontent.com/openai/openai-openapi/{revision}/openapi.json")
+        self.assertEqual(spec.url, metadata["source_url"])
+        raw = json.loads((config_dir / "specs.json").read_text())["specs"]["main"]
+        python_ref = raw["audit"]["reference_impl"]["ref"]
+        self.assertRegex(python_ref, r"^[0-9a-f]{40}$")
+        self.assertEqual(python_ref, metadata["verified_sdks"]["python"]["commit"])
+        import hashlib
+        digest = hashlib.sha256(config.canonical_spec_path("main").read_bytes()).hexdigest()
+        self.assertEqual(digest, metadata["canonical_sha256"])
         self.assertEqual(config.preflight, {})
 
     def test_anthropic_stages_hash_pinned_local_snapshot(self) -> None:

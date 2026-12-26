@@ -26,6 +26,8 @@ Dart and Flutter client for the **[OpenAI API](https://platform.openai.com/docs/
   - [Advanced Responses workflows](#advanced-responses-workflows)
   - [Live and Realtime](#live-and-realtime)
   - [Agents and Vaults](#agents-and-vaults)
+  - [Organization administration](#organization-administration)
+  - [Legacy and retiring APIs](#legacy-and-retiring-apis)
 - [Error Handling](#error-handling)
 - [Examples](#examples)
 - [API Coverage](#api-coverage)
@@ -40,7 +42,8 @@ Dart and Flutter client for the **[OpenAI API](https://platform.openai.com/docs/
 - Responses API: text generation, streaming, conversations, structured output, vision, and tool calling.
 - Chat Completions, Decisions, embeddings, and image and audio generation.
 - Built-in web search, file search, Code Interpreter, computer use, and custom tools.
-- Files, batches, signed webhooks, and safety resources.
+- Files, batches, vector search, signed webhooks, and safety resources.
+- Organization and project administration through a separate Admin client.
 - Realtime and Live sessions, persistent Responses WebSockets, Agents, and Vaults.
 - Pure Dart support for Dart and Flutter on mobile, desktop, web, and servers.
 
@@ -1108,8 +1111,8 @@ Future<void> main() async {
 ```
 
 For binary files use `await client.files.content(id)`. For text use
-`retrieveContent`. Both buffer the whole file. A file's byte count may be
-unknown. Use `waitForProcessing` when a backend reports processing status,
+`retrieveContent`. Both buffer the whole file. The `bytes` key must be present. Its value
+can be null when the size is unknown. Use `waitForProcessing` when a backend reports processing status,
 then check the returned status for failure or deletion. Pass a list page's
 `lastId` to `after` if `hasMore == true`. Files and completed uploads
 accept a creation-relative expiration from one hour to thirty days.
@@ -1136,7 +1139,7 @@ OpenAI shut down self-serve fine-tuning on December 15, 2026. Job history,
 checkpoint permissions, standalone graders and training limits return HTTP 410.
 Existing permissions remain in effect. Use `client.models.list()` to find
 accessible models. You can run inference until the base model shuts down.
-The job methods remain available for compatible backends.
+The job methods on `client.fineTuning` remain available for compatible backends.
 [Service changes](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning)
 
 → [Historical example](example/fine_tuning_example.dart)
@@ -2037,6 +2040,18 @@ Use `client.vaults` and `.credentials` to store or rotate OAuth, bearer, and hos
 
 </details>
 
+<details>
+<summary><b>How do I manage reusable skills?</b></summary>
+
+Use `client.skills.list(limit: 10)` to find a skill and
+`client.skills.versions.list(skillId)` to inspect its versions.
+Download the selected archive with `retrieveContent`. Review the contents
+before changing the default version for other callers.
+
+→ [Skills example](example/skills_example.dart)
+
+</details>
+
 <a id="how-do-i-start-a-chatkit-session"></a>
 <details>
 <summary><b>How do I start a ChatKit session?</b></summary>
@@ -2057,7 +2072,7 @@ final session = await client.chatkit.sessions.create(
 final threads = await client.chatkit.threads.list(user: userId);
 ```
 
-Pass a lifetime of 1 to 600 seconds. Use `threads.items.list(threadId)`
+Pass a lifetime of 1 to 600 seconds. Use `client.chatkit.threads.items.list(threadId)`
 to inspect messages, widget definitions, client tool calls and tasks.
 Older unprefixed items still expose the original JSON and category helpers.
 
@@ -2116,6 +2131,8 @@ Use `amountOrNull` for dimension-only rows with no billed amount.
 The optional `listAmount` includes signed adjustments before discounts
 and is unavailable for buckets before December 17, 2026 UTC.
 
+→ [Offline project policy example](example/admin_management_example.dart)
+
 </details>
 
 <details>
@@ -2130,7 +2147,7 @@ A successful test dispatch can still produce a receiver error. Inspect
 `receiverSucceeded` and `statusCode`. Project webhook subscriptions use
 the separate project client.
 
-[Offline example for expiry and webhook testing](example/admin_management_example.dart)
+→ [Offline example for expiry and webhook testing](example/admin_management_example.dart)
 
 </details>
 
@@ -2266,6 +2283,17 @@ identity provider and OpenAI's token exchange.
 </details>
 
 ### Legacy and retiring APIs
+
+<details>
+<summary><b>Can I keep using a legacy Completions backend?</b></summary>
+
+The `client.completions.create` and `createStream` bindings remain available
+for compatible providers. Confirm model availability with your provider.
+For new hosted applications, start with `client.responses.create`.
+
+→ [Legacy Completions example](example/completions_example.dart)
+
+</details>
 
 <a id="upcoming-openai-retirements"></a>
 <details>
@@ -2505,35 +2533,40 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 
 | API | Support |
 | --- | --- |
-| Responses | HTTP and SSE, persistent WebSockets, bounded lane sessions, steering, opt-in connection recovery, and beta tool-result injection |
+| Responses | HTTP, SSE, stored stream resumption, conversations, configuration updates, tool results, WebSockets, steering, recovery and beta injection |
 | Chat Completions | Generation, streaming and stored completion management |
-| Decisions | Predicate, choice, and score questions |
+| Decisions | Predicate, choice and score questions |
 | Embeddings | Text vectors with dimension control |
-| Images | Generation, editing, and streaming |
-| Audio | Speech, transcription, translation, voice consents, prompt/sample voice creation, and saved voice deletion; consent phrase lookup remains untyped |
-| Videos | Retained compatibility types; API shut down September 24, 2026 |
-| Realtime | WebSocket and WebRTC sessions, typed response input references, noise strength, Translation sockets, and opt-in recovery with explicit pending delivery |
-| Live | HTTP call controls, recordings, WebSockets, native Decisions delegation/triggers, audio fixtures, SIP DTMF, forks, transcript helpers, and opt-in recovery with fresh startup gating |
-| Files and Uploads | File management and large multipart uploads |
+| Images | Generation, JSON and multipart edits, edit continuation and streaming |
+| Audio | Speech, transcription, translation, voice consents, custom voice creation and deletion |
+| Videos | Compatibility types for the service that shut down September 24, 2026 |
+| Realtime | WebSocket and WebRTC sessions, translation sockets, transcription updates, item retrieval, typed notifications and opt-in recovery |
+| Live | HTTP call controls, recordings, WebSockets, Responses and Decisions delegation, camera fragments, usage, SIP DTMF, forks and recovery |
+| Files and Uploads | Binary downloads, processing waits, expiry and multipart uploads |
 | Batches | Asynchronous batch processing |
-| Models | Listing and retrieval |
+| Models | Cursor-based listing and retrieval |
 | Moderations | Text and image moderation, plus model-specific image classification |
-| Fine-tuning | Legacy bindings; OpenAI shut down self-serve fine-tuning endpoints December 15, 2026 |
-| Evals | Legacy bindings; OpenAI Evals shut down November 30, 2026 |
+| Fine-tuning | Compatibility bindings for self-serve endpoints that shut down December 15, 2026 |
+| Evals | Compatibility bindings for the service that shut down November 30, 2026 |
 | Conversations | Conversation and item management |
-| Containers | Memory, network policy, skills, and files |
+| Containers | Memory, network policy, skills and files |
 | Content Provenance Checks | C2PA and SynthID inspection |
-| Webhooks | Local signed verification and project endpoint management |
-| Safety | Read-only project alerts, organization cases, and typed monitoring details |
-| Agents | Saved agents, context settings, action review, durable sessions, scheduled automations and invocations, metadata filters, root/child history, hosted environments, portable file preparation, explicit staging, and completed-result artifacts |
+| Webhooks | Local signed verification, project endpoints and separate organization subscriptions |
+| Safety | Read-only project alerts, organization cases and typed monitoring details |
+| Agents | Saved agents, environments, durable sessions, outcomes and evaluations, scheduled automations, action review, subagent history, files and artifacts |
 | Vaults | Vault management and write-only credentials |
-| Organization Admin | Separate Admin credentials for project service tiers and API keys, external keys and storage, workload identity federation, and Decisions usage |
-| ChatKit Beta and Skills | Sessions/threads and skills management |
-| Assistants, Threads, Messages, and Runs | Historical types; Assistants API retired; separate import |
+| Organization Admin | Separate Admin credentials for projects, membership, roles, keys, federation, storage, policies, certificates, audit logs, spending limits, usage and costs |
+| ChatKit Beta and Skills | Sessions, typed thread items and skill versions |
+| Assistants, Threads, Messages and Runs | Historical types through a separate import |
 | Vector Stores | Semantic search, attributes, file content and batch ingestion |
-| Completions | Legacy compatibility API; prefer Responses |
+| Completions | Legacy compatibility API. Prefer Responses for new applications. |
 
-Some Responses tool/configuration details and historical administration APIs remain outside current coverage. See the [completed October alignment and remaining limits](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/specs/api-alignment-2026-10-31/README.md) for the detailed scope.
+Access depends on the account and project. Applications supply the current
+voice consent phrase and manage WebRTC media. Workload identity exchange
+supports native HTTP and SSE. Fleet completion subscriptions are available,
+but deliveries use the unknown-event fallback until a receive schema is
+published. Some retired operations have no binding. See the
+[December verification and remaining limits](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/specs/api-alignment-2026-12-25/verification.md).
 
 </details>
 

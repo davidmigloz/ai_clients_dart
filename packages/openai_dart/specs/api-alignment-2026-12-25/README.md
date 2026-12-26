@@ -1,5 +1,11 @@
 # OpenAI alignment plan · 25 December 2026
 
+See the [delivery receipt](verification.md), [operation evidence](surfaces.tsv),
+[SDK and regression decisions](sdk-compatibility.md) and
+[diagnostic reconciliation](diagnostics.md). The plan below records
+pre-implementation observations. Additional work from the route and schema
+review landed under #809, #811, #815, #821 and #826.
+
 [Tracker #762](https://github.com/davidmigloz/ai_clients_dart/issues/762) freezes
 14.0.0 at b88da47511b49bc96400facaa6cac0429dcd58a9, 22:02 UTC.
 The public library matches the published tag. The [December 12 receipt](../api-alignment-2026-12-12/verification.md)
