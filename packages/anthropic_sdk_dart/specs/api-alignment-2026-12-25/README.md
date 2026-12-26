@@ -91,3 +91,9 @@ python3 packages/anthropic_sdk_dart/specs/api-alignment-2026-12-25/inventory.py 
 ```
 
 Record nonzero statuses. The pre-implementation changed comparison is expected to fail.
+
+## December closeout
+
+See [verification, exceptions and migration decisions](verification.md). The
+[route](routes.tsv) and [schema](schemas.tsv) indexes cover the pinned inventory.
+[Diagnostic changes](diagnostics.tsv) compare the full toolkit reports by identity.

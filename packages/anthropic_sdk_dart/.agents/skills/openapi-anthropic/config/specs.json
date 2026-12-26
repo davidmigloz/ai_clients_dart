@@ -5,7 +5,7 @@
       "audit": {
         "excluded_schemas": [],
         "reference_impl": {
-          "ref": "5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9",
+          "ref": "d95e7cfb36b3e0096bb969283ec6e069e849c8b1",
           "repo": "anthropics/anthropic-sdk-python",
           "resources": {
             "adapter": "python_stainless_resources",
@@ -26,7 +26,7 @@
       "fetch_mode": "local_file",
       "local_file": "openapi.yaml",
       "name": "Anthropic API",
-      "pinned_hash": "690622377a5eedc0e9f2265ed755ee34dc0c52d35b47327f425777a550f45e1e",
+      "pinned_hash": "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456",
       "source_file": "specs/openapi.yaml"
     }
   },

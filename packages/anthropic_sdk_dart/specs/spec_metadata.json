@@ -2,27 +2,63 @@
   "specs": {
     "main": {
       "current_version": "unknown",
-      "file_sha256": "690622377a5eedc0e9f2265ed755ee34dc0c52d35b47327f425777a550f45e1e",
-      "last_fetched": "2026-11-11T21:30:36Z",
+      "file_sha256": "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456",
+      "last_fetched": "2026-12-25T21:54:40Z",
       "source_bundles": {
         "python": {
-          "ref": "5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9",
-          "release": "v2.8.0",
+          "file_sha256": "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456",
+          "ref": "d95e7cfb36b3e0096bb969283ec6e069e849c8b1",
+          "release": "v2.25.0",
           "repository": "anthropics/anthropic-sdk-python",
-          "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9/scripts/mock-spec.json.gz"
+          "source_sha256": "f97025a5d75583b8fea934f586e3a8ab2be6c82fc79fb0aad705a8f2996e4141",
+          "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/d95e7cfb36b3e0096bb969283ec6e069e849c8b1/scripts/mock-spec.json.gz"
+        },
+        "rust": {
+          "file_sha256": "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456",
+          "ref": "cbd6d0425d26d8bfa6bb083ccfaff1932111d39c",
+          "release": "v0.5.0",
+          "repository": "anthropics/anthropic-sdk-rust",
+          "source_sha256": "f97025a5d75583b8fea934f586e3a8ab2be6c82fc79fb0aad705a8f2996e4141",
+          "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-rust/cbd6d0425d26d8bfa6bb083ccfaff1932111d39c/scripts/mock-spec.json.gz"
         },
         "typescript": {
-          "ref": "590783078cd961a0df698d9fddc0275c65ff3afd",
-          "release": "sdk-v1.8.0",
+          "file_sha256": "eaba596189c7daf09d813ead9fe7f292bbebc4b4da24c934320d79beba28c456",
+          "ref": "36669d1d1fb1e2fc17c687b97b3cf6291d5ee919",
+          "release": "sdk-v1.25.0",
           "repository": "anthropics/anthropic-sdk-typescript",
-          "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-typescript/590783078cd961a0df698d9fddc0275c65ff3afd/scripts/mock-spec.json.gz"
+          "source_sha256": "f97025a5d75583b8fea934f586e3a8ab2be6c82fc79fb0aad705a8f2996e4141",
+          "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-typescript/36669d1d1fb1e2fc17c687b97b3cf6291d5ee919/scripts/mock-spec.json.gz"
         }
       },
-      "source_cutoff": "2026-11-11",
-      "source_sha256": "3e2a4bbb5c9cfad58b39bb801086ce65436a7f88c6b04b9dca0f626d6113537e",
-      "source_url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9/scripts/mock-spec.json.gz",
-      "title": "Anthropic API",
+      "source_cutoff": "2026-12-25",
+      "source_sha256": "f97025a5d75583b8fea934f586e3a8ab2be6c82fc79fb0aad705a8f2996e4141",
+      "source_url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-rust/cbd6d0425d26d8bfa6bb083ccfaff1932111d39c/scripts/mock-spec.json.gz",
+      "title": "Claude API",
       "version_history": [
+        {
+          "fetched_at": "2026-11-11T21:30:36Z",
+          "file_sha256": "690622377a5eedc0e9f2265ed755ee34dc0c52d35b47327f425777a550f45e1e",
+          "pinned_hash": "690622377a5eedc0e9f2265ed755ee34dc0c52d35b47327f425777a550f45e1e",
+          "source_bundles": {
+            "python": {
+              "ref": "5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9",
+              "release": "v2.8.0",
+              "repository": "anthropics/anthropic-sdk-python",
+              "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9/scripts/mock-spec.json.gz"
+            },
+            "typescript": {
+              "ref": "590783078cd961a0df698d9fddc0275c65ff3afd",
+              "release": "sdk-v1.8.0",
+              "repository": "anthropics/anthropic-sdk-typescript",
+              "url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-typescript/590783078cd961a0df698d9fddc0275c65ff3afd/scripts/mock-spec.json.gz"
+            }
+          },
+          "source_cutoff": "2026-11-11",
+          "source_sha256": "3e2a4bbb5c9cfad58b39bb801086ce65436a7f88c6b04b9dca0f626d6113537e",
+          "source_url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/5139cf2e7d07aa618a6c30b7e0c712f10ccb5ad9/scripts/mock-spec.json.gz",
+          "title": "Anthropic API",
+          "version": "unknown"
+        },
         {
           "fetched_at": "2026-09-01T22:18:01.828488Z",
           "file_sha256": "a247996d52c269f7ec74f8c1129206fa2360fecaa3d109eac462cce10c188bd0",
