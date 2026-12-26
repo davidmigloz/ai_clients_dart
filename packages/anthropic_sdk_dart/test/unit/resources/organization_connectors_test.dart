@@ -72,7 +72,6 @@ void main() {
         authProvider: ApiKeyProvider('fixture-admin-key'),
         workspaceId: 'ignored',
         defaultHeaders: {'Anthropic-Workspace-Id': 'ignored'},
-        retryPolicy: RetryPolicy(maxRetries: 0),
       ),
       httpClient: transport,
     );
@@ -291,21 +290,79 @@ void main() {
       check('DELETE', '/connector_request_blocks/dir');
     },
   );
+  test(
+    'global read selectors cannot silently retarget connector writes',
+    () async {
+      for (final base in [true, false]) {
+        final client = AnthropicClient(
+          config: AnthropicConfig(
+            baseUrl: base
+                ? 'https://example.test?organization_id=org'
+                : 'https://example.test',
+            authProvider: const ApiKeyProvider('fixture-admin-key'),
+            defaultQueryParams: base
+                ? const {}
+                : const {'organization_id': 'org'},
+          ),
+          httpClient: transport,
+        );
+        addTearDown(client.close);
+        final target = client.organization;
+        page(installed);
+        await target.connectors.list();
+        check('GET', '/connectors', query: {'organization_id': 'org'});
+        final before = transport.requests.length;
+        expect(
+          () => target.connectorRequests.approve('dir'),
+          throwsArgumentError,
+        );
+        expect(() => target.connectorRequests.deny('dir'), throwsArgumentError);
+        expect(
+          () => target.connectorRequestBlocks.create('dir'),
+          throwsArgumentError,
+        );
+        expect(
+          () => target.connectorRequestBlocks.delete('dir'),
+          throwsArgumentError,
+        );
+        expect(transport.requests, hasLength(before));
+      }
+    },
+  );
   test('reject malformed replies and retain IDs on partial failures', () async {
     expect(() => org.connectorRequests.approve('..'), throwsArgumentError);
     expect(transport.requests, isEmpty);
-    transport.queueJsonResponse(
-      {
-        'type': 'error',
-        'error': {'type': 'api_error', 'message': 'partial approval'},
-      },
-      statusCode: 503,
-      headers: {'request-id': 'partial'},
-    );
-    await expectLater(
-      org.connectorRequests.approve('dir'),
-      throwsA(isA<ApiException>().having((e) => e.requestId, 'id', 'partial')),
-    );
+    for (final (code, call) in <(String, Future<Object> Function())>[
+      ('block_not_removed', () => org.connectorRequests.approve('dir')),
+      (
+        'block_not_recorded',
+        () => org.connectorRequests.deny('dir', block: true),
+      ),
+      ('block_not_recorded', () => org.connectorRequestBlocks.create('dir')),
+    ]) {
+      final before = transport.requests.length;
+      transport.queueJsonResponse(
+        {
+          'type': 'error',
+          'error': {
+            'type': 'api_error',
+            'message': 'partial',
+            'details': {'error_code': code},
+          },
+        },
+        statusCode: 503,
+        headers: {'request-id': 'request-$before'},
+      );
+      await expectLater(
+        call(),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.requestId, 'id', 'request-$before')
+              .having((e) => e.errorCode, 'code', code),
+        ),
+      );
+      expect(transport.requests, hasLength(before + 1));
+    }
     transport.queueJsonResponse({...installed}..remove('created_by'));
     await expectLater(org.connectors.retrieve('live'), throwsFormatException);
     transport.queueJsonResponse(block);

@@ -177,12 +177,15 @@ final class OrganizationConnectorRequestsResource {
     );
   }
 
-  /// Approves the request. A 503 may mean some changes already took effect.
+  /// Enables the installation, approves all pending members and removes a block.
+  /// A 503 can leave partial changes. With `block_not_removed`, only removing
+  /// the block remains.
   Future<ConnectorRequest> approve(
     String directoryConnectorId, {
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
+    _checkWriteScope(_transport);
     return _transport.send(
       'POST',
       '/connector_requests/${encodePathSegment(directoryConnectorId, 'directoryConnectorId')}/approve',
@@ -193,13 +196,15 @@ final class OrganizationConnectorRequestsResource {
     );
   }
 
-  /// Denies a request. Pass block to prevent new requests as well.
+  /// Denies all pending members. Pass block to prevent new requests as well.
+  /// Denials persist on HTTP 503 even if the block was not recorded.
   Future<ConnectorRequest> deny(
     String directoryConnectorId, {
     bool? block,
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
+    _checkWriteScope(_transport);
     return _transport.send(
       'POST',
       '/connector_requests/${encodePathSegment(directoryConnectorId, 'directoryConnectorId')}/deny',
@@ -260,12 +265,15 @@ final class OrganizationConnectorRequestBlocksResource {
     );
   }
 
-  /// Blocks new requests for this directory connector.
+  /// Denies every pending member and blocks new requests. A block on an
+  /// installed connector takes effect once it is removed. HTTP 503 with
+  /// `block_not_recorded` leaves denials in place without the block.
   Future<ConnectorRequestBlock> create(
     String directoryConnectorId, {
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
+    _checkWriteScope(_transport);
     return _transport.send(
       'POST',
       '/connector_request_blocks/${encodePathSegment(directoryConnectorId, 'directoryConnectorId')}',
@@ -282,6 +290,7 @@ final class OrganizationConnectorRequestBlocksResource {
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
+    _checkWriteScope(_transport);
     return _transport.send(
       'DELETE',
       '/connector_request_blocks/${encodePathSegment(directoryConnectorId, 'directoryConnectorId')}',
@@ -289,6 +298,20 @@ final class OrganizationConnectorRequestBlocksResource {
       requiredBeta: 'ce-connectors-2026-09-16',
       beta: betas.isEmpty ? null : betas.join(','),
       abortTrigger: abortTrigger,
+    );
+  }
+}
+
+// A read selector cannot scope a mutation. Reject it instead of silently
+// performing the operation against the key's own organization.
+void _checkWriteScope(OrganizationTransport transport) {
+  final config = transport.requestBuilder.config;
+  if (config.defaultQueryParams.containsKey('organization_id') ||
+      Uri.parse(
+        config.baseUrl,
+      ).queryParametersAll.containsKey('organization_id')) {
+    throw ArgumentError(
+      'Connector writes require a client without an organization_id query parameter',
     );
   }
 }

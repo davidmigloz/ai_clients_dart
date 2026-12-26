@@ -1779,12 +1779,23 @@ for (final request in page.data) {
 }
 ```
 
+Pass `organizationId` only to reads. Connector writes reject an
+`organization_id` query parameter in the base URL or client defaults.
 Use directory IDs with `connectorRequests` and `connectorRequestBlocks`.
 Use installation IDs with `client.organization.connectors.retrieve` and
 `client.organization.connectors.listRbacRoles` to audit organization connectors.
 Reads can lag writes. Keep filters on subsequent pages and account for
-duplicates if requests change. Approval can partially succeed on HTTP 503.
-Check current state before repeating an operation.
+duplicates if requests change.
+
+Approval enables an installation for the organization, approves all waiting
+members and removes any block. Denial applies to all waiting members.
+Creating a block also denies all pending requests. For an installed
+connector, the block takes effect after removal.
+
+HTTP 503 can leave partial changes in place. With `block_not_removed`
+approval succeeded but the block remains. With `block_not_recorded`
+denials still apply. Inspect the error code and current state before
+repeating the operation.
 
 [Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_connectors_example.dart)
 
