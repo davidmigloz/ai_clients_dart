@@ -792,6 +792,24 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
     });
   }
 
+  /// Requests the full server representation of an item, including its audio.
+  ///
+  /// Listen for `conversation.item.retrieved` or an error on the event stream.
+  void retrieveItem(String itemId, {String? eventId}) {
+    _checkEventId(eventId);
+    send({
+      'type': 'conversation.item.retrieve',
+      'event_id': ?eventId,
+      'item_id': itemId,
+    });
+  }
+
+  void _checkEventId(String? eventId) {
+    if (eventId != null && eventId.runes.length > 512) {
+      throw const FormatException('event_id exceeds 512 characters');
+    }
+  }
+
   /// Deletes a conversation item.
   ///
   /// ## Parameters
@@ -880,8 +898,15 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
   /// ## Parameters
   ///
   /// - [eventId] - Optional event ID.
-  void cancelResponse({String? eventId}) {
-    send({'type': 'response.cancel', 'event_id': ?eventId});
+  /// - [responseId] - Target an in-flight response, including out-of-band
+  ///   responses. Omit to cancel the default conversation response.
+  void cancelResponse({String? eventId, String? responseId}) {
+    _checkEventId(eventId);
+    send({
+      'type': 'response.cancel',
+      'event_id': ?eventId,
+      'response_id': ?responseId,
+    });
   }
 
   /// Sends a function call output.

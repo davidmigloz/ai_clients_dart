@@ -9,6 +9,92 @@ import 'package:web_socket/web_socket.dart' as ws;
 
 void main() {
   test(
+    'Retrieval, cancellation and notification dispatch share one connection',
+    () async {
+      final client = OpenAIClient();
+      addTearDown(client.close);
+      final socket = _Socket();
+      final connection = await client.realtime.connect(
+        model: 'gpt-realtime-2.1-mini',
+        connector: (uri, {headers}) async => socket,
+      );
+      addTearDown(connection.close);
+      final received = expectLater(
+        connection.events,
+        emitsInOrder([
+          isA<ConversationItemDoneEvent>().having(
+            (e) => e.item['id'],
+            'item',
+            'i',
+          ),
+          emitsError(
+            isA<RealtimeProtocolException>().having(
+              (e) => e.toString(),
+              'diagnostic',
+              isNot(contains('PRIVATE')),
+            ),
+          ),
+          isA<ConversationItemRetrievedEvent>().having(
+            (e) => e.item['content'],
+            'audio',
+            isNotEmpty,
+          ),
+          isA<UnknownRealtimeEvent>(),
+        ]),
+      );
+      final item = <String, dynamic>{
+        'id': 'i',
+        'type': 'message',
+        'role': 'user',
+        'content': <Object>[],
+      };
+      socket.emit({
+        'type': 'conversation.item.done',
+        'event_id': 'done',
+        'item': item,
+      });
+      connection
+        ..retrieveItem('i', eventId: 'get')
+        ..cancelResponse(responseId: 'resp', eventId: 'cancel')
+        ..cancelResponse();
+      expect(
+        () => connection.retrieveItem('i', eventId: 'x' * 513),
+        throwsFormatException,
+      );
+      expect(socket.sent.map(jsonDecode).toList(), [
+        {
+          'type': 'conversation.item.retrieve',
+          'item_id': 'i',
+          'event_id': 'get',
+        },
+        {
+          'type': 'response.cancel',
+          'response_id': 'resp',
+          'event_id': 'cancel',
+        },
+        {'type': 'response.cancel'},
+      ]);
+      socket
+        ..emit({
+          'type': 'response.mcp_call_arguments.delta',
+          'delta': 'PRIVATE',
+        })
+        ..emit({
+          'type': 'conversation.item.retrieved',
+          'event_id': 'retrieved',
+          'item': {
+            ...item,
+            'content': [
+              {'type': 'input_audio', 'audio': 'AA=='},
+            ],
+          },
+        })
+        ..emit({'type': 'future.event'});
+      await received;
+    },
+  );
+
+  test(
     'transcription sends nested GA session update with explicit null VAD',
     () async {
       final client = OpenAIClient();

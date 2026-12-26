@@ -24,6 +24,8 @@ export '../audio/transcription.dart'
         TranscriptUsageUnknown,
         TranscriptionLanguage;
 
+part 'realtime_notifications.dart';
+
 /// Base class for all realtime events.
 ///
 /// Events are sent and received over the WebSocket connection.
@@ -129,11 +131,42 @@ sealed class RealtimeEvent {
       'rate_limits.updated' => RateLimitsUpdatedEvent.fromJson(json),
       'error' => ErrorEvent.fromJson(json),
 
-      // Forward-compat: any event we don't model individually
-      // (`conversation.item.done`, `output_audio_buffer.*`,
-      // `mcp_list_tools.*`, `response.mcp_call.*`,
-      // `transcription_session.updated`, `input_audio_buffer.timeout_triggered`,
-      // …) is surfaced as [UnknownRealtimeEvent] preserving the raw JSON.
+      'conversation.item.done' => ConversationItemDoneEvent.fromJson(json),
+      'conversation.item.retrieved' => ConversationItemRetrievedEvent.fromJson(
+        json,
+      ),
+      'input_audio_buffer.dtmf_event_received' =>
+        InputAudioBufferDtmfReceivedEvent.fromJson(json),
+      'input_audio_buffer.timeout_triggered' =>
+        InputAudioBufferTimeoutTriggeredEvent.fromJson(json),
+      'mcp_list_tools.completed' => McpListToolsCompletedEvent.fromJson(json),
+      'mcp_list_tools.failed' => McpListToolsFailedEvent.fromJson(json),
+      'mcp_list_tools.in_progress' => McpListToolsInProgressEvent.fromJson(
+        json,
+      ),
+      'output_audio_buffer.cleared' => OutputAudioBufferClearedEvent.fromJson(
+        json,
+      ),
+      'output_audio_buffer.started' => OutputAudioBufferStartedEvent.fromJson(
+        json,
+      ),
+      'output_audio_buffer.stopped' => OutputAudioBufferStoppedEvent.fromJson(
+        json,
+      ),
+      'response.mcp_call.completed' => ResponseMcpCallCompletedEvent.fromJson(
+        json,
+      ),
+      'response.mcp_call.failed' => ResponseMcpCallFailedEvent.fromJson(json),
+      'response.mcp_call.in_progress' =>
+        ResponseMcpCallInProgressEvent.fromJson(json),
+      'response.mcp_call_arguments.delta' =>
+        ResponseMcpCallArgumentsDeltaEvent.fromJson(json),
+      'response.mcp_call_arguments.done' =>
+        ResponseMcpCallArgumentsDoneEvent.fromJson(json),
+      'transcription_session.created' =>
+        TranscriptionSessionCreatedEvent.fromJson(json),
+      'transcription_session.updated' =>
+        TranscriptionSessionUpdatedEvent.fromJson(json),
       _ => UnknownRealtimeEvent(Map<String, dynamic>.from(json)),
     };
   }
