@@ -15,7 +15,12 @@ extension CurrentProfileActions on CurrentUserProfilesResource {
     Future<void>? abortTrigger,
   }) => _send(
     'POST',
-    EnrollmentUrl.fromJson,
+    (json) {
+      if (json['type'] != 'enrollment_url') {
+        throw const FormatException('Expected enrollment URL');
+      }
+      return EnrollmentUrl.fromJson(json);
+    },
     profileId: userProfileId,
     subpath: '/enrollment_url',
     betas: betas,

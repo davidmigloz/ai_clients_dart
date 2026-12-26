@@ -331,7 +331,18 @@ abstract class _UserProfilesBase extends ResourceBase {
       redirectErrorMessage: 'Unexpected user profile redirect',
       abortTrigger: abortTrigger,
     );
-    return decodeApiJsonResponse(response, decode, utf8Body: true);
+    final T result;
+    try {
+      result = decodeApiJsonResponse(response, decode, utf8Body: true);
+    } on Object catch (error) {
+      // Neither parser source nor cast diagnostics may expose temporary URLs.
+      if ((subpath == '/enrollment_url' || subpath == '/action_urls') &&
+          (error is FormatException || error is TypeError)) {
+        throw const FormatException('Invalid user profile link response');
+      }
+      rethrow;
+    }
+    return result;
   }
 }
 

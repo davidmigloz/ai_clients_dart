@@ -120,6 +120,9 @@ void main() {
       );
       expect(created.profile.id, _id);
       expect(created.policyAttestations['one']!.eligibilityListId, 'elst_one');
+      expect(created.policyAttestations['one']!.type, 'list');
+      expect(created.policyAttestations['two']!.type, 'policy');
+      expect(created.policyAttestations['four']!.type, 'unspecified');
       expect(created.policyAttestations['three']!.type, 'unspecified');
       expect(created.policyAttestations['four']!.toJson(), evidence['four']);
       expect(created.toString(), isNot(contains('elst_one')));
@@ -235,6 +238,114 @@ void main() {
       expect(url.toString(), isNot(contains(url.url)));
     },
   );
+  test(
+    'attestation route requires current fields even for an unnamed profile',
+    () async {
+      for (final field in [
+        'name',
+        'enforcement_status',
+        'enforcement_actions',
+      ]) {
+        transport.queueJsonResponse({
+          ...(_profile()..remove(field)),
+          'policy_attestations': <String, dynamic>{},
+        });
+        await expectLater(
+          profiles.attestations.retrieve(_id),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+
+  test(
+    'required nullable fields in attested profile details preserve explicit nulls',
+    () {
+      Map<String, dynamic> record() => {
+        ..._profile(),
+        'policy_attestations': <String, dynamic>{},
+      };
+      final json = record();
+      json['programs'] = {'cyber': null, 'efs': null};
+      expect(AttestedUserProfile.fromJson(json).toJson(), json);
+      for (final path in [
+        'programs.efs',
+        'programs.cyber',
+        'programs.cyber.requirements',
+        'external_user_details.name_hash',
+        'enforcement_actions.0.expires_at',
+      ]) {
+        final broken = record();
+        final parts = path.split('.');
+        dynamic current = broken;
+        for (final key in parts.take(parts.length - 1)) {
+          current = current is List<dynamic>
+              ? current[int.parse(key)]
+              : (current as Map<String, dynamic>)[key];
+        }
+        (current as Map<String, dynamic>).remove(parts.last);
+        expect(
+          () => AttestedUserProfile.fromJson(broken),
+          throwsFormatException,
+          reason: path,
+        );
+      }
+    },
+  );
+
+  test('current enrollment validates the response discriminator', () async {
+    transport
+      ..queueJsonResponse({
+        ...UserProfilesFixtures.enrollmentUrl(),
+        'type': 'wrong',
+      })
+      ..queueJsonResponse(UserProfilesFixtures.enrollmentUrl()..remove('type'));
+    for (var i = 0; i < 2; i++) {
+      await expectLater(
+        profiles.createEnrollmentUrl(_id),
+        throwsFormatException,
+      );
+    }
+  });
+
+  test(
+    'malformed current and legacy link responses never expose the URL',
+    () async {
+      const link = 'https://example.invalid/synthetic-link';
+      for (final call in <Future<Object> Function()>[
+        () => profiles.createEnrollmentUrl(_id),
+        () => client.userProfiles.createEnrollmentUrl(_id),
+        () => profiles.createActionUrl(
+          _id,
+          action: UserProfileAction.enrollEndUser,
+        ),
+        () => client.userProfiles.createActionUrl(
+          _id,
+          action: UserProfileAction.enrollEndUser,
+        ),
+      ]) {
+        for (final body in [
+          '{"url":"$link"',
+          '{"type":"enrollment_url","url":"$link","expires_at":"$link"}',
+        ]) {
+          transport.queueResponse(MockResponse(body: body));
+          await expectLater(
+            call(),
+            throwsA(
+              isA<FormatException>()
+                  .having((e) => e.source, 'source', isNull)
+                  .having(
+                    (e) => e.toString(),
+                    'description',
+                    isNot(contains(link)),
+                  ),
+            ),
+          );
+        }
+      }
+    },
+  );
+
   test('creates a GA profile with nested details and no beta header', () async {
     final json = _profile();
     transport.queueJsonResponse(json);

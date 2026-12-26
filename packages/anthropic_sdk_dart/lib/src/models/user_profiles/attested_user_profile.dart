@@ -27,14 +27,18 @@ final class PolicyAttestationParams {
 final class PolicyAttestation extends AdminRecord {
   /// Decodes recorded evidence.
   PolicyAttestation.fromJson(Map<String, dynamic> json)
-    : type = adminTag(json),
+    : type = switch (adminTag(json)) {
+        'policy' => 'policy',
+        'list' => 'list',
+        _ => 'unspecified',
+      },
       super(json) {
     eligibilityListId = type == 'list'
         ? readField<String>(json, 'eligibility_list_id')
         : null;
   }
 
-  /// The evidence type, such as list, policy or unspecified.
+  /// Unknown evidence counts as unspecified. The original tag survives in toJson().
   final String type;
 
   /// Matching list version for list evidence.
@@ -46,6 +50,35 @@ final class AttestedUserProfile extends AdminRecord {
   /// Decodes the attestation-enabled response, preserving future fields.
   AttestedUserProfile.fromJson(Map<String, dynamic> json)
     : super(json, type: 'user_profile') {
+    // The undated profile contract requires these even when name is null.
+    readField<String?>(json, 'name');
+    readField<String>(json, 'enforcement_status');
+    final programs = readField<Map<String, dynamic>>(json, 'programs');
+    readField<Map<String, dynamic>?>(programs, 'efs');
+    final cyber = readField<Map<String, dynamic>?>(programs, 'cyber');
+    if (cyber != null) readField<Map<String, dynamic>?>(cyber, 'requirements');
+    final details = readField<Map<String, dynamic>>(
+      json,
+      'external_user_details',
+    );
+    for (final field in [
+      'reference_id',
+      'onboarded_at',
+      'account_status',
+      'entity_type',
+      'country',
+      'name_hash',
+      'email_hash',
+    ]) {
+      readField<String?>(details, field);
+    }
+    for (final item in readField<List<dynamic>>(json, 'enforcement_actions')) {
+      if (item is Map<String, dynamic> &&
+          (item['type'] == 'ban' || item['type'] == 'restriction')) {
+        readField<String?>(item, 'action');
+        readField<String?>(item, 'expires_at');
+      }
+    }
     final evidence = readField<Map<String, dynamic>>(
       json,
       'policy_attestations',
