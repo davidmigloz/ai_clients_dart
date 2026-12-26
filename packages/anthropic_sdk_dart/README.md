@@ -1649,6 +1649,26 @@ try {
 }
 ```
 
+Filter API keys with `principalIds` and `keyTypes`. Include `legacy_admin`
+explicitly to list Admin keys. An empty principal ID matches keys with no
+principal. For workspaces, `userProfileIds` accepts up to ten IDs and
+requires forward pagination with `afterId`.
+
+For Enterprise Frontier Safeguards, pass `betas: ['efs-2026-10-01']` on reads.
+Set `ANTHROPIC_EFS=1` for the workspace example. Workspace creates and updates
+with `inferenceDataPrivacy: WorkspacePrivacyParams(...)` add the beta automatically.
+Omit unchanged members. Disabling human review requires Anthropic approval.
+Use OAuth or a user or service account key for privacy changes. An Admin key
+can only set safeguards storage to `none` under zero data retention when
+that change does not detach storage. Selecting external safeguards storage
+turns retention on. Under zero data retention, use the Console to switch
+to internal safeguards storage. Check current status before relying on changes.
+
+Compliance settings expose read-only `accessTransparency` with the same beta
+when available. Retrieve settings after an update to verify the result. If
+the service cannot read that status, a successful update can report disabled.
+Access Transparency events continue to be captured when Compliance is off.
+
 [Runnable Admin example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_admin_example.dart) · [Claude Admin API](https://platform.claude.com/docs/en/manage-claude/admin-api)
 
 Use an `org:admin` OAuth token for
@@ -1705,6 +1725,8 @@ cap. Set `amount: null` on an Enterprise per-user override to remove the numeric
 cap for that period.
 Approving an increase request applies the new cap and may notify the requester.
 Denying the request leaves the member's cap as configured.
+Inspect `resolution` for automatic approvals and `autoRaise` on configured
+and effective limits for the expiry and reversion amount or inherited limit.
 
 ```dart
 final limits = await admin.organization.spendLimits.listEffective(

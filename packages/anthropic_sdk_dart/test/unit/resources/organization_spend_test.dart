@@ -95,6 +95,67 @@ void main() {
     expect(request.body.isEmpty ? null : jsonDecode(request.body), body);
   }
 
+  test(
+    'automatic increases retain decimal precision and reversion rules',
+    () async {
+      const temporary = {
+        'expires_at': _date,
+        'reverts_to': {'type': 'amount', 'amount': '12345678901234567890'},
+        'spend_limit_increase_request_id': 'slir_fixture',
+      };
+      const resolution = {
+        'type': 'auto_approval',
+        'amount': '555',
+        'currency': 'USD',
+        'increase_amount': '15',
+      };
+      final response = {
+        ..._increase,
+        'resolution': resolution,
+        'spend_summary': {..._effective, 'auto_raise': temporary},
+        'status': 'approved',
+      };
+      transport
+        ..queueJsonResponse(response)
+        ..queueJsonResponse({
+          ...response,
+          'resolution': {'type': 'decision'},
+          'spend_limit': {
+            ..._limit,
+            'auto_raise': {
+              ...temporary,
+              'reverts_to': {'type': 'inherited'},
+            },
+          },
+        });
+      final auto = await spend.increaseRequests.retrieve('slir_fixture');
+      expect(auto.resolution!.increaseAmount, '15');
+      expect(auto.resolution!.amount, '555');
+      expect(auto.spendSummary!.autoRaise!.amount, '12345678901234567890');
+      expect(auto.toJson(), response);
+      final approved = await spend.increaseRequests.approve(
+        'slir_fixture',
+        amount: '555',
+      );
+      expect(approved.resolution!.type, 'decision');
+      expect(approved.spendLimit!.autoRaise!.revertsTo, 'inherited');
+      expect(approved.spendLimit!.autoRaise!.amount, isNull);
+      expect(
+        () => OrganizationSpendResolution.fromJson(const {
+          'type': 'auto_approval',
+        }),
+        throwsFormatException,
+      );
+      final invalid = {
+        ...temporary,
+        'reverts_to': {'type': 'amount'},
+      };
+      expect(
+        () => OrganizationSpendAutoRaise.fromJson(invalid),
+        throwsFormatException,
+      );
+    },
+  );
   test('configured limits preserve preview beta and workspace query', () async {
     transport
       ..queueJsonResponse(_page(_limit, next: 'opaque/+='))

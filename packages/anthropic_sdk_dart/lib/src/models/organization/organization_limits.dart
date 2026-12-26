@@ -223,7 +223,7 @@ enum OrganizationComplianceState {
 /// The current organization compliance settings.
 @immutable
 final class OrganizationComplianceSettings {
-  const OrganizationComplianceSettings._(this.state);
+  const OrganizationComplianceSettings._(this.state, this.accessTransparency);
 
   /// Parses the compliance settings state.
   factory OrganizationComplianceSettings.fromJson(Map<String, dynamic> json) {
@@ -236,8 +236,22 @@ final class OrganizationComplianceSettings {
     );
     return OrganizationComplianceSettings._(
       requiredOrganizationField<String>(state, 'type', model),
+      json.containsKey('access_transparency')
+          ? requiredOrganizationField<String>(
+              requiredOrganizationField<Map<String, dynamic>>(
+                json,
+                'access_transparency',
+                model,
+              ),
+              'type',
+              model,
+            )
+          : null,
     );
   }
+
+  /// Read-only transparency status. Retrieve after updates to confirm it.
+  final String? accessTransparency;
 
   /// The server's state value.
   final String state;
@@ -246,12 +260,16 @@ final class OrganizationComplianceSettings {
   Map<String, dynamic> toJson() => {
     'type': 'compliance_settings',
     'state': {'type': state},
+    if (accessTransparency != null)
+      'access_transparency': {'type': accessTransparency},
   };
 
   @override
   bool operator ==(Object other) =>
-      other is OrganizationComplianceSettings && state == other.state;
+      other is OrganizationComplianceSettings &&
+      state == other.state &&
+      accessTransparency == other.accessTransparency;
 
   @override
-  int get hashCode => state.hashCode;
+  int get hashCode => Object.hash(state, accessTransparency);
 }

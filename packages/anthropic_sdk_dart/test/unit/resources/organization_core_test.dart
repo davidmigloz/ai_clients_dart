@@ -141,6 +141,153 @@ void main() {
     });
   }
 
+  test(
+    'principal filters retain the empty sentinel and expose key types',
+    () async {
+      transport.queueJsonResponse(
+        _page({..._key, 'key_type': 'user'}, 'apikey_fixture'),
+      );
+      final result = await client.organization.apiKeys.list(
+        principalIds: ['u', ''],
+        keyTypes: ['legacy_admin', 'user'],
+      );
+      expect(transport.lastRequest!.url.queryParametersAll, {
+        'principal_ids[]': ['u', ''],
+        'key_types[]': ['legacy_admin', 'user'],
+      });
+      expect(result.data.single.keyType, 'user');
+      expect(result.data.single.toJson()['key_type'], 'user');
+      expect(
+        OrganizationApiKey.fromJson(_key).toJson(),
+        isNot(contains('key_type')),
+      );
+    },
+  );
+
+  test(
+    'privacy requests opt in, update only selected members and retain unknowns',
+    () async {
+      const beta = 'efs-2026-10-01';
+      const privacy = {
+        'safeguards_storage': {'type': 'external', 'external_storage_id': 's'},
+        'human_review': {'type': 'disabled'},
+        'transcripts_storage': {'type': 'future', 'detail': 'x'},
+      };
+      final record = {..._workspaceRecord, 'inference_data_privacy': privacy};
+      final workspaces = client.organization.workspaces;
+      transport
+        ..queueJsonResponse(_page(record, _workspace))
+        ..queueJsonResponse(record)
+        ..queueJsonResponse(record)
+        ..queueJsonResponse(record)
+        ..queueJsonResponse(record);
+      final list = await workspaces.list(
+        userProfileIds: ['a', 'b'],
+        afterId: 'c',
+        betas: [beta],
+      );
+      expect(transport.lastRequest!.url.queryParametersAll, {
+        'after_id': ['c'],
+        'user_profile_ids[]': ['a', 'b'],
+      });
+      expect(list.data.single.inferenceDataPrivacy!.humanReview, 'disabled');
+      final created = await workspaces.create(
+        name: 'team',
+        inferenceDataPrivacy: WorkspacePrivacyParams(
+          safeguardsStorage: WorkspaceStorageParams.external('s'),
+          humanReview: false,
+        ),
+        betas: ['caller'],
+      );
+      expect(
+        created.inferenceDataPrivacy!.safeguardsStorage!.externalStorageId,
+        's',
+      );
+      expect(jsonDecode((transport.lastRequest! as http.Request).body), {
+        'name': 'team',
+        'inference_data_privacy': {
+          'safeguards_storage': {
+            'type': 'external',
+            'external_storage_id': 's',
+          },
+          'human_review': {'type': 'disabled'},
+        },
+      });
+      final updated = await workspaces.update(
+        _workspace,
+        inferenceDataPrivacy: const WorkspacePrivacyParams(
+          safeguardsStorage: WorkspaceStorageParams.none(),
+          transcriptsStorage: WorkspaceStorageParams.internal(),
+        ),
+      );
+      expect(updated.inferenceDataPrivacy!.transcriptsStorage!.type, 'future');
+      expect(updated.toJson()['inference_data_privacy'], privacy);
+      expect(jsonDecode((transport.lastRequest! as http.Request).body), {
+        'inference_data_privacy': {
+          'safeguards_storage': {'type': 'none'},
+          'transcripts_storage': {'type': 'internal'},
+        },
+      });
+      await workspaces.retrieve(_workspace, betas: [beta]);
+      await workspaces.archive(_workspace, betas: [beta]);
+      expect(transport.requests.map((r) => r.headers['anthropic-beta']), [
+        beta,
+        'caller,$beta',
+        beta,
+        beta,
+        beta,
+      ]);
+      expect(
+        () => workspaces.list(beforeId: 'b', userProfileIds: ['a']),
+        throwsArgumentError,
+      );
+      expect(
+        () => workspaces.list(userProfileIds: List.filled(11, 'a')),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkspaceInferenceDataPrivacy.fromJson(const {
+          'safeguards_storage': {'type': 'external'},
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => OrganizationWorkspace.fromJson({
+          ...record,
+          'inference_data_privacy': null,
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'access transparency is read-only and distinct from compliance state',
+    () async {
+      const response = {
+        'type': 'compliance_settings',
+        'state': {'type': 'disabled'},
+        'access_transparency': {'type': 'enabled'},
+      };
+      transport
+        ..queueJsonResponse(response)
+        ..queueJsonResponse(response);
+      const flags = ['efs-2026-10-01'];
+      final settings = client.organization.complianceSettings;
+      final result = await settings.update(
+        OrganizationComplianceState.disabled,
+        betas: flags,
+      );
+      expect(result.accessTransparency, 'enabled');
+      expect(jsonDecode((transport.lastRequest! as http.Request).body), {
+        'state': {'type': 'disabled'},
+      });
+      expect((await settings.retrieve(betas: flags)).toJson(), response);
+      for (final req in transport.requests) {
+        expect(req.headers['anthropic-beta'], flags.single);
+      }
+    },
+  );
   route('GET', '/me', (org) => org.retrieve(), {
     'type': 'organization',
     'id': 'org_fixture',

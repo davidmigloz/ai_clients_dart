@@ -19,7 +19,21 @@ Future<void> main() async {
     stdout.writeln('Organization: ${organization.name}');
 
     final workspaces = client.organization.workspaces;
-    final first = await workspaces.list(limit: 10, includeDefault: true);
+    // Opt in only for organizations with Enterprise Frontier Safeguards.
+    final betas = [
+      if (Platform.environment['ANTHROPIC_EFS'] == '1') 'efs-2026-10-01',
+    ];
+    final first = await workspaces.list(
+      limit: 10,
+      includeDefault: true,
+      betas: betas,
+    );
+    if (betas.isNotEmpty) {
+      final count = first.data
+          .where((workspace) => workspace.inferenceDataPrivacy != null)
+          .length;
+      stdout.writeln('Workspaces with privacy settings on this page: $count');
+    }
     stdout.writeln('Workspaces on the first page: ${first.data.length}');
     final cursor = first.lastId;
     if (first.hasMore && cursor != null) {
@@ -27,6 +41,7 @@ Future<void> main() async {
         limit: 10,
         includeDefault: true,
         afterId: cursor,
+        betas: betas,
       );
       stdout.writeln('Workspaces on the next page: ${next.data.length}');
     }

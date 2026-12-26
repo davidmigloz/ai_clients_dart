@@ -225,9 +225,20 @@ final class DeletedOrganizationRbacGroupMember {
 /// A custom role and its display metadata.
 @immutable
 final class OrganizationRbacRole {
-  /// Parses a custom role.
+  /// Parses a built-in or custom role.
   OrganizationRbacRole.fromJson(Map<String, dynamic> json)
-    : id = requiredOrganizationField<String>(json, 'id', 'RBAC role'),
+    : source = json.containsKey('source')
+          ? requiredOrganizationField<String>(
+              requiredOrganizationField<Map<String, dynamic>>(
+                json,
+                'source',
+                'RBAC role',
+              ),
+              'type',
+              'RBAC source',
+            )
+          : null,
+      id = requiredOrganizationField<String>(json, 'id', 'RBAC role'),
       displayName = requiredOrganizationField<String>(
         json,
         'display_name',
@@ -242,6 +253,9 @@ final class OrganizationRbacRole {
       ) {
     checkOrganizationType(json, 'rbac_role');
   }
+
+  /// Built-in, custom or a new type. Absent on older responses.
+  final String? source;
 
   /// The role's tagged ID.
   final String id;
@@ -259,6 +273,7 @@ final class OrganizationRbacRole {
   Map<String, dynamic> toJson() => {
     'type': 'rbac_role',
     'id': id,
+    if (source != null) 'source': {'type': source},
     'display_name': displayName,
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -267,13 +282,15 @@ final class OrganizationRbacRole {
   @override
   bool operator ==(Object other) =>
       other is OrganizationRbacRole &&
+      source == other.source &&
       id == other.id &&
       displayName == other.displayName &&
       createdAt == other.createdAt &&
       updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, displayName, createdAt, updatedAt);
+  int get hashCode =>
+      Object.hash(source, id, displayName, createdAt, updatedAt);
 }
 
 /// The organization or connector resource addressed by an RBAC permission.
