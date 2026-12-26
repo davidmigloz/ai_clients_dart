@@ -263,16 +263,16 @@ void main() {
       expect(cleared.parallelToolCalls, true);
     });
 
-    test('toString includes key fields', () {
+    test('toString keeps configuration private', () {
       const request = RealtimeSessionCreateRequest(
         model: 'gpt-realtime-2',
         instructions: 'hi',
         parallelToolCalls: true,
       );
       final str = request.toString();
-      expect(str, contains('gpt-realtime-2'));
-      expect(str, contains('hi'));
-      expect(str, contains('parallelToolCalls: true'));
+      expect(str, isNot(contains('gpt-realtime-2')));
+      expect(str, isNot(contains('hi')));
+      expect(str, isNot(contains('parallelToolCalls: true')));
     });
   });
 
@@ -462,10 +462,7 @@ void main() {
     test('function variant roundtrips', () {
       const choice = RealtimeToolChoice.function('get_weather');
       final json = choice.toJson();
-      expect(json, {
-        'type': 'function',
-        'function': {'name': 'get_weather'},
-      });
+      expect(json, {'type': 'function', 'name': 'get_weather'});
       expect(
         RealtimeToolChoice.fromJson(json),
         const RealtimeToolChoiceFunction('get_weather'),

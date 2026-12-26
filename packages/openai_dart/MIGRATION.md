@@ -6,6 +6,22 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Realtime HTTP
+
+Handle nullable `RealtimeClientSecretCreateRequest.session` and
+`RealtimeSessionCreateRequest.model` when reading requests. Omission uses
+server defaults. Passing `model: null` to `copyWith` now clears the model.
+Implementers should accept `Object?` for that parameter and add
+`toSessionJson()`. Implementers of `RealtimeTool` need `mcpServer` and
+`toRequestJson()`. Supply one named MCP destination and keep credentials
+in the options for that server. Add `RealtimeToolChoiceMcp` to exhaustive switches.
+Use `RealtimeTool.mcp` for server configuration. Realtime function choices
+now emit the GA top-level `name` and still read the older nested shape.
+Session types must match their request family. Use `created_at` and
+10 to 7200 seconds for secret expiry. Update mocks of `RealtimeCallsResource`
+for `createWithResponse` and `createSdp`. Default SIP acceptance sends the
+realtime discriminator and hangup sends an empty body.
+
 ## Unreleased Realtime events
 
 Extend exhaustive switches on `RealtimeEvent` with `RealtimeNotification`.
