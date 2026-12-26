@@ -146,6 +146,8 @@ Canonical URL: https://github.com/davidmigloz/ai_clients_dart/blob/main/packages
 
 > Dart client for the Mistral AI API with chat completions, streaming, tool calling, multimodal inputs, TTS, voice management, reasoning effort, embeddings, OCR, and more.
 
+For this package version, run `dart run skills@ get` to install `mistralai-dart-chat`, `mistralai-dart-error-handling`, `mistralai-dart-ocr`, `mistralai-dart-responses`, `mistralai-dart-setup`.
+
 #### Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/README.md) (~6.9k tokens): Primary package documentation with installation, configuration, and usage examples.
@@ -186,7 +188,7 @@ Canonical URL: https://github.com/davidmigloz/ai_clients_dart/blob/main/packages
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/mistralai_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~49.6k tokens**
+**Total: ~49.7k tokens**
 
 ## Source: packages/ollama_dart/llms.txt
 
