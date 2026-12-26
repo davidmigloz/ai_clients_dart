@@ -33,6 +33,7 @@ verification belong in the tracker after merge.
 | [#813](https://github.com/davidmigloz/ai_clients_dart/pull/813) | ChatKit sessions and thread items | [`894f75ebf`](https://github.com/davidmigloz/ai_clients_dart/commit/894f75ebf914d82c1c15e6f3a3e0cc905173c214) | [`bb2decb67`](https://github.com/davidmigloz/ai_clients_dart/commit/bb2decb676dfb4fee572039ae0487ebeb9b79af5) |
 | [#817](https://github.com/davidmigloz/ai_clients_dart/pull/817) | Stored Responses streaming | [`14ae39ccb`](https://github.com/davidmigloz/ai_clients_dart/commit/14ae39ccb852e0c5dc0d86226bf93611fbc6e2fd) | [`0e4a7d605`](https://github.com/davidmigloz/ai_clients_dart/commit/0e4a7d605909503dfbece2b319d731e05cd5877e) |
 | [#822](https://github.com/davidmigloz/ai_clients_dart/pull/822) | Realtime event coverage | [`6265f4f4a`](https://github.com/davidmigloz/ai_clients_dart/commit/6265f4f4ad98b63bfd2b76889119d53244902b4e) | [`71066aa9a`](https://github.com/davidmigloz/ai_clients_dart/commit/71066aa9aeb4ddae899113d622652e2a5105d8e4) |
+| [#828](https://github.com/davidmigloz/ai_clients_dart/pull/828) | Realtime HTTP secrets, signaling and tools | [`3942c6aea`](https://github.com/davidmigloz/ai_clients_dart/commit/3942c6aea5269aa58de1dc05d3697bc9cc11379c) | [`febf89732`](https://github.com/davidmigloz/ai_clients_dart/commit/febf897325aac6fb0f2820c73b6d57b54d0cc85d) |
 
 ## Reproduction and limits
 
@@ -80,7 +81,7 @@ warnings and infos, in that order. Consistency counts are errors and warnings.
 | Baseline full | 1781 | 1522 / 270 / 442 | 0 / 129 | 12 |
 | Empty changed control | 0 | 0 / 0 / 0 | 0 / 0 | 12 |
 | Candidate before implementation, changed | 71 | 250 / 36 / 41 | 112 / 60 | 12 |
-| Promotion full | 2044 | 2212 / 370 / 522 | 0 / 136 | 12 |
+| Promotion full | 2044 | 2212 / 370 / 521 | 0 / 136 | 12 |
 | Promotion changed | 157 | 233 / 37 / 72 | 26 / 69 | 12 |
 
 Before promotion the intermediate squashes retained their own committed spec.
@@ -95,7 +96,7 @@ The final audit including exclusions runs with the original CLI. Adding
 source locations to fileless manual decisions removed the preparation crash.
 The Python adapter reports ok at the pinned revision, 134 resource groups,
 137 exported types and zero individual methods. It compares 59 Dart resource
-groups and 2,601 types after Realtime additions. Use the independent
+groups and 2,603 types after Realtime additions. Use the independent
 392-method Python index and route ledger to compensate for the grouping
 limitation. See [diagnostics](diagnostics.md) for all 26 changed consistency
 errors, 49 skips and the review of newly visible findings. The residual
@@ -104,12 +105,12 @@ verifier debt has its own [follow-up](https://github.com/davidmigloz/ai_clients_
 ## Offline verification
 
 - Dart 3.14.2 VM, formatter, fixes and fatal-info analysis. Full unit suite
-  passed 27,236 cases with three unset-key configuration skips. Earlier
+  passed 27,247 cases with three unset-key configuration skips. Earlier
   baseline runs under load hit subprocess deadlines and a short HTTP/2
   fixture timeout. Repeated with a three-minute test timeout. The loopback
   drain assertion has a larger budget. Full suites also caught and verified
   corrections to SSE media and explicit private exception causes in #817.
-- Focused compiled checks passed 467 per target on Node and 480 per target
+- Focused compiled checks passed 478 per target on Node and 491 per target
   on Chrome, each with dart2js and dart2wasm. Chrome includes real browser
   execution of the Live and Realtime WebSocket harnesses. The close tests
   cover both local scheduling orders. Browser custom auth headers still

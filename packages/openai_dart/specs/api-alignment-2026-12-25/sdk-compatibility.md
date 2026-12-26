@@ -75,6 +75,23 @@ Transport, header and compatibility checks use mock clients and local
 fixtures. They cannot establish account entitlements or confirm actual
 shutdown responses. HTTP/2 adoption remains under [#408](https://github.com/davidmigloz/ai_clients_dart/issues/408).
 
+## Realtime HTTP
+
+The [Node call encoder](https://github.com/openai/openai-node/blob/bad04b40315e0c387335a8749224e4f3243eeaa7/src/resources/realtime/calls.ts)
+and [Python resource](https://github.com/openai/openai-python/blob/81c165b9793f72bc6d5f1d55ba318b2adde8a27f/src/openai/resources/realtime/calls.py)
+send typed SDP and JSON parts. Use `createWithResponse` for header access and
+`createSdp` for the raw SDP variant documented in OpenAPI. A browser might
+hide Location. Auth is supplied by the calling client. SIP controls preserve
+opaque IDs. Check the mock requests, FINEST logging, malformed replies and
+provider failures in `test/unit/resources/realtime_http_test.dart`.
+
+Realtime client secrets and GA session models support server defaults.
+The tool choice decoder accepts the historical nested function name and
+emits the flat GA field. Outbound MCP settings require a single destination.
+The receiver retains partial server data. This transport does not revive
+the retired saved prompt service. The configured MCP provider and
+connection setup remain the application's responsibility.
+
 ## Realtime envelope reconciliation
 
 [#821](https://github.com/davidmigloz/ai_clients_dart/issues/821) covers the

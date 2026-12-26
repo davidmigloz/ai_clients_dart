@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 PACKAGE = ROOT.parents[1]
 PINS = {
     'inventory.tsv': '9ce63d5259df51b6c169a151a8a6168cf9a5688be9b985cdf845d63221fb0be7',
-    'surfaces.tsv': '7ef568dab0d4236c85c02adf9b597ba9e7d69d4b8e54aa8b709621f24f8f977c',
+    'surfaces.tsv': 'd3d9c1508386ce37f418be9c0d5d296a4ec7bafdf35bfe28277d905f98799013',
     'openapi.json': '89dafc5139c81d81d005587ed02dc061dc7fb41ed611c8991128efd76b91e745',
 }
 

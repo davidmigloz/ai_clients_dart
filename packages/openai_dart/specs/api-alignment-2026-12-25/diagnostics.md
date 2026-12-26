@@ -10,7 +10,7 @@ and the 12 internal helper paths. They cannot certify complete API coverage.
 Count identity by check, level, symbol, package-relative file, message and
 multiplicity. Compare to the original main SHA in [the plan](README.md).
 The full run added 715 error occurrences and removed 25 implementation errors.
-It added 118 implementation warnings and 85 infos and removed 18 and 5,
+It added 120 implementation warnings and 85 infos and removed 20 and 6,
 respectively. Across consistency, 20 warnings entered and 13 left.
 The original documentation error is gone. Export identities did not change.
 No verification code was disabled or patched for these results.
@@ -50,6 +50,7 @@ Read this alongside [the SDK decisions](sdk-compatibility.md) and
 | organization_reporting | list_amount is read as listAmount. Sparse rows retain missing amount via amountOrNull. Check admin_health_reporting and admin_management. |
 | agent_defaults, agent_session_core, agent_outcomes, webhook_event and webhook_payloads | Default environment branches delegate to their contained settings. Saved agent IDs imply object=agent. Session obfuscation comes from the base class. The webhook models are receive-only. Check agent_outcomes and signed webhook fixtures. |
 | configuration_tool_update, response_tool, item, output_item, conversation_item, create_response_request, input_audio_content and responses_inject_server_events | Names and tool references are branch-specific. ApplyPatchOutputItem delegates to its item. Discriminators are constant getters or emitted by the wrapper. Check responses_configuration_updates, responses_tool_changes and responses_audio. A call requires an operation where an output does not. |
+| realtime_session_create | Request model can be omitted. Keep both session renderings redacted despite the field coverage warnings for toString. See realtime_http and models/realtime. |
 | chat_completion, stored_chat, model, file_object, upload | The page/delete object tags and expiration anchor are constants. Older pages can omit cursors. FileObject requires the bytes key and accepts explicit null. Preserve historical upload shapes. See stored_chat_models, models/files and client/transport_alignment. |
 | image_edit_json_request, image_request and image_response | Split JSON state, multipart parts and response headers. Check image_edit_continuation including copying and invalid combinations. |
 | live_audio, live_config, live_delegation and live_server_events | Shared constructors and event getters preserve extra metadata. Older sessions omit resolved eagerness. Check live_delegation_alignment, live_resource and Live browser tests. |
