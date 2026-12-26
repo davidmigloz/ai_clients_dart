@@ -484,8 +484,11 @@ final class ComplianceAppsResource {
       response,
       ComplianceDeletion.fromJson,
     );
-    if ((requiresType || receipt.type != null) &&
-        receipt.type != expectedType) {
+    final expectedKey = expectedType.replaceFirst(RegExp(r'_deleted$'), '_id');
+    if (((requiresType || receipt.type != null) &&
+            receipt.type != expectedType) ||
+        (receipt.resourceIdKey != null &&
+            receipt.resourceIdKey != expectedKey)) {
       throw FormatException(
         'Expected Compliance deletion type "$expectedType"',
       );

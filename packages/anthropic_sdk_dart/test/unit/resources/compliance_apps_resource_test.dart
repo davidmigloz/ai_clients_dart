@@ -766,6 +766,69 @@ void main() {
     );
   });
 
+  for (final (kind, requiresType, call)
+      in <(String, bool, Future<ComplianceDeletion?> Function())>[
+        ('claude_chat', false, () => apps.deleteChat('x')),
+        ('claude_file', false, () => apps.deleteChatFile('x')),
+        ('claude_project', false, () => apps.deleteProject('x')),
+        (
+          'claude_project_document',
+          true,
+          () => apps.deleteProjectDocument('x'),
+        ),
+        ('code_artifact', true, () => apps.deleteCodeArtifact('x')),
+      ]) {
+    test(
+      'deletion confirms named $kind IDs and rejects conflicting evidence',
+      () async {
+        final key = '${kind}_id';
+        final type = '${kind}_deleted';
+        final named = {key: 'x', 'type': type};
+        for (final data in [
+          named,
+          {...named, 'id': 'x'},
+          if (!requiresType) {key: 'x'},
+        ]) {
+          transport.queueJson(data);
+          final receipt = await call();
+          expect(receipt!.id, 'x');
+          expect(receipt.resourceIdKey, key);
+          expect(receipt.toJson(), data);
+        }
+        for (final data in [
+          {...named, 'id': 'other'},
+          {...named, 'id': 'x', key: 3},
+          {...named, key: '  '},
+          {...named, 'type': 'live'},
+          {
+            'id': 'x',
+            kind == 'claude_file' ? 'claude_chat_id' : 'claude_file_id': 'x',
+          },
+          if (requiresType) {key: 'x'},
+        ]) {
+          transport.queueJson(data);
+          await expectLater(call(), throwsFormatException);
+        }
+      },
+    );
+  }
+
+  test('missing Purview tags and lists do not imply absence of labels', () {
+    for (final data in <Map<String, dynamic>>[
+      {},
+      {'type': 'found'},
+      {'labels': <Object>[]},
+      {'type': 'unreadable', 'labels': <Object>[]},
+    ]) {
+      final labels = ComplianceFileMetadata.fromJson({
+        ..._file,
+        'purview_sensitivity_labels': data,
+      }).purviewSensitivityLabels!;
+      expect(labels.labels, isNull);
+      expect(labels.toJson(), data);
+    }
+  });
+
   test('deletion validates the receipt discriminator and ID eagerly', () async {
     transport
       ..queueJson(<String, dynamic>{})

@@ -2268,12 +2268,19 @@ user filters. The projects can cover at most 5,000 sessions. **Export required
 content before deletion.** Classic projects with attached chats return 409.
 Deleting a coordinated project removes remote sessions, attachments and memory,
 can affect chats outside the project and may leave other content behind.
+A default scan can miss scheduled task sessions and those from before project
+coverage. Use the project filter as well. Even filtered results can omit
+sessions started before November 13, 2026 that deletion may still remove.
+Deletion receipts accept historical `id` and check the resource-specific ID
+when present. Conflicting IDs raise a format error.
 See [project deletion guidance](https://platform.claude.com/docs/en/manage-claude/compliance-content-data#delete-a-project-or-file-in-the-new-projects-experience).
 
 Microsoft Purview sensitivity labels are beta for eligible Enterprise
 organizations. Read `purviewSensitivityLabels` on file metadata, message files
 and relevant upload activities. An absent, unreadable or unfamiliar result
-does not establish that the file has no labels.
+does not establish that the file has no labels. Only an explicit empty list
+with `type: found` indicates no active labels. Nonempty lists can be partial.
+Treat the unsigned metadata as a signal, never proof of classification.
 
 [Activity Feed example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_example.dart) · [Content example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/compliance_content_example.dart) · [Compliance API access](https://platform.claude.com/docs/en/manage-claude/compliance-api-access) · [Directory guide](https://platform.claude.com/docs/en/manage-claude/compliance-org-data)
 

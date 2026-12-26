@@ -422,12 +422,38 @@ final class ComplianceDeletion extends ComplianceRecord {
 
   /// Decodes a JSON deletion receipt.
   ComplianceDeletion.fromJson(super.json) : super._() {
-    id = _required<String>('id');
-    if (id.trim().isEmpty) {
-      throw const FormatException('Missing Compliance deletion ID');
-    }
     type = raw.containsKey('type') ? _required<String>('type') : null;
+    final keys = const {
+      'claude_chat_id',
+      'claude_file_id',
+      'claude_project_id',
+      'claude_project_document_id',
+      'code_artifact_id',
+    }.where(raw.containsKey);
+    if (keys.length > 1) {
+      throw const FormatException('Ambiguous Compliance receipt');
+    }
+    final key = keys.firstOrNull;
+    if (key != null) {
+      final expected = '${key.substring(0, key.length - 3)}_deleted';
+      if ((type != null ||
+              key == 'code_artifact_id' ||
+              key == 'claude_project_document_id') &&
+          type != expected) {
+        throw const FormatException('Mismatched Compliance receipt type');
+      }
+    }
+    id = _required<String>(key ?? 'id');
+    if (id.trim().isEmpty || (raw.containsKey('id') && raw['id'] != id)) {
+      throw const FormatException(
+        'Missing or inconsistent Compliance deletion ID',
+      );
+    }
+    resourceIdKey = key;
   }
+
+  /// Canonical field identifying the resource, absent on historical receipts.
+  late final String? resourceIdKey;
 }
 
 /// Headers supplied before a Compliance download's body begins.
@@ -493,20 +519,18 @@ CompliancePurviewLabels? _purview(Map<String, dynamic> raw) =>
 final class CompliancePurviewLabels extends ComplianceRecord {
   /// Retains unknown outcomes so callers can treat them as unchecked.
   CompliancePurviewLabels.fromJson(super.json) : super._() {
-    type = _required('type');
-    labels = type == 'found'
-        ? _records(
-            'labels',
-            CompliancePurviewLabel.fromJson,
-            allowMissing: true,
-          )
+    type = _optional<String>('type');
+    labels = type == 'found' && raw.containsKey('labels')
+        ? _records('labels', CompliancePurviewLabel.fromJson)
         : null;
   }
 
   /// Raw result such as found, not_checked, unreadable or not_applicable.
-  late final String type;
+  /// Treat missing and unknown tags as unknown.
+  late final String? type;
 
-  /// Reported labels. This may be incomplete, even if it is empty.
+  /// Only an explicit empty list on a found result indicates no active labels.
+  /// A nonempty list may be incomplete. Missing labels remain unknown.
   late final List<CompliancePurviewLabel>? labels;
 }
 
