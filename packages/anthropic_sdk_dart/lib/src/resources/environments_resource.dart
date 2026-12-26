@@ -155,14 +155,11 @@ class EnvironmentsResource extends ResourceBase {
     final request =
         http.Request(method, requestBuilder.buildUrl(path, queryParams: query))
           ..headers.addAll(
-            requestBuilder.buildHeaders(
-              additionalHeaders: {
-                'anthropic-beta': {
-                  ...betas,
-                  'managed-agents-2026-04-01',
-                }.join(','),
-                'anthropic-workspace-id': ?workspaceId,
-              },
+            requiredBetaHeaders(
+              this,
+              'managed-agents-2026-04-01',
+              betas: betas,
+              workspaceId: workspaceId,
             ),
           );
     if (body != null) request.body = jsonEncode(body);

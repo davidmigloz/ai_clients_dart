@@ -37,9 +37,7 @@ class DeploymentRunsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/deployment_runs/${encodePathSegment(deploymentRunId, 'deploymentRunId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -92,9 +90,7 @@ class DeploymentRunsResource extends ResourceBase {
       '/v1/deployment_runs',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
