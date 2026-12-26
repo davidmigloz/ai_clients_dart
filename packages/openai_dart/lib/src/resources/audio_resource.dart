@@ -453,7 +453,7 @@ class TranscriptionsResource extends ResourceBase with StreamingResource {
   /// Transcribes audio and returns the raw response body.
   ///
   /// Use this for the `text`, `srt`, and `vtt` response formats, which are
-  /// plain strings rather than JSON — [request.responseFormat] must be set
+  /// plain strings rather than JSON — `request.responseFormat` must be set
   /// to one of [AudioResponseFormat.text], [AudioResponseFormat.srt], or
   /// [AudioResponseFormat.vtt].
   ///

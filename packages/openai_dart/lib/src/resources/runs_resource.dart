@@ -10,7 +10,7 @@ import 'streaming_resource.dart';
 ///
 /// Runs represent an invocation of an assistant on a thread.
 ///
-/// Access this resource through [OpenAIClient.beta.threads.runs].
+/// Access this resource through `OpenAIClient.beta.threads.runs`.
 ///
 /// ## Example
 ///

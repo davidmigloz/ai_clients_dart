@@ -39,19 +39,10 @@
     "assistants",
     "base_resource",
     "beta",
-    "chatkit",
-    "completions",
-    "containers",
-    "conversations",
-    "inputTokens",
     "messages",
-    "models",
     "runs",
-    "skills",
     "streaming",
-    "threads",
-    "uploads",
-    "vectorStores"
+    "threads"
   ],
   "resource_to_example": {
     "chat": "chat_example",
@@ -83,7 +74,16 @@
     "agentSessionSubagentTurns": "agent_subagents_example",
     "agentSessionSubagentTurnItems": "agent_subagents_example",
     "organization": "admin_example",
-    "workloadIdentity": "workload_identity_example"
+    "workloadIdentity": "workload_identity_example",
+    "chatkit": "chatkit_example",
+    "containers": "containers_example",
+    "models": "models_example",
+    "uploads": "uploads_example",
+    "vectorStores": "vector_stores_example",
+    "skills": "skills_example",
+    "completions": "completions_example",
+    "conversations": "conversations_example",
+    "inputTokens": "input_tokens_example"
   },
   "excluded_from_examples": [],
   "drift_patterns": [

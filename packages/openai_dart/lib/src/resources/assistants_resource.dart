@@ -10,7 +10,7 @@ import 'base_resource.dart';
 /// Assistants can be configured with instructions and tools,
 /// then used in threads to generate responses.
 ///
-/// Access this resource through [OpenAIClient.beta.assistants].
+/// Access this resource through `OpenAIClient.beta.assistants`.
 ///
 /// ## Example
 ///

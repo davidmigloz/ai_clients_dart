@@ -5,7 +5,7 @@
       "audit": {
         "excluded_schemas": [],
         "reference_impl": {
-          "ref": "main",
+          "ref": "81c165b9793f72bc6d5f1d55ba318b2adde8a27f",
           "repo": "openai/openai-python",
           "resources": {
             "adapter": "python_stainless_resources",
@@ -24,7 +24,7 @@
       "local_file": "openapi.json",
       "name": "OpenAI API",
       "requires_auth": false,
-      "url": "https://raw.githubusercontent.com/openai/openai-openapi/main/openapi.json"
+      "url": "https://raw.githubusercontent.com/openai/openai-openapi/62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4/openapi.json"
     }
   },
   "specs_dir": "packages/openai_dart/specs"

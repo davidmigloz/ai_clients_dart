@@ -178,13 +178,8 @@
     }
   },
   "coverage": {
-    "excluded_paths": [
-      "^/organization/.*",
-      "^/projects/.*"
-    ],
-    "excluded_tags": [
-      "Administration"
-    ],
+    "excluded_paths": [],
+    "excluded_tags": [],
     "priority_resources": [
       "responses",
       "chat",
@@ -194,10 +189,7 @@
       "files",
       "models"
     ],
-    "notes": {
-      "organization": "Admin APIs - not typically needed for client usage",
-      "projects": "Project management - admin feature"
-    },
+    "notes": {},
     "expected_properties": {
       "ChatCompletionCreateRequest": [
         "model",
@@ -460,47 +452,38 @@
     },
     "AuditLog": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": null,
-      "file": null,
+      "kind": "object",
+      "dart_class": "AdminAuditLog",
+      "file": "lib/src/models/admin/audit_logs.dart",
       "schema": "AuditLog",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Admin API audit-log schema, excluded from coverage (excluded_tags: Administration). Not implemented."
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
     },
     "AuditLogEventType": {
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/resources/admin/management_resource.dart",
       "schema": "AuditLogEventType",
       "tags": [
         "acknowledged"
       ],
-      "note": "Admin API audit-log enum, excluded from coverage (excluded_tags: Administration). Not implemented."
+      "note": "Audit event filters validate the canonical strings in _auditTypes. Received event names remain strings for forward compatibility."
     },
     "AdminApiKey": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": null,
-      "file": null,
+      "kind": "object",
+      "dart_class": "AdminApiKey",
+      "file": "lib/src/models/admin/admin_keys.dart",
       "schema": "AdminApiKey",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Admin API key schema, excluded from coverage (excluded_tags: Administration). Not implemented."
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
     },
     "AdminApiKeyCreateResponse": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": null,
-      "file": null,
+      "kind": "object",
+      "dart_class": "AdminApiKeyCreateResponse",
+      "file": "lib/src/models/admin/admin_keys.dart",
       "schema": "AdminApiKeyCreateResponse",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Admin API key creation response, excluded from coverage (excluded_tags: Administration). Not implemented."
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
     },
     "Reasoning": {
       "spec": "main",
@@ -935,7 +918,7 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/models/chat/chat_message.dart",
       "schema": "ChatCompletionRequestFunctionMessage",
       "tags": [
         "acknowledged"
@@ -1080,7 +1063,7 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/models/responses/create_response_request.dart",
       "schema": "ResponseProperties",
       "tags": [
         "acknowledged"
@@ -1410,7 +1393,7 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/models/chat/chat_completion_request.dart",
       "schema": "ChatModel",
       "tags": [
         "acknowledged"
@@ -1465,7 +1448,7 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/resources/videos_resource.dart",
       "schema": "CreateVideoBody",
       "tags": [
         "acknowledged"
@@ -1476,12 +1459,12 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/resources/videos_resource.dart",
       "schema": "CreateVideoCharacterBody",
       "tags": [
         "acknowledged"
       ],
-      "note": "Multipart upload deferred; not currently implemented in VideosResource."
+      "note": "Retired hosted Videos service. Multipart authoring is unsupported. See VideosResource for the historical JSON operations."
     },
     "CreateVideoEditJsonBody": {
       "spec": "main",
@@ -1498,12 +1481,12 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/resources/videos_resource.dart",
       "schema": "CreateVideoEditMultipartBody",
       "tags": [
         "acknowledged"
       ],
-      "note": "Multipart variant deferred; JSON variant covers primary use case."
+      "note": "Retired hosted Videos service. Multipart authoring is unsupported. See VideosResource for the historical JSON operations."
     },
     "CreateVideoExtendJsonBody": {
       "spec": "main",
@@ -1520,12 +1503,12 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/resources/videos_resource.dart",
       "schema": "CreateVideoExtendMultipartBody",
       "tags": [
         "acknowledged"
       ],
-      "note": "Multipart variant deferred; JSON variant covers primary use case."
+      "note": "Retired hosted Videos service. Multipart authoring is unsupported. See VideosResource for the historical JSON operations."
     },
     "CreateVideoJsonBody": {
       "spec": "main",
@@ -1542,12 +1525,12 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/resources/videos_resource.dart",
       "schema": "CreateVideoMultipartBody",
       "tags": [
         "acknowledged"
       ],
-      "note": "Multipart variant deferred; JSON variant covers primary use case."
+      "note": "Retired hosted Videos service. Multipart authoring is unsupported. See VideosResource for the historical JSON operations."
     },
     "CustomToolCallOutputResource": {
       "spec": "main",
@@ -1717,12 +1700,12 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/models/videos/video_request.dart",
       "schema": "VideoReferenceInputParam",
       "tags": [
         "acknowledged"
       ],
-      "note": "Video ID passed as String in request types, no separate class."
+      "note": "Historical JSON edits and extensions encode videoId as video.id. Hosted Videos has retired."
     },
     "VoiceIdsOrCustomVoice": {
       "spec": "main",
@@ -1736,7 +1719,7 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/models/responses/items/item.dart",
       "schema": "Message",
       "tags": [
         "acknowledged"
@@ -1754,12 +1737,12 @@
       "spec": "main",
       "kind": "skip",
       "dart_class": null,
-      "file": null,
+      "file": "lib/src/auth/workload_identity_client.dart",
       "schema": "OAuthErrorCode",
       "tags": [
         "acknowledged"
       ],
-      "note": "Orphan schema used only on OAuthError exception in Python SDK. No endpoint or request/response model references it. OAuth error handling not yet in Dart."
+      "note": "Historical issuer error name absent from this snapshot. WorkloadIdentityClient redacts issuer failures."
     },
     "PromptCacheRetentionEnum": {
       "spec": "main",
@@ -5009,7 +4992,7 @@
       "dart_class": "WebhookAgentSessionEnvelope",
       "file": "lib/src/models/webhooks/webhook_event.dart",
       "schema": "WebhookAgentSessionEnvelope",
-      "note": "Actual required id/object/created_at envelope shared by five Agent session and four Agent environment notifications; each real sealed subtype supplies its canonical type/data. Not the session SSE envelope."
+      "note": "Shared Agent session and environment delivery envelope. The asynchronous action event has a dedicated signed payload. This is separate from session SSE."
     },
     "WebhookEvent": {
       "spec": "main",
@@ -6651,10 +6634,13 @@
           "LiveTransportDTMFSent": "transport.dtmf.sent",
           "LiveTransportRinging": "transport.ringing",
           "LiveTransportAnswered": "transport.answered",
-          "LiveTransportFailed": "transport.failed"
+          "LiveTransportFailed": "transport.failed",
+          "LiveSessionPaused": "session.paused",
+          "LiveSessionResumed": "session.resumed",
+          "LiveDelegationVideoDelta": "session.delegation.video.delta"
         }
       },
-      "note": "Actual full 27-component received union in fixed LiveServerEvent-2, resolving LiveServerEvent allOf and LiveForkServerEvent aliases to the same codec. The narrower canonical LiveSidebandServerEvent union has 25 components; shared decoding additionally preserves the two reflected audio variants per individual canonical descriptions, pinned SDK/guide evidence and channel-aware tests. Unknown future variants remain UnknownLiveServerEvent; no duplicate hierarchy or fabricated alias class."
+      "note": "LiveServerEvent-2 has 30 variants. The narrower 27-member LiveSidebandServerEvent excludes input and output audio and delegation video. Keep channel-specific handling separate from decoding."
     },
     "UnknownLiveServerEvent": {
       "spec": "main",
@@ -7498,7 +7484,7 @@
       "dart_class": "LiveInputLocalShellExecAction",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "LocalShellExecAction",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested."
+      "note": "Historical Local Shell shape for previously stored inputs. Hosted Local Shell has retired."
     },
     "LiveInputLocalShellToolCall": {
       "spec": "main",
@@ -7506,7 +7492,7 @@
       "dart_class": "LiveInputLocalShellToolCall",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "LocalShellToolCall",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested.",
+      "note": "Historical Local Shell shape for previously stored inputs. Hosted Local Shell has retired.",
       "parent": "LiveInputItem"
     },
     "LiveInputLocalShellToolCallOutput": {
@@ -7515,7 +7501,7 @@
       "dart_class": "LiveInputLocalShellToolCallOutput",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "LocalShellToolCallOutput",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested.",
+      "note": "Historical Local Shell shape for previously stored inputs. Hosted Local Shell has retired.",
       "parent": "LiveInputItem"
     },
     "LiveInputLocalShellToolParam": {
@@ -7524,7 +7510,7 @@
       "dart_class": "LiveInputLocalShellToolParam",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "LocalShellToolParam",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested."
+      "note": "Historical Local Shell shape for previously stored inputs. Hosted Local Shell has retired."
     },
     "LiveInputLocalSkillParam": {
       "spec": "main",
@@ -9001,7 +8987,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/9; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Historical Local Shell branch retained for earlier payloads. Hosted Local Shell has retired."
     },
     "LiveInputToolSearchOutputToolBranch10": {
       "spec": "main",
@@ -9010,7 +8996,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/10; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Stable Dart branch number retained after Local Shell retirement. Current wire shape at #/components/schemas/ToolSearchOutputTool/oneOf/9."
     },
     "LiveInputToolSearchOutputToolBranch11": {
       "spec": "main",
@@ -9019,7 +9005,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/11; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Stable Dart branch number retained after Local Shell retirement. Current wire shape at #/components/schemas/ToolSearchOutputTool/oneOf/10."
     },
     "LiveInputToolSearchOutputToolBranch12": {
       "spec": "main",
@@ -9028,7 +9014,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/12; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Stable Dart branch number retained after Local Shell retirement. Current wire shape at #/components/schemas/ToolSearchOutputTool/oneOf/11."
     },
     "LiveInputToolSearchOutputToolBranch13": {
       "spec": "main",
@@ -9037,7 +9023,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/13; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Stable Dart branch number retained after Local Shell retirement. Current wire shape at #/components/schemas/ToolSearchOutputTool/oneOf/12."
     },
     "LiveInputToolSearchOutputToolBranch14": {
       "spec": "main",
@@ -9046,7 +9032,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/14; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Stable Dart branch number retained after Local Shell retirement. Current wire shape at #/components/schemas/ToolSearchOutputTool/oneOf/13."
     },
     "LiveInputToolSearchOutputToolBranch15": {
       "spec": "main",
@@ -9055,7 +9041,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "ToolSearchOutputTool",
       "parent": "LiveInputToolSearchOutputTool",
-      "note": "Typed value adapter for actual #/components/schemas/ToolSearchOutputTool/oneOf/15; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Stable Dart branch number retained after Local Shell retirement. Current wire shape at #/components/schemas/ToolSearchOutputTool/oneOf/14."
     },
     "LiveInputContentBranch0": {
       "spec": "main",
@@ -16083,6 +16069,2013 @@
       "dart_class": "InputAudioBufferReference",
       "file": "lib/src/models/responses/content/input_audio_content.dart",
       "note": "References a connection- and lane-scoped temporary input buffer by ID."
+    },
+    "ApiKeyList": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminApiKeyList",
+      "file": "lib/src/models/admin/admin_keys.dart",
+      "schema": "ApiKeyList",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ListAuditLogsResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminListAuditLogsResponse",
+      "file": "lib/src/models/admin/audit_logs.dart",
+      "schema": "ListAuditLogsResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "AuditLogActor": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAuditLogActor",
+      "file": "lib/src/models/admin/audit_logs.dart",
+      "schema": "AuditLogActor",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "AuditLogActorSession": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAuditLogActorSession",
+      "file": "lib/src/models/admin/audit_logs.dart",
+      "schema": "AuditLogActorSession",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "AuditLogActorUser": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAuditLogActorUser",
+      "file": "lib/src/models/admin/audit_logs.dart",
+      "schema": "AuditLogActorUser",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "AuditLogActorApiKey": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAuditLogActorApiKey",
+      "file": "lib/src/models/admin/audit_logs.dart",
+      "schema": "AuditLogActorApiKey",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "AuditLogActorServiceAccount": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAuditLogActorServiceAccount",
+      "file": "lib/src/models/admin/audit_logs.dart",
+      "schema": "AuditLogActorServiceAccount",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "DeleteCertificateResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminDeleteCertificateResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "DeleteCertificateResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ListCertificatesResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminListCertificatesResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "ListCertificatesResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationCertificate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationCertificate",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "OrganizationCertificate",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "Certificate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminCertificate",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "Certificate",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ListProjectCertificatesResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminListProjectCertificatesResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "ListProjectCertificatesResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationProjectCertificate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationProjectCertificate",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "OrganizationProjectCertificate",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UploadCertificateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUploadCertificateRequest",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "UploadCertificateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ToggleCertificatesRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminToggleCertificatesRequest",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "ToggleCertificatesRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationCertificateActivationResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationCertificateActivationResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "OrganizationCertificateActivationResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationCertificateDeactivationResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationCertificateDeactivationResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "OrganizationCertificateDeactivationResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ModifyCertificateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminModifyCertificateRequest",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "ModifyCertificateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationProjectCertificateActivationResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationProjectCertificateActivationResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "OrganizationProjectCertificateActivationResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationProjectCertificateDeactivationResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationProjectCertificateDeactivationResponse",
+      "file": "lib/src/models/admin/certificates.dart",
+      "schema": "OrganizationProjectCertificateDeactivationResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupDeletedResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupDeleted",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupDeletedResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupUserDeletedResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupUserDeleted",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupUserDeletedResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupList",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupResponse",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UserListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUserList",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "UserListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupUser": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupUser",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupUser",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupMemberUser": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupMemberUser",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupMemberUser",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "CreateGroupBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminCreateGroupBody",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "CreateGroupBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateGroupBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateGroupBody",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "UpdateGroupBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupResourceWithSuccess": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupResourceWithSuccess",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupResourceWithSuccess",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "CreateGroupUserBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminCreateGroupUserBody",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "CreateGroupUserBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupUserAssignment": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupUserAssignment",
+      "file": "lib/src/models/admin/groups.dart",
+      "schema": "GroupUserAssignment",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectSpendLimitDeletedResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectSpendLimitDeleted",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "ProjectSpendLimitDeletedResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationSpendLimitDeletedResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationSpendLimitDeleted",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "OrganizationSpendLimitDeletedResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectSpendLimitResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectSpendLimit",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "ProjectSpendLimitResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "SpendLimitEnforcement": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendLimitEnforcement",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "SpendLimitEnforcement",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "EmailNotificationChannel": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminEmailNotificationChannel",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "EmailNotificationChannel",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationSpendLimitResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationSpendLimit",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "OrganizationSpendLimitResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateProjectSpendLimitBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateProjectSpendLimitBody",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "UpdateProjectSpendLimitBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "SpendLimitEmailNotificationChannelParams": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminSpendLimitEmailNotificationChannelParams",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "SpendLimitEmailNotificationChannelParams",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateOrganizationSpendLimitBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateOrganizationSpendLimitBody",
+      "file": "lib/src/models/admin/hard_limits.dart",
+      "schema": "UpdateOrganizationSpendLimitBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "InviteDeleteResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminInviteDeleteResponse",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "InviteDeleteResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UserDeleteResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUserDeleteResponse",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "UserDeleteResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationApiKeyExpiryPolicyResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationApiKeyExpiryPolicy",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "OrganizationApiKeyExpiryPolicyResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationDataRetention": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationDataRetention",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "OrganizationDataRetention",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "InviteListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminInviteListResponse",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "InviteListResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "Invite": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminInvite",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "Invite",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UserListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUserListResponse",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "UserListResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "User": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUser",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "User",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateOrganizationDataRetentionBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateOrganizationDataRetentionBody",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "UpdateOrganizationDataRetentionBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "InviteRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminInviteRequest",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "InviteRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UserRoleUpdateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUserRoleUpdateRequest",
+      "file": "lib/src/models/admin/organization_accounts.dart",
+      "schema": "UserRoleUpdateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationDeletedWebhookEndpointResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationDeletedWebhookEndpoint",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationDeletedWebhookEndpointResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationWebhookEndpointListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationWebhookEndpointList",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationWebhookEndpointListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationWebhookEndpointBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationWebhookEndpoint",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationWebhookEndpointBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationWebhookEventTypeListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationWebhookEventTypeList",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationWebhookEventTypeListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationCreateEndpointBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationCreateEndpointBody",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationCreateEndpointBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationWebhookEndpointWithSecretResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationWebhookEndpointWithSecret",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationWebhookEndpointWithSecretResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationUpdateEndpointBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationUpdateEndpointBody",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationUpdateEndpointBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationRotateSecretBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationRotateSecretBody",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationRotateSecretBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationTestEndpointBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationTestEndpointBody",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationTestEndpointBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "OrganizationWebhookEndpointTestResultResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminOrganizationWebhookEndpointTestResult",
+      "file": "lib/src/models/admin/organization_webhooks.dart",
+      "schema": "OrganizationWebhookEndpointTestResultResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectGroupDeletedResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectGroupDeleted",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectGroupDeletedResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectModelPermissionsDeleteResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectModelPermissionsDeleteResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectModelPermissionsDeleteResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectServiceAccountDeleteResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectServiceAccountDeleteResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectServiceAccountDeleteResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectUserDeleteResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectUserDeleteResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectUserDeleteResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectListResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectListResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "Project": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProject",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "Project",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "PublicProjectAccessPrograms": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectAccessPrograms",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "PublicProjectAccessPrograms",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectApiKeyExpiryPolicyResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectApiKeyExpiryPolicy",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectApiKeyExpiryPolicyResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "EffectiveApiKeyExpiryLimit": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminEffectiveApiKeyExpiryLimit",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "EffectiveApiKeyExpiryLimit",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectDataRetention": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectDataRetention",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectDataRetention",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectGroupListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectGroupList",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectGroupListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectGroup": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectGroup",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectGroup",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectHostedToolPermissions": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectHostedToolPermissions",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectHostedToolPermissions",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "HostedToolPermission": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminHostedToolPermission",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "HostedToolPermission",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectModelPermissions": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectModelPermissions",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectModelPermissions",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectRateLimitListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectRateLimitListResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectRateLimitListResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectRateLimit": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectRateLimit",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectRateLimit",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectServiceAccountListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectServiceAccountListResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectServiceAccountListResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectServiceAccount": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectServiceAccount",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectServiceAccount",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectUserListResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectUserListResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectUserListResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectUser": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectUser",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectUser",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectCreateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectCreateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectCreateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectUpdateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectUpdateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectUpdateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateProjectAccessProgramsParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateProjectAccessProgramsParam",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "UpdateProjectAccessProgramsParam",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateProjectDataRetentionBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateProjectDataRetentionBody",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "UpdateProjectDataRetentionBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "InviteProjectGroupBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminInviteProjectGroupBody",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "InviteProjectGroupBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectHostedToolPermissionsUpdateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectHostedToolPermissionsUpdateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectHostedToolPermissionsUpdateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "HostedToolPermissionUpdate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminHostedToolPermissionUpdate",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "HostedToolPermissionUpdate",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectModelPermissionsUpdateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectModelPermissionsUpdateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectModelPermissionsUpdateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectRateLimitUpdateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectRateLimitUpdateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectRateLimitUpdateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectServiceAccountCreateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectServiceAccountCreateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectServiceAccountCreateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectServiceAccountCreateResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectServiceAccountCreateResponse",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectServiceAccountCreateResponse",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectServiceAccountApiKey": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectServiceAccountApiKey",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectServiceAccountApiKey",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ApiKeySpendLimitEnforcementBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminApiKeySpendLimitEnforcementBody",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ApiKeySpendLimitEnforcementBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UpdateProjectServiceAccountBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateProjectServiceAccountBody",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "UpdateProjectServiceAccountBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectUserCreateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectUserCreateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectUserCreateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "ProjectUserUpdateRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminProjectUserUpdateRequest",
+      "file": "lib/src/models/admin/project_management.dart",
+      "schema": "ProjectUserUpdateRequest",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "DeletedRoleAssignmentResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminDeletedRoleAssignment",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "DeletedRoleAssignmentResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "RoleDeletedResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminRoleDeleted",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "RoleDeletedResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "RoleListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAssignedRoleList",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "RoleListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "AssignedRoleDetails": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAssignedRoleDetails",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "AssignedRoleDetails",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "PublicRoleListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminRoleList",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "PublicRoleListResource",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "Role": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminRole",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "Role",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "PublicAssignOrganizationGroupRoleBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminAssignOrganizationGroupRoleBody",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "PublicAssignOrganizationGroupRoleBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "GroupRoleAssignment": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroupRoleAssignment",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "GroupRoleAssignment",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "Group": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminGroup",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "Group",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "PublicCreateOrganizationRoleBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminCreateOrganizationRoleBody",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "PublicCreateOrganizationRoleBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "PublicUpdateOrganizationRoleBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUpdateOrganizationRoleBody",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "PublicUpdateOrganizationRoleBody",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UserRoleAssignment": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUserRoleAssignment",
+      "file": "lib/src/models/admin/roles.dart",
+      "schema": "UserRoleAssignment",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageAudioSpeechesResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageAudioSpeechesResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageAudioSpeechesResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageAudioTranscriptionsResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageAudioTranscriptionsResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageAudioTranscriptionsResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageCodeInterpreterSessionsResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageCodeInterpreterSessionsResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageCodeInterpreterSessionsResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageEmbeddingsResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageEmbeddingsResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageEmbeddingsResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageFileSearchCallsResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageFileSearchCallsResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageFileSearchCallsResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageImagesResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageImagesResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageImagesResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageModerationsResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageModerationsResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageModerationsResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageVectorStoresResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageVectorStoresResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageVectorStoresResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "UsageWebSearchCallsResult": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AdminUsageWebSearchCallsResult",
+      "file": "lib/src/models/admin/usage_results.dart",
+      "schema": "UsageWebSearchCallsResult",
+      "note": "Admin record. The public factories validate field presence, nested codecs and additional fields against the shared contract table."
+    },
+    "LiveSessionPaused": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "LiveSessionPaused",
+      "file": "lib/src/models/live/live_server_events.dart",
+      "schema": "LiveSessionPaused",
+      "parent": "LiveServerEvent"
+    },
+    "LiveSessionResumed": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "LiveSessionResumed",
+      "file": "lib/src/models/live/live_server_events.dart",
+      "schema": "LiveSessionResumed",
+      "parent": "LiveServerEvent"
+    },
+    "LiveDelegationVideoDelta": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "LiveDelegationVideoDelta",
+      "file": "lib/src/models/live/live_server_events.dart",
+      "schema": "LiveDelegationVideoDelta",
+      "parent": "LiveServerEvent"
+    },
+    "LiveSpeechEagerness": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "LiveSpeechEagerness",
+      "file": "lib/src/models/live/live_config.dart",
+      "schema": "LiveSpeechEagerness"
+    },
+    "CreationOrder": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "PageOrder",
+      "file": "lib/src/models/models/model.dart",
+      "schema": "CreationOrder"
+    },
+    "ConfigurationToolRef": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "ConfigurationToolRef"
+    },
+    "ConfigurationToolEntry": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolEntry",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "ConfigurationToolEntry"
+    },
+    "ConfigurationToolUpdate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolUpdate",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "ConfigurationToolUpdate"
+    },
+    "CreateUploadRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateUploadRequest",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "CreateUploadRequest"
+    },
+    "Upload": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "Upload",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "Upload"
+    },
+    "AddUploadPartRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AddUploadPartRequest",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "AddUploadPartRequest"
+    },
+    "UploadPart": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "UploadPart",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "UploadPart"
+    },
+    "CompleteUploadRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CompleteUploadRequest",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "CompleteUploadRequest"
+    },
+    "DeleteFileResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DeleteFileResponse",
+      "file": "lib/src/models/files/file_object.dart",
+      "schema": "DeleteFileResponse"
+    },
+    "ChatCompletionDeleted": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatCompletionDeleted",
+      "file": "lib/src/models/chat/stored_chat.dart",
+      "schema": "ChatCompletionDeleted"
+    },
+    "FileExpirationAfter": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "FileExpirationAfter",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "FileExpirationAfter"
+    },
+    "AgentSessionAsyncActionRequestedPayloadResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentSessionAsyncActionRequestedPayloadResource",
+      "file": "lib/src/models/webhooks/webhook_payloads.dart",
+      "schema": "AgentSessionAsyncActionRequestedPayloadResource"
+    },
+    "AgentSessionRequestedActionPayloadResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentSessionRequestedActionPayloadResource",
+      "file": "lib/src/models/webhooks/webhook_payloads.dart",
+      "schema": "AgentSessionRequestedActionPayloadResource"
+    },
+    "ListFilesResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "FileList",
+      "file": "lib/src/models/files/file_object.dart",
+      "schema": "ListFilesResponse"
+    },
+    "OpenAIFile": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "FileObject",
+      "file": "lib/src/models/files/file_object.dart",
+      "schema": "OpenAIFile"
+    },
+    "ListModelsResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ModelList",
+      "file": "lib/src/models/models/model.dart",
+      "schema": "ListModelsResponse"
+    },
+    "ChatCompletionList": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "StoredChatPage",
+      "file": "lib/src/models/chat/stored_chat.dart",
+      "schema": "ChatCompletionList"
+    },
+    "ChatCompletionMessageList": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "StoredChatPage",
+      "file": "lib/src/models/chat/stored_chat.dart",
+      "schema": "ChatCompletionMessageList"
+    },
+    "Image": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "GeneratedImage",
+      "file": "lib/src/models/images/image_response.dart",
+      "schema": "Image"
+    },
+    "AgentEnvironmentParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultEnvironment",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentParam"
+    },
+    "AgentEnvironmentResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultEnvironmentResource",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentResource"
+    },
+    "AgentEnvironmentSkillResourceSkillReference": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultSkill",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentSkillResourceSkillReference"
+    },
+    "SetupCommandResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultSetupCommand",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "SetupCommandResource"
+    },
+    "OutcomeParams": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcome",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "OutcomeParams"
+    },
+    "OutcomeInput": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcomeInput",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "OutcomeInput"
+    },
+    "OutcomeInputResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcomeInputResource",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "OutcomeInputResource"
+    },
+    "SessionOutcomeResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentSessionOutcome",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionOutcomeResource"
+    },
+    "OutcomeEvaluationResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcomeEvaluation",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "OutcomeEvaluationResource"
+    },
+    "OutcomeEvaluationListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcomeEvaluationList",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "OutcomeEvaluationListResource"
+    },
+    "SessionBudgetPercentageSpendControlResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcomeBudget",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionBudgetPercentageSpendControlResource"
+    },
+    "EvaluationErrorResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentOutcomeError",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "EvaluationErrorResource"
+    },
+    "BetaSessionAgentParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentSessionAgentConfig",
+      "file": "lib/src/models/agents/agent_session_core.dart",
+      "schema": "BetaSessionAgentParam"
+    },
+    "WebhookAgentSessionAsyncActionRequested": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionAsyncActionRequestedWebhookEvent",
+      "file": "lib/src/models/webhooks/webhook_event.dart",
+      "schema": "WebhookAgentSessionAsyncActionRequested",
+      "parent": "WebhookAgentSessionEnvelope"
+    },
+    "SessionEventAgentSessionBudgetConsumedPercentage": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionBudgetConsumedPercentageEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionBudgetConsumedPercentage",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeCleared": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeClearedEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeCleared",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeEvaluationCompleted": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeEvaluationCompletedEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeEvaluationCompleted",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeEvaluationFailed": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeEvaluationFailedEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeEvaluationFailed",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeEvaluationHeartbeat": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeEvaluationHeartbeatEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeEvaluationHeartbeat",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeEvaluationInterrupted": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeEvaluationInterruptedEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeEvaluationInterrupted",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeEvaluationStarted": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeEvaluationStartedEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeEvaluationStarted",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionEventAgentSessionOutcomeSet": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionOutcomeSetEvent",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionEventAgentSessionOutcomeSet",
+      "parent": "AgentSessionEvent"
+    },
+    "SessionInputParamAgentSessionInputSetOutcome": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionSetOutcomeInput",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionInputParamAgentSessionInputSetOutcome",
+      "parent": "AgentSessionInput"
+    },
+    "SessionInputParamAgentSessionInputClearOutcome": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "AgentSessionClearOutcomeInput",
+      "file": "lib/src/models/agents/agent_outcomes.dart",
+      "schema": "SessionInputParamAgentSessionInputClearOutcome",
+      "parent": "AgentSessionInput"
+    },
+    "ResponsesCustomToolCallOutputItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "CustomToolCallOutputInputItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "ResponsesCustomToolCallOutputItemParam",
+      "parent": "Item"
+    },
+    "ResponsesFunctionCallOutputItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "FunctionCallOutputItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "ResponsesFunctionCallOutputItemParam",
+      "parent": "Item"
+    },
+    "ApplyPatchToolParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "ApplyPatchToolParam",
+      "parent": "ResponseTool"
+    },
+    "SpecificApplyPatchParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ResponseToolChoiceApplyPatch",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "SpecificApplyPatchParam",
+      "parent": "ResponseToolChoice"
+    },
+    "ApplyPatchToolCallItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "ApplyPatchToolCallItemParam",
+      "parent": "Item"
+    },
+    "ApplyPatchToolCallOutputItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "ApplyPatchToolCallOutputItemParam",
+      "parent": "Item"
+    },
+    "ApplyPatchToolCall": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchOutputItem",
+      "file": "lib/src/models/responses/items/output_item.dart",
+      "schema": "ApplyPatchToolCall",
+      "parent": "OutputItem"
+    },
+    "ApplyPatchToolCallOutput": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchOutputItem",
+      "file": "lib/src/models/responses/items/output_item.dart",
+      "schema": "ApplyPatchToolCallOutput",
+      "parent": "OutputItem"
+    },
+    "ToolAudioContent": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "schema": "ToolAudioContent",
+      "parent": "InputContent",
+      "note": "Writable audio. Returned tool content uses InputAudioOutputContent and retains the original representation."
+    },
+    "BetaConfigurationToolRef": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaConfigurationToolRef"
+    },
+    "BetaConfigurationToolEntry": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolEntry",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaConfigurationToolEntry"
+    },
+    "BetaConfigurationToolUpdate": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolUpdate",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaConfigurationToolUpdate"
+    },
+    "BetaResponsesCustomToolCallOutputItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "CustomToolCallOutputInputItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "BetaResponsesCustomToolCallOutputItemParam",
+      "parent": "Item"
+    },
+    "BetaResponsesFunctionCallOutputItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "FunctionCallOutputItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "BetaResponsesFunctionCallOutputItemParam",
+      "parent": "Item"
+    },
+    "BetaApplyPatchToolParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "BetaApplyPatchToolParam",
+      "parent": "ResponseTool"
+    },
+    "BetaSpecificApplyPatchParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ResponseToolChoiceApplyPatch",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "BetaSpecificApplyPatchParam",
+      "parent": "ResponseToolChoice"
+    },
+    "BetaApplyPatchToolCallItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "BetaApplyPatchToolCallItemParam",
+      "parent": "Item"
+    },
+    "BetaApplyPatchToolCallOutputItemParam": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "BetaApplyPatchToolCallOutputItemParam",
+      "parent": "Item"
+    },
+    "BetaApplyPatchToolCall": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchOutputItem",
+      "file": "lib/src/models/responses/items/output_item.dart",
+      "schema": "BetaApplyPatchToolCall",
+      "parent": "OutputItem"
+    },
+    "BetaApplyPatchToolCallOutput": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "ApplyPatchOutputItem",
+      "file": "lib/src/models/responses/items/output_item.dart",
+      "schema": "BetaApplyPatchToolCallOutput",
+      "parent": "OutputItem"
+    },
+    "BetaToolAudioContent": {
+      "spec": "main",
+      "kind": "sealed_variant",
+      "dart_class": "InputAudioContent",
+      "file": "lib/src/models/responses/content/input_audio_content.dart",
+      "schema": "BetaToolAudioContent",
+      "parent": "InputContent",
+      "note": "Writable audio. Returned tool content uses InputAudioOutputContent and retains the original representation."
+    },
+    "ChatkitWorkflow": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitWorkflow",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatkitWorkflow"
+    },
+    "ChatkitWorkflowTracing": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitWorkflowTracing",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatkitWorkflowTracing"
+    },
+    "ChatSessionRateLimits": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatSessionRateLimits",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionRateLimits"
+    },
+    "ChatSessionAutomaticThreadTitling": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatSessionAutomaticThreadTitling",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionAutomaticThreadTitling"
+    },
+    "ChatSessionFileUpload": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatSessionFileUpload",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionFileUpload"
+    },
+    "ChatSessionHistory": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatSessionHistory",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionHistory"
+    },
+    "ChatSessionChatkitConfiguration": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatSessionChatkitConfiguration",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionChatkitConfiguration"
+    },
+    "ChatkitConfigurationParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitConfigurationParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "ChatkitConfigurationParam"
+    },
+    "WorkflowParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "WorkflowParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "WorkflowParam"
+    },
+    "RateLimitsParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "RateLimitsParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "RateLimitsParam"
+    },
+    "AutomaticThreadTitlingParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AutomaticThreadTitlingParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "AutomaticThreadTitlingParam"
+    },
+    "FileUploadParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "FileUploadParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "FileUploadParam"
+    },
+    "HistoryParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "HistoryParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "HistoryParam"
+    },
+    "CreateVectorStoreFileBatchRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateVectorStoreFileBatchRequest",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "CreateVectorStoreFileBatchRequest"
+    },
+    "CreateVectorStoreFileRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateVectorStoreFileRequest",
+      "file": "lib/src/models/vector_stores/vector_store_file.dart",
+      "schema": "CreateVectorStoreFileRequest"
+    },
+    "CreateVectorStoreRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateVectorStoreRequest",
+      "file": "lib/src/models/vector_stores/vector_store.dart",
+      "schema": "CreateVectorStoreRequest"
+    },
+    "DeleteVectorStoreFileResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DeleteVectorStoreFileResponse",
+      "file": "lib/src/models/vector_stores/vector_store_file.dart",
+      "schema": "DeleteVectorStoreFileResponse"
+    },
+    "DeleteVectorStoreResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DeleteVectorStoreResponse",
+      "file": "lib/src/models/vector_stores/vector_store.dart",
+      "schema": "DeleteVectorStoreResponse"
+    },
+    "VectorStoreSearchRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreSearchRequest",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "VectorStoreSearchRequest"
+    },
+    "VectorStoreSearchResultsPage": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreSearchResultsPage",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "VectorStoreSearchResultsPage"
+    },
+    "CreateChatSessionBody": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateChatSessionRequest",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "CreateChatSessionBody"
+    },
+    "ChatSessionResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatSession",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionResource"
+    },
+    "ThreadListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitThreadList",
+      "file": "lib/src/models/chatkit/chatkit_thread.dart",
+      "schema": "ThreadListResource"
+    },
+    "ThreadItemListResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ThreadItemList",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "ThreadItemListResource"
+    },
+    "ThreadResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitThread",
+      "file": "lib/src/models/chatkit/chatkit_thread.dart",
+      "schema": "ThreadResource"
+    },
+    "DeletedThreadResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DeleteChatkitThreadResponse",
+      "file": "lib/src/models/chatkit/chatkit_thread.dart",
+      "schema": "DeletedThreadResource"
+    },
+    "WorkflowTracingParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "TracingParam",
+      "file": "lib/src/models/chatkit/chatkit_request.dart",
+      "schema": "WorkflowTracingParam"
+    },
+    "VectorStoreFileBatchObject": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreFileBatch",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "VectorStoreFileBatchObject"
+    },
+    "VectorStoreFileContentResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreFileContentPage",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "VectorStoreFileContentResponse"
+    },
+    "VectorStoreSearchResultItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreSearchResult",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "VectorStoreSearchResultItem"
+    },
+    "VectorStoreSearchResultContentObject": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreSearchText",
+      "file": "lib/src/models/vector_stores/vector_search.dart",
+      "schema": "VectorStoreSearchResultContentObject"
+    },
+    "VectorStoreFileObject": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreFile",
+      "file": "lib/src/models/vector_stores/vector_store_file.dart",
+      "schema": "VectorStoreFileObject"
+    },
+    "VectorStoreObject": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStore",
+      "file": "lib/src/models/vector_stores/vector_store.dart",
+      "schema": "VectorStoreObject"
+    },
+    "VectorStoreExpirationAfter": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ExpirationPolicy",
+      "file": "lib/src/models/vector_stores/vector_store.dart",
+      "schema": "VectorStoreExpirationAfter"
+    },
+    "UpdateVectorStoreRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ModifyVectorStoreRequest",
+      "file": "lib/src/models/vector_stores/vector_store.dart",
+      "schema": "UpdateVectorStoreRequest"
+    },
+    "ListVectorStoreFilesResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreFileList",
+      "file": "lib/src/models/vector_stores/vector_store_file.dart",
+      "schema": "ListVectorStoreFilesResponse"
+    },
+    "ListVectorStoresResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "VectorStoreList",
+      "file": "lib/src/models/vector_stores/vector_store.dart",
+      "schema": "ListVectorStoresResponse"
+    },
+    "ChatSessionStatus": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "ChatSessionStatus",
+      "file": "lib/src/models/chatkit/chat_session.dart",
+      "schema": "ChatSessionStatus"
+    },
+    "ThreadItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ThreadItem",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "ThreadItem",
+      "note": "Open receive dispatcher for all six ChatKit wire variants and older unprefixed items."
+    },
+    "UserMessageItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitUserMessage",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "UserMessageItem",
+      "note": "Received as a subtype of ThreadItem. The dispatcher checks the envelope, keeps future fields and validates nested records."
+    },
+    "AssistantMessageItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitAssistantMessage",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "AssistantMessageItem",
+      "note": "Received as a subtype of ThreadItem. The dispatcher checks the envelope, keeps future fields and validates nested records."
+    },
+    "WidgetMessageItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitWidget",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "WidgetMessageItem",
+      "note": "Received as a subtype of ThreadItem. The dispatcher checks the envelope, keeps future fields and validates nested records."
+    },
+    "ClientToolCallItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitClientToolCall",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "ClientToolCallItem",
+      "note": "Received as a subtype of ThreadItem. The dispatcher checks the envelope, keeps future fields and validates nested records."
+    },
+    "TaskItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitTask",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "TaskItem",
+      "note": "Received as a subtype of ThreadItem. The dispatcher checks the envelope, keeps future fields and validates nested records."
+    },
+    "TaskGroupItem": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ChatkitTaskGroup",
+      "file": "lib/src/models/chatkit/thread_item.dart",
+      "schema": "TaskGroupItem",
+      "note": "Received as a subtype of ThreadItem. The dispatcher checks the envelope, keeps future fields and validates nested records."
+    },
+    "LiveForkServerEvent": {
+      "spec": "main",
+      "kind": "sealed_parent",
+      "dart_class": "LiveServerEvent",
+      "file": "lib/src/models/live/live_server_events.dart",
+      "schema": "LiveForkServerEvent",
+      "note": "Fork uses the shared LiveServerEvent codec. See LiveSidebandServerEvent for the narrower sideband declaration."
+    },
+    "AgentEnvironmentParamNone": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultEnvironment",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentParamNone",
+      "note": "The shared default environment codec selects this shape by its type."
+    },
+    "AgentEnvironmentResourceNone": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultEnvironmentResource",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentResourceNone",
+      "note": "The shared default environment codec selects this shape by its type."
+    },
+    "AgentEnvironmentParamOpenaiHosted": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultEnvironment",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentParamOpenaiHosted",
+      "note": "The shared default environment codec selects this shape by its type."
+    },
+    "AgentEnvironmentResourceOpenaiHosted": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultEnvironmentResource",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentResourceOpenaiHosted",
+      "note": "The shared default environment codec selects this shape by its type."
+    },
+    "AgentEnvironmentSkillResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "AgentDefaultSkill",
+      "file": "lib/src/models/agents/agent_defaults.dart",
+      "schema": "AgentEnvironmentSkillResource",
+      "note": "The skill reference is currently the sole declared branch."
+    },
+    "FunctionToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "FunctionToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "CustomToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "CustomToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "NamespaceToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "NamespaceToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "McpToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "McpToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "HostedToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "HostedToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "IncrementalToolUpdateParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolUpdate",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "IncrementalToolUpdateParam",
+      "note": "Mutation shape selected in the update codec."
+    },
+    "ReplaceToolUpdateParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolUpdate",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "ReplaceToolUpdateParam",
+      "note": "Mutation shape selected in the update codec."
+    },
+    "ToolDefinitionEntryParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolEntry",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "ToolDefinitionEntryParam",
+      "note": "Shared definition or reference entry codec."
+    },
+    "ToolReferenceEntryParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolEntry",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "ToolReferenceEntryParam",
+      "note": "Shared definition or reference entry codec."
+    },
+    "ConfigurationToolDefinition": {
+      "spec": "main",
+      "kind": "sealed_parent",
+      "dart_class": "ResponseTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "ConfigurationToolDefinition",
+      "note": "The configuration wrapper restricts the allowed ResponseTool definitions."
+    },
+    "BetaFunctionToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaFunctionToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "BetaCustomToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaCustomToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "BetaNamespaceToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaNamespaceToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "BetaMcpToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaMcpToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "BetaHostedToolRefParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolRef",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaHostedToolRefParam",
+      "note": "Reference shape validated by ConfigurationToolRef.fromJson."
+    },
+    "BetaIncrementalToolUpdateParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolUpdate",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaIncrementalToolUpdateParam",
+      "note": "Mutation shape selected in the update codec."
+    },
+    "BetaReplaceToolUpdateParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolUpdate",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaReplaceToolUpdateParam",
+      "note": "Mutation shape selected in the update codec."
+    },
+    "BetaToolDefinitionEntryParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolEntry",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaToolDefinitionEntryParam",
+      "note": "Shared definition or reference entry codec."
+    },
+    "BetaToolReferenceEntryParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ConfigurationToolEntry",
+      "file": "lib/src/models/responses/config/configuration_tool_update.dart",
+      "schema": "BetaToolReferenceEntryParam",
+      "note": "Shared definition or reference entry codec."
+    },
+    "BetaConfigurationToolDefinition": {
+      "spec": "main",
+      "kind": "sealed_parent",
+      "dart_class": "ResponseTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "BetaConfigurationToolDefinition",
+      "note": "The configuration wrapper restricts the allowed ResponseTool definitions."
     }
   }
 }

@@ -1136,7 +1136,7 @@ OpenAI shut down self-serve fine-tuning on December 15, 2026. Job history,
 checkpoint permissions, standalone graders and training limits return HTTP 410.
 Existing permissions remain in effect. Use `client.models.list()` to find
 accessible models. You can run inference until the base model shuts down.
-The job methods remain available for compatible backends.
+The job methods on `client.fineTuning` remain available for compatible backends.
 [Service changes](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning)
 
 → [Historical example](example/fine_tuning_example.dart)
@@ -2029,6 +2029,18 @@ Use `client.vaults` and `.credentials` to store or rotate OAuth, bearer, and hos
 
 </details>
 
+<details>
+<summary><b>How do I manage reusable skills?</b></summary>
+
+Use `client.skills.list(limit: 10)` to find a skill and
+`client.skills.versions.list(skillId)` to inspect its versions.
+Download the selected archive with `retrieveContent`. Review the contents
+before changing the default version for other callers.
+
+→ [Skills example](example/skills_example.dart)
+
+</details>
+
 <a id="how-do-i-start-a-chatkit-session"></a>
 <details>
 <summary><b>How do I start a ChatKit session?</b></summary>
@@ -2108,6 +2120,8 @@ Use `amountOrNull` for dimension-only rows with no billed amount.
 The optional `listAmount` includes signed adjustments before discounts
 and is unavailable for buckets before December 17, 2026 UTC.
 
+→ [Offline project policy example](example/admin_management_example.dart)
+
 </details>
 
 <details>
@@ -2122,7 +2136,7 @@ A successful test dispatch can still produce a receiver error. Inspect
 `receiverSucceeded` and `statusCode`. Project webhook subscriptions use
 the separate project client.
 
-[Offline example for expiry and webhook testing](example/admin_management_example.dart)
+→ [Offline example for expiry and webhook testing](example/admin_management_example.dart)
 
 </details>
 
@@ -2258,6 +2272,17 @@ identity provider and OpenAI's token exchange.
 </details>
 
 ### Legacy and retiring APIs
+
+<details>
+<summary><b>Can I keep using a legacy Completions backend?</b></summary>
+
+The `client.completions.create` and `createStream` bindings remain available
+for compatible providers. Confirm model availability with your provider.
+For new hosted applications, start with `client.responses.create`.
+
+→ [Legacy Completions example](example/completions_example.dart)
+
+</details>
 
 <a id="upcoming-openai-retirements"></a>
 <details>
