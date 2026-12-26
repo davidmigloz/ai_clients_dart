@@ -154,10 +154,34 @@ final class AnalyticsActorProvider extends AnalyticsResponseRecord {
 final class AnalyticsDimensions extends AnalyticsResponseRecord {
   /// Parses the grouped dimensions.
   AnalyticsDimensions.fromJson(super.json)
-    : actor = switch (json['actor']) {
+    : tags = _readTags(json['tags']),
+      actor = switch (json['actor']) {
         final Map<String, dynamic> value => AnalyticsActor.fromJson(value),
         _ => null,
       };
+
+  /// Claude Project dimension in the current usage and cost reports.
+  String? get claudeProjectId => rawJson['claude_project_id'] as String?;
+
+  /// Namespaces and keys as returned, including unknown labels and null values.
+  final Map<String, Map<String, String?>>? tags;
+
+  static Map<String, Map<String, String?>>? _readTags(Object? value) {
+    if (value == null) return null;
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('Expected grouped tags');
+    }
+    final groups = <String, Map<String, String?>>{};
+    for (final entry in value.entries) {
+      final keys = entry.value;
+      if (keys is! Map<String, dynamic> ||
+          keys.values.any((v) => v != null && v is! String)) {
+        throw const FormatException('Expected grouped tag values');
+      }
+      groups[entry.key] = Map<String, String?>.unmodifiable(keys);
+    }
+    return Map.unmodifiable(groups);
+  }
 
   /// Principal attributed to the row.
   final AnalyticsActor? actor;

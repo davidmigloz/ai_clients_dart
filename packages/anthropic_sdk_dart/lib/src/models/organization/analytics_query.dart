@@ -102,13 +102,19 @@ final class UsageCostAnalyticsQuery {
     this.endingAt,
     this.timeBucketWidth,
     Map<AnalyticsFilter, List<String>> filters = const {},
+    List<String> claudeProjectIds = const [],
+    Map<String, List<String>> projectTags = const {},
+    Map<String, List<String>> appTags = const {},
     List<String> groupBy = const [],
     this.orderBy,
     this.order,
     this.excludeDeletedUsers,
     this.limit,
     this.page,
-  }) : filters = _snapshotFilters(filters),
+  }) : claudeProjectIds = List.unmodifiable(claudeProjectIds),
+       projectTags = _snapshotTags(projectTags),
+       appTags = _snapshotTags(appTags),
+       filters = _snapshotFilters(filters),
        groupBy = List.unmodifiable(groupBy);
 
   /// Start of the range, inclusive.
@@ -123,7 +129,17 @@ final class UsageCostAnalyticsQuery {
   /// Repeated values for each selected filter.
   final Map<AnalyticsFilter, List<String>> filters;
 
-  /// Dimensions to group by. The API accepts up to five.
+  /// Project identifiers for the current usage and cost endpoints.
+  final List<String> claudeProjectIds;
+
+  /// Values per Claude Project tag key. Empty values select untagged usage.
+  final Map<String, List<String>> projectTags;
+
+  /// Values per Claude Apps tag key. Filters are visible in request URLs.
+  final Map<String, List<String>> appTags;
+
+  /// Up to five dimensions plus tag groups like `tags.claude_apps[key]`.
+  /// Hour and minute buckets allow only one tag, otherwise up to five.
   final List<String> groupBy;
 
   /// Endpoint-specific ordering metric, or `time`.
@@ -146,10 +162,24 @@ final class UsageCostAnalyticsQuery {
     if (filters[AnalyticsFilter.userId]?.isNotEmpty ?? false) {
       throw ArgumentError('Use the actorId filter for dimensioned analytics');
     }
+    if ([
+          ...projectTags.values,
+          ...appTags.values,
+        ].fold<int>(0, (sum, v) => sum + v.length) >
+        20) {
+      throw ArgumentError('At most 20 tag values across both namespaces');
+    }
     if (timeBucketWidth != null && endingAt == null) {
       throw ArgumentError('endingAt is required with timeBucketWidth');
     }
     return {
+      if (claudeProjectIds.isNotEmpty) 'claude_project_ids[]': claudeProjectIds,
+      for (final entry in projectTags.entries)
+        if (entry.value.isNotEmpty)
+          'tags[claude_project][${entry.key}][]': entry.value,
+      for (final entry in appTags.entries)
+        if (entry.value.isNotEmpty)
+          'tags[claude_apps][${entry.key}][]': entry.value,
       'starting_at': startingAt.toUtc().toIso8601String(),
       'ending_at': ?endingAt?.toUtc().toIso8601String(),
       'time_bucket_width': ?timeBucketWidth?.value,
@@ -170,6 +200,9 @@ final class UsageCostAnalyticsQuery {
     endingAt: endingAt,
     timeBucketWidth: timeBucketWidth,
     filters: filters,
+    claudeProjectIds: claudeProjectIds,
+    projectTags: projectTags,
+    appTags: appTags,
     groupBy: groupBy,
     orderBy: orderBy,
     order: order,
@@ -329,4 +362,15 @@ final class AnalyticsActivityQuery {
     limit: limit,
     page: cursor,
   );
+}
+
+Map<String, List<String>> _snapshotTags(Map<String, List<String>> tags) {
+  for (final key in tags.keys) {
+    if (key.isEmpty || key.contains('[') || key.contains(']')) {
+      throw ArgumentError('Expected a nonempty tag key without brackets');
+    }
+  }
+  return Map.unmodifiable({
+    for (final e in tags.entries) e.key: List<String>.unmodifiable(e.value),
+  });
 }

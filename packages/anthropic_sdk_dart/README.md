@@ -1872,6 +1872,17 @@ for (final row in report.data) {
 
 Cost amounts are decimal strings in the currency's minor unit.
 
+For Enterprise project and tag attribution use `claudeProjectIds`, `projectTags` and
+`appTags` on `UsageCostAnalyticsQuery`. For example, filter with
+`projectTags: const {'cost_code': ['CC4410', '']}` to include that code or
+no value. Group with `groupBy: const ['tags.claude_project[cost_code]']`.
+Keys in `row.group.tags` can differ in case from the requested spelling.
+Tag values may be null or carry an unknown label. Filters appear in URLs
+and logs. Parent organization keys cannot filter or group by tags.
+Do not combine project or tag grouping with RBAC grouping or filtering.
+When grouping by both Project and Apps tags, set an explicit end within
+three days and use daily buckets or omit the bucket width.
+
 The legacy Console reports remain available as `messagesUsageReport`,
 `consoleCostReport` and `claudeCodeUsageReport`. Enterprise reports retain
 `usageReport`, `costReport`, `userUsageReport` and `userCostReport`.
@@ -1883,6 +1894,16 @@ Claude Enterprise activity reports cover daily adoption summaries, users, Chat
 projects, skills, connectors, plugins, and artifacts. Use a key with
 `read:analytics`. Pass UTC dates as `YYYY-MM-DD`. Activity summaries include
 Claude Tag active-user counts when the organization reports them.
+
+Use `analytics.sessionProjects(query)` for the new projects experience and
+`analytics.projects(query)` for classic Chat projects. Both accept
+`AnalyticsActivityQuery`. For session projects, omit sorting when grouping
+or filtering by member or RBAC group. Sorting by spend requires a date range
+with `startingDate`. The user report exposes optional tagged request
+and connector upload and download counts. Null means unavailable. Connector
+transfers are counted from December 14, 2026. For plugins, use
+`organizationPluginId` for the organization's ID and `qualifiedPluginName`
+for the marketplace name.
 
 [Runnable activity example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_activity_example.dart) · [Claude Enterprise Analytics](https://platform.claude.com/docs/en/manage-claude/analytics-api)
 
