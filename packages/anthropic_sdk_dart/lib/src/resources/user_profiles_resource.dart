@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../errors/response_error.dart';
+import '../models/user_profiles/attested_user_profile.dart';
 import '../models/user_profiles/create_user_profile_request.dart';
 import '../models/user_profiles/current_user_profile.dart';
 import '../models/user_profiles/current_user_profile_requests.dart';
@@ -16,6 +17,8 @@ import '../models/user_profiles/user_profile_list_order.dart';
 import '../models/user_profiles/user_profile_list_order_by.dart';
 import '../utils/path_segment.dart';
 import 'base_resource.dart';
+
+part 'user_profile_attestations_resource.dart';
 
 const _profilesPath = '/v1/user_profiles';
 const _legacyBetaHeader = 'user-profiles-2026-08-18';
@@ -287,6 +290,7 @@ abstract class _UserProfilesBase extends ResourceBase {
     T Function(Map<String, dynamic>) decode, {
     String? profileId,
     String subpath = '',
+    bool attestations = false,
     Map<String, dynamic> Function()? body,
     Map<String, dynamic> Function()? query,
     List<String> betas = const [],
@@ -307,22 +311,38 @@ abstract class _UserProfilesBase extends ResourceBase {
       for (final feature
           in headers['anthropic-beta']?.split(',') ?? const <String>[])
         if (feature.trim() case final value
-            when value.isNotEmpty && !value.startsWith('user-profiles-'))
+            when value.isNotEmpty &&
+                !RegExp(r'^user-profiles-\d{4}-\d{2}-\d{2}$').hasMatch(value))
           value,
       if (_legacyBeta) _legacyBetaHeader,
+      if (attestations) 'platform-efs-attestation-2026-11-05',
     };
     if (features.isEmpty) {
       headers.remove('anthropic-beta');
     } else {
       headers['anthropic-beta'] = features.join(',');
     }
-    final request = http.Request(method, url)..headers.addAll(headers);
+    final request = http.Request(method, url)
+      ..followRedirects = !attestations
+      ..headers.addAll(headers);
     if (body != null) request.body = jsonEncode(body());
     final response = await interceptorChain.execute(
       request,
+      redirectErrorMessage: 'Unexpected user profile redirect',
       abortTrigger: abortTrigger,
     );
-    return decodeApiJsonResponse(response, decode);
+    final T result;
+    try {
+      result = decodeApiJsonResponse(response, decode, utf8Body: true);
+    } on Object catch (error) {
+      // Neither parser source nor cast diagnostics may expose temporary URLs.
+      if ((subpath == '/enrollment_url' || subpath == '/action_urls') &&
+          (error is FormatException || error is TypeError)) {
+        throw const FormatException('Invalid user profile link response');
+      }
+      rethrow;
+    }
+    return result;
   }
 }
 
