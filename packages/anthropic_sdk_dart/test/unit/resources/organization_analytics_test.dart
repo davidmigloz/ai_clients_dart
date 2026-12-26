@@ -56,8 +56,6 @@ void main() {
         endingDate: '2026-12-08',
         filters: const ['project_id:chan_a', 'project_id:chan_b'],
         groupBy: const ['user_id', 'rbac_group_id'],
-        orderBy: 'estimated_overage_spend',
-        order: 'desc',
         limit: 3,
       );
       final row = {
@@ -106,14 +104,27 @@ void main() {
           'group_by[]': ['user_id', 'rbac_group_id'],
           'starting_date': ['2026-12-01'],
           'ending_date': ['2026-12-08'],
-          'order_by': ['estimated_overage_spend'],
-          'order': ['desc'],
           'limit': ['3'],
           if (index == 1) 'page': ['next +'],
         });
         expect(req.headers['anthropic-beta'], isNull);
         expect(req.headers['anthropic-workspace-id'], isNull);
       }
+      transport.queueJsonResponse({'data': <Object>[], 'next_page': null});
+      await analytics.sessionProjects(
+        AnalyticsActivityQuery(
+          startingDate: '2026-12-01',
+          endingDate: '2026-12-08',
+          orderBy: 'estimated_overage_spend',
+          order: 'desc',
+        ),
+      );
+      expect(transport.lastRequest!.url.queryParametersAll, {
+        'starting_date': ['2026-12-01'],
+        'ending_date': ['2026-12-08'],
+        'order_by': ['estimated_overage_spend'],
+        'order': ['desc'],
+      });
       transport.queueJsonResponse({
         'data': [row..remove('project_name')],
         'next_page': null,
@@ -131,6 +142,7 @@ void main() {
       final values = ['', 'a + b'];
       final query = UsageCostAnalyticsQuery(
         startingAt: DateTime.parse(_start),
+        endingAt: DateTime.parse(_end),
         claudeProjectIds: const ['chan_a', 'chan_b'],
         projectTags: {'team': values},
         appTags: const {
@@ -200,6 +212,7 @@ void main() {
       for (final (index, req) in transport.requests.indexed) {
         expect(req.url.queryParametersAll, {
           'starting_at': [_start],
+          'ending_at': [_end],
           'claude_project_ids[]': ['chan_a', 'chan_b'],
           'tags[claude_project][team][]': ['', 'a + b'],
           'tags[claude_apps][key][]': ['anthropic:unknown:id'],
