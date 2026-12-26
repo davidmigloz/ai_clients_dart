@@ -13,6 +13,7 @@ import '../models/responses/config/experimental_reasoning.dart'
 import '../models/responses/content/input_content.dart'
     show validateResponsesMediaInput;
 import '../models/responses/responses.dart';
+import '../utils/file_segment.dart';
 import 'base_resource.dart';
 import 'input_tokens_resource.dart';
 import 'responses/responses_connection.dart';
@@ -605,7 +606,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrlWithQueryAll(
-      '$_endpoint/$responseId',
+      '$_endpoint/${fileSegment(responseId)}',
       queryParameters: beta ? const {'beta': 'true'} : null,
       queryParametersAll: _buildIncludeParams(include),
     );
@@ -618,6 +619,38 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       abortTrigger: abortTrigger,
     );
     return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  /// Reads a stored Responses event stream. Start the original response with
+  /// streaming enabled. Use [startingAfter] to skip already processed sequence
+  /// numbers, including after a disconnect. There is no automatic replay.
+  ///
+  /// Match the original multi-agent [beta] selection. Set [includeObfuscation]
+  /// to false only if the bandwidth trade-off is appropriate for your network.
+  Stream<ResponseStreamEvent> retrieveStream(
+    String responseId, {
+    int? startingAfter,
+    bool? includeObfuscation,
+    List<Include>? include,
+    bool beta = false,
+    Future<void>? abortTrigger,
+  }) {
+    final url = requestBuilder.buildUrlWithQueryAll(
+      '$_endpoint/${fileSegment(responseId)}',
+      queryParameters: {
+        'stream': 'true',
+        'starting_after': ?startingAfter?.toString(),
+        'include_obfuscation': ?includeObfuscation?.toString(),
+        if (beta) 'beta': 'true',
+      },
+      queryParametersAll: _buildIncludeParams(include),
+    );
+    return streamSseEventsForRequest(
+      request: http.Request('GET', url),
+      additionalHeaders: beta ? {'OpenAI-Beta': _multiAgentBetaFeature} : null,
+      includeEventType: false,
+      abortTrigger: abortTrigger,
+    ).map(ResponseStreamEvent.fromJson);
   }
 
   /// Converts include values to repeated query parameters format.
@@ -708,7 +741,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(
-      '$_endpoint/$responseId',
+      '$_endpoint/${fileSegment(responseId)}',
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
@@ -764,7 +797,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(
-      '$_endpoint/$responseId/cancel',
+      '$_endpoint/${fileSegment(responseId)}/cancel',
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
@@ -840,7 +873,7 @@ class ResponseInputItemsResource extends ResourceBase {
     if (beta) queryParameters['beta'] = 'true';
 
     final url = requestBuilder.buildUrlWithQueryAll(
-      '/responses/$responseId/input_items',
+      '/responses/${fileSegment(responseId)}/input_items',
       queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
       queryParametersAll: include == null || include.isEmpty
           ? null

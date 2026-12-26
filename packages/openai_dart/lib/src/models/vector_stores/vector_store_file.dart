@@ -1,8 +1,8 @@
 import 'package:meta/meta.dart';
 
+import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
 import '../common/equality_helpers.dart';
-import 'vector_contract.dart';
 
 /// A file in a vector store.
 ///

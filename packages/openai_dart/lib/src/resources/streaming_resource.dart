@@ -62,6 +62,12 @@ mixin StreamingResource on ResourceBase {
               ),
       ),
     );
+    if (request.method == 'GET') {
+      request.headers
+        ..remove('content-type')
+        ..['accept'] = 'text/event-stream';
+      if (additionalHeaders != null) request.headers.addAll(additionalHeaders);
+    }
     if (isImagesRequest(request)) {
       request.headers['accept'] = 'text/event-stream';
       if (request is http.MultipartRequest) {
@@ -277,7 +283,14 @@ mixin StreamingResource on ResourceBase {
   Stream<Map<String, dynamic>> streamSseEventsForRequest({
     required http.BaseRequest request,
     Future<void>? abortTrigger,
-  }) => _streamSseEvents(() => request, abortTrigger: abortTrigger);
+    Map<String, String>? additionalHeaders,
+    bool includeEventType = true,
+  }) => _streamSseEvents(
+    () => request,
+    abortTrigger: abortTrigger,
+    additionalHeaders: additionalHeaders,
+    includeEventType: includeEventType,
+  );
 
   Stream<Map<String, dynamic>> _streamSseEvents(
     http.BaseRequest Function() buildRequest, {
@@ -337,7 +350,10 @@ mixin StreamingResource on ResourceBase {
           return;
         }
         final requestId =
-            response.headers['x-request-id'] ??
+            response.headers.entries
+                .where((e) => e.key.toLowerCase() == 'x-request-id')
+                .firstOrNull
+                ?.value ??
             response.request?.headers['X-Request-ID'] ??
             'unknown';
         final responseBytes = isImagesRequest(builtRequest)
@@ -494,6 +510,9 @@ http.BaseRequest _abortableRequest(
           )
           ..encoding = source.encoding
           ..bodyBytes = source.bodyBytes;
+    if (source.method == 'GET' && !source.headers.containsKey('content-type')) {
+      request.headers.remove('content-type');
+    }
   } else if (source is http.MultipartRequest) {
     request =
         http.AbortableMultipartRequest(

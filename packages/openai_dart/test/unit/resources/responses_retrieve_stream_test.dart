@@ -1,0 +1,155 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:openai_dart/openai_dart.dart';
+import 'package:test/test.dart';
+
+const _data =
+    'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","sequence_number":1,"delta":"雪","output_index":0,"content_index":0,"future":true}\n\ndata: [DONE]\n\n';
+
+OpenAIClient _client(http.Client transport, {AuthProvider? provider}) {
+  final client = OpenAIClient(
+    config: OpenAIConfig(
+      baseUrl: 'https://example.invalid/proxy/v1?tenant=demo',
+      authProvider: provider ?? const ApiKeyProvider('key'),
+    ),
+    httpClient: transport,
+  );
+  addTearDown(client.close);
+  return client;
+}
+
+class _Auth implements AuthProvider {
+  @override
+  Map<String, String> getHeaders() => {
+    'OpenAI-Beta': 'unrelated',
+    'Content-Type': 'text/plain; charset=iso-8859-1',
+    'aCCept': 'text/plain',
+  };
+}
+
+void main() {
+  for (final beta in [false, true]) {
+    test(
+      'Resume after zero with repeated include, subscriber cancellation and beta=$beta',
+      () async {
+        var sent = 0;
+        final client = _client(
+          MockClient((request) async {
+            sent++;
+            expect(request.method, 'GET');
+            expect(request.url.pathSegments, [
+              'proxy',
+              'v1',
+              'responses',
+              'r/?%',
+            ]);
+            expect(request.bodyBytes, isEmpty);
+            expect(request.headers.containsKey('content-type'), isFalse);
+            expect(request.headers['accept'], 'text/event-stream');
+            expect(
+              request.headers['openai-beta'],
+              beta ? 'responses_multi_agent=v1' : null,
+            );
+            expect(request.headers['authorization'], 'Bearer key');
+            expect(request.url.queryParametersAll, {
+              'tenant': ['demo'],
+              'stream': ['true'],
+              'starting_after': ['0'],
+              'include_obfuscation': ['false'],
+              'include[]': [
+                'file_search_call.results',
+                'reasoning.encrypted_content',
+              ],
+              if (beta) 'beta': ['true'],
+            });
+            return http.Response.bytes(
+              utf8.encode(_data),
+              200,
+              headers: {'content-type': 'text/event-stream'},
+            );
+          }),
+        );
+        final events = client.responses.retrieveStream(
+          'r/?%',
+          startingAfter: 0,
+          includeObfuscation: false,
+          include: const [
+            Include.fileSearchResults,
+            Include.reasoningEncryptedContent,
+          ],
+          beta: beta,
+        );
+        expect(sent, 0);
+        final event = await events.single as OutputTextDeltaEvent;
+        expect(event.delta, '雪');
+        expect(event.sequenceNumber, 1);
+        expect(event.toJson()['future'], isTrue);
+        expect(sent, 1);
+      },
+    );
+  }
+  test('Omitted options, transport errors and pre-cancelled reads', () async {
+    var sent = 0;
+    final client = _client(
+      MockClient((r) async {
+        sent++;
+        expect(r.url.queryParameters, {'tenant': 'demo', 'stream': 'true'});
+        return http.Response(
+          '{"error":{"message":"expired"}}',
+          404,
+          headers: {'X-Request-Id': 'request'},
+        );
+      }),
+    );
+    await expectLater(
+      client.responses.retrieveStream('id').drain<void>(),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 404)),
+    );
+    await expectLater(
+      client.responses
+          .retrieveStream('id', abortTrigger: Future<void>.value())
+          .drain<void>(),
+      throwsA(isA<AbortedException>()),
+    );
+    expect(sent, 1);
+    expect(() => client.responses.retrieveStream('..'), throwsFormatException);
+  });
+  test('Cancelling a resumed read releases the underlying response', () async {
+    final stopped = Completer<void>();
+    final stream = StreamController<List<int>>(onCancel: stopped.complete);
+    addTearDown(stream.close);
+    final client = _client(
+      MockClient.streaming((r, body) async {
+        stream.add(utf8.encode(_data.split('data: [DONE]').first));
+        return http.StreamedResponse(stream.stream, 200);
+      }),
+    );
+    await client.responses.retrieveStream('id').first;
+    await stopped.future.timeout(const Duration(seconds: 3));
+  });
+  test(
+    'Private vector requests override conflicting auth headers before encoding',
+    () async {
+      final client = _client(
+        MockClient((r) async {
+          expect(r.headers['openai-beta'], 'assistants=v2');
+          expect(r.headers['content-type'], 'application/json');
+          expect(r.headers['accept'], 'application/json');
+          expect(jsonDecode(utf8.decode(r.bodyBytes)), {'query': '雪'});
+          return http.Response(
+            '{"object":"vector_store.search_results.page","search_query":["example"],"has_more":false,"next_page":null,"data":[]}',
+            200,
+          );
+        }),
+        provider: _Auth(),
+      );
+      await client.vectorStores.search(
+        's',
+        VectorStoreSearchRequest(query: '雪'),
+      );
+    },
+  );
+}

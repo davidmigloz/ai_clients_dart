@@ -4,9 +4,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
-import '../models/vector_stores/vector_contract.dart';
 import '../models/vector_stores/vector_stores.dart';
 import '../utils/file_segment.dart';
+import '../utils/private_beta_headers.dart';
+import '../utils/vector_contract.dart';
 import 'base_resource.dart';
 
 String _store(String id) => '/vector_stores/${fileSegment(id)}';
@@ -29,9 +30,7 @@ Future<T> _send<T>(
           resource.requestBuilder.buildUrl(path, queryParams: query),
         )
         ..headers.addAll(
-          resource.requestBuilder.buildBetaHeaders(
-            betaFeature: 'assistants=v2',
-          ),
+          privateBetaHeaders(resource.requestBuilder, 'assistants=v2'),
         );
   if (onPollHint != null) {
     req.headers['X-Stainless-Poll-Helper'] = 'true';
@@ -41,7 +40,7 @@ Future<T> _send<T>(
           .toString();
     }
   }
-  if (body != null) req.body = jsonEncode(body);
+  if (body != null) req.bodyBytes = utf8.encode(jsonEncode(body));
   final response = await resource.interceptorChain.execute(
     req,
     redactDiagnostics: true,
