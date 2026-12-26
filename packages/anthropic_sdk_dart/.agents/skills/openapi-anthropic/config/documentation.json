@@ -16,6 +16,9 @@
     "streaming_resource"
   ],
   "resource_to_example": {
+    "bedrockSessions": "bedrock_sessions",
+    "bedrockSessionEvents": "bedrock_sessions",
+    "bedrockThreads": "bedrock_sessions",
     "bedrockAgents": "bedrock_agents",
     "bedrockMemoryStores": "bedrock_memory",
     "bedrockMemories": "bedrock_memory",

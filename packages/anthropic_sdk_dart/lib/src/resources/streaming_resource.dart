@@ -429,12 +429,14 @@ Stream<T> getResourceEventStream<T>(
   Map<String, dynamic>? queryParams,
   Map<String, String>? headers,
   Future<void>? abortTrigger,
+  bool Function(T)? isTerminal,
 }) => resource._stream(
   'GET',
   path,
   queryParams: queryParams,
   headers: headers,
   abortTrigger: abortTrigger,
+  isTerminal: isTerminal,
   decode: (body, _, _, credentials) =>
       _decodeSse(body, credentials).map(decodeEvent),
 );
