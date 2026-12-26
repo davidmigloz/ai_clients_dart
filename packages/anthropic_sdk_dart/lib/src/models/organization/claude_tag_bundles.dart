@@ -10,6 +10,7 @@ final class ClaudeTagCredentialAuth extends AdminRecord {
       super(json) {
     if (json.containsKey('key') ||
         json.containsKey('password') ||
+        json.containsKey('username') ||
         json.containsKey('private_key')) {
       throw const FormatException('Unexpected credential material');
     }
@@ -361,7 +362,7 @@ final class ClaudeTagBundleCredential extends AdminRecord {
   late final DateTime updatedAt;
 }
 
-/// The requests that a Bundle Domain covers: those that fit every field.
+/// A request matches a bundle domain when it meets all of these conditions.
 final class ClaudeTagBundleDomainMatch extends AdminRecord {
   /// Decodes a server response and retains future fields.
   ClaudeTagBundleDomainMatch.fromJson(Map<String, dynamic> json) : super(json) {

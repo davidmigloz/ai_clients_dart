@@ -398,6 +398,30 @@ void main() {
       expect(records, isNotEmpty);
       expect(records.join(), isNot(contains(_secret)));
       expect(records.join(), isNot(contains(encoded)));
+      for (final key in ['username', 'password']) {
+        transport.queueJsonResponse({
+          ..._cred,
+          'auth': {'type': 'basic', key: _secret},
+        });
+        await expectLater(
+          bundles.credentials.create(
+            'b',
+            displayName: 'Read',
+            allowedHosts: _hosts,
+            auth: ClaudeTagCredentialParams.basic(
+              username: _secret,
+              password: 'fixture-only',
+            ),
+          ),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.toString(),
+              'diagnostics',
+              isNot(contains(_secret)),
+            ),
+          ),
+        );
+      }
       transport.queueJsonResponse({
         ..._cred,
         'auth': {'type': 'basic', 'password': _secret},

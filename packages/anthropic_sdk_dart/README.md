@@ -1967,8 +1967,11 @@ Compliance Activity Feed. A plugin deletion removes every stored version.
 <details>
 <summary><b>Audit plugin, repository, credential and network grants (Enterprise beta)</b></summary>
 
-Use a scoped Enterprise Admin key with Claude Tag enabled and
-`read:claude_tag`. Changes need separate enablement and `write:claude_tag`.
+Set up Claude Tag with Slack and use an Enterprise Admin key with
+`read:claude_tag`. Add `write:claude_tag` for changes. Restricted compliance
+configurations such as zero data retention permit only GET and DELETE.
+Storage outside the US can restrict credential and domain writes.
+Some bundles can only be changed through claude.ai.
 Use `client.organization.claudeTag.bundles`. The client adds the experimental
 Claude Tag header. A new bundle grants nothing until configured.
 Creation can produce duplicates. List bundles after an ambiguous failure
@@ -2007,8 +2010,8 @@ fetch and GitHub API and Git operations are outside these rules.
 
 Use `client.organization.claudeTag` for a Claude Enterprise organization with
 Claude Tag and Slack set up. Use an organization-level Admin API key with
-`read:claude_tag` for reads and `write:claude_tag` for writes. Anthropic must
-enable writes separately. Use API version `2026-10-21`. The resource adds the
+`read:claude_tag` for reads and `write:claude_tag` for writes. Restricted compliance
+configurations permit only GET and DELETE. Use API version `2026-10-21`. The resource adds the
 required `experimental-claude-tag-2026-10-21` beta header.
 
 ```dart

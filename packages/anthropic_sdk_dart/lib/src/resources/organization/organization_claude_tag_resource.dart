@@ -16,7 +16,9 @@ const _bundles = '$_claudeTag/bundles';
 /// Slack settings and access bundles for Claude Tag (Enterprise beta).
 ///
 /// Use an organization-level Claude Enterprise Admin API key. Reads need
-/// `read:claude_tag`, writes need `write:claude_tag` and separate enablement.
+/// `read:claude_tag`, writes need `write:claude_tag` and a connected Slack workspace.
+/// Restricted compliance configurations allow only GET and DELETE.
+/// Non-US storage may prevent credential and domain changes.
 final class OrganizationClaudeTagResource {
   /// Creates the Claude Tag resource on the organization transport.
   OrganizationClaudeTagResource(OrganizationTransport transport)
@@ -217,7 +219,7 @@ final class ClaudeTagSlackWorkspacesResource {
       '$_workspaces/${organizationIdSegment(id, 'id')}';
 }
 
-/// Read-only access bundle metadata and its attachment operations.
+/// Manage access bundles, their grants and Slack attachments.
 final class ClaudeTagBundlesResource {
   /// Creates the access bundle resource.
   ClaudeTagBundlesResource(OrganizationTransport transport)
@@ -497,7 +499,7 @@ final class ClaudeTagBundleCredentialsResource {
   const ClaudeTagBundleCredentialsResource(this._transport);
   final OrganizationTransport _transport;
 
-  /// Lists credentials in creation order.
+  /// Lists credentials, newest first.
   Future<OrganizationCursorPage<ClaudeTagBundleCredential>> list(
     String bundleId, {
     int? limit,
@@ -623,7 +625,7 @@ final class ClaudeTagBundleDomainsResource {
   const ClaudeTagBundleDomainsResource(this._transport);
   final OrganizationTransport _transport;
 
-  /// Lists domains in creation order.
+  /// Lists domains, newest first.
   Future<OrganizationCursorPage<ClaudeTagBundleDomain>> list(
     String bundleId, {
     int? limit,
