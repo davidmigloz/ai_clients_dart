@@ -2,6 +2,7 @@ import '../../client/interceptor_chain.dart';
 import '../../client/request_builder.dart';
 import '../../models/organization/organization_records.dart';
 import 'organization_access_resources.dart';
+import 'organization_admin_settings.dart';
 import 'organization_analytics_resource.dart';
 import 'organization_claude_tag_resource.dart';
 import 'organization_external_keys_resource.dart';
@@ -34,7 +35,11 @@ final class OrganizationResource {
        );
 
   OrganizationResource._(this._transport)
-    : apiKeys = OrganizationApiKeysResource(_transport),
+    : academy = OrganizationAcademyResource(_transport),
+      managedSettings = OrganizationManagedSettingsResource(_transport),
+      ipAllowlist = OrganizationIpAllowlistResource(_transport),
+      projectTags = OrganizationProjectTagsResource(_transport),
+      apiKeys = OrganizationApiKeysResource(_transport),
       invites = OrganizationInvitesResource(_transport),
       users = OrganizationUsersResource(_transport),
       workspaces = OrganizationWorkspacesResource(_transport),
@@ -56,6 +61,18 @@ final class OrganizationResource {
       analytics = OrganizationAnalyticsResource(_transport);
 
   final OrganizationTransport _transport;
+
+  /// Claude Academy enrollment progress.
+  final OrganizationAcademyResource academy;
+
+  /// Claude Code group settings and precedence.
+  final OrganizationManagedSettingsResource managedSettings;
+
+  /// Enterprise IP ranges and enforcement policy.
+  final OrganizationIpAllowlistResource ipAllowlist;
+
+  /// Claude project tag keys, values and assignments.
+  final OrganizationProjectTagsResource projectTags;
 
   /// API key metadata and lifecycle.
   final OrganizationApiKeysResource apiKeys;
