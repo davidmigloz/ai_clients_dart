@@ -9,7 +9,7 @@ import 'base_resource.dart';
 ///
 /// Messages are the content within a thread conversation.
 ///
-/// Access this resource through [OpenAIClient.beta.threads.messages].
+/// Access this resource through `OpenAIClient.beta.threads.messages`.
 ///
 /// ## Example
 ///

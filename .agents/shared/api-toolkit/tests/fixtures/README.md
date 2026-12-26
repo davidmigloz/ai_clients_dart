@@ -1,6 +1,6 @@
 # Real skill verification fixtures
 
-These expectations describe the repository at `2250e0e3` (#720). They only
+These expectations started at `2250e0e3` (#720). They only
 feed the contract tests. The CLI continues to return 1 for the three affected
 skills. A passing test confirms reproducible diagnostics, not API completeness.
 
@@ -17,8 +17,8 @@ other checks.
   `BatchJobStatus.timedOut` now handles `TIMEOUT_EXCEEDED`.
 - Open Responses [preserves absent and nullable error types](../../../../../packages/open_responses/test/unit/models/nullable_error_test.dart)
   for provider compatibility. Its stricter schema still produces one finding.
-- OpenAI's [December verification](../../../../../packages/openai_dart/specs/api-alignment-2026-12-12/verification.md)
-  records 1,522 implementation errors and 12 internal helper export findings.
+- OpenAI's [December verification](../../../../../packages/openai_dart/specs/api-alignment-2026-12-25/verification.md)
+  records 2,212 implementation errors and 12 internal helper export findings.
   These include unresolved coverage gaps as well as shared codecs and getter
   conventions. The fixture makes no blanket claim that they are false positives.
 
@@ -38,7 +38,7 @@ Acknowledgment alone does not demonstrate wire coverage.
 | Mistral | 252 | Historical observability, campaign and Vespa contracts, nested MCP server cards and generic pages account for much of the change. PlatformResource is a transport mixin. The client, context and whoami routes belong to realtime, managed search and users respectively. |
 | Ollama | 3 | Unchanged. |
 | Open Responses | 15 | OutputItem variants and the composed WebSocket create body account for the four additions. |
-| OpenAI | 52 | Shared item unions, request-only or multipart encodings and deferred Admin coverage coexist with newly tracked models. |
+| OpenAI | 49 | Three Admin records now have bindings. Shared item unions, request-only codecs and historical multipart operations remain. |
 
 ## Updating expectations
 

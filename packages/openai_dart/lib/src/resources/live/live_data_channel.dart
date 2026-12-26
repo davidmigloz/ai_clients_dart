@@ -34,6 +34,7 @@ final class LiveDataChannelSocket implements WebSocket {
   final LiveDataChannel channel;
   final Stream<String> _messages;
 
+  /// Text messages adapted from the application-owned Live data channel.
   @override
   Stream<WebSocketEvent> get events =>
       _messages.map<WebSocketEvent>(TextDataReceived.new);

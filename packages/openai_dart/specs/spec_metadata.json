@@ -2,8 +2,8 @@
   "specs": {
     "main": {
       "current_version": "2.3.0",
-      "last_fetched": "2026-12-12T22:28:39.933455Z",
-      "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/f74d8bb259ed286efbe570540c2d7afbf6eff4d0/openapi.json",
+      "last_fetched": "2026-12-25T22:04:08.684851Z",
+      "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4/openapi.json",
       "title": "OpenAI API",
       "version_history": [
         {
@@ -149,24 +149,46 @@
           },
           "verification_receipt": "api-alignment-2026-11-17/verification.md",
           "note": "Frozen November 17 candidate promoted under #579 with the bounded #568 implementation. The toolkit-normalized JSON has the same content as the immutable source and a different byte digest. See the inventory for scope and the verification receipt for validation results."
+        },
+        {
+          "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/f74d8bb259ed286efbe570540c2d7afbf6eff4d0/openapi.json",
+          "title": "OpenAI API",
+          "source_commit": "f74d8bb259ed286efbe570540c2d7afbf6eff4d0",
+          "cutoff_date": "2026-12-12",
+          "raw_source_sha256": "0a5eb4ebb255f437ed0438ec4633e4eb884d809226e672fcdbef3d14d2cf0a95",
+          "canonical_sha256": "b3ee2cf359f1ca0a05c374522652908d905fca40585bea0d5c0eb4bb378958d2",
+          "verified_sdks": {
+            "python": {
+              "version": "3.68.0",
+              "commit": "36545fd1769e316cf140b31551c54b6e4629743c"
+            },
+            "node": {
+              "version": "7.74.0",
+              "commit": "c407729b6b24a1752ff38ab63407c4bd5703be7d"
+            }
+          },
+          "verification_receipt": "api-alignment-2026-12-12/verification.md",
+          "note": "Frozen December 12 candidate promoted under #705 for the bounded #692 alignment. See the verification receipt for delivered coverage, compatibility and known remaining toolkit findings.",
+          "fetched_at": "2026-12-12T22:28:39.933455Z",
+          "version": "2.3.0"
         }
       ],
-      "source_commit": "f74d8bb259ed286efbe570540c2d7afbf6eff4d0",
-      "cutoff_date": "2026-12-12",
-      "raw_source_sha256": "0a5eb4ebb255f437ed0438ec4633e4eb884d809226e672fcdbef3d14d2cf0a95",
-      "canonical_sha256": "b3ee2cf359f1ca0a05c374522652908d905fca40585bea0d5c0eb4bb378958d2",
+      "source_commit": "62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4",
+      "cutoff_date": "2026-12-25",
+      "raw_source_sha256": "b615d725c7c9044243f884e3a50c02b34f724b9b956e7e84d447df5f403ea1a3",
+      "canonical_sha256": "89dafc5139c81d81d005587ed02dc061dc7fb41ed611c8991128efd76b91e745",
       "verified_sdks": {
         "python": {
-          "version": "3.68.0",
-          "commit": "36545fd1769e316cf140b31551c54b6e4629743c"
+          "version": "3.76.1",
+          "commit": "81c165b9793f72bc6d5f1d55ba318b2adde8a27f"
         },
         "node": {
-          "version": "7.74.0",
-          "commit": "c407729b6b24a1752ff38ab63407c4bd5703be7d"
+          "version": "7.82.1",
+          "commit": "bad04b40315e0c387335a8749224e4f3243eeaa7"
         }
       },
-      "verification_receipt": "api-alignment-2026-12-12/verification.md",
-      "note": "Frozen December 12 candidate promoted under #705 for the bounded #692 alignment. See the verification receipt for delivered coverage, compatibility and known remaining toolkit findings."
+      "verification_receipt": "api-alignment-2026-12-25/verification.md",
+      "note": "December public API and SDK alignment under #762. See the receipt for platform, legacy service and verification limits."
     }
   }
 }
