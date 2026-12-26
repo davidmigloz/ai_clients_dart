@@ -20,6 +20,9 @@ final class BedrockSessionsResource {
   final BedrockTransport _transport;
 
   /// Creates a session for an agent ID, pinned version or explicit overrides.
+  /// IAM role callers should specify [executionRoleArn] to select the session
+  /// role reliably. Identity provider users must omit roles and supply only
+  /// the ID of an agent with an execution role in the agent field.
   /// Supply the sandbox ARN as [environmentId]. [roleArn] is the historical
   /// spelling of [executionRoleArn]. Never send both. A mount failure can
   /// leave the initial events queued. Inspect history before sending more.
@@ -124,11 +127,12 @@ final class BedrockSessionsResource {
   );
 
   /// Changes session settings. Only replace tools and servers while idle.
+  /// Changing a budget may restart stopped work. Removing it is permanent.
+  /// Only sessions created with a budget support one. A null title has no effect.
   /// Omit fields to preserve them. Pass empty lists to remove tools or servers.
   Future<BedrockSession> update(
     String sessionId, {
     String? title,
-    bool clearTitle = false,
     Map<String, String?>? metadata,
     List<BedrockToolParams>? tools,
     List<BedrockGateway>? mcpServers,
@@ -137,7 +141,7 @@ final class BedrockSessionsResource {
     List<String> betas = const [],
     Future<void>? abortTrigger,
   }) {
-    if (clearTitle && title != null || clearBudget && budget != null) {
+    if (clearBudget && budget != null) {
       throw ArgumentError('Cannot set and clear the same field');
     }
     return _transport.send(
@@ -147,7 +151,7 @@ final class BedrockSessionsResource {
       betas: betas,
       abortTrigger: abortTrigger,
       body: {
-        if (clearTitle || title != null) 'title': title,
+        'title': ?title,
         'metadata': ?metadata,
         if (tools != null || mcpServers != null)
           'agent': bedrockOptions(tools: tools, mcpServers: mcpServers),
@@ -247,14 +251,29 @@ final class BedrockSessionEventsResource {
     List<BedrockEventParams> events, {
     List<String> betas = const [],
     Future<void>? abortTrigger,
-  }) => _transport.send(
-    'POST',
-    '$_path/events',
-    (json) => BedrockPage.fromJson(json, BedrockSessionEvent.fromJson).data,
-    body: {'events': events.map((e) => e.toJson()).toList()},
-    betas: betas,
-    abortTrigger: abortTrigger,
-  );
+  }) {
+    if (events.length > 1000) {
+      throw ArgumentError('Send at most 1000 events');
+    }
+    final inputs = events.map((e) => e.toJson()).toList();
+    const answer = 'user.mcp_elicitation_response';
+    if (inputs.any((e) => e['type'] == answer) &&
+        inputs.any(
+          (e) => e['type'] != answer && e['type'] != 'user.interrupt',
+        )) {
+      throw ArgumentError(
+        'Elicitation responses can accompany only other responses and interrupts',
+      );
+    }
+    return _transport.send(
+      'POST',
+      '$_path/events',
+      (json) => BedrockPage.fromJson(json, BedrockSessionEvent.fromJson).data,
+      body: {'events': inputs},
+      betas: betas,
+      abortTrigger: abortTrigger,
+    );
+  }
 
   /// Reads event history. Use the same filters on subsequent pages.
   Future<BedrockPage<BedrockSessionEvent>> list({

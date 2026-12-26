@@ -18,9 +18,9 @@ final class BedrockContent extends BedrockRecord {
         'source': {'type': 'base64', 'media_type': mediaType, 'data': base64},
       });
 
-  /// Inline binary document.
+  /// Inline PDF document.
   BedrockContent.document({
-    required String mediaType,
+    String mediaType = 'application/pdf',
     required String base64,
     String? title,
     String? context,
@@ -29,7 +29,11 @@ final class BedrockContent extends BedrockRecord {
          'source': {'type': 'base64', 'media_type': mediaType, 'data': base64},
          'title': ?title,
          'context': ?context,
-       });
+       }) {
+    if (mediaType != 'application/pdf') {
+      throw ArgumentError('Expected a PDF document');
+    }
+  }
 
   /// Plain text document.
   BedrockContent.plainText(String text, {String? title, String? context})
@@ -43,7 +47,7 @@ final class BedrockContent extends BedrockRecord {
 
 /// Decisions in response to an MCP URL elicitation.
 enum BedrockMcpDecision {
-  /// The requested action was completed.
+  /// Repeat the original tool call. This may duplicate side effects.
   accept,
 
   /// The user declined the action.
@@ -62,7 +66,9 @@ final class BedrockEventParams extends BedrockRecord {
         'content': content.map((e) => e.toJson()).toList(),
       });
 
-  /// An answer to the corresponding agent elicitation.
+  /// Answer as the session creator, after handling the AWS consent flow.
+  /// Only the first answer applies. Check primary session history by
+  /// elicitation ID, even after a successful send.
   BedrockEventParams.elicitation(String eventId, BedrockMcpDecision decision)
     : super({
         'type': 'user.mcp_elicitation_response',
@@ -261,7 +267,7 @@ final class BedrockSessionEvent extends BedrockRecord {
     _ => null,
   };
 
-  /// Only the originating thread may receive the URL. Never follow it automatically.
+  /// Only the session creator may receive the URL. Never open it automatically.
   String? get elicitationUrl => switch (_fields['request']) {
     {'type': 'url', 'url': final String value} => value,
     _ => null,
@@ -274,7 +280,7 @@ final class BedrockSessionEvent extends BedrockRecord {
   /// True for a failed result.
   bool? get isError => _fields['is_error'] as bool?;
 
-  /// Shared error message and retry status.
+  /// Shared error message and retry status. After exhausted Bedrock mount failures, accepted inputs remain queued.
   SessionErrorDetails? get error => switch (event) {
     final SessionErrorEvent e => e.errorDetails,
     _ => null,

@@ -39,7 +39,7 @@ const _role = {'type': 'aws_role', 'role_arn': 'role'};
 const _actor = {'type': 'role_actor', 'role_id': 'rid', 'arn': 'caller'};
 const _mount = {
   'type': 's3_mount',
-  's3_uri': 's3://bucket/notes',
+  's3_uri': 's3://bucket/notes/',
   'region': 'us-west-2',
   'mount_path': '/mnt/team',
   'mount_as': 'read_only',
@@ -109,7 +109,7 @@ const Map<String, dynamic> _error = {
     'type': 's3_mount_error',
     'message': 'mount failed',
     'path': '/mnt/team',
-    'retry_status': {'type': 'not_retrying'},
+    'retry_status': {'type': 'exhausted'},
   },
 };
 const Map<String, dynamic> _terminated = {
@@ -171,7 +171,7 @@ void main() {
         ],
         resources: [
           BedrockResourceParams.s3Mount(
-            s3Uri: 's3://bucket/notes',
+            s3Uri: 's3://bucket/notes/',
             region: 'us-west-2',
             mountPath: '/mnt/team',
             mountAs: MountMode.readOnly,
@@ -248,7 +248,7 @@ void main() {
       transport.queueJsonResponse(_session);
       await sessions.update(
         's',
-        clearTitle: true,
+        title: 'Notes',
         clearBudget: true,
         metadata: const {'key': null},
         mcpServers: const [],
@@ -257,7 +257,7 @@ void main() {
         'POST',
         '/s',
         body: {
-          'title': null,
+          'title': 'Notes',
           'budget': null,
           'metadata': {'key': null},
           'agent': {'mcp_servers': <Object?>[]},
@@ -339,6 +339,34 @@ void main() {
       });
       final accepted = await events.send([
         BedrockEventParams.message([BedrockContent.text('hello')]),
+      ]);
+      check(
+        'POST',
+        '/s/events',
+        body: {
+          'events': [_message],
+        },
+      );
+      transport.queueJsonResponse({
+        'data': [
+          {
+            'type': 'user.mcp_elicitation_response',
+            'sent_by': null,
+            'session_thread_id': 't',
+            'processed_at': null,
+            'id': 'reply',
+            'mcp_elicitation_id': 'ask',
+            'response': {'type': 'decline'},
+          },
+          {
+            'type': 'user.interrupt',
+            'sent_by': null,
+            'session_thread_id': 't',
+            'id': 'i',
+          },
+        ],
+      });
+      final answers = await events.send([
         BedrockEventParams.elicitation('ask', BedrockMcpDecision.decline),
         BedrockEventParams.control(
           const UserInterruptEventParams(sessionThreadId: 't'),
@@ -349,7 +377,6 @@ void main() {
         '/s/events',
         body: {
           'events': [
-            _message,
             {
               'type': 'user.mcp_elicitation_response',
               'mcp_elicitation_id': 'ask',
@@ -359,6 +386,7 @@ void main() {
           ],
         },
       );
+      expect(answers.first.elicitationResponse, 'decline');
       expect(accepted.single.sentBy?.roleId, 'rid');
       expect(accepted.single.processedAt, isNull);
       transport.queueJsonResponse({
@@ -380,6 +408,7 @@ void main() {
         },
       );
       expect(page.nextPage, 'p');
+      expect(page.data.last.error?.retryStatus, isA<RetryStatusExhausted>());
       expect(page.data.last.mountFailure, BedrockMountFailure.mount);
       expect(page.data.last.errorPath, '/mnt/team');
       expect(page.data.last.error?.message, 'mount failed');
@@ -437,7 +466,7 @@ void main() {
         'request': {
           'type': 'url',
           'message': 'Open',
-          'url': 'https://example.invalid',
+          'url': 'https://bedrock-agentcore.us-west-2.amazonaws.com/consent',
         },
       };
       transport.queueStreamingResponse([child, ask, _terminated, _error]);
@@ -458,7 +487,10 @@ void main() {
       );
       expect(transport.lastRequest!.headers['accept'], 'text/event-stream');
       expect(events, hasLength(3));
-      expect(events[1].elicitationUrl, 'https://example.invalid');
+      expect(
+        events[1].elicitationUrl,
+        'https://bedrock-agentcore.us-west-2.amazonaws.com/consent',
+      );
       transport.queueStreamingResponse([_error, child, ask]);
       final thread = await sessions.threads('s').stream('t').toList();
       check('GET', '/s/threads/t/stream');
@@ -580,6 +612,79 @@ void main() {
       );
     },
   );
+
+  test(
+    'validate event groups, documents, sandbox paths and mount restrictions',
+    () {
+      final message = BedrockEventParams.message([
+        BedrockContent.text('hello'),
+      ]);
+      final events = sessions.events('s');
+      expect(
+        () => events.send([
+          message,
+          BedrockEventParams.elicitation('ask', BedrockMcpDecision.accept),
+        ]),
+        throwsArgumentError,
+      );
+      expect(
+        () => events.send(List.filled(1001, message)),
+        throwsArgumentError,
+      );
+      expect(
+        () => BedrockContent.document(mediaType: 'image/png', base64: 'AQ=='),
+        throwsArgumentError,
+      );
+      expect(BedrockContent.document(base64: 'AQ==').toJson()['source'], {
+        'type': 'base64',
+        'media_type': 'application/pdf',
+        'data': 'AQ==',
+      });
+      for (final path in ['relative', '/a/../b', '/a/{session_id}', '/a/\n']) {
+        expect(() => BedrockResourceParams.sandbox(path), throwsArgumentError);
+      }
+      for (final path in [
+        '/mnt/workspace',
+        '/mnt/workspace/o',
+        '/mnt/a/../b',
+        '/mnt/folder/',
+        '/a',
+      ]) {
+        expect(
+          () => BedrockResourceParams.s3Mount(
+            s3Uri: 's3://bucket/notes/',
+            region: 'us-west-2',
+            mountPath: path,
+            mountAs: MountMode.readWrite,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(
+        () => BedrockResourceParams.s3Mount(
+          s3Uri: 's3://bucket/notes/',
+          region: 'us-west-2',
+          mountPath: '/mnt/notes',
+          mountAs: MountMode.readOnly,
+          isOutput: true,
+        ),
+        throwsArgumentError,
+      );
+      expect(transport.requests, isEmpty);
+    },
+  );
+  test('summaries retain unfamiliar attachments without interpreting them', () {
+    final fixture = {
+      ..._summary,
+      'resources': const [
+        {'type': 'future', 'id': 42},
+      ],
+    };
+    final result = BedrockSessionListItem.fromJson(fixture);
+    expect(result.resources.single.type, 'future');
+    expect(result.resources.single.memoryStoreId, isNull);
+    expect(result.toJson(), fixture);
+  });
 
   test('cancellation while signing prevents the HTTP request', () async {
     final started = Completer<void>();

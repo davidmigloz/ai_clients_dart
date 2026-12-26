@@ -1159,8 +1159,11 @@ are unavailable. Use `agents.versions` to inspect previous versions.
 <summary><b>Use an AWS sandbox and stream session events (beta)</b></summary>
 
 Use an existing Bedrock agent and the ARN of its sandbox, such as an
-AgentCore Runtime or endpoint. The session inherits the agent's execution
-role unless you supply an override. The client signs calls with IAM.
+AgentCore Runtime or endpoint. When signing as an IAM role, name the session
+role explicitly. Otherwise Bedrock may select a role or reject the request.
+The role is separate from the sandbox execution role. Identity provider
+users (`person_actor`) must omit both role fields and reference their
+role-bearing agent by ID alone, without a version or overrides.
 
 ```dart
 final aws = AnthropicBedrockAgentsClient(region: 'us-west-2');
@@ -1168,6 +1171,7 @@ try {
   final session = await aws.sessions.create(
     agentId: agentId,
     environmentId: sandboxArn,
+    executionRoleArn: sessionRoleArn,
     initialEvents: [
       BedrockEventParams.message([BedrockContent.text('Summarize the notes')]),
     ],
@@ -1184,15 +1188,25 @@ try {
 
 Use `events.stream()` for live SSE and `sessions.threads(sessionId)` for
 coordinator threads. Recover missed events from paginated history and
-deduplicate stored IDs. After a mount failure, check the queued input
-before resending it. Treat elicitation URLs as untrusted and get a user's
-decision before answering. Use sandbox paths, inline attachments or
+deduplicate stored IDs. After a mount failure, accepted inputs stay queued. Do not
+resend them. Correct the cause and send a new message to restart work.
+
+Only the session creator can see an elicitation URL. Show the full untrusted
+link and server name. Wait for the person to choose before opening it in an
+isolated browser. Follow the AWS consent flow, including reporting the browser
+return. Accepting can repeat the tool call and duplicate side effects.
+Only the first answer applies. Check primary history by elicitation ID even
+after HTTP 200. Send answers alone or with other answers and interrupts.
+
+Use sandbox paths, inline attachments or
 supported S3 mounts instead of first-party file IDs.
 
 The [Bedrock guide](https://platform.claude.com/docs/en/managed-agents/amazon-bedrock)
 directs hosted users to track usage themselves. The schema also defines
 budget fields. Dart sends an explicit budget and surfaces rejection
 without retrying unbudgeted. Do not rely on hosted budget enforcement.
+Where available, budgets must be set at creation. Removing one is permanent.
+Changing or removing it may restart stopped work and the sandbox.
 
 [Paginated history example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_sessions_example.dart)
 

@@ -148,7 +148,15 @@ final class BedrockResourceParams extends BedrockRecord {
          'is_output': ?isOutput,
          'description': ?description,
          'instructions': ?instructions,
-       });
+       }) {
+    if (!path.startsWith('/') ||
+        path.length > 1024 ||
+        path.split('/').contains('..') ||
+        RegExp(r'\{[^{}]+\}').hasMatch(path) ||
+        path.codeUnits.any((v) => v < 32 || v > 126)) {
+      throw ArgumentError('Expected absolute sandbox path without variables');
+    }
+  }
 
   /// Mounts an S3 directory with an explicit initial access mode.
   BedrockResourceParams.s3Mount({
@@ -168,7 +176,12 @@ final class BedrockResourceParams extends BedrockRecord {
          'is_output': ?isOutput,
          'description': ?description,
          'instructions': ?instructions,
-       });
+       }) {
+    _validateMount(mountPath, folder: true);
+    if (isOutput == true && mountAs != MountMode.readWrite) {
+      throw ArgumentError('S3 output requires a writable mount');
+    }
+  }
 
   /// Copies one S3 object.
   BedrockResourceParams.s3Object({
@@ -184,7 +197,22 @@ final class BedrockResourceParams extends BedrockRecord {
          'mount_path': mountPath,
          'description': ?description,
          'instructions': ?instructions,
-       });
+       }) {
+    _validateMount(mountPath, folder: false);
+  }
+
+  static void _validateMount(String path, {required bool folder}) {
+    if (!RegExp(r'^/mnt(/[A-Za-z0-9._-]+)+$').hasMatch(path) ||
+        path.length > 1024 ||
+        path
+            .split('/')
+            .any((part) => part.length > 255 || part == '.' || part == '..') ||
+        path == '/mnt/workspace' ||
+        folder && path.startsWith('/mnt/workspace/')) {
+      throw ArgumentError('Invalid S3 mount path');
+    }
+  }
+
   static String? _mode(MountMode? mode) {
     if (mode == MountMode.unknown) {
       throw ArgumentError('Expected read_only or read_write');
@@ -335,7 +363,7 @@ final class BedrockSessionListItem extends BedrockRecord {
       },
       resources = List.unmodifiable(
         bedrockField<List<dynamic>>(json, 'resources').map(
-          (e) => BedrockSessionListItemMemoryStoreResource.fromJson(
+          (e) => BedrockSessionListItemResource.fromJson(
             e as Map<String, dynamic>,
           ),
         ),
@@ -373,7 +401,7 @@ final class BedrockSessionListItem extends BedrockRecord {
   final BedrockSessionListItemUsage? usage;
 
   /// The session's memory store resources, each as its type tag and two IDs.
-  final List<BedrockSessionListItemMemoryStoreResource> resources;
+  final List<BedrockSessionListItemResource> resources;
 
   /// Session or thread state.
   SessionStatus get status => SessionStatus.fromJson(rawStatus);
@@ -408,18 +436,28 @@ final class BedrockSessionListItemUsage extends BedrockRecord {
 }
 
 /// Bedrock Session List Item Memory Store Resource returned by Amazon Bedrock.
-final class BedrockSessionListItemMemoryStoreResource extends BedrockRecord {
+final class BedrockSessionListItemResource extends BedrockRecord {
   /// Reads the wire response, retaining future fields.
-  BedrockSessionListItemMemoryStoreResource.fromJson(super.json)
-    : id = bedrockField<String>(json, 'id'),
-      memoryStoreId = bedrockField<String>(json, 'memory_store_id'),
-      super(type: 'memory_store');
+  BedrockSessionListItemResource.fromJson(Map<String, dynamic> json)
+    : type = bedrockField<String>(json, 'type'),
+      super(json) {
+    if (type.trim().isEmpty) {
+      throw const FormatException('Missing resource type');
+    }
+    id = type == 'memory_store' ? bedrockField<String>(json, 'id') : null;
+    memoryStoreId = type == 'memory_store'
+        ? bedrockField<String>(json, 'memory_store_id')
+        : null;
+  }
 
-  /// Unique identifier of the resource.
-  final String id;
+  /// Type of reference.
+  final String type;
 
-  /// ID of the attached memory store (`memstore_...`).
-  final String memoryStoreId;
+  /// Resource identifier for memory stores.
+  late final String? id;
+
+  /// Identifier of the attached store.
+  late final String? memoryStoreId;
 }
 
 /// Bedrock Session Thread returned by Amazon Bedrock.
