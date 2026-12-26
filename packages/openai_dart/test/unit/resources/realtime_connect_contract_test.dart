@@ -9,6 +9,71 @@ import 'package:web_socket/web_socket.dart' as ws;
 
 void main() {
   test(
+    'Realtime HTTP and socket writes share MCP and session checks',
+    () async {
+      final client = OpenAIClient();
+      addTearDown(client.close);
+      final socket = _Socket();
+      final connection = await client.realtime.connect(
+        model: 'gpt-realtime-2',
+        connector: (uri, {headers}) async => socket,
+      );
+      addTearDown(connection.close);
+      expect(
+        () => connection.updateSession(
+          const RealtimeSessionCreateRequest(type: 'bogus'),
+        ),
+        throwsFormatException,
+      );
+      for (final tool in [
+        RealtimeTool.fromJson(const {'type': 'mcp', 'server_label': 'x'}),
+        const RealtimeTool(type: 'mcp', name: 'x'),
+      ]) {
+        expect(
+          () => connection.updateSession(
+            RealtimeSessionCreateRequest(tools: [tool]),
+          ),
+          throwsFormatException,
+        );
+        expect(
+          () => connection.createResponse(tools: [tool]),
+          throwsFormatException,
+        );
+      }
+      expect(socket.sent, isEmpty);
+      final tools = [
+        RealtimeTool.mcp(
+          serverLabel: 'x',
+          serverUrl: 'https://example.invalid',
+        ),
+      ];
+      const choice = RealtimeToolChoice.mcp('x');
+      connection
+        ..updateSession(
+          RealtimeSessionCreateRequest(tools: tools, toolChoice: choice),
+        )
+        ..createResponse(tools: tools, toolChoice: choice);
+      final config = {
+        'tools': [
+          {
+            'type': 'mcp',
+            'server_label': 'x',
+            'server_url': 'https://example.invalid',
+          },
+        ],
+        'tool_choice': {'type': 'mcp', 'server_label': 'x'},
+      };
+      expect(socket.sent.map(jsonDecode), [
+        {
+          'type': 'session.update',
+          'session': {'type': 'realtime', ...config},
+        },
+        {'type': 'response.create', 'response': config},
+      ]);
+    },
+  );
+
+  test(
     'Retrieval, cancellation and notification dispatch share one connection',
     () async {
       final client = OpenAIClient();
