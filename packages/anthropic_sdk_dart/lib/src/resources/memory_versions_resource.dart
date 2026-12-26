@@ -75,9 +75,7 @@ class MemoryVersionsResource extends ResourceBase {
       '/v1/memory_stores/${encodePathSegment(memoryStoreId, 'memoryStoreId')}/memory_versions',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -107,9 +105,7 @@ class MemoryVersionsResource extends ResourceBase {
       '/memory_versions/${encodePathSegment(memoryVersionId, 'memoryVersionId')}',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -136,9 +132,7 @@ class MemoryVersionsResource extends ResourceBase {
       '/memory_versions/${encodePathSegment(memoryVersionId, 'memoryVersionId')}'
       '/redact',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(<String, dynamic>{});

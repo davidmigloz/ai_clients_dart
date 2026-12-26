@@ -37,9 +37,7 @@ class AgentsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl('/v1/agents');
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -82,9 +80,7 @@ class AgentsResource extends ResourceBase {
       '/v1/agents',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -113,9 +109,7 @@ class AgentsResource extends ResourceBase {
       '/v1/agents/${encodePathSegment(agentId, 'agentId')}',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -141,9 +135,7 @@ class AgentsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/agents/${encodePathSegment(agentId, 'agentId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -166,9 +158,7 @@ class AgentsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/agents/${encodePathSegment(agentId, 'agentId')}/archive',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(<String, dynamic>{});
@@ -204,9 +194,7 @@ class AgentsResource extends ResourceBase {
       '/v1/agents/${encodePathSegment(agentId, 'agentId')}/versions',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(

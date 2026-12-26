@@ -281,7 +281,7 @@ void main() {
         'GET',
         '/v1/agents',
         _workspace,
-        beta: _managedAgentsBeta,
+        beta: 'configured-feature,$_managedAgentsBeta',
       );
       expect(transport.requests[0], isA<http.MultipartRequest>());
       expect(transport.requests[2], isA<http.MultipartRequest>());

@@ -71,9 +71,7 @@ class SessionEventsResource extends ResourceBase with StreamingResource {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/events',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -95,9 +93,7 @@ class SessionEventsResource extends ResourceBase with StreamingResource {
     final url = requestBuilder.buildUrl(
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/events',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -150,7 +146,7 @@ class SessionEventsResource extends ResourceBase with StreamingResource {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/events/stream',
       SessionEvent.fromJson,
       queryParams: queryParams.isEmpty ? null : queryParams,
-      headers: {'anthropic-beta': _betaHeader},
+      buildRequestHeaders: () => requiredBetaHeaders(this, _betaHeader),
       abortTrigger: abortTrigger,
     );
   }

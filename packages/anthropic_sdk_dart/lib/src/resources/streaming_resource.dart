@@ -428,6 +428,7 @@ Stream<T> getResourceEventStream<T>(
   T Function(Map<String, dynamic>) decodeEvent, {
   Map<String, dynamic>? queryParams,
   Map<String, String>? headers,
+  Map<String, String> Function()? buildRequestHeaders,
   Future<void>? abortTrigger,
   bool Function(T)? isTerminal,
 }) => resource._stream(
@@ -435,6 +436,7 @@ Stream<T> getResourceEventStream<T>(
   path,
   queryParams: queryParams,
   headers: headers,
+  buildRequestHeaders: buildRequestHeaders,
   abortTrigger: abortTrigger,
   isTerminal: isTerminal,
   decode: (body, _, _, credentials) =>

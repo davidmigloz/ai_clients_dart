@@ -48,3 +48,23 @@ abstract interface class TokenCountAdapter {
   /// Translate a native provider object into the Claude count format.
   Map<String, dynamic> adaptTokenCount(Map<String, dynamic> response);
 }
+
+/// Compose an endpoint requirement after resolving normal header precedence.
+/// Explicit per-call selectors override client defaults, as on other routes.
+Map<String, String> requiredBetaHeaders(
+  ResourceBase resource,
+  String feature, {
+  List<String> betas = const [],
+  String? workspaceId,
+}) {
+  final headers = resource.requestBuilder.buildHeaders(
+    betas: betas,
+    workspaceId: workspaceId,
+  );
+  headers['anthropic-beta'] = {
+    for (final item in (headers['anthropic-beta'] ?? '').split(','))
+      if (item.trim().isNotEmpty) item.trim(),
+    feature,
+  }.join(',');
+  return headers;
+}

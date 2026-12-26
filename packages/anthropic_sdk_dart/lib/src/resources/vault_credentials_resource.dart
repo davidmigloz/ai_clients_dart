@@ -42,9 +42,7 @@ class VaultCredentialsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -81,9 +79,7 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -108,9 +104,7 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials'
       '/${encodePathSegment(credentialId, 'credentialId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -137,9 +131,7 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials'
       '/${encodePathSegment(credentialId, 'credentialId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -166,9 +158,7 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials'
       '/${encodePathSegment(credentialId, 'credentialId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -193,9 +183,7 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials'
       '/${encodePathSegment(credentialId, 'credentialId')}/archive',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(<String, dynamic>{});
@@ -226,9 +214,7 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials'
       '/${encodePathSegment(credentialId, 'credentialId')}/mcp_oauth_validate',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(<String, dynamic>{});
