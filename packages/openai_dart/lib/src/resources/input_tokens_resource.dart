@@ -9,6 +9,7 @@ import '../models/responses/input_token_count.dart';
 import '../models/responses/response_input.dart';
 import '../models/responses/tools/response_tool.dart';
 import '../models/responses/tools/response_tool_choice.dart';
+import '../utils/private_beta_headers.dart';
 import 'base_resource.dart';
 
 /// Resource for input tokens counting operations.
@@ -157,7 +158,7 @@ class InputTokensResource extends ResourceBase {
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)

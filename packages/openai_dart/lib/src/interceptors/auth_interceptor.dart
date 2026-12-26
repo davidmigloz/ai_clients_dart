@@ -43,13 +43,18 @@ class AuthInterceptor implements Interceptor {
     // Keep those request-level values when refreshing provider credentials.
     // Filter before copying the body: a conflicting charset could otherwise
     // change its encoding before a later header correction.
+    final responsesBeta =
+        context.request.headers['openai-beta'] == 'responses_multi_agent=v1';
     final authHeaders =
-        (isPrivateAudioRequest(context.request) || context.redactDiagnostics)
+        (isPrivateAudioRequest(context.request) ||
+            context.redactDiagnostics ||
+            responsesBeta)
         ? {
             for (final entry in providerHeaders.entries)
               if (entry.key.toLowerCase() != 'accept' &&
                   entry.key.toLowerCase() != 'content-type' &&
-                  (!(isAgentsApiRequest(context.request) ||
+                  (!(responsesBeta ||
+                          isAgentsApiRequest(context.request) ||
                           (context.redactDiagnostics &&
                               context.request.headers.containsKey(
                                 'openai-beta',

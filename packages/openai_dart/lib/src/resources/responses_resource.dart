@@ -14,6 +14,7 @@ import '../models/responses/content/input_content.dart'
     show validateResponsesMediaInput;
 import '../models/responses/responses.dart';
 import '../utils/file_segment.dart';
+import '../utils/private_beta_headers.dart';
 import 'base_resource.dart';
 import 'input_tokens_resource.dart';
 import 'responses/responses_connection.dart';
@@ -394,7 +395,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
@@ -429,7 +430,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final body = request.toJson();
     validateResponsesMediaInput(body['input'], allowToolAudio: true);
@@ -611,7 +612,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       queryParametersAll: _buildIncludeParams(include),
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -745,7 +746,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -801,7 +802,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       queryParams: beta ? const {'beta': 'true'} : null,
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
@@ -880,7 +881,7 @@ class ResponseInputItemsResource extends ResourceBase {
           : {'include[]': include.map((e) => e.toJson()).toList()},
     );
     final headers = beta
-        ? requestBuilder.buildBetaHeaders(betaFeature: _multiAgentBetaFeature)
+        ? privateBetaHeaders(requestBuilder, _multiAgentBetaFeature)
         : requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(

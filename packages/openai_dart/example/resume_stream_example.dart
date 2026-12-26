@@ -9,7 +9,7 @@ import 'package:openai_dart/openai_dart.dart';
 Future<void> main() async {
   final transport = MockClient(
     (request) async => http.Response(
-      'data: {"type":"response.output_text.delta","sequence_number":8,"delta":"next","output_index":0,"content_index":0}\n\n'
+      'data: {"type":"response.output_text.delta","sequence_number":8,"delta":"next","item_id":"msg_1","logprobs":[],"output_index":0,"content_index":0}\n\n'
       'data: [DONE]\n\n',
       200,
       headers: {'content-type': 'text/event-stream'},

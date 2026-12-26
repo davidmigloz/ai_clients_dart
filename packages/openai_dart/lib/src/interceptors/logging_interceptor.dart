@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
 import '../utils/admin_redaction.dart';
+import '../utils/diagnostic_url.dart';
 import '../utils/monitoring_error_redaction.dart';
 import '../utils/request_id.dart';
 import '../utils/speech_redaction.dart';
@@ -69,7 +70,7 @@ class LoggingInterceptor implements Interceptor {
         context.redactDiagnostics;
     final diagnosticUrl = privateVoiceRequest
         ? '[REDACTED]'
-        : request.url.toString();
+        : diagnosticRequestUrl(request.url);
     final startTime = DateTime.now();
 
     // Ensure request has a correlation ID for tracing
@@ -165,7 +166,10 @@ class LoggingInterceptor implements Interceptor {
     } catch (e) {
       // Log error
       final duration = DateTime.now().difference(startTime);
-      final diagnosticError = privateAudioRequest ? e.runtimeType : e;
+      final diagnosticError =
+          privateAudioRequest || diagnosticUrl == '[REDACTED]'
+          ? e.runtimeType
+          : e;
       logger.warning(
         '✕ ${request.method} $diagnosticUrl failed after ${duration.inMilliseconds}ms [$diagnosticCorrelationId]: $diagnosticError',
       );

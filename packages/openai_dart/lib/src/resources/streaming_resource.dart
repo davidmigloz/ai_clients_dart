@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
+import '../utils/diagnostic_url.dart';
 import '../utils/monitoring_error_redaction.dart';
 import '../utils/private_agent_inspection_http.dart';
 import '../utils/speech_redaction.dart';
@@ -62,11 +63,19 @@ mixin StreamingResource on ResourceBase {
               ),
       ),
     );
+    if (additionalHeaders?['OpenAI-Beta'] == 'responses_multi_agent=v1') {
+      request.headers
+        ..['openai-beta'] = 'responses_multi_agent=v1'
+        ..['accept'] = 'text/event-stream';
+      if (jsonBody != null) {
+        request.headers['content-type'] = 'application/json; charset=utf-8';
+      }
+    }
     if (request.method == 'GET') {
+      if (additionalHeaders != null) request.headers.addAll(additionalHeaders);
       request.headers
         ..remove('content-type')
         ..['accept'] = 'text/event-stream';
-      if (additionalHeaders != null) request.headers.addAll(additionalHeaders);
     }
     if (isImagesRequest(request)) {
       request.headers['accept'] = 'text/event-stream';
@@ -87,7 +96,7 @@ mixin StreamingResource on ResourceBase {
       }
     }
     Logger('OpenAIClient').fine(
-      'Streaming ${request.method} ${isImagesRequest(request) ? '[REDACTED]' : request.url}',
+      'Streaming ${request.method} ${isImagesRequest(request) ? '[REDACTED]' : diagnosticRequestUrl(request.url)}',
     );
 
     final transport = useDedicatedClient

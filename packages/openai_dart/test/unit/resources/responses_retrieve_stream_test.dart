@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 const _data =
-    'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","sequence_number":1,"delta":"雪","output_index":0,"content_index":0,"future":true}\n\ndata: [DONE]\n\n';
+    'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","sequence_number":1,"delta":"雪","item_id":"msg_1","logprobs":[],"output_index":0,"content_index":0,"future":true}\n\ndata: [DONE]\n\n';
 
 OpenAIClient _client(http.Client transport, {AuthProvider? provider}) {
   final client = OpenAIClient(
@@ -31,6 +32,48 @@ class _Auth implements AuthProvider {
 }
 
 void main() {
+  test(
+    'Buffered and streamed beta reads protect headers and URL credentials',
+    () async {
+      final previous = hierarchicalLoggingEnabled;
+      hierarchicalLoggingEnabled = true;
+      addTearDown(() => hierarchicalLoggingEnabled = previous);
+      final log = <String>[];
+      final client = OpenAIClient(
+        config: OpenAIConfig(
+          baseUrl:
+              'https://example.invalid/v1?key=test-key&access_token=test-token',
+          logLevel: Level.FINE,
+          authProvider: _Auth(),
+        ),
+        httpClient: MockClient((r) async {
+          expect(r.url.queryParameters['key'], 'test-key');
+          expect(r.url.queryParameters['beta'], 'true');
+          expect(r.headers['openai-beta'], 'responses_multi_agent=v1');
+          if (r.url.queryParameters['stream'] == 'true') {
+            expect(r.headers['accept'], 'text/event-stream');
+            expect(r.headers.containsKey('content-type'), isFalse);
+            return http.Response.bytes(utf8.encode(_data), 200);
+          }
+          expect(r.headers['accept'], 'application/json');
+          expect(r.headers['content-type'], 'application/json');
+          return http.Response(
+            '{"id":"resp","object":"response","created_at":1,"status":"completed","model":"test","output":[]}',
+            200,
+          );
+        }),
+      );
+      addTearDown(client.close);
+      final sub = client.logger!.onRecord.listen((r) => log.add(r.message));
+      addTearDown(sub.cancel);
+      await client.responses.retrieve('resp', beta: true);
+      await client.responses.retrieveStream('resp', beta: true).single;
+      expect(log.join(), contains('Streaming GET'));
+      expect(log.join(), contains('→ GET'));
+      expect(log.join(), isNot(contains('test-key')));
+      expect(log.join(), isNot(contains('test-token')));
+    },
+  );
   for (final beta in [false, true]) {
     test(
       'Resume after zero with repeated include, subscriber cancellation and beta=$beta',
@@ -91,6 +134,31 @@ void main() {
       },
     );
   }
+  test(
+    'GET streams enforce the event media type after additional headers',
+    () async {
+      final client = _client(
+        MockClient((r) async {
+          expect(r.headers['accept'], 'text/event-stream');
+          expect(r.headers.containsKey('content-type'), isFalse);
+          return http.Response.bytes(utf8.encode(_data), 200);
+        }),
+      );
+      final event = await client.responses
+          .streamSseEventsForRequest(
+            request: http.Request(
+              'GET',
+              Uri.parse('https://example.invalid/v1/responses/resp'),
+            ),
+            additionalHeaders: const {
+              'ACCEPT': 'application/json',
+              'content-type': 'text/plain',
+            },
+          )
+          .single;
+      expect(event['item_id'], 'msg_1');
+    },
+  );
   test('Omitted options, transport errors and pre-cancelled reads', () async {
     var sent = 0;
     final client = _client(
@@ -106,7 +174,11 @@ void main() {
     );
     await expectLater(
       client.responses.retrieveStream('id').drain<void>(),
-      throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 404)),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'status', 404)
+            .having((e) => e.requestId, 'request ID', 'request'),
+      ),
     );
     await expectLater(
       client.responses
