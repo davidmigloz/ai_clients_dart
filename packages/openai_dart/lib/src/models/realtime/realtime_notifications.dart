@@ -65,7 +65,7 @@ final class ConversationItemDoneEvent extends RealtimeNotification {
   /// Decodes a notification and retains additional wire fields.
   ConversationItemDoneEvent.fromJson(Map<String, dynamic> data)
     : super._(data, 'conversation.item.done') {
-    requireJsonObject(json['item'], 'item');
+    _validateReceivedItem(requireJsonObject(json['item'], 'item'));
     optionalJsonString(json, 'previous_item_id', type, nullable: true);
   }
 
@@ -84,7 +84,10 @@ final class ConversationItemRetrievedEvent extends RealtimeNotification {
   /// Decodes a notification and retains additional wire fields.
   ConversationItemRetrievedEvent.fromJson(Map<String, dynamic> data)
     : super._(data, 'conversation.item.retrieved') {
-    requireJsonObject(json['item'], 'item');
+    _validateReceivedItem(
+      requireJsonObject(json['item'], 'item'),
+      retrieved: true,
+    );
   }
 
   /// Conversation item, including audio if returned on retrieval.
@@ -344,7 +347,7 @@ final class TranscriptionSessionCreatedEvent extends RealtimeNotification {
   /// Decodes a notification and retains additional wire fields.
   TranscriptionSessionCreatedEvent.fromJson(Map<String, dynamic> data)
     : super._(data, 'transcription_session.created') {
-    requireJsonObject(json['session'], 'session');
+    _validateReceivedSession(requireJsonObject(json['session'], 'session'));
   }
 
   /// Received transcription settings. This can include a client secret.
@@ -359,7 +362,7 @@ final class TranscriptionSessionUpdatedEvent extends RealtimeNotification {
   /// Decodes a notification and retains additional wire fields.
   TranscriptionSessionUpdatedEvent.fromJson(Map<String, dynamic> data)
     : super._(data, 'transcription_session.updated') {
-    requireJsonObject(json['session'], 'session');
+    _validateReceivedSession(requireJsonObject(json['session'], 'session'));
   }
 
   /// Received transcription settings. This can include a client secret.
@@ -367,4 +370,88 @@ final class TranscriptionSessionUpdatedEvent extends RealtimeNotification {
 
   @override
   String get eventId => json['event_id'] as String;
+}
+
+// Validate the received union separately from the narrower client inputs.
+// Unknown item types and additional properties must remain replayable.
+void _validateReceivedItem(
+  Map<String, dynamic> item, {
+  bool retrieved = false,
+}) {
+  // The earlier SDK's retrieved ConversationItem made the fields optional.
+  // Accept an identifiable partial record without relaxing GA item.done.
+  if (retrieved &&
+      item['id'] is String &&
+      const <Object?>{
+        null,
+        'message',
+        'function_call',
+        'function_call_output',
+      }.contains(item['type'])) {
+    for (final field in [
+      'type',
+      'role',
+      'arguments',
+      'call_id',
+      'name',
+      'output',
+      'status',
+      'object',
+    ]) {
+      optionalJsonString(item, field, 'item', nullable: true);
+    }
+    if (item['content'] != null) {
+      for (final part in _objects(item['content'], 'item.content')) {
+        optionalJsonString(part, 'type', 'content', nullable: true);
+      }
+    }
+    return;
+  }
+
+  void strings(List<String> required) {
+    for (final field in required) {
+      requireJsonString(item[field], field);
+    }
+  }
+
+  switch (requireJsonString(item['type'], 'item.type')) {
+    case 'message':
+      strings(['role']);
+      for (final part in _objects(item['content'], 'item.content')) {
+        optionalJsonString(part, 'type', 'content');
+      }
+    case 'function_call':
+      strings(['name', 'arguments']);
+    case 'function_call_output':
+      strings(['call_id', 'output']);
+    case 'mcp_approval_request':
+    case 'mcp_call':
+      strings(['id', 'server_label', 'name', 'arguments']);
+    case 'mcp_approval_response':
+      strings(['id', 'approval_request_id']);
+      if (item['approve'] is! bool) {
+        throw const FormatException('Expected a boolean approval');
+      }
+    case 'mcp_list_tools':
+      strings(['server_label']);
+      for (final tool in _objects(item['tools'], 'item.tools')) {
+        requireJsonString(tool['name'], 'tool.name');
+        requireJsonObject(tool['input_schema'], 'tool.input_schema');
+      }
+    default:
+      return;
+  }
+}
+
+Iterable<Map<String, dynamic>> _objects(Object? value, String field) {
+  if (value is! List) throw FormatException('$field: expected a list');
+  return value.map((entry) => requireJsonObject(entry, field));
+}
+
+void _validateReceivedSession(Map<String, dynamic> session) {
+  // The shared REST schema requires a secret. The WebSocket examples omit it.
+  if (!session.containsKey('client_secret')) return;
+  final secret = requireJsonObject(session['client_secret'], 'client_secret');
+  requireJsonString(secret['value'], 'client_secret.value');
+  requireJsonInt(secret['expires_at'], 'client_secret.expires_at');
 }

@@ -12,7 +12,8 @@ Extend exhaustive switches on `RealtimeEvent` with `RealtimeNotification`.
 Its 17 concrete variants cover completed and retrieved items, audio timeouts,
 SIP DTMF, output playback, MCP discovery and calls, and legacy transcription
 session events. Keep the unknown branch for future wire names. The new
-events expose a deeply immutable `json` snapshot. Malformed known frames
+events expose a deeply immutable `json` snapshot. Retrieved items with an ID
+may omit fields on historical beta sessions. Malformed known envelopes
 raise protocol errors on the connection stream. Listen for errors as well
 as data.
 
