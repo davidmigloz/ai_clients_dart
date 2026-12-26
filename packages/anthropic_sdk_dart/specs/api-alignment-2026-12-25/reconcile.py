@@ -19,7 +19,7 @@ PREVIOUS = runpy.run_path(str(HERE.parent / "api-alignment-2026-11-11/reconcile_
 # Freeze the reviewed assignments independently of the files under test.
 DIGESTS = {
     "routes.tsv": "790632738d627ef2d2cb15c83f51ffd012c274bae209f52c72b7904203e4face",
-    "schemas.tsv": "bdfc7c9a3557dcf06afe7e0acdb7274e22d009168e596f9572823c9ddb50edf3",
+    "schemas.tsv": "9a18623caabc293c9a3acd2e45e7f1374cd912eae8931213b3df3edf90431684",
 }
 
 
@@ -97,9 +97,50 @@ def verify_routes(plan, routes, doc):
             check(row["disposition"] == "direct" and "/organizations/tunnels" not in path, op)
 
 
-def verify_schemas(plan, routes, schemas, types):
+def schema_uses(doc):
+    """Trace schema references from each exact operation, including shared responses."""
+    uses = {}
+
+    def visit(value):
+        if isinstance(value, list):
+            for item in value:
+                visit(item)
+        if isinstance(value, dict):
+            ref = value.get("$ref")
+            if ref and ref not in seen:
+                seen.add(ref)
+                _, _, group, name = ref.split("/")
+                if group == "schemas":
+                    uses.setdefault(name, set()).add(operation)
+                visit(doc["components"][group][name])
+            for item in value.values():
+                visit(item)
+
+    for path, methods in doc["paths"].items():
+        for verb, body in methods.items():
+            operation = verb.upper() + " " + path
+            seen = set()
+            visit(body)
+    return uses
+
+
+def wire_shape(schema):
+    if schema is None:
+        return "removed"
+    if "properties" in schema:
+        return ",".join(sorted(schema["properties"])) or "{}"
+    if "enum" in schema:
+        return "enum"
+    if "oneOf" in schema or "anyOf" in schema:
+        return "union"
+    return schema.get("type") or "value"
+
+
+def verify_schemas(plan, routes, schemas, types, doc):
     check(schemas.keys() == {r["identity"] for r in plan if r["group"] == "schemas"}, "schema coverage")
+    uses = schema_uses(doc)
     for name, row in schemas.items():
+        check(row["wire"] == wire_shape(doc["components"]["schemas"].get(name)), name)
         symbol = row["symbol"]
         check(symbol in PREVIOUS["DECLARATION"].findall(source(row["source"])), (name, symbol))
         if row["manifest"] != "-":
@@ -111,6 +152,7 @@ def verify_schemas(plan, routes, schemas, types):
             check(row["kind"] == "shared", name)
         via, anchor = row["evidence"], row["anchor"]
         if via in routes:
+            check(via in uses.get(name, set()), (name, via))
             check((anchor, row["tests"]) == (routes[via]["method"], routes[via]["tests"]), name)
         elif via == "symbol":
             check(anchor == symbol, name)
@@ -144,6 +186,9 @@ def verify_pins(data):
     old["fetched_at"] = old.pop("last_fetched")
     old["pinned_hash"] = baseline(CONFIG + "specs.json")["specs"]["main"]["pinned_hash"]
     check(meta["version_history"] == [old] + history, "archived metadata")
+    info = json.loads(data)["info"]
+    check(meta["title"] == info["title"], "current spec title")
+    check(meta["current_version"] == info.get("version", "unknown"), "current spec version")
     check(sha(data) == spec["pinned_hash"] == meta["file_sha256"], "snapshot")
     check(meta["source_sha256"] == "f97025a5d75583b8fea934f586e3a8ab2be6c82fc79fb0aad705a8f2996e4141", "gzip")
     bundles = meta["source_bundles"]
@@ -184,7 +229,7 @@ def main():
     check(all(types[k]["note"] and types[k]["dart_class"] and source(types[k]["file"])
               for k in skips(types)), "missing skip evidence")
     verify_routes(plan, routes, doc)
-    verify_schemas(plan, routes, schemas, types)
+    verify_schemas(plan, routes, schemas, types, doc)
     verify_webhooks(doc, schemas)
     consumer(routes, schemas)
     print(len(plan), "inventory rows verified including", len(routes), "routes and", len(schemas), "schemas")

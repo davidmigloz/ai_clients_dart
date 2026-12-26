@@ -33,7 +33,7 @@
       "source_cutoff": "2026-12-25",
       "source_sha256": "f97025a5d75583b8fea934f586e3a8ab2be6c82fc79fb0aad705a8f2996e4141",
       "source_url": "https://raw.githubusercontent.com/anthropics/anthropic-sdk-rust/cbd6d0425d26d8bfa6bb083ccfaff1932111d39c/scripts/mock-spec.json.gz",
-      "title": "Anthropic API",
+      "title": "Claude API",
       "version_history": [
         {
           "fetched_at": "2026-11-11T21:30:36Z",

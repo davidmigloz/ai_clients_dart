@@ -1454,7 +1454,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "content is anyOf: List<WebSearchResultItem> (success) or Map with type=web_search_tool_result_error (error). fromJson accepts Object, not Map."
+      "note": "WebSearchResult.fromJson accepts an object and dispatches a list of items or the error map. WebSearchResultError.fromJson takes the map with type web_search_tool_result_error."
     },
     "ImageSource": {
       "spec": "main",
@@ -2379,7 +2379,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Unified with non-beta RefusalStopDetails — identical schema."
+      "note": "RefusalStopDetails shares category, explanation and type with GA. The beta also requires fallback_credit_token, fallback_has_prefill_claim, recommended_model and resumption. Dart preserves compatibility with earlier responses."
     },
     "RefusalCategory": {
       "spec": "main",
@@ -2401,7 +2401,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Unified with non-beta RefusalCategory — identical values (bio, cyber, frontier_llm, reasoning_extraction)."
+      "note": "The shared RefusalCategory handles all six current values and unknown categories. See the GA anyOf and beta anyOf definitions."
     },
     "FileScope": {
       "spec": "main",
@@ -3500,13 +3500,13 @@
     "UpdateSessionResource": {
       "spec": "main",
       "kind": "skip",
-      "dart_class": "UpdateSessionResourceParams",
-      "file": "lib/src/models/managed_agents/resources/session_resource_params.dart",
+      "dart_class": "SessionResource",
+      "file": "lib/src/models/managed_agents/resources/session_resource.dart",
       "schema": "BetaManagedAgentsUpdateSessionResource",
       "tags": [
         "acknowledged"
       ],
-      "note": "UpdateSessionResourceParams carries UpdateSessionResource in the Managed Agents wire payload. Nested content preserves the supplied JSON."
+      "note": "SessionResourcesResource.update decodes the returned resource union. UpdateSessionResourceParams only serializes the request."
     },
     "UpdateSessionResourceParams": {
       "spec": "main",
@@ -5886,7 +5886,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Beta variant of ThinkingDisplayMode adds a third value, 'updates' (requires anthropic-beta: thinking-display-updates-2026-08-18). The existing unified Dart enum ThinkingDisplayMode (already tracked under schema 'ThinkingDisplayMode' for the non-beta surface) now covers both: added an 'updates' member with fromJson/toJson support. Mirrors the ContentBlock unified-union pattern (register both Response*/Beta* schema names)."
+      "note": "ThinkingDisplayMode covers summarized and omitted plus updates (thinking-display-updates-2026-08-18) and titles (thinking-display-titles-2026-12-01)."
     },
     "InputTransformation": {
       "spec": "main",
@@ -5984,7 +5984,7 @@
       "file": "lib/src/models/content/input_content_block.dart",
       "schema": null,
       "parent": "ToolResultContent",
-      "note": "Minimal text wrapper (text only; no cache_control/citations) for tool_result content. Spec schema: RequestTextBlock. Schema left null so the sealed-parent coverage heuristic does not match InputContentBlock.",
+      "note": "Delegates RequestTextBlock fields including text, cache_control and citations through TextInputBlock. Keep the tool_result wrapper distinct from InputContentBlock. See tool_result_content_wire_test.dart.",
       "tags": [
         "acknowledged"
       ]
@@ -5996,7 +5996,7 @@
       "file": "lib/src/models/content/input_content_block.dart",
       "schema": null,
       "parent": "ToolResultContent",
-      "note": "Image wrapper (source + transformations; no cache_control) for tool_result content. Spec schema: RequestImageBlock. Schema left null so the sealed-parent coverage heuristic does not match InputContentBlock.",
+      "note": "Delegates RequestImageBlock fields including source, transformations and cache_control through ImageInputBlock. Keep the tool_result wrapper distinct from InputContentBlock. See tool_result_content_wire_test.dart.",
       "tags": [
         "acknowledged"
       ]
@@ -7179,7 +7179,7 @@
       "dart_class": "SessionRosterEntry",
       "file": "lib/src/models/managed_agents/sessions/session.dart",
       "schema": null,
-      "note": "Unifies BetaManagedAgentsSessionRosterEntry (SessionMultiagentCoordinator.agents) and BetaManagedAgentsSessionThreadAgentEntry (SessionThread.agent): agent -> SessionThreadAgent, advisor -> Advisor (shared with MultiagentRosterEntry). Tracked as skip rather than sealed_parent because the shared Advisor member makes the union-overlap coverage heuristic report MultiagentRosterEntry members as missing here; coverage is checked manually (fromJson switch vs spec union).",
+      "note": "SessionRosterEntry.fromJson handles agent via SessionThreadAgent, inline via SessionInlineAgent for thread entries, and advisor via Advisor. The shared Advisor in MultiagentRosterEntry confuses the toolkit union heuristic. Check session and thread decoding directly.",
       "tags": [
         "acknowledged"
       ]
@@ -11233,7 +11233,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Report dimensions use open wire strings for forward compatibility. Applicable filter values also use the original wire strings."
+      "note": "Messages and usage expose the Speed enum. Legacy cost and usage rows preserve open speed strings in AnalyticsDimensions. See token_count_test.dart and organization_analytics_test.dart."
     },
     "BetaSubscriptionType": {
       "spec": "main",
@@ -18911,7 +18911,7 @@
       "kind": "extension",
       "dart_class": "ClaudeCodeManagedSettingsConfiguration",
       "file": "lib/src/models/organization/admin_settings.dart",
-      "note": "BetaClaudeCodeClaudeCodeManagedSettingsConfiguration uses the shared ClaudeCodeManagedSettingsConfiguration wire representation. The tagged variants share dispatch."
+      "note": "BetaClaudeCodeManagedSettingsMode uses the shared ClaudeCodeManagedSettingsConfiguration wire representation. The tagged variants share dispatch."
     },
     "BetaClaudeCodeManagedSettingsModeParams": {
       "spec": "main",
@@ -20768,9 +20768,9 @@
     "BetaManagedAgentsBedrockEventDeltaType": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockSessionEvent",
-      "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsBedrockEventDeltaType uses the shared BedrockSessionEvent wire representation. The enclosing API preserves the wire value."
+      "dart_class": "BedrockSessionEventsResource",
+      "file": "lib/src/resources/bedrock/bedrock_sessions_resource.dart",
+      "note": "The session and thread stream methods send eventDeltas strings as repeated event_deltas[] query entries."
     },
     "BetaManagedAgentsBedrockEventParams": {
       "spec": "main",
@@ -20973,7 +20973,7 @@
       "kind": "extension",
       "dart_class": "BedrockSessionsResource",
       "file": "lib/src/resources/bedrock/bedrock_sessions_resource.dart",
-      "note": "BetaManagedAgentsBedrockSessionsResourceUpdate uses the shared BedrockSessionsResource wire representation. Wire keys include tools, mcp_servers."
+      "note": "BetaManagedAgentsBedrockSessionAgentUpdate uses the shared BedrockSessionsResource wire representation. Wire keys include tools, mcp_servers."
     },
     "BetaManagedAgentsBedrockSessionErrorEvent": {
       "spec": "main",
@@ -20992,9 +20992,9 @@
     "BetaManagedAgentsBedrockSessionEventType": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockSessionEvent",
-      "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsBedrockSessionEventType uses the shared BedrockSessionEvent wire representation. The enclosing API preserves the wire value."
+      "dart_class": "BedrockSessionEventsResource",
+      "file": "lib/src/resources/bedrock/bedrock_sessions_resource.dart",
+      "note": "The list method sends types strings as repeated types[] query entries."
     },
     "BetaManagedAgentsBedrockSessionInitialEventParams": {
       "spec": "main",
@@ -21043,14 +21043,14 @@
       "kind": "extension",
       "dart_class": "BedrockSessionAgent",
       "file": "lib/src/models/bedrock/bedrock_session.dart",
-      "note": "BetaManagedAgentsBedrockBedrockSessionAgent uses the shared BedrockSessionAgent wire representation. The tagged variants share dispatch."
+      "note": "BetaManagedAgentsBedrockSessionMultiagent uses the shared BedrockSessionAgent wire representation. The tagged variants share dispatch."
     },
     "BetaManagedAgentsBedrockSessionMultiagentCoordinator": {
       "spec": "main",
       "kind": "extension",
       "dart_class": "BedrockSessionAgent",
       "file": "lib/src/models/bedrock/bedrock_session.dart",
-      "note": "BetaManagedAgentsBedrockBedrockSessionAgent uses the shared BedrockSessionAgent wire representation. Wire keys include type, agents."
+      "note": "BetaManagedAgentsBedrockSessionMultiagentCoordinator uses the shared BedrockSessionAgent wire representation. Wire keys include type, agents."
     },
     "BetaManagedAgentsBedrockSessionResource": {
       "spec": "main",
@@ -21071,7 +21071,7 @@
       "kind": "extension",
       "dart_class": "BedrockSessionAgent",
       "file": "lib/src/models/bedrock/bedrock_session.dart",
-      "note": "BetaManagedAgentsBedrockBedrockSessionAgent uses the shared BedrockSessionAgent wire representation. The tagged variants share dispatch."
+      "note": "BetaManagedAgentsBedrockSessionRosterEntry uses the shared BedrockSessionAgent wire representation. The tagged variants share dispatch."
     },
     "BetaManagedAgentsBedrockSessionThread": {
       "spec": "main",
@@ -21085,14 +21085,14 @@
       "kind": "extension",
       "dart_class": "BedrockAgentDefinition",
       "file": "lib/src/models/bedrock/bedrock_agent.dart",
-      "note": "BetaManagedAgentsBedrockAgentDefinitionAgent uses the shared BedrockAgentDefinition wire representation. Wire keys include type, id, version, name, description, model, system, tools, mcp_servers, skills."
+      "note": "BetaManagedAgentsBedrockSessionThreadAgent uses the shared BedrockAgentDefinition wire representation. Wire keys include type, id, version, name, description, model, system, tools, mcp_servers, skills."
     },
     "BetaManagedAgentsBedrockSessionThreadAgentEntry": {
       "spec": "main",
       "kind": "extension",
       "dart_class": "BedrockAgentDefinition",
       "file": "lib/src/models/bedrock/bedrock_agent.dart",
-      "note": "BetaManagedAgentsBedrockAgentDefinitionAgentEntry uses the shared BedrockAgentDefinition wire representation. The tagged variants share dispatch."
+      "note": "BetaManagedAgentsBedrockSessionThreadAgentEntry uses the shared BedrockAgentDefinition wire representation. The tagged variants share dispatch."
     },
     "BetaManagedAgentsBedrockSessionUpdatedEvent": {
       "spec": "main",
@@ -21197,7 +21197,7 @@
       "kind": "extension",
       "dart_class": "BedrockSessionsResource",
       "file": "lib/src/resources/bedrock/bedrock_sessions_resource.dart",
-      "note": "BetaManagedAgentsCreateBedrockSessionsResourceUnionParams uses the shared BedrockSessionsResource wire representation. The tagged variants share dispatch."
+      "note": "BetaManagedAgentsCreateBedrockSessionAgentUnionParams uses the shared BedrockSessionsResource wire representation. The tagged variants share dispatch."
     },
     "BetaManagedAgentsCreateBedrockSessionParams": {
       "spec": "main",
@@ -21349,9 +21349,9 @@
     "BetaManagedAgentsMemoryToolName": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMemoryToolConfig",
+      "dart_class": "BedrockMemoryTool",
       "file": "lib/src/models/bedrock/bedrock_agent.dart",
-      "note": "BetaManagedAgentsMemoryToolName uses the shared BedrockMemoryToolConfig wire representation. The enclosing API preserves the wire value."
+      "note": "BedrockMemoryTool enumerates request names. BedrockMemoryToolConfig preserves unknown response strings."
     },
     "BetaManagedAgentsMemoryToolset20261030": {
       "spec": "main",
@@ -21370,9 +21370,9 @@
     "BetaManagedAgentsMountPathConflictError": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMountFailure",
+      "dart_class": "BedrockSessionEvent",
       "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsMountPathConflictError uses the shared BedrockMountFailure wire representation. Wire keys include type, message, retry_status, path."
+      "note": "Read error.message and error.retryStatus, plus errorPath for path. BedrockMountFailure classifies the type. The event retains the original JSON."
     },
     "BetaManagedAgentsPersonActor": {
       "spec": "main",
@@ -21398,23 +21398,23 @@
     "BetaManagedAgentsS3AccessDeniedError": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMountFailure",
+      "dart_class": "BedrockSessionEvent",
       "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsS3AccessDeniedError uses the shared BedrockMountFailure wire representation. Wire keys include type, message, retry_status, path."
+      "note": "Read error.message and error.retryStatus, plus errorPath for path. BedrockMountFailure classifies the type. The event retains the original JSON."
     },
     "BetaManagedAgentsS3CopyError": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMountFailure",
+      "dart_class": "BedrockSessionEvent",
       "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsS3CopyError uses the shared BedrockMountFailure wire representation. Wire keys include type, message, retry_status, path."
+      "note": "Read error.message and error.retryStatus, plus errorPath for path. BedrockMountFailure classifies the type. The event retains the original JSON."
     },
     "BetaManagedAgentsS3MountError": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMountFailure",
+      "dart_class": "BedrockSessionEvent",
       "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsS3MountError uses the shared BedrockMountFailure wire representation. Wire keys include type, message, retry_status, path."
+      "note": "Read error.message and error.retryStatus, plus errorPath for path. BedrockMountFailure classifies the type. The event retains the original JSON."
     },
     "BetaManagedAgentsS3MountResource": {
       "spec": "main",
@@ -21447,9 +21447,9 @@
     "BetaManagedAgentsS3NotFoundError": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMountFailure",
+      "dart_class": "BedrockSessionEvent",
       "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsS3NotFoundError uses the shared BedrockMountFailure wire representation. Wire keys include type, message, retry_status, path."
+      "note": "Read error.message and error.retryStatus, plus errorPath for path. BedrockMountFailure classifies the type. The event retains the original JSON."
     },
     "BetaManagedAgentsS3ObjectResource": {
       "spec": "main",
@@ -21510,16 +21510,16 @@
     "BetaManagedAgentsSendBedrockSessionEventsParams": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockEventParams",
-      "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsSendBedrockSessionEventsParams uses the shared BedrockEventParams wire representation. Wire keys include events."
+      "dart_class": "BedrockSessionEventsResource",
+      "file": "lib/src/resources/bedrock/bedrock_sessions_resource.dart",
+      "note": "The send method wraps BedrockEventParams values under events."
     },
     "BetaManagedAgentsSendBedrockSessionEventsResponse": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockSessionEvent",
-      "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsSendBedrockSessionEventsResponse uses the shared BedrockSessionEvent wire representation. Wire keys include data."
+      "dart_class": "BedrockPage",
+      "file": "lib/src/models/bedrock/bedrock_memory.dart",
+      "note": "BedrockSessionEventsResource.send unwraps data from BedrockPage into a list of BedrockSessionEvent."
     },
     "BetaManagedAgentsSessionAsyncTools": {
       "spec": "main",
@@ -21601,9 +21601,9 @@
     "BetaManagedAgentsWorkingDirectoryError": {
       "spec": "main",
       "kind": "extension",
-      "dart_class": "BedrockMountFailure",
+      "dart_class": "BedrockSessionEvent",
       "file": "lib/src/models/bedrock/bedrock_events.dart",
-      "note": "BetaManagedAgentsWorkingDirectoryError uses the shared BedrockMountFailure wire representation. Wire keys include type, message, retry_status, path."
+      "note": "Read error.message and error.retryStatus, plus errorPath for path. BedrockMountFailure classifies the type. The event retains the original JSON."
     },
     "BetaMaxTokensStopDetails": {
       "spec": "main",

@@ -17,6 +17,11 @@ closing verification is the authority for the merged main run.
 | #741 | #834 | Examples, README, llms.txt and [migration guide](../../MIGRATION.md) |
 | #742 | This snapshot | Preserve prior provenance despite the unchanged version string. The title change is metadata. OpenAPI and servers are unchanged. Shared response references use existing HTTP error handling. |
 
+Rust models usage as optional for both message_delta variants. Dart requires
+usage just as the OpenAPI required arrays and TypeScript and Python event
+types do. Missing usage is a malformed event. A missing field must never
+silently reset cumulative counters.
+
 Propose **12.0.0**. Review exhaustive switches, overrides and implementations,
 request options, stop details, streaming accumulation, deletion receipts,
 webhook types, MCP results and plugin diagnostics before upgrading. Keep 11.0.0
@@ -51,7 +56,8 @@ Reconciliation compares the complete rebuilt plan with the reviewed inventory,
 checks all 511 operation variants plus 40 guide routes, 51 event dispatches,
 2,925 current schemas, the retained trust grant and four other entries.
 Each route has an owner, method and calling fixture. For the 40 guide routes
-the verifier also compares dispatch verbs and paths. Nine deprecated
+the verifier also compares dispatch verbs and paths. It checks every schema
+wire property list and traces operation-linked schema references transitively. Nine deprecated
 organization tunnels point only to workspace successors with different credentials
 and no Admin workspace_id response. See the README migration. Query selectors
 identify spec variants and do not form part of transmitted URLs.
@@ -101,8 +107,8 @@ superseded by typed mappings, alias changes or retained trust-grant support.
 The original consistency warnings are unchanged.
 
 The optional schema audit previously stopped on missing source paths.
-It now indexes 2,291 shapes. Of 1,978 matches, 551 report missing properties.
-313 unmatched names have supplemental evidence. The 864 warnings are separate
+It now indexes 2,291 shapes. Of 1,978 matches, 550 report missing properties.
+313 unmatched names have supplemental evidence. The 863 warnings are separate
 from verification. Cross-check constructor-assigned fields, inherited serializers,
 shared maps and constant tags against the row and fixture. The adapter misbinds
 Base64ImageSource, FileDocumentSource, URLImageSource, Model, Skill, SkillParams
