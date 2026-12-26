@@ -383,7 +383,14 @@ mixin StreamingResource on ResourceBase {
                       ),
                 ),
               )
-            : response.stream;
+            : response.stream.transform(
+                StreamTransformer<List<int>, List<int>>.fromHandlers(
+                  handleError: (error, stack, sink) => sink.addError(
+                    protectTransportFailure(builtRequest.url, error),
+                    stack,
+                  ),
+                ),
+              );
         Stream<Map<String, dynamic>> events;
         if (response.statusCode >= 300) {
           final body = StringBuffer();

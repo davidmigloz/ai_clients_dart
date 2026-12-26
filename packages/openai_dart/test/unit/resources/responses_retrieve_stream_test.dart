@@ -159,6 +159,51 @@ void main() {
       expect(event['item_id'], 'msg_1');
     },
   );
+  for (final bodyFailure in [false, true]) {
+    test(
+      'Query credentials stay out of failed transports, body=$bodyFailure',
+      () async {
+        final previous = hierarchicalLoggingEnabled;
+        hierarchicalLoggingEnabled = true;
+        addTearDown(() => hierarchicalLoggingEnabled = previous);
+        final log = <String>[];
+        final client = OpenAIClient(
+          config: const OpenAIConfig(
+            baseUrl:
+                'https://example.invalid/v1?key=test-key&access_token=test-token',
+            logLevel: Level.FINE,
+            retryPolicy: RetryPolicy(maxRetries: 0),
+            authProvider: ApiKeyProvider('key'),
+          ),
+          httpClient: MockClient.streaming((r, body) async {
+            final error = http.ClientException('Cannot read ${r.url}', r.url);
+            if (!bodyFailure) throw error;
+            return http.StreamedResponse(Stream<List<int>>.error(error), 200);
+          }),
+        );
+        addTearDown(client.close);
+        final sub = client.logger!.onRecord.listen((r) => log.add(r.message));
+        addTearDown(sub.cancel);
+        final redacted = allOf(
+          isNot(contains('test-key')),
+          isNot(contains('test-token')),
+        );
+        final safeFailure = throwsA(
+          isA<http.ClientException>().having(
+            (e) => e.toString(),
+            'diagnostic',
+            redacted,
+          ),
+        );
+        await expectLater(client.responses.retrieve('resp'), safeFailure);
+        await expectLater(
+          client.responses.retrieveStream('resp').single,
+          safeFailure,
+        );
+        expect(log.join(), redacted);
+      },
+    );
+  }
   test('Omitted options, transport errors and pre-cancelled reads', () async {
     var sent = 0;
     final client = _client(
