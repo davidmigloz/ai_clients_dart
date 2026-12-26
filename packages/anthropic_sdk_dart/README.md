@@ -91,7 +91,7 @@ Future<void> main() async {
 - Organization Admin API for connectors (beta), keys, users, invites, workspaces, rate limits, compliance settings, RBAC and spend limits
 - Academy enrollment reporting and beta Claude Code managed settings, project tags and IP allowlists
 - Service account lifecycle and workspace memberships with scoped OAuth
-- Customer-managed encryption keys and validation through the Admin API
+- Customer-managed encryption keys, external storage, Google Cloud data controls and platform eligibility lists (restricted betas)
 - Usage and cost analytics with actor, workspace, and organization dimensions (beta)
 - Claude Enterprise activity reports for users, projects, skills, connectors, plugins, and artifacts
 - Organization webhook management, signed delivery verification and key and storage events (beta)
@@ -1532,6 +1532,51 @@ Future<void> main() async {
 
 </details>
 
+### How do I inspect external storage, data controls and eligibility lists?
+
+<details>
+<summary><b>Check restricted storage and policy settings (beta)</b></summary>
+
+Use `client.organization.externalStorage` to manage organization external storage
+registrations for AWS and Google Cloud with `efs-2026-10-01` access.
+An empty string in `userProfileIds` matches buckets without a profile.
+Activation checks pending registrations. Other states return without a new check.
+Deletion can be immediate for pending, available or never-attached active storage
+unless workspace policy references it. **On draining storage even HTTP 400 can
+start irreversible removal.** Retrieve the registration before retrying. If
+`status.removalStarted` is true, delete again later to finish.
+
+Organization Google controls and profile controls have distinct routes.
+For Claude on Google Cloud Agent Platform, use
+`client.organization.googleDataControls` for a verified project number or
+`client.userProfiles.current.googleDataControls` for a user profile.
+Only one organization can enable project controls at a time. Project updates
+require OAuth with `org:admin` or an organization-scoped user or service account
+key with an admin, owner or primary owner role. An Admin API key gets HTTP 403.
+Both routes add `google-managed-data-controls-2026-09-01`. Profile Google data controls
+also add `user-profiles-2026-09-04` and support workspace selection.
+Omitted controls and regions retain their configuration. Null entries in the
+region map remove assignments. Check effective regional status before relying
+on a change. Retired keys and buckets have their own expiration times.
+
+Approved platforms can read eligibility lists with
+`platform-efs-attestation-2026-11-05`. Use the metadata for the exact version
+to verify the file size and SHA-256 before use. Discard a failed download.
+
+```dart
+final lists = client.userProfiles.current.eligibilityLists;
+final page = await lists.list(policy: policyName, limit: 1);
+if (page.data.isNotEmpty) {
+  final latest = page.data.first;
+  final bytes = await lists.content(latest.id, expected: latest.file);
+  print(bytes.length);
+}
+```
+
+[Read-only example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_storage_example.dart)
+
+</details>
+
 ### How do I attribute Claude requests to a user profile?
 
 <details>
@@ -2205,6 +2250,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`service_accounts_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/service_accounts_example.dart) | List service accounts and their workspace memberships |
 | [`organization_settings_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_settings_example.dart) | Inspect Academy progress, managed settings, IP policy or project tags |
 | [`organization_connectors_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_connectors_example.dart) | Inspect installed connectors, requests and blocks (beta) |
+| [`organization_storage_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_storage_example.dart) | Inspect external storage, Google data controls or eligibility lists (beta) |
 | [`organization_admin_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_admin_example.dart) | Read-only organization and workspace administration |
 | [`external_keys_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/external_keys_example.dart) | List registered customer-managed encryption keys |
 | [`organization_analytics_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/organization_analytics_example.dart) | Dimensioned organization usage and cost with cursor pagination (beta) |
