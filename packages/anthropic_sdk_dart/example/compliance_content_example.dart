@@ -22,6 +22,23 @@ Future<void> main() async {
     final projects = await apps.listProjects(limit: 10);
     stdout.writeln('Fetched ${projects.data.length} project records.');
 
+    // Optional inclusive lower bound from a previous completed sync.
+    final since = Platform.environment['ANTHROPIC_REMOTE_SESSION_SINCE'];
+    if (since != null) {
+      final bound = ComplianceTimeRange(gte: DateTime.parse(since));
+      String? cursor;
+      final seen = <String>{};
+      do {
+        final page = await apps.listRemoteSessions(
+          updatedAt: bound,
+          page: cursor,
+        );
+        seen.addAll(page.data.map((item) => item.id));
+        cursor = page.nextPage;
+      } while (cursor != null);
+      stdout.writeln('Found ${seen.length} distinct remote sessions.');
+    }
+
     // An optional artifact ID selects a specific artifact to download.
     final artifactId = Platform.environment['ANTHROPIC_COMPLIANCE_ARTIFACT_ID'];
     if (artifactId != null && artifactId.isNotEmpty) {

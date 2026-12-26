@@ -519,6 +519,185 @@ void main() {
     method: 'DELETE',
   );
 
+  test(
+    'remote polling retains UTC lower bound through an empty page',
+    () async {
+      final bound = ComplianceTimeRange(
+        gte: DateTime.parse('2026-12-20T05:30:00+05:30'),
+      );
+      transport
+        ..queueJson({'data': <Object>[], 'next_page': 'next +/'})
+        ..queueJson({
+          'data': [
+            {
+              ..._session,
+              'updated_at': '2026-12-20T00:01:00Z',
+              'agent_id': 'agent',
+              'scheduled_task_trigger': 'future',
+              'slack': {
+                'channel_id': 'channel',
+                'workspace_id': null,
+                'thread_id': 'thread',
+              },
+              'started_by_user': {'id': 'user'},
+              'tags': {'team': 'blue'},
+            },
+          ],
+          'next_page': null,
+        });
+      final first = await apps.listRemoteSessions(
+        updatedAt: bound,
+        organizationIds: ['a', 'b'],
+      );
+      expect(first.hasMore, isTrue);
+      final second = await apps.listRemoteSessions(
+        updatedAt: bound,
+        page: first.nextPage,
+        organizationIds: ['a', 'b'],
+      );
+      expect(second.nextPage, isNull);
+      final session = second.data.single;
+      expect(session.agentId, 'agent');
+      expect(session.startedByUser!.id, 'user');
+      expect(session.tags, {'team': 'blue'});
+      expect(session.slack!.threadId, 'thread');
+      expect(session.scheduledTaskTrigger, 'future');
+      for (final (index, request) in transport.requests.indexed) {
+        expect(request.url.path, '/v1/compliance/apps/sessions/remote');
+        expect(request.url.queryParametersAll, {
+          'organization_ids[]': ['a', 'b'],
+          'order_by': ['updated_at'],
+          'updated_at.gte': ['2026-12-20T00:00:00.000Z'],
+          if (index == 1) 'page': ['next +/'],
+        });
+      }
+    },
+  );
+
+  jsonEndpoint(
+    'exclusive remote activity window',
+    'sessions/remote',
+    (apps) => apps.listRemoteSessions(
+      orderBy: ComplianceSessionOrderBy.updatedAt,
+      updatedAt: ComplianceTimeRange(gt: DateTime.utc(2026, 12, 23)),
+    ),
+    {'data': <Object>[], 'next_page': null},
+    (page) => expect(page.data, isEmpty),
+    query: {
+      'order_by': ['updated_at'],
+      'updated_at.gt': ['2026-12-23T00:00:00.000Z'],
+    },
+  );
+
+  jsonEndpoint(
+    'project sessions use repeated project IDs',
+    'sessions/remote',
+    (apps) => apps.listRemoteSessions(
+      projectIds: ['chan_a', 'chan_b'],
+      organizationIds: ['one'],
+    ),
+    _cursor({..._session, 'claude_project_id': 'chan_b'}, cursorOnly: true),
+    (page) => expect(page.data.single.claudeProjectId, 'chan_b'),
+    query: {
+      'project_ids[]': ['chan_a', 'chan_b'],
+      'organization_ids[]': ['one'],
+    },
+  );
+
+  test(
+    'invalid polling and project combinations fail before dispatch',
+    () async {
+      final since = ComplianceTimeRange(gt: DateTime.utc(2026, 12, 23));
+      for (final action in [
+        () => apps.listRemoteSessions(updatedAt: since, createdAt: since),
+        () => apps.listRemoteSessions(updatedAt: since, userIds: ['u']),
+        () => apps.listRemoteSessions(updatedAt: since, projectIds: ['chan_a']),
+        () => apps.listRemoteSessions(
+          updatedAt: since,
+          orderBy: ComplianceSessionOrderBy.createdAt,
+        ),
+        () => apps.listRemoteSessions(
+          orderBy: ComplianceSessionOrderBy.updatedAt,
+        ),
+        () => apps.listRemoteSessions(
+          updatedAt: ComplianceTimeRange(lt: DateTime.utc(2026, 12, 20)),
+        ),
+        () => apps.listRemoteSessions(
+          projectIds: ['chan_a'],
+          organizationIds: ['a', 'b'],
+        ),
+        () => apps.listRemoteSessions(projectIds: ['chan_a'], userIds: ['u']),
+        () => apps.listRemoteSessions(projectIds: []),
+        () => apps.listRemoteSessions(projectIds: List.filled(11, 'chan_a')),
+      ]) {
+        await expectLater(action(), throwsArgumentError);
+      }
+      expect(transport.requests, isEmpty);
+    },
+  );
+
+  test(
+    'coordinated project identity and labels survive all documented locations',
+    () {
+      final project = ComplianceProject.fromJson(const {
+        ..._project,
+        'is_coordinated': true,
+        'tags': {'cost_code': 'c'},
+      });
+      expect(project.isCoordinated, isTrue);
+      expect(project.tags!['cost_code'], 'c');
+      expect(ComplianceProject.fromJson(_project).isCoordinated, isNull);
+      final label = {
+        'label_id': 'id',
+        'label_name': 'Private',
+        'entra_tenant_id': null,
+        'has_protection': false,
+        'set_at': _date,
+      };
+      final result = {
+        'type': 'found',
+        'labels': [label],
+      };
+      final file = {..._file, 'purview_sensitivity_labels': result};
+      final message = ComplianceChatMessage.fromJson({
+        'files': [file],
+      });
+      final upload = ComplianceActivity.fromJson({
+        'type': 'claude_file_uploaded',
+        'purview_sensitivity_labels': result,
+      });
+      for (final labels in [
+        message.files!.single.purviewSensitivityLabels,
+        ComplianceFileMetadata.fromJson(file).purviewSensitivityLabels,
+        upload.purviewSensitivityLabels,
+      ]) {
+        final record = labels!.labels!.single;
+        expect(record.labelId, 'id');
+        expect(record.hasProtection, isFalse);
+        expect(record.setAt, DateTime.parse(_date));
+        expect(labels.toJson(), result);
+      }
+      expect(
+        ComplianceFileMetadata.fromJson(_file).purviewSensitivityLabels,
+        isNull,
+      );
+      expect(
+        CompliancePurviewLabels.fromJson(const {
+          'type': 'future',
+          'labels': false,
+        }).labels,
+        isNull,
+      );
+      expect(
+        CompliancePurviewLabels.fromJson(const {
+          'type': 'found',
+          'labels': <Object>[],
+        }).labels,
+        isEmpty,
+      );
+    },
+  );
+
   test('rejects conflicting chat cursors before transport', () async {
     await expectLater(
       apps.listChats(beforeId: 'one', afterId: 'two'),

@@ -233,6 +233,9 @@ final class ComplianceActivity extends ComplianceRecord {
     return json == null ? null : ComplianceActor.fromJson(json);
   }
 
+  /// Sensitivity labels on supported file upload activities.
+  CompliancePurviewLabels? get purviewSensitivityLabels => _purview(raw);
+
   /// Decodes an activity without dropping variant-specific fields.
   ComplianceActivity.fromJson(super.json) : super._();
 }

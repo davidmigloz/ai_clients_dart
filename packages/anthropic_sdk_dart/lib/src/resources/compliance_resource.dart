@@ -183,7 +183,7 @@ class ComplianceResource extends ResourceBase with StreamingResource {
     abortTrigger: abortTrigger,
   );
 
-  /// Retrieves the organization's current Security Posture results (beta).
+  /// Retrieves the organization's current Security Posture results.
   ///
   /// Pass its UUID and a key with `read:compliance_org_data` or `read:org_audit`.
   /// The server rejects query parameters on this endpoint, so configured
@@ -292,6 +292,38 @@ class ComplianceResource extends ResourceBase with StreamingResource {
       '/v1/compliance/$path',
       queryParams: query,
     );
+    if (path == 'apps/sessions/remote') {
+      if (query?['project_ids[]'] case final List<String> ids
+          when ids.isEmpty) {
+        throw ArgumentError('Supply at least one project ID');
+      }
+      final values = url.queryParametersAll;
+      final order = values['order_by'];
+      final polling = order?.contains('updated_at') ?? false;
+      final updated = values.keys.where((key) => key.startsWith('updated_at.'));
+      if (polling != updated.isNotEmpty ||
+          updated.any(
+            (key) => key != 'updated_at.gte' && key != 'updated_at.gt',
+          ) ||
+          (polling &&
+              (values.containsKey('user_ids[]') ||
+                  values.containsKey('project_ids[]') ||
+                  values.keys.any((key) => key.startsWith('created_at.'))))) {
+        throw ArgumentError(
+          'Remote session polling requires an update lower bound and allows only organization filters',
+        );
+      }
+      if (values['project_ids[]'] case final projects?) {
+        if (projects.length > 10 ||
+            projects.any((id) => id.trim().isEmpty) ||
+            values.containsKey('user_ids[]') ||
+            (values['organization_ids[]']?.length ?? 1) != 1) {
+          throw ArgumentError(
+            'Use one organization and up to ten projects without user filters',
+          );
+        }
+      }
+    }
     if (path == 'activities') {
       final effectiveQuery = url.queryParametersAll;
       if (effectiveQuery.containsKey('activity_types[]') &&

@@ -170,6 +170,10 @@ final class ComplianceAppsResource {
   );
 
   /// Permanently deletes a project and returns the receipt if supplied.
+  ///
+  /// For coordinated projects, this also deletes remote sessions,
+  /// attachments and memory and can affect chats outside the project.
+  /// Export required records first. Some sessions can block deletion.
   Future<ComplianceDeletion?> deleteProject(
     String projectId, {
     Future<void>? abortTrigger,
@@ -315,12 +319,20 @@ final class ComplianceAppsResource {
   );
 
   /// Lists remote sessions run by Claude applications.
+  ///
+  /// Pass [updatedAt] with a lower bound to poll in order of last activity.
+  /// Only [organizationIds] may accompany that filter. Keep the same bounds
+  /// while paging. With [projectIds], scope the key or request to one
+  /// organization and supply up to ten coordinated projects without [userIds].
   Future<ComplianceCursorPage<ComplianceSession>> listRemoteSessions({
     String? page,
     int? limit,
     List<String>? organizationIds,
     List<String>? userIds,
+    List<String>? projectIds,
     ComplianceTimeRange? createdAt,
+    ComplianceTimeRange? updatedAt,
+    ComplianceSessionOrderBy? orderBy,
     Future<void>? abortTrigger,
   }) => _resource._getPage(
     'apps/sessions/remote',
@@ -329,6 +341,14 @@ final class ComplianceAppsResource {
     page: page,
     limit: limit,
     query: {
+      'order_by':
+          ?(orderBy ??
+                  (updatedAt == null
+                      ? null
+                      : ComplianceSessionOrderBy.updatedAt))
+              ?.wireValue,
+      'project_ids[]': ?projectIds,
+      ...?updatedAt?.toQueryParameters('updated_at'),
       'organization_ids[]': ?organizationIds,
       'user_ids[]': ?userIds,
       ...?createdAt?.toQueryParameters('created_at'),
