@@ -54,9 +54,7 @@ class SessionThreadEventsResource extends ResourceBase with StreamingResource {
       '/${encodePathSegment(threadId, 'threadId')}/events',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -107,7 +105,7 @@ class SessionThreadEventsResource extends ResourceBase with StreamingResource {
       '/${encodePathSegment(threadId, 'threadId')}/stream',
       SessionEvent.fromJson,
       queryParams: queryParams.isEmpty ? null : queryParams,
-      headers: {'anthropic-beta': _betaHeader},
+      buildRequestHeaders: () => requiredBetaHeaders(this, _betaHeader),
       abortTrigger: abortTrigger,
     );
   }

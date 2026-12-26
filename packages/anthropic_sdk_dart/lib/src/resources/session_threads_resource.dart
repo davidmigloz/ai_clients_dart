@@ -55,9 +55,7 @@ class SessionThreadsResource extends ResourceBase {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/threads'
       '/${encodePathSegment(threadId, 'threadId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -96,9 +94,7 @@ class SessionThreadsResource extends ResourceBase {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/threads',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -121,9 +117,7 @@ class SessionThreadsResource extends ResourceBase {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/threads'
       '/${encodePathSegment(threadId, 'threadId')}/archive',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(

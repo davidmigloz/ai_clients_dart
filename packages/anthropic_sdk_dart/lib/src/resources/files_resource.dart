@@ -214,7 +214,9 @@ class FilesResource extends ResourceBase {
               .map((beta) => beta.trim())
               .where((beta) => beta.isNotEmpty) ??
           const <String>[];
-      if (!selected.any((beta) => beta.startsWith('managed-agents-'))) {
+      if (!selected.any(
+        RegExp(r'^managed-agents-\d{4}-\d{2}-\d{2}$').hasMatch,
+      )) {
         headers['anthropic-beta'] = [
           ...selected,
           'managed-agents-2026-04-01',

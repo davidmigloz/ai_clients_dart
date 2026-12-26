@@ -77,9 +77,7 @@ class SessionsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl('/v1/sessions');
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -146,9 +144,7 @@ class SessionsResource extends ResourceBase {
       '/v1/sessions',
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -172,9 +168,7 @@ class SessionsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -200,9 +194,7 @@ class SessionsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
@@ -228,9 +220,7 @@ class SessionsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
 
     final response = await interceptorChain.execute(
@@ -254,9 +244,7 @@ class SessionsResource extends ResourceBase {
     final url = requestBuilder.buildUrl(
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/archive',
     );
-    final headers = requestBuilder.buildHeaders(
-      additionalHeaders: {'anthropic-beta': _betaHeader},
-    );
+    final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
       ..body = jsonEncode(<String, dynamic>{});
