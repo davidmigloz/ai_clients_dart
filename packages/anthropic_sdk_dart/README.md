@@ -1617,6 +1617,25 @@ retrieve, and update with Google Cloud credentials and its organization-level
 base URL. The [Anthropic guide](https://platform.claude.com/docs/en/manage-claude/user-profiles)
 lists cross-platform attribution requirements.
 
+Approved platforms can record User Profile Attestations through
+`client.userProfiles.current.attestations`. These methods select
+`platform-efs-attestation-2026-11-05` without older profile version headers.
+Use published policy keys with `PolicyAttestationParams.list(listId)` for a
+verified list match. Only approved independent evaluators can use
+`PolicyAttestationParams.policy()`. A null entry records nothing on create
+and withdraws the attestation on update. Omitted keys remain unchanged.
+Retrieve a single profile to check EFS and full Cyber program status.
+A list can show null even when the program is active.
+
+```dart
+final record = await client.userProfiles.current.attestations.retrieve(profileId);
+final efs = record.profile.programs.efs;
+```
+
+On Claude Platform on AWS use `current.createEnrollmentUrl` for the
+Verification Portal. Use `current.createActionUrl` on the direct API. Treat
+the returned links as secrets. The legacy API keeps its dated selector.
+
 See [the user profiles example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/current_user_profiles_example.dart)
 for enforcement status and pagination. Legacy `client.userProfiles` responses can omit
 enforcement fields. Use `client.userProfiles.current` when checking

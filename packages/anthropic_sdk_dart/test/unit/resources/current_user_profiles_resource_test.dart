@@ -86,6 +86,155 @@ void main() {
     expect(request.body.isEmpty ? null : jsonDecode(request.body), body);
   }
 
+  test(
+    'attestation route selects current profiles and preserves caller flags',
+    () async {
+      const flag = 'platform-efs-attestation-2026-11-05';
+      const billing = 'user-profiles-billing-2026-10-01';
+      const evidence = {
+        'one': {'type': 'list', 'eligibility_list_id': 'elst_one'},
+        'two': {'type': 'policy'},
+        'three': {'type': 'unspecified'},
+        'four': {'type': 'future', 'extra': true},
+      };
+      final record = {..._profile(), 'policy_attestations': evidence};
+      final access = profiles.attestations;
+      transport
+        ..queueJsonResponse(record)
+        ..queueJsonResponse(record)
+        ..queueJsonResponse(record)
+        ..queueJsonResponse({'data': <Object>[], 'next_page': 'next +'})
+        ..queueJsonResponse({
+          'data': [record],
+          'next_page': null,
+        });
+      final created = await access.create(
+        const CreateCurrentUserProfileRequest(name: 'Café'),
+        policyAttestations: {
+          'one': PolicyAttestationParams.list('elst_one'),
+          'two': const PolicyAttestationParams.policy(),
+          'none': null,
+        },
+        betas: const [billing, _legacyBeta, 'user-profiles-2026-09-04', flag],
+        workspaceId: _workspace,
+      );
+      expect(created.profile.id, _id);
+      expect(created.policyAttestations['one']!.eligibilityListId, 'elst_one');
+      expect(created.policyAttestations['three']!.type, 'unspecified');
+      expect(created.policyAttestations['four']!.toJson(), evidence['four']);
+      expect(created.toString(), isNot(contains('elst_one')));
+      expect(created.policyAttestations.clear, throwsUnsupportedError);
+      final req = transport.lastRequest! as http.Request;
+      expect(req.headers['anthropic-beta'], '$billing,$flag');
+      expect(req.method, 'POST');
+      expect(req.url.path, _profiles);
+      expect(jsonDecode(utf8.decode(req.bodyBytes)), {
+        'name': 'Café',
+        'policy_attestations': {
+          'one': evidence['one'],
+          'two': evidence['two'],
+          'none': null,
+        },
+      });
+      await access.update(
+        'u/p',
+        policyAttestations: {'one': null},
+        request: const UpdateCurrentUserProfileRequest(name: null),
+        workspaceId: _workspace,
+      );
+      final update = transport.lastRequest! as http.Request;
+      expect(update.method, 'POST');
+      expect(update.url.path, '$_profiles/u%2Fp');
+      expect(jsonDecode(update.body), {
+        'name': null,
+        'policy_attestations': {'one': null},
+      });
+      final item = await access.retrieve(_id, workspaceId: _workspace);
+      expect(transport.lastRequest!.method, 'GET');
+      expect(transport.lastRequest!.url.path, '$_profiles/$_id');
+      expect(item.toJson(), record);
+      const filters = [
+        UserProfileEnforcementStatus.restricted,
+        UserProfileEnforcementStatus.banned,
+      ];
+      final first = await access.list(
+        enforcementStatuses: filters,
+        workspaceId: _workspace,
+      );
+      final last = await access.list(
+        page: first.nextPage,
+        enforcementStatuses: filters,
+        workspaceId: _workspace,
+      );
+      expect(last.data.single, item);
+      expect(last.nextPage, isNull);
+      expect(transport.lastRequest!.url.queryParametersAll, {
+        'enforcement_status[]': ['restricted', 'banned'],
+        'page': ['next +'],
+      });
+      for (final request in transport.requests) {
+        expect(request.followRedirects, isFalse);
+        expect(request.headers['anthropic-workspace-id'], _workspace);
+        if (request != req) expect(request.headers['anthropic-beta'], flag);
+      }
+    },
+  );
+
+  test(
+    'attestation failures distinguish missing evidence from empty and preserve IDs',
+    () async {
+      final api = profiles.attestations;
+      transport
+        ..queueJsonResponse(_profile())
+        ..queueJsonResponse({
+          ..._profile(),
+          'policy_attestations': {
+            'policy': {'type': 'list'},
+          },
+        })
+        ..queueJsonResponse({
+          ..._profile(),
+          'policy_attestations': <String, dynamic>{},
+        })
+        ..queueJsonResponse(
+          {
+            'type': 'error',
+            'error': {
+              'type': 'permission_error',
+              'message': 'requires approval',
+            },
+          },
+          statusCode: 403,
+          headers: {'request-id': 'req-denied'},
+        );
+      await expectLater(api.retrieve(_id), throwsFormatException);
+      await expectLater(api.retrieve(_id), throwsFormatException);
+      expect((await api.retrieve(_id)).policyAttestations, isEmpty);
+      await expectLater(
+        api.retrieve(_id),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.requestId,
+            'requestId',
+            'req-denied',
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    'current AWS enrollment path omits legacy selector and request body',
+    () async {
+      transport.queueJsonResponse(UserProfilesFixtures.enrollmentUrl());
+      final url = await profiles.createEnrollmentUrl(
+        _id,
+        workspaceId: _workspace,
+      );
+      expectRequest('POST', '$_profiles/$_id/enrollment_url');
+      expect(url.toString(), isNot(contains(url.url)));
+    },
+  );
   test('creates a GA profile with nested details and no beta header', () async {
     final json = _profile();
     transport.queueJsonResponse(json);

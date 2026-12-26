@@ -35,6 +35,7 @@
     "organizationConnectorRequestBlocks": "organization_connectors",
     "organizationExternalStorage": "organization_storage",
     "organizationGoogleControls": "organization_storage",
+    "userProfileAttestations": "current_user_profiles",
     "profileControls": "organization_storage",
     "eligibilityLists": "organization_storage",
     "organization": "organization_admin",

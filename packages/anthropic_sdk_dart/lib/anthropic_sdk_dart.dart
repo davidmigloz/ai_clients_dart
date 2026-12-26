@@ -303,6 +303,7 @@ export 'src/models/tools/toolset_action.dart';
 export 'src/models/tools/toolsets.dart';
 
 // Models - User Profiles (Beta)
+export 'src/models/user_profiles/attested_user_profile.dart';
 export 'src/models/user_profiles/create_user_profile_request.dart';
 export 'src/models/user_profiles/current_user_profile.dart';
 export 'src/models/user_profiles/current_user_profile_requests.dart';
