@@ -17,7 +17,7 @@ enum ComplianceOrder {
 
 /// RFC 3339 time bounds for a Compliance list filter.
 ///
-/// Bounds are sent as dotted query keys such as `created_at.gte`.
+/// Review endpoints use `created_at[gte]`. Other lists use `created_at.gte`.
 @immutable
 final class ComplianceTimeRange {
   /// The timestamp must be strictly later.

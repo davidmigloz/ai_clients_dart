@@ -1253,7 +1253,7 @@ redaction time. Avoid sensitive data in path prefix filters.
 <details>
 <summary><b>Choose an Anthropic-managed or Google-managed project</b></summary>
 
-Use `AnthropicGoogleCloudClient` for the native Claude gateway through your Google Cloud project. Provide the project and workspace IDs. Organization routes and user profile management use the project-level gateway automatically. Managed Agents remain subject to beta and IAM access. MCP tunnels and prebuilt sandbox workers are unavailable on this provider. [Anthropic-managed Google Cloud](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed)
+Use `AnthropicGoogleCloudClient` for the native Claude gateway through your Google Cloud project. Provide the project and workspace IDs. Organization routes, Compliance and user profile management use the project-level gateway automatically. Managed Agents remain subject to beta and IAM access. MCP tunnels and prebuilt sandbox workers are unavailable on this provider. [Anthropic-managed Google Cloud](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed)
 
 ```dart
 final client = AnthropicGoogleCloudClient(
@@ -2088,7 +2088,12 @@ Removing a channel deletes its Claude Tag data, including sessions and memory.
 <details>
 <summary><b>Read Compliance cases, notices and stored messages</b></summary>
 
-Use an Admin API key with `read:compliance_review_cases` for cases and notices.
+For Claude Platform on AWS and Anthropic-managed Google Cloud, use platform
+credentials for Safety Cases and Activity Feed requests. Google routes these
+through the organization gateway without a workspace. With a custom base URL,
+supply that gateway explicitly. See [Compliance setup](https://platform.claude.com/docs/en/manage-claude/compliance-api).
+
+On the direct Claude API, use an Admin API key with `read:compliance_review_cases` for cases and notices.
 You can list cases even when you cannot read the stored messages.
 
 ```dart
@@ -2134,7 +2139,7 @@ Use a client configured with a separate Compliance Access Key. For the
 Activity Feed, a Claude Console organization can also use an Admin API key
 created while Compliance is enabled. It carries `read:compliance_activities`
 as its sole Compliance scope. For directory and content endpoints use a scoped
-Compliance Access Key. Review cases and items have separate requirements below. [Compliance key setup](https://platform.claude.com/docs/en/manage-claude/compliance-api-access)
+Compliance Access Key. Review cases and items have separate requirements above. [Compliance key setup](https://platform.claude.com/docs/en/manage-claude/compliance-api-access)
 
 Use `read:compliance_org_data` for organizations, roles, groups, and effective
 settings. Use `read:compliance_user_data` for organization users, member

@@ -269,6 +269,42 @@ void main() {
     },
   );
 
+  test(
+    'Compliance uses the Google organization gateway with or without a workspace',
+    () async {
+      for (final workspace in [null, _workspace]) {
+        final requests = <http.Request>[];
+        final client = AnthropicGoogleCloudClient(
+          projectId: _project,
+          workspaceId: workspace,
+          accessToken: _token,
+          httpClient: MockClient((request) async {
+            requests.add(request);
+            return _json(
+              '{"data":[],"has_more":false,"first_id":null,"last_id":null,"next_page":null}',
+            );
+          }),
+        );
+        addTearDown(client.close);
+        await client.compliance.review.listCases(userProfileId: 'chosen');
+        await client.compliance.listActivities(limit: 1);
+        const root =
+            '/v1/projects/$_project/locations/global/claudeOrganization/invoke/v1/compliance';
+        expect(requests.map((r) => r.url.path), [
+          '$root/review/cases',
+          '$root/activities',
+        ]);
+        expect(requests.first.url.queryParameters, {
+          'user_profile_id': 'chosen',
+        });
+        for (final req in requests) {
+          expect(req.headers['authorization'], 'Bearer $_token');
+          expect(req.headers['anthropic-workspace-id'], isNull);
+        }
+      }
+    },
+  );
+
   test('Google organization access can omit workspace selection', () async {
     var sends = 0;
     final client = AnthropicGoogleCloudClient(

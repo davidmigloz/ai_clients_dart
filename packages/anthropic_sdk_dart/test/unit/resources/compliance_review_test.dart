@@ -376,6 +376,12 @@ void main() {
     ]) {
       expect(() => ComplianceReviewItem.fromJson(json), throwsFormatException);
     }
+    for (final key in ['policy_categories', 'transcripts']) {
+      expect(
+        () => ComplianceReviewCase.fromJson({..._case, key: const <Object>[]}),
+        throwsFormatException,
+      );
+    }
     final missingReason = {
       ..._case,
       'status': {'type': 'closed'},

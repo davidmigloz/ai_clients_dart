@@ -175,7 +175,9 @@ final class _GoogleGatewayTransport extends ProviderTransport {
     if (organization case final organizationBase?) {
       final orgScoped =
           path.length > 1 &&
-          (path[1] == 'organizations' || path[1] == 'user_profiles');
+          (path[1] == 'organizations' ||
+              path[1] == 'user_profiles' ||
+              path[1] == 'compliance');
       if (orgScoped) {
         final original = request.uri;
         final suffix = original.path.substring(base.path.length);

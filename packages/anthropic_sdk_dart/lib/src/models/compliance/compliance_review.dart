@@ -99,6 +99,11 @@ final class ComplianceReviewCase extends ComplianceRecord {
       final data => ComplianceReviewTag.fromJson(data),
     };
     transcripts = _records('transcripts', ComplianceReviewTranscript.fromJson);
+    if (policyCategories.isEmpty || transcripts.isEmpty) {
+      throw const FormatException(
+        'Expected categories and transcripts for the review case',
+      );
+    }
   }
 }
 
