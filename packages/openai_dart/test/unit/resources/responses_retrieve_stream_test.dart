@@ -195,11 +195,18 @@ void main() {
             redacted,
           ),
         );
-        await expectLater(client.responses.retrieve('resp'), safeFailure);
-        await expectLater(
-          client.responses.retrieveStream('resp').single,
-          safeFailure,
-        );
+        for (final id in ['resp', 'agents']) {
+          for (final beta in [true, false]) {
+            await expectLater(
+              client.responses.retrieve(id, beta: beta),
+              safeFailure,
+            );
+            await expectLater(
+              client.responses.retrieveStream(id, beta: beta).single,
+              safeFailure,
+            );
+          }
+        }
         expect(log.join(), redacted);
       },
     );

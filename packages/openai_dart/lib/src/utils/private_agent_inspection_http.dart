@@ -47,7 +47,13 @@ Future<T> privateAgentInspectionTransport<T>(
       !isImagesRequest(request) &&
       !redactDiagnostics) {
     // These routes already redact diagnostics and retain the original cause.
-    if (isPrivateAudioRequest(request)) return callback();
+    if (isLiveRequest(request) ||
+        isSpeechRequest(request) ||
+        isAudioFileRequest(request) ||
+        isVoiceConsentRequest(request) ||
+        isCustomVoiceRequest(request)) {
+      return callback();
+    }
     try {
       return await callback();
     } on http.ClientException catch (error, stack) {
