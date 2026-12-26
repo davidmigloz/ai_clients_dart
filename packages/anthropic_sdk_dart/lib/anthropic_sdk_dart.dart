@@ -250,6 +250,7 @@ export 'src/models/organization/admin_settings.dart';
 export 'src/models/organization/analytics_query.dart';
 export 'src/models/organization/analytics_reports.dart';
 export 'src/models/organization/claude_tag.dart';
+export 'src/models/organization/claude_tag_bundles.dart';
 export 'src/models/organization/external_key.dart';
 export 'src/models/organization/federation_issuer.dart';
 export 'src/models/organization/federation_rule.dart';
