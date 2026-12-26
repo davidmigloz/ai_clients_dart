@@ -32,7 +32,7 @@ Dart client for the **[Anthropic API](https://platform.claude.com/docs/en/api/ov
 Requires Dart 3.12 or later. Set `ANTHROPIC_API_KEY` to your API key or `ANTHROPIC_AUTH_TOKEN` to a scoped OAuth access token. See the [Migration Guide](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md) for upgrade instructions.
 
 ```sh
-dart pub add 'anthropic_sdk_dart:^11.0.0'
+dart pub add anthropic_sdk_dart
 ```
 
 ```dart
@@ -44,8 +44,8 @@ Future<void> main() async {
   try {
     final response = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [InputMessage.user('What is the capital of France?')],
       ),
     );
@@ -57,6 +57,11 @@ Future<void> main() async {
 }
 ```
 
+[Run the Messages example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/messages_example.dart)
+or [try streaming](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart).
+The examples on main may use unreleased APIs. For the published package,
+use the examples at the matching release tag.
+
 ## Features
 
 ### Generation and streaming
@@ -67,7 +72,7 @@ Future<void> main() async {
 - Adaptive and extended thinking controls, with `outputTokensDetails` reasoning-token breakdown, typed `thinking`/`redacted_thinking` input blocks, `Message.toInputMessage()` for multi-turn replay, `display: updates` progress updates, and preserved-thinking block-binding controls with `inputTransformations` reporting (beta)
 - Prompt-cache diagnostics on the Claude API report where the cache prefix diverged between turns
 - Bounded automatic continuation and resumable server-held Messages threads, context editing, threshold compaction, and signed on-demand compaction (beta)
-- Resumable Messages, server timeouts, thinking titles and linked billing (beta)
+- Server timeouts, thinking titles and linked billing (beta)
 - Server-side fallback: automatically re-run refused requests on another model via the `fallbacks` chain (or Anthropic's `FallbacksParam.defaultMode()` recommendations), or retry manually with the refusal `fallback_credit_token` — including best-effort redemption mode and per-response `fallback_credit` usage outcomes (beta)
 
 ### Tools and multimodal
@@ -105,7 +110,7 @@ Future<void> main() async {
 - Typed webhook event parsing and MCP-OAuth / static-bearer / environment-variable credential validation (beta)
 - Memory stores for persistent agent memories with versioning and redaction (beta)
 - Dreams: asynchronous memory-consolidation jobs over memory stores and session transcripts, with `create_new`/`update_existing` output behavior (Claude API research preview with access approval)
-- Generally available user profiles with end-customer attribution, enforcement filters, program status, and action URLs. The legacy beta profile methods remain available.
+- Generally available user profiles with end-customer attribution, enforcement filters, program status, action URLs and restricted policy attestations. The legacy beta profile methods remain available.
 - Claude Platform on AWS, Amazon Bedrock Mantle, Runtime and Managed Agents, Anthropic-managed Google Cloud, Vertex AI, and Microsoft Foundry transports
 
 ## Why choose this client?
@@ -140,18 +145,20 @@ import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 
 Future<void> main() async {
   final client = AnthropicClient(
-    config: AnthropicConfig(
+    config: const AnthropicConfig(
       authProvider: ApiKeyProvider('YOUR_API_KEY'),
       baseUrl: 'https://api.anthropic.com',
-      timeout: const Duration(minutes: 10),
-      retryPolicy: RetryPolicy(
-        maxRetries: 3,
-        initialDelay: Duration(seconds: 1),
-      ),
+      timeout: Duration(minutes: 10),
+      retryPolicy: RetryPolicy.defaultPolicy,
     ),
   );
 
-  client.close();
+  try {
+    final models = await client.models.list();
+    print(models.data.length);
+  } finally {
+    client.close();
+  }
 }
 ```
 
@@ -276,8 +283,8 @@ Future<void> main() async {
   try {
     final response = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 512,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [InputMessage.user('Summarize why Flutter is useful.')],
       ),
     );
@@ -288,6 +295,10 @@ Future<void> main() async {
   }
 }
 ```
+
+For Claude Sonnet 5.6 the default effort is medium. Allow enough output tokens
+for thinking and the answer. Switching from an earlier model can also change
+history, tool and retention requirements. See the [5.6 migration checklist](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md#move-messages-to-claude-56).
 
 Use `client.messages.createWithResponse(...)` when you need the HTTP
 status or provider identifiers from a successful response. Read
@@ -319,7 +330,7 @@ Future<void> main() async {
   try {
     final stream = client.messages.createStream(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
         maxTokens: 256,
         messages: [InputMessage.user('Count from 1 to 5 slowly.')],
       ),
@@ -441,10 +452,10 @@ Future<void> main() async {
         messages: [InputMessage.user('What is the weather in Madrid?')],
         tools: [
           ToolDefinition.custom(
-            Tool(
+            const Tool(
               name: 'get_weather',
               description: 'Get the current weather for a location',
-              inputSchema: const InputSchema(
+              inputSchema: InputSchema(
                 properties: {
                   'location': {'type': 'string'},
                 },
@@ -747,7 +758,13 @@ document citations to reference the text at its original block boundaries.
 <details>
 <summary><b>Show example</b></summary>
 
-Thinking is configured on the request, not through a separate client. Current-generation models (Claude Sonnet 5, Opus 5, Fable 5.1) run adaptive thinking by default and reject `thinking: enabled`/`disabled`; use `ThinkingConfig.adaptive(...)` to control display and steer depth with `effort`. `ThinkingEnabled(budgetTokens:)` is only accepted by older models.
+Claude Sonnet 5.6 and Opus 5.6 always use adaptive thinking. Leave
+`thinking` unset for the model default, or select `ThinkingConfig.adaptive`
+to request a display mode. Signed blocks may arrive with empty text.
+Use `ThinkingDisplayMode.summarized` for summaries, or stream
+`ThinkingDisplayMode.titles` for short status lines on supported models.
+The client adds the titles beta automatically. For progress summaries with
+`ThinkingDisplayMode.updates`, pass `betas: ['thinking-display-updates-2026-08-18']`.
 
 ```dart
 import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
@@ -758,8 +775,8 @@ Future<void> main() async {
   try {
     final response = await client.messages.create(
       MessageCreateRequest(
-        model: 'claude-sonnet-5',
-        maxTokens: 1024,
+        model: 'claude-sonnet-5-6',
+        maxTokens: 8192,
         thinking: const ThinkingAdaptive(display: ThinkingDisplayMode.summarized),
         messages: [InputMessage.user('Explain the tradeoffs of isolates in Dart.')],
       ),
@@ -772,7 +789,7 @@ Future<void> main() async {
 }
 ```
 
-For a multi-turn conversation (e.g. tool use), replay the assistant turn with `response.toInputMessage()` instead of hand-picking blocks — thinking blocks must be passed back unmodified and in their original order, or the API returns a 400 error. On Claude Fable 5.1 they are also bound to the conversation prefix: keep the history append-only (don't edit earlier turns, `system`, or `tools`), or opt into dropping invalidated blocks with `ThinkingBlockBinding(prefixMismatchBehavior: ThinkingPrefixMismatchBehavior.dropBlock)` under the `thinking-binding-controls-2026-08-01` beta and inspect `response.inputTransformations`.
+For a multi-turn conversation (e.g. tool use), replay the assistant turn with `response.toInputMessage()` instead of hand-picking blocks — thinking blocks must be passed back unmodified and in their original order, or the API returns a 400 error. On Claude Sonnet 5.6 and Opus 5.6 they are also bound to the conversation prefix: keep the history append-only (don't edit earlier turns, `system`, or `tools`), or opt into dropping invalidated blocks with `ThinkingBlockBinding(prefixMismatchBehavior: ThinkingPrefixMismatchBehavior.dropBlock)` under the `thinking-binding-controls-2026-08-01` beta and inspect `response.inputTransformations`.
 
 ```dart
 final messages = [
@@ -2420,21 +2437,21 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | API | Dart coverage |
 | --- | --- |
 | Messages | Create, stream, count tokens, response metadata, tools, multimodal inputs, and beta stateful workflows |
-| Cloud transports | Claude Platform on AWS, Bedrock Mantle and Runtime, Anthropic-managed Google Cloud and Vertex, Microsoft Foundry |
+| Cloud transports | Claude Platform on AWS, Bedrock Mantle, Runtime and Managed Agents (beta), Anthropic-managed Google Cloud and Vertex, Microsoft Foundry |
 | Message Batches | Create, list, retrieve, cancel, delete, and stream results |
 | Models | List and retrieve model capabilities and lifecycle status |
 | Files and Skills | Upload, list, retrieve, delete, and work with file content and skill versions |
 | Managed Agents | Agents, sessions, workflow events, session threads, environments and work leases, vaults, memory stores, Dreams, deployments, and typed webhook events (beta) |
 | MCP tunnels | Workspace-scoped tunnels and CA certificates (research preview) |
-| User Profiles | Profile management and attribution, including the legacy beta operations |
+| User Profiles | Profile management, attribution, policy attestations for approved platforms and legacy beta operations |
 | Authentication | API keys, scoped OAuth bearer tokens, and workload identity federation |
-| Organization Admin | Organization, workspaces, users, invites, API keys, rate and spend limits, roles, sign-out, and compliance settings |
+| Organization Admin | Organization, workspaces, users, invites, API keys, rate and spend limits, roles, sign-out, Academy, network controls, connectors, Claude Code settings, project tags, storage and privacy |
 | Organization Analytics | Dimensioned usage and cost reports (beta), legacy reports, and Enterprise activity |
 | Organization webhooks | Endpoint management and signature verification (beta) |
 | Organization telemetry | OpenTelemetry destinations, test deliveries, and workspace selection |
 | Enterprise plugins | Plugins, versions, ZIP archives, installation settings, shares, and marketplace validation |
 | Claude Tag | Slack channels, inherited settings, and access bundles for Claude Enterprise (beta) |
-| Compliance | Activity Feed, directory, settings, Security Posture, app content, sessions, and Code Artifacts |
+| Compliance | Activity Feed, directory, settings, Security Posture, app content, remote polling, review cases and Code Artifacts |
 
 API availability depends on the model, provider, and organization access. [Claude features overview](https://platform.claude.com/docs/en/build-with-claude/overview)
 
@@ -2444,6 +2461,7 @@ For integrations that still use legacy Text Completions, [move to the Messages A
 
 - [API reference](https://pub.dev/documentation/anthropic_sdk_dart/latest/)
 - [Anthropic API docs](https://platform.claude.com/docs/en/api/overview)
+- [Anthropic Rust SDK](https://github.com/anthropics/anthropic-sdk-rust)
 - [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python)
 - [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript)
 

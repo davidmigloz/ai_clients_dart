@@ -4,7 +4,7 @@ import '../common/copy_with_sentinel.dart';
 
 /// Controls how thinking content appears in the response.
 enum ThinkingDisplayMode {
-  /// Thinking is returned normally (default).
+  /// Request thinking summaries. Claude 5.6 hides thinking text by default.
   summarized,
 
   /// Thinking content is redacted but a signature is returned
@@ -16,8 +16,8 @@ enum ThinkingDisplayMode {
   /// Reasoning blocks come back with an empty `thinking` field (like
   /// [omitted]), while the short progress updates the model writes between
   /// tool calls come back as text: any `thinking` block with non-empty text
-  /// is a progress update you can show the user. Available on Claude
-  /// Fable 5.1, Mythos 5.1, and Fable 5.
+  /// is a progress update you can show the user. Supported on
+  /// Claude Sonnet 5.6 and Opus 5.6, among other models.
   updates,
 
   /// Stream status titles in place of thinking summaries (beta).

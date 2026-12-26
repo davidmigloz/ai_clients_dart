@@ -88,7 +88,7 @@ class ToolChoiceAuto extends ToolChoice {
 
 /// The model will use any available tools.
 ///
-/// Not supported on Claude Fable 5.1 or Mythos 5.1 — the API rejects it with
+/// Claude Sonnet 5.6, Opus 5.6, Fable 5.1 and Mythos 5.1 reject this with
 /// a 400 `invalid_request_error` (`tool_choice: type "tool" and "any" are not
 /// supported for this model`). Use [ToolChoiceAuto] with strict tool use or
 /// structured outputs instead on those models.
@@ -144,7 +144,7 @@ class ToolChoiceAny extends ToolChoice {
 
 /// The model will use the specified tool.
 ///
-/// Not supported on Claude Fable 5.1 or Mythos 5.1 — the API rejects it with
+/// Claude Sonnet 5.6, Opus 5.6, Fable 5.1 and Mythos 5.1 reject this with
 /// a 400 `invalid_request_error` (`tool_choice: type "tool" and "any" are not
 /// supported for this model`). Use [ToolChoiceAuto] with strict tool use or
 /// structured outputs instead on those models.

@@ -5,8 +5,10 @@ enum Speed {
 
   /// Fast mode with premium pricing on supported models.
   ///
-  /// On the Claude API, Claude Opus 5.5 and Claude Fable 5.2 accept fast mode
-  /// without a beta header. Some earlier models require the fast-mode beta.
+  /// Check platform availability before opting in. At the December 2026
+  /// cutoff, Opus 5.6 fast mode is available on Claude Models on Google
+  /// Cloud. Opus 4.8 no longer accepts fast mode. Foundry uses a separate
+  /// fast deployment and omits the speed parameter.
   fast('fast');
 
   const Speed(this.value);

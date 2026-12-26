@@ -15,8 +15,8 @@ Future<void> main(List<String> args) async {
   try {
     final response = await client.messages.create(
       MessageCreateRequest(
-        model: useLegacyVersion ? 'claude-sonnet-4-6' : 'claude-sonnet-5-5',
-        maxTokens: 512,
+        model: useLegacyVersion ? 'claude-sonnet-4-6' : 'claude-sonnet-5-6',
+        maxTokens: 2048,
         messages: [InputMessage.user('Give a short explanation of SSE.')],
         temperature: useLegacyVersion ? 0.2 : null,
       ),
