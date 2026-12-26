@@ -221,7 +221,22 @@ final class OrganizationAnalyticsResource {
     abortTrigger,
   );
 
-  /// Lists Chat project activity.
+  /// Lists new project activity for Enterprise keys with `read:analytics`.
+  /// Use [projects] instead for classic Chat projects.
+  Future<AnalyticsActivityPage<AnalyticsSessionProjectActivity>>
+  sessionProjects(
+    AnalyticsActivityQuery query, {
+    List<String> betas = const [],
+    Future<void>? abortTrigger,
+  }) => _activityReport(
+    '/analytics/projects',
+    AnalyticsSessionProjectActivity.fromJson,
+    _activityQuery(query),
+    betas,
+    abortTrigger,
+  );
+
+  /// Lists classic Chat project activity.
   Future<AnalyticsActivityPage<AnalyticsProjectActivity>> projects(
     AnalyticsActivityQuery query, {
     List<String> betas = const [],

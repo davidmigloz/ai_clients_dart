@@ -48,6 +48,217 @@ void main() {
   });
 
   test(
+    'Enterprise projects have a separate route and nullable usage fields',
+    () async {
+      final analytics = client.organization.analytics;
+      final query = AnalyticsActivityQuery(
+        startingDate: '2026-12-01',
+        endingDate: '2026-12-08',
+        filters: const ['project_id:chan_a', 'project_id:chan_b'],
+        groupBy: const ['user_id', 'rbac_group_id'],
+        orderBy: 'estimated_overage_spend',
+        order: 'desc',
+        limit: 3,
+      );
+      final row = {
+        'project_id': 'chan_a',
+        'project_name': null,
+        'project_status': 'future',
+        'created_at': _start,
+        'created_by': {
+          'type': 'user_actor',
+          'user_id': 'u',
+          'email_address': 'u@example.org',
+        },
+        'attributed_list_price': '0.0300',
+        'estimated_overage_spend': null,
+        'currency': 'USD',
+        'distinct_session_count': null,
+        'distinct_user_count': 2,
+        'message_count': 7,
+        'user_id': 'u',
+        'rbac_group_id': 'g',
+        'rbac_group_name': null,
+        'future': true,
+      };
+      transport
+        ..queueJsonResponse({'data': <Object>[], 'next_page': 'next +'})
+        ..queueJsonResponse({
+          'data': [row],
+          'next_page': null,
+        });
+      final first = await analytics.sessionProjects(query);
+      final last = await analytics.sessionProjects(
+        query.withPage(first.nextPage),
+      );
+      final result = last.data.single;
+      expect(result.toJson(), row);
+      expect(result.createdBy!.userId, 'u');
+      expect(result.messageCount, 7);
+      expect(result.distinctSessionCount, isNull);
+      expect(result.attributedListPrice, '0.0300');
+      expect(last.nextPage, isNull);
+      for (final (index, req) in transport.requests.indexed) {
+        expect(req.method, 'GET');
+        expect(req.url.path, '/admin/v1/organizations/analytics/projects');
+        expect(req.url.queryParametersAll, {
+          'filter[]': ['project_id:chan_a', 'project_id:chan_b'],
+          'group_by[]': ['user_id', 'rbac_group_id'],
+          'starting_date': ['2026-12-01'],
+          'ending_date': ['2026-12-08'],
+          'order_by': ['estimated_overage_spend'],
+          'order': ['desc'],
+          'limit': ['3'],
+          if (index == 1) 'page': ['next +'],
+        });
+        expect(req.headers['anthropic-beta'], isNull);
+        expect(req.headers['anthropic-workspace-id'], isNull);
+      }
+      transport.queueJsonResponse({
+        'data': [row..remove('project_name')],
+        'next_page': null,
+      });
+      await expectLater(
+        analytics.sessionProjects(query),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'usage and cost snapshot project and tag filters across cursors',
+    () async {
+      final values = ['', 'a + b'];
+      final query = UsageCostAnalyticsQuery(
+        startingAt: DateTime.parse(_start),
+        claudeProjectIds: const ['chan_a', 'chan_b'],
+        projectTags: {'team': values},
+        appTags: const {
+          'key': ['anthropic:unknown:id'],
+        },
+        groupBy: const [
+          'tags.claude_project[team]',
+          'tags.claude_apps[key]',
+          'claude_project_id',
+        ],
+      );
+      values.clear();
+      final analytics = client.organization.analytics;
+      final group = {
+        ..._group,
+        'claude_project_id': 'chan_a',
+        'tags': {
+          'claude_project': {'Team': null},
+          'claude_apps': {'key': 'anthropic:unknown:id'},
+        },
+      };
+      final row = {'starting_at': _start, 'ending_at': _end, 'group': group};
+      transport
+        ..queueJsonResponse({
+          'data': [
+            {
+              ...row,
+              'usage': {
+                'uncached_input_tokens': 1,
+                'cache_read_input_tokens': 0,
+                'output_tokens': 0,
+                'total_tokens': 1,
+                'cache_creation': {
+                  'ephemeral_1h_input_tokens': 0,
+                  'ephemeral_5m_input_tokens': 0,
+                },
+                'server_tool_use': {'web_search_requests': 0},
+              },
+            },
+          ],
+          'has_more': false,
+          'next_page': null,
+        })
+        ..queueJsonResponse({
+          'data': [
+            {
+              ...row,
+              'cost': {'amount': '1', 'currency': 'USD'},
+            },
+          ],
+          'has_more': false,
+          'next_page': null,
+        });
+      final usage = await analytics.usage(query.withPage('u'));
+      final cost = await analytics.cost(query.withPage('c'));
+      for (final dimensions in [
+        usage.data.single.group,
+        cost.data.single.group,
+      ]) {
+        expect(dimensions.claudeProjectId, 'chan_a');
+        expect(dimensions.model, isNull);
+        expect(dimensions.product, isNull);
+        expect(dimensions.contextWindow, isNull);
+        expect(dimensions.tags, group['tags']);
+        expect(dimensions.tags!['claude_apps']!.clear, throwsUnsupportedError);
+      }
+      for (final (index, req) in transport.requests.indexed) {
+        expect(req.url.queryParametersAll, {
+          'starting_at': [_start],
+          'claude_project_ids[]': ['chan_a', 'chan_b'],
+          'tags[claude_project][team][]': ['', 'a + b'],
+          'tags[claude_apps][key][]': ['anthropic:unknown:id'],
+          'group_by[]': [
+            'tags.claude_project[team]',
+            'tags.claude_apps[key]',
+            'claude_project_id',
+          ],
+          'page': [if (index == 0) 'u' else 'c'],
+        });
+        expect(req.headers['anthropic-beta'], _beta);
+      }
+      expect(
+        () => UsageCostAnalyticsQuery(
+          startingAt: DateTime.parse(_start),
+          projectTags: {'a': List.filled(20, 'a')},
+          appTags: const {
+            'b': ['b'],
+          },
+        ).toQuery(),
+        throwsArgumentError,
+      );
+      expect(
+        () => AnalyticsDimensions.fromJson(const {
+          'tags': {
+            'app': {'x': true},
+          },
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'Enterprise activity separates names from plugin IDs and unknown from zero',
+    () {
+      final plugin = AnalyticsPluginActivity.fromJson(const {
+        'plugin_id': 'old',
+        'qualified_plugin_name': 'name@market',
+        'organization_plugin_id': 'pl_1',
+      });
+      expect(plugin.pluginId, 'old');
+      expect(plugin.qualifiedPluginName, 'name@market');
+      expect(plugin.organizationPluginId, 'pl_1');
+      expect(
+        AnalyticsSkillActivity.fromJson(const {'plugin_id': 'pl_1'}).pluginId,
+        'pl_1',
+      );
+      final user = AnalyticsUserActivity.fromJson(const {
+        'claude_apps_tagged_request_count': 2,
+        'connector_file_download_count': null,
+        'connector_file_upload_count': 0,
+      });
+      expect(user.claudeAppsTaggedRequestCount, 2);
+      expect(user.connectorFileDownloadCount, isNull);
+      expect(user.connectorFileUploadCount, 0);
+    },
+  );
+  test(
     'preserves configured or per-call betas with the required gate',
     () async {
       final betaClient = AnthropicClient(
