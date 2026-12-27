@@ -2,6 +2,8 @@
 
 > Dart client for the Ollama API — chat, streaming, tool calling, multimodal embeddings, audio, System One decisions, model management, and cloud reporting.
 
+For this package version, run `dart run skills@ get` to install `ollama-dart-chat`, `ollama-dart-embeddings`, `ollama-dart-error-handling`, `ollama-dart-models`, `ollama-dart-setup`.
+
 ## Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/ollama_dart/README.md) (~7.5k tokens): Primary package documentation with installation, configuration, and usage examples.

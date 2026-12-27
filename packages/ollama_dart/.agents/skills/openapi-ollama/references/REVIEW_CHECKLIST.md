@@ -8,6 +8,7 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 
 ## Ollama Checks
 
+- [ ] When public APIs or documented behavior change, update affected consumer skills and references in `skills/` in the same PR. Check model compatibility, retries and stream behavior.
 - Compare public native fields against the matching stable Go types and documented hosted APIs; record source SHAs when OpenAPI's version is unchanged.
 - Verify new model fields through constructor, JSON, copyWith clearing, equality/hash, and toString; ensure existing constructors and experimental/legacy compatibility fields remain available.
 - Cover cached token counts in chat/generate responses and both final stream events, including old responses that omit the field.
