@@ -6,7 +6,7 @@
 Dart client for the **[Mistral AI API](https://docs.mistral.ai/)** with chat completions, streaming, tool calling, multimodal inputs, TTS, voice management, reasoning effort, embeddings, OCR, and more. It gives Dart and Flutter applications a pure Dart, type-safe client across iOS, Android, macOS, Windows, Linux, Web, and server-side Dart.
 
 > [!TIP]
-> Coding agents: start with [llms.txt](./llms.txt). It links to the package docs, examples, and optional references in a compact format.
+> Coding agents: start with [llms.txt](./llms.txt). Run `dart run skills@ get` in your project to install the skills that match your version of `mistralai_dart`. Running `dart pub get` alone does not install skills.
 
 <details>
 <summary><b>Table of Contents</b></summary>

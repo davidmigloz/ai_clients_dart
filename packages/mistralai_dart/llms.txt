@@ -2,6 +2,8 @@
 
 > Dart client for the Mistral AI API with chat completions, streaming, tool calling, multimodal inputs, TTS, voice management, reasoning effort, embeddings, OCR, and more.
 
+For this package version, run `dart run skills@ get` to install `mistralai-dart-chat`, `mistralai-dart-error-handling`, `mistralai-dart-ocr`, `mistralai-dart-responses`, `mistralai-dart-setup`.
+
 ## Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/mistralai_dart/README.md) (~15.7k tokens): Primary package documentation with installation, configuration, and usage examples.
@@ -60,4 +62,4 @@
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/mistralai_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~77.1k tokens**
+**Total: ~77.2k tokens**

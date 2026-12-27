@@ -8,6 +8,7 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 
 ## Mistral evidence
 
+- [ ] Update affected consumer skills and references in `skills/` in the same PR as public API or documented behavior changes. Check model compatibility, retries and stream behavior.
 - [ ] Compare pinned Python and TypeScript releases, public guides and separately labeled supplemental sources. Inspect the actual Python audit and YAML scalar comparison, raw and normalized hashes and preserved metadata.
 - [ ] Map every fragment variant to a physical request and fixture using the [transport table](package-guide.md#api-variants-and-transports). Exercise the [capability matrix](implementation-patterns.md#model-and-capability-matrix) across tools, structured outputs, multimodal inputs and replay.
 - [ ] Verify conflicting stream flags, stalled cancellation, structured chunks and independent framing for SSE, NDJSON and sockets. Run affected browser JavaScript and Wasm fixtures.
