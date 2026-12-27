@@ -14,7 +14,7 @@ Dart client for the **[Google AI Gemini Developer API](https://ai.google.dev/gem
 > The official [`google_generative_ai`](https://pub.dev/packages/google_generative_ai) Dart package has been deprecated in favor of [`firebase_ai`](https://pub.dev/packages/firebase_ai). However, since [`firebase_ai`](https://pub.dev/packages/firebase_ai) is a **Flutter package** rather than a **pure Dart package**, this **unofficial client** bridges the gap by providing a **pure Dart, fully type-safe** API client for both Google AI and Vertex AI.
 
 > [!TIP]
-> Coding agents: start with [llms.txt](./llms.txt). It links to the package docs, examples, and optional references in a compact format.
+> Coding agents: start with [llms.txt](./llms.txt). Run `dart run skills@ get` in your project to install the skills that match your version of `googleai_dart`. Running `dart pub get` alone does not install skills.
 
 <details>
 <summary><b>Table of Contents</b></summary>

@@ -87,6 +87,8 @@ Canonical URL: https://github.com/davidmigloz/ai_clients_dart/blob/main/packages
 
 > Dart client for the Google AI Gemini Developer API and Vertex AI Gemini API with text generation, image generation, tool calling, grounding tools, Live API WebSocket sessions, service tier routing, and embeddings.
 
+For this package version, run `dart run skills@ get` to install `googleai-dart-error-handling`, `googleai-dart-gemini`, `googleai-dart-live`, `googleai-dart-retrieval`, `googleai-dart-setup`.
+
 #### Docs
 
 - [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/googleai_dart/README.md) (~4.6k tokens): Primary package documentation with installation, configuration, and usage examples.
@@ -136,7 +138,7 @@ Canonical URL: https://github.com/davidmigloz/ai_clients_dart/blob/main/packages
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/googleai_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~52.1k tokens**
+**Total: ~52.2k tokens**
 
 ## Source: packages/mistralai_dart/llms.txt
 

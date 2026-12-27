@@ -8,6 +8,7 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
 
 ### Package-Specific Checks
 
+- [ ] Update affected consumer skills and references in `skills/` in the same PR as public API or documented behavior changes. Check model compatibility, retries and stream behavior.
 - [ ] Apply the [joint regression and deployment matrix](../../../google-alignment.md).
   Verify version and beta headers, public replay, typed deltas, media,
   credentials and shared models in each applicable transport.
