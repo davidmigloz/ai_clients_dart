@@ -34,6 +34,7 @@ linter:
 
     final lib = Directory('${project.path}/lib')..createSync();
     final sources = <String, String>{};
+    final fence = RegExp(r'^(`{3,}|~{3,})\s*dart\s*$', caseSensitive: false);
     final skills = Directory('${root.path}/skills');
     for (final file
         in skills
@@ -43,12 +44,16 @@ linter:
       final path = file.path.substring(root.path.length + 1);
       final lines = file.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
-        if (lines[i].trim() != '```dart') continue;
-        // Only a preceding <!-- dart-fragment --> opts into this wrapper.
+        final opening = fence.firstMatch(lines[i].trim());
+        if (opening == null) continue;
+        final marker = opening[1]!;
+        final closing = RegExp('^${marker[0]}{${marker.length},}\$');
+        // Put <!-- dart-fragment --> immediately above a statements-only
+        // fence to add the public import and one async function taking client.
         final fragment =
             i > 0 && lines[i - 1].trim() == '<!-- dart-fragment -->';
         final start = ++i;
-        while (i < lines.length && lines[i].trim() != '```') {
+        while (i < lines.length && !closing.hasMatch(lines[i].trim())) {
           i++;
         }
         final source = '$path:${start + 1}';

@@ -188,8 +188,8 @@ Future<String> extractCity(OpenAIClient client, String model, String input) asyn
       .map((part) => part.text).join();
   if (response.hasToolCalls) throw StateError('Unexpected tool call');
   final data = jsonDecode(text);
-  if (data case {'city': String city}) return city;
-  throw const FormatException('Expected a city string');
+  if (data case {'city': String city} when data.length == 1) return city;
+  throw const FormatException('Expected only a city string');
 }
 ```
 

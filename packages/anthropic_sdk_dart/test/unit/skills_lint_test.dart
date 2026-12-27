@@ -18,9 +18,9 @@ void main() {
     final skills = Directory(
       '${root.path}/skills',
     ).listSync(followLinks: false).whereType<Directory>();
-    final names = skills.map(
-      (dir) => dir.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
-    );
+    String skillName(Directory dir) =>
+        dir.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+    final names = skills.map(skillName);
     expect(names, everyElement(startsWith('anthropic-sdk-dart-')));
     expect(
       names,
@@ -33,11 +33,11 @@ void main() {
     for (final dir in skills) {
       final file = File('${dir.path}/SKILL.md');
       expect(file.existsSync(), isTrue, reason: dir.path);
-      // The linter checks YAML and directory/name agreement. Also require
-      // the package install source in each skill's frontmatter.
+      // A Git-only skill can pass skills_lint but be skipped by the installer.
       final lines = file.readAsLinesSync();
       expect(lines.first, '---', reason: file.path);
       final header = lines.skip(1).takeWhile((line) => line != '---');
+      expect(header, contains('name: ${skillName(dir)}'), reason: file.path);
       expect(
         header.join('\n'),
         matches(
