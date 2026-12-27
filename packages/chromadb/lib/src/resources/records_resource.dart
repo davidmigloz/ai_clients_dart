@@ -181,7 +181,9 @@ class RecordsResource extends ResourceBase {
   /// [whereDocument] - Document content filter conditions.
   /// [limit] - Maximum number of records to return.
   /// [offset] - Number of records to skip.
-  /// [include] - Fields to include in the response.
+  /// [include] - Fields to include in the response. [Include.data] is not sent
+  /// to the server; URIs are requested instead. Use `ChromaCollection` with a
+  /// data loader to load the data.
   ///
   /// Endpoint: `POST /api/v2/.../collections/{id}/get`
   Future<GetResponse> getRecords({
@@ -199,7 +201,7 @@ class RecordsResource extends ResourceBase {
       'where_document': ?whereDocument,
       'limit': ?limit,
       'offset': ?offset,
-      'include': Include.toApiList(include),
+      'include': _serverInclude(include),
     };
 
     final url = requestBuilder.buildUrl('$_basePath/get');
@@ -220,7 +222,9 @@ class RecordsResource extends ResourceBase {
   /// [nResults] - Number of results to return per query.
   /// [where] - Metadata filter conditions.
   /// [whereDocument] - Document content filter conditions.
-  /// [include] - Fields to include in the response.
+  /// [include] - Fields to include in the response. [Include.data] is not sent
+  /// to the server; URIs are requested instead. Use `ChromaCollection` with a
+  /// data loader to load the data.
   ///
   /// Returns results ordered by similarity (closest first).
   ///
@@ -242,7 +246,7 @@ class RecordsResource extends ResourceBase {
       'n_results': nResults,
       'where': ?where,
       'where_document': ?whereDocument,
-      'include': Include.toApiList(include),
+      'include': _serverInclude(include),
     };
 
     final url = requestBuilder.buildUrl('$_basePath/query');
@@ -368,5 +372,15 @@ class RecordsResource extends ResourceBase {
       isIdempotent: true,
     );
     return IndexStatusResponse.fromJson(parseJson(response));
+  }
+
+  /// The server does not know [Include.data]: data is loaded client side from
+  /// the URIs, so those are requested in its place.
+  List<String> _serverInclude(List<Include> include) {
+    if (!include.contains(Include.data)) return Include.toApiList(include);
+    return Include.toApiList([
+      ...include.where((i) => i != Include.data && i != Include.uris),
+      Include.uris,
+    ]);
   }
 }
