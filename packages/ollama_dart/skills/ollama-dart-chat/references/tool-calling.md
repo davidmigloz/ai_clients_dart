@@ -2,7 +2,8 @@
 
 Check [tool calling](https://docs.ollama.com/capabilities/tool-calling)
 support for the exact tag. Use buffered rounds for this deterministic
-local tool. The caller authorizes this calculation only. Never dispatch
+local tool. Require one calculation each for 6 and 9 before accepting an
+answer. The caller authorizes these two calculations only. Never dispatch
 arbitrary names, trust arguments as permission or run partial stream data.
 
 ```dart
@@ -17,7 +18,7 @@ const twice = ToolDefinition(
     parameters: {
       'type': 'object',
       'properties': {
-        'n': {'type': 'integer', 'minimum': -1000, 'maximum': 1000},
+        'n': {'type': 'integer', 'enum': [6, 9]},
       },
       'required': ['n'],
       'additionalProperties': false,
@@ -34,7 +35,8 @@ Future<String> calculate(OllamaClient client, String tag,
     const ChatMessage.user('Use doubleInteger for 6 and 9.'),
   ];
   final ids = <String>{};
-  for (var round = 0; round < 4; round++) {
+  final pending = {6, 9};
+  for (var round = 0; round <= 2; round++) {
     final response = await client.chat.create(
       request: ChatRequest(
         model: tag, messages: [...history], tools: const [twice],
@@ -48,17 +50,19 @@ Future<String> calculate(OllamaClient client, String tag,
     final calls = m.toolCalls ?? const <ToolCall>[];
     final text = m.content ?? '';
     if (calls.isEmpty) {
-      if (text.trim().isEmpty) throw StateError('Missing answer');
+      if (pending.isNotEmpty || text.trim().isEmpty) {
+        throw StateError('Missing calculation or answer');
+      }
       return text;
     }
-    if (round == 3 || calls.length > 4) throw StateError('Tool budget');
+    if (calls.length > pending.length) throw StateError('Tool budget');
     final inputs = <int>[];
     for (final call in calls) {
       final f = call.function;
       final args = f?.arguments;
       final n = args?['n'];
       if (f?.name != twice.function.name || args?.length != 1 ||
-          n is! int || n < -1000 || n > 1000) {
+          n is! int || !pending.contains(n) || inputs.contains(n)) {
         throw FormatException('Invalid tool call');
       }
       final id = call.id;
@@ -76,6 +80,7 @@ Future<String> calculate(OllamaClient client, String tag,
         toolName: twice.function.name,
         toolCallId: calls[i].id,
       ));
+      pending.remove(inputs[i]);
     }
   }
   throw StateError('Round limit');

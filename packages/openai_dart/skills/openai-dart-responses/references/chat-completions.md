@@ -51,8 +51,9 @@ Future<String> city(OpenAIClient client, String model, String address) async {
       completion.choices.single.finishReason != FinishReason.stop) {
     throw StateError('Expected a complete, accepted answer');
   }
-  if (jsonDecode(text) case {'city': String city}) return city;
-  throw const FormatException('Expected a city string');
+  final data = jsonDecode(text);
+  if (data case {'city': String city} when data.length == 1) return city;
+  throw const FormatException('Expected only a city string');
 }
 ```
 

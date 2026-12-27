@@ -33,15 +33,19 @@ void main() {
       ]),
     );
     for (final dir in skills) {
-      final name = skillName(dir);
-      final lines = File('${dir.path}/SKILL.md').readAsLinesSync();
-      expect(lines.first, '---', reason: name);
-      final frontmatter = lines.skip(1).takeWhile((line) => line != '---');
-      expect(frontmatter, contains('name: $name'), reason: name);
+      final file = File('${dir.path}/SKILL.md');
+      expect(file.existsSync(), isTrue, reason: dir.path);
+      // A Git-only skill can pass skills_lint but be skipped by the installer.
+      final lines = file.readAsLinesSync();
+      expect(lines.first, '---', reason: file.path);
+      final header = lines.skip(1).takeWhile((line) => line != '---');
+      expect(header, contains('name: ${skillName(dir)}'), reason: file.path);
       expect(
-        frontmatter,
-        containsAllInOrder(['metadata:', '  install-from: package']),
-        reason: name,
+        header.join('\n'),
+        matches(
+          RegExp(r'^metadata:\n  install-from: package$', multiLine: true),
+        ),
+        reason: file.path,
       );
     }
     expect(await validateSkills(config: config), isTrue);
