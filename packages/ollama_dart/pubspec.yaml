@@ -28,3 +28,4 @@ dev_dependencies:
   test: ^1.31.1
   mocktail: ^1.0.4
   coverage: ^1.15.0
+  skills_lint: ^0.5.5

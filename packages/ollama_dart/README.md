@@ -8,7 +8,7 @@
 Dart client for the **[Ollama API](https://ollama.com/)** — chat, streaming, tool calling, multimodal embeddings, audio, System One decisions, model management, and cloud reporting. Connect to local, self-hosted, or Ollama Cloud models from Dart and Flutter across iOS, Android, macOS, Windows, Linux, Web, and server-side Dart.
 
 > [!TIP]
-> Coding agents: start with [llms.txt](./llms.txt). It links to the package docs, examples, and optional references in a compact format.
+> Coding agents: start with [llms.txt](./llms.txt). Run `dart run skills@ get` to install skills matching your `ollama_dart` version. `dart pub get` alone does not install skills.
 
 <details>
 <summary><b>Table of Contents</b></summary>
