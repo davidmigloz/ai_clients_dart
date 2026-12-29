@@ -112,7 +112,8 @@ if (item.isUserMessage) print(item.id);
 
 ## Unreleased Responses compatibility
 
-`Response.createdAt` is now `int?` and `MessageOutputItem.id` is now `String?`.
+`Response.createdAt` is now `num?` so providers can return fractional Unix
+seconds without losing precision. `MessageOutputItem.id` is now `String?`.
 Check for null before using either value. Passing null to the corresponding
 `copyWith` parameter now clears the field. Omit the argument to retain it.
 
@@ -124,7 +125,7 @@ final time = DateTime.fromMillisecondsSinceEpoch(response.createdAt * 1000);
 final seconds = response.createdAt;
 final time = seconds == null
     ? null
-    : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    : DateTime.fromMicrosecondsSinceEpoch((seconds * 1000000).round());
 ```
 
 Missing `output` decodes to an empty list. Use `response.rawJson` to detect

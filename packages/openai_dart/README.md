@@ -362,7 +362,8 @@ options. An extra field replaces the equivalent typed field, including when
 its value is null. The resource manages the `stream` key.
 
 A compatible host can omit `created_at` or a message `id`. Check
-`response.createdAt` and `message.id` for null. An omitted `output` gives
+`response.createdAt` and `message.id` for null. Creation times retain fractional
+Unix seconds when present. An omitted `output` gives
 an empty list. Use `response.rawJson.containsKey('output')` to check whether
 the host sent it.
 

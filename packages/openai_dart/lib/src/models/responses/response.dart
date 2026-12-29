@@ -34,8 +34,10 @@ class Response extends ResponsesWireData with ResponsesWireValue {
   /// Object type, always 'response'.
   final String object;
 
-  /// Unix creation time in seconds, or null if absent or nonnumeric.
-  final int? createdAt;
+  /// Unix creation time in seconds, including any fractional part.
+  ///
+  /// Null for absent or nonnumeric values from compatible providers.
+  final num? createdAt;
 
   /// The status of the response.
   final ResponseStatus status;
@@ -239,7 +241,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     return Response(
       id: requireJsonString(json['id'], 'Response.id'),
       object: optionalJsonString(json, 'object', 'Response') ?? 'response',
-      createdAt: createdAt is num ? createdAt.toInt() : null,
+      createdAt: createdAt is num ? createdAt : null,
       status: json['status'] == null
           ? ResponseStatus.unknown
           : ResponseStatus.fromJson(
@@ -424,7 +426,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     object: object ?? this.object,
     createdAt: identical(createdAt, unsetCopyWithValue)
         ? this.createdAt
-        : createdAt as int?,
+        : createdAt as num?,
     status: status ?? this.status,
     output: output == null ? this.output : List.unmodifiable(output),
     inputTransformations: identical(inputTransformations, unsetCopyWithValue)

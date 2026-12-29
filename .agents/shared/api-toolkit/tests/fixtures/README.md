@@ -22,6 +22,11 @@ other checks.
   These include unresolved coverage gaps as well as shared codecs and getter
   conventions. The fixture makes no blanket claim that they are false positives.
 
+  The two additional `created_at` findings cover `Response` and `BetaResponse`.
+  Both schemas require the timestamp. The shared Dart response keeps it
+  nullable so [compatible hosts can omit it](../../../../../packages/openai_dart/test/unit/resources/responses_raw_test.dart)
+  without losing the generated output or inventing a creation time.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
