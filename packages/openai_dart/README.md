@@ -2303,7 +2303,10 @@ Use `client.models.list(limit: 100, order: PageOrder.desc)`. While
 `page.hasMore == true`, pass `after: page.lastId` and keep the same order.
 Legacy servers may omit pagination. When listing or retrieval returns
 a shutdown date, read it from
-`Model.shutdownDate` in `YYYY-MM-DD` format.
+`Model.shutdownDate` in `YYYY-MM-DD` format. If a compatible provider sends
+`shutdown_date`, `created` or `owned_by` with an unexpected type, the typed
+field is null. You can still read the original value from
+`model.additionalProperties`, and `model.toJson()` preserves it.
 
 - Reusable prompt objects and Agent Builder retired on November 30, 2026.
   Move prompt content into application code and follow the Agent Builder
