@@ -110,6 +110,34 @@ if (item.type == 'user_message') print(item.id);
 if (item.isUserMessage) print(item.id);
 ```
 
+## Unreleased Responses compatibility
+
+`Response.createdAt` is now `num?` so providers can return fractional Unix
+seconds without losing precision. `MessageOutputItem.id` is now `String?`.
+Check for null before using either value. Passing null to the corresponding
+`copyWith` parameter now clears the field. Omit the argument to retain it.
+
+```dart
+// Before
+final time = DateTime.fromMillisecondsSinceEpoch(response.createdAt * 1000);
+
+// After
+final seconds = response.createdAt;
+final time = seconds == null
+    ? null
+    : DateTime.fromMicrosecondsSinceEpoch((seconds * 1000000).round());
+```
+
+Missing `output` decodes to an empty list. Use `response.rawJson` to detect
+omission. An explicit null still fails for HTTP and SSE. Terminal WebSocket
+events retain their existing fallback.
+
+Add `createRaw` and `createStreamRaw` to mocks implementing `ResponsesResource`.
+Overrides of `Response.copyWith` and `MessageOutputItem.copyWith` must accept
+`Object?` for `createdAt` and `id`, respectively. Overrides of `SseParser.parse`
+and `StreamingResource.streamSseEvents` must accept the named parameter
+`bool strictJson = false`.
+
 ## Unreleased Responses retrieval
 
 Existing calls to `responses.retrieve(id)` still return one response.

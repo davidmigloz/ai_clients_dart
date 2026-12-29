@@ -8,6 +8,7 @@ import 'package:web_socket/web_socket.dart';
 import '../errors/exceptions.dart';
 import '../models/common/copy_with_sentinel.dart';
 import '../models/common/equality_helpers.dart';
+import '../models/common/json_helpers.dart';
 import '../models/responses/config/experimental_reasoning.dart'
     show validatePersistentReasoning;
 import '../models/responses/content/input_content.dart'
@@ -387,8 +388,37 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) async {
+    return Response.fromJson(
+      await _postResponse(
+        () => _createBody(request, extraBody),
+        beta: beta,
+        abortTrigger: abortTrigger,
+      ),
+    );
+  }
+
+  /// Posts a JSON object and returns the decoded response without constructing
+  /// a [Response]. Useful when a compatible provider has its own schema.
+  ///
+  /// Pass the entire request in [body], omitting the reserved `stream` key.
+  /// Uses the same authentication, retry policy and timeout as [create].
+  Future<Map<String, dynamic>> createRaw(
+    Map<String, Object?> body, {
+    bool beta = false,
+    Future<void>? abortTrigger,
+  }) => _postResponse(
+    () => _rawBody(body),
+    beta: beta,
+    abortTrigger: abortTrigger,
+  );
+
+  Future<Map<String, dynamic>> _postResponse(
+    Map<String, dynamic> Function() buildBody, {
+    required bool beta,
+    required Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
-    final body = _createBody(request, extraBody);
+    final body = buildBody();
     _validateBackgroundWindow(body);
     final url = requestBuilder.buildUrl(
       _endpoint,
@@ -404,7 +434,16 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      throw const FormatException('Responses API: expected UTF-8 JSON');
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Responses API: expected a JSON object');
+    }
+    return decoded;
   }
 
   /// Compacts response conversation state.
@@ -492,7 +531,38 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) {
-    final requestBody = _createBody(request, extraBody)..['stream'] = true;
+    return _streamResponse(
+      _createBody(request, extraBody),
+      beta: beta,
+      abortTrigger: abortTrigger,
+      strictJson: false,
+    ).map(ResponseStreamEvent.fromJson);
+  }
+
+  /// Streams the original JSON objects from SSE data, including error events.
+  ///
+  /// Pass the full request in [body] without `stream`. The SDK sets it to true.
+  /// HTTP errors throw [ApiException]. Invalid event JSON ends the stream with
+  /// a [FormatException]. The request timeout covers startup, not the time
+  /// between events after a successful response starts.
+  Stream<Map<String, dynamic>> createStreamRaw(
+    Map<String, Object?> body, {
+    bool beta = false,
+    Future<void>? abortTrigger,
+  }) => _streamResponse(
+    _rawBody(body),
+    beta: beta,
+    abortTrigger: abortTrigger,
+    strictJson: true,
+  );
+
+  Stream<Map<String, dynamic>> _streamResponse(
+    Map<String, dynamic> requestBody, {
+    required bool beta,
+    required Future<void>? abortTrigger,
+    required bool strictJson,
+  }) {
+    requestBody['stream'] = true;
     _validateBackgroundWindow(requestBody);
 
     return streamSseEvents(
@@ -502,7 +572,16 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       additionalHeaders: beta ? {'OpenAI-Beta': _multiAgentBetaFeature} : null,
       abortTrigger: abortTrigger,
       includeEventType: false,
-    ).map(ResponseStreamEvent.fromJson);
+      strictJson: strictJson,
+    );
+  }
+
+  Map<String, dynamic> _rawBody(Map<String, Object?> body) {
+    if (body.containsKey('stream')) {
+      throw ArgumentError('The stream key is reserved for the SDK.');
+    }
+    final snapshot = freezeFiniteJsonObject(body, 'Responses request');
+    return _validateCreateBody({...snapshot});
   }
 
   Map<String, dynamic> _createBody(
@@ -512,7 +591,10 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     if (extraBody?.containsKey('stream') ?? false) {
       throw ArgumentError('extraBody cannot contain the stream key.');
     }
-    final body = {...request.toJson(), ...?extraBody};
+    return _validateCreateBody({...request.toJson(), ...?extraBody});
+  }
+
+  Map<String, dynamic> _validateCreateBody(Map<String, dynamic> body) {
     validatePersistentReasoning(body['reasoning']);
     validateResponsesMediaInput(body['input'], allowToolAudio: true);
     return body;

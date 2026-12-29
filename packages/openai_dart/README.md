@@ -361,6 +361,32 @@ Responses creation methods also accept `extraBody` for top-level provider
 options. An extra field replaces the equivalent typed field, including when
 its value is null. The resource manages the `stream` key.
 
+A compatible host can omit `created_at` or a message `id`. Check
+`response.createdAt` and `message.id` for null. Creation times retain fractional
+Unix seconds when present. An omitted `output` gives
+an empty list. Use `response.rawJson.containsKey('output')` to check whether
+the host sent it.
+
+If your adapter already builds and parses JSON, pass the full request map
+to `createRaw` or `createStreamRaw`. Omit `stream` from the map.
+
+```dart
+final body = {'model': 'gpt-6.2-sol', 'input': 'Hello'};
+final reply = await client.responses.createRaw(body);
+print(reply['output']);
+
+// For a separate streaming request
+await for (final event in client.responses.createStreamRaw(body)) {
+  print(event['type']);
+}
+```
+
+The streaming method yields each JSON object, including inline error events.
+It omits SSE framing and the `[DONE]` marker. HTTP errors throw `ApiException`.
+Both methods accept `beta` and `abortTrigger`. The client timeout covers a
+buffered attempt or the wait for successful stream headers. It does not
+limit the delay before the first event or between events.
+
 [Responses example](example/responses_example.dart)
 
 </details>
