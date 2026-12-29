@@ -99,13 +99,7 @@ class Model {
   final Map<String, dynamic> additionalProperties;
 
   /// The creation time, or null if [created] is absent or out of range.
-  DateTime? get createdAt {
-    // Check seconds before multiplying to avoid integer overflow.
-    const limit = 100_000_000 * Duration.secondsPerDay;
-    final seconds = created;
-    if (seconds == null || seconds < -limit || seconds > limit) return null;
-    return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
-  }
+  DateTime? get createdAt => dateTimeFromUnixSeconds(created);
 
   /// Whether this is a GPT-4 model.
   bool get isGpt4 => id.startsWith('gpt-4');

@@ -60,7 +60,7 @@ OPENAI_MISSING_EXPORTS = [
     "lib/src/models/audio/audio_json_helpers.dart",
     "lib/src/models/audio/audio_upload_helpers.dart",
     "lib/src/models/audio/file_audio_json_helpers.dart",
-    "lib/src/models/chat/chat_annotations.dart",
+    "lib/src/models/chat/chat_response_metadata.dart",
     "lib/src/models/containers/container_json_helpers.dart",
     "lib/src/models/decisions/decision_helpers.dart",
     "lib/src/models/images/image_json_helpers.dart",

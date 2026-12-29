@@ -342,7 +342,9 @@ class ChatCompletionsResource extends ResourceBase with StreamingResource {
         throwInlineStreamError(json, sseEvent, error);
       }
       try {
-        return ChatStreamEvent.fromJson(json);
+        return ChatStreamEvent.fromJson(
+          sseEvent == null ? json : (Map.of(json)..remove('_event')),
+        );
       } on FormatException catch (e) {
         throw ParseException(
           message: 'Failed to parse chat stream event: $e',
