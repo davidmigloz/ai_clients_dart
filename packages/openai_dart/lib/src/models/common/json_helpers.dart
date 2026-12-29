@@ -105,3 +105,10 @@ Map<String, dynamic> freezeFiniteJsonObject(
   check(json, HashSet<Object>.identity());
   return freezeJsonObject(json);
 }
+
+/// Checks the DateTime range before multiplying seconds to avoid overflow.
+DateTime? dateTimeFromUnixSeconds(int? seconds) {
+  const limit = 100_000_000 * Duration.secondsPerDay;
+  if (seconds == null || seconds < -limit || seconds > limit) return null;
+  return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+}

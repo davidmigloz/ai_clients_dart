@@ -90,6 +90,11 @@ Future<String> chatStream(
 }
 ```
 
+Read provider-specific response fields from `additionalProperties` on a
+completion or stream event. Use `message.rawAnnotations` or
+`delta.rawAnnotations` when a provider sends annotations outside the usual
+array of objects. Keep those fields out of outgoing messages.
+
 ## Return tool results
 
 Preserve the assistant call message before sending results. Pair each

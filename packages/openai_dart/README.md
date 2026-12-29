@@ -817,6 +817,16 @@ final response = await client.chat.completions.create(
 
 Extra fields become top-level JSON keys. On a collision, the extra value replaces the full serialized value. The `stream` key is reserved for the SDK.
 
+If the provider uses an unexpected type for `created`, `system_fingerprint`,
+`service_tier` or `provider`, read the original value from
+`completion.additionalProperties` or `event.additionalProperties`. The typed
+field returns null. This also applies to stored completion `metadata` with
+non-string values.
+
+On assistant messages and streamed deltas, `annotations` contains the objects
+from the provider's array. Use `rawAnnotations` for the original value,
+including non-object entries. Replaying a message omits response annotations.
+
 </details>
 
 <a id="how-do-i-stream-chat-completions"></a>

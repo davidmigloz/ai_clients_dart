@@ -3,8 +3,8 @@ import 'package:meta/meta.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
-import 'chat_annotations.dart';
 import 'chat_audio.dart';
+import 'chat_response_metadata.dart';
 import 'content_part.dart';
 import 'reasoning_detail.dart';
 import 'tool_call.dart';
@@ -345,6 +345,19 @@ class AssistantMessage extends ChatMessage {
     this.reasoningDetails,
     this.audio,
     this.annotations,
+  }) : _annotationFallback = const {};
+
+  const AssistantMessage._({
+    required this._annotationFallback,
+    this.content,
+    this.name,
+    this.refusal,
+    this.toolCalls,
+    this.reasoningContent,
+    this.reasoning,
+    this.reasoningDetails,
+    this.audio,
+    this.annotations,
   });
 
   /// Creates an [AssistantMessage] from JSON.
@@ -375,7 +388,9 @@ class AssistantMessage extends ChatMessage {
         throw FormatException('AssistantMessage.audio: ${error.message}');
       }
     }
-    return AssistantMessage(
+    final annotations = readChatAnnotations(json['annotations']);
+    return AssistantMessage._(
+      annotationFallback: annotations.fallback,
       content: json['content'] as String?,
       name: json['name'] as String?,
       refusal: json['refusal'] as String?,
@@ -383,7 +398,7 @@ class AssistantMessage extends ChatMessage {
           ?.map((e) => ToolCall.fromJson(e as Map<String, dynamic>))
           .toList(),
       audio: audio,
-      annotations: snapshotChatAnnotations(json['annotations']),
+      annotations: annotations.typed,
       // Reasoning fields for OpenRouter/DeepSeek compatibility
       reasoningContent: json['reasoning_content'] as String?,
       reasoning: json['reasoning'] as String?,
@@ -429,8 +444,14 @@ class AssistantMessage extends ChatMessage {
   /// sends only the identifier, including when complete audio is supplied.
   final ChatAudio? audio;
 
-  /// Annotations supplied by the provider, in wire order.
+  final Map<String, dynamic> _annotationFallback;
+
+  /// Object annotations in wire order. See [rawAnnotations] for other shapes.
   final List<Map<String, dynamic>>? annotations;
+
+  /// Original annotation value, including any non-object members.
+  Object? get rawAnnotations =>
+      _annotationFallback['annotations'] ?? annotations;
 
   /// Whether this message contains tool calls.
   bool get hasToolCalls => toolCalls != null && toolCalls!.isNotEmpty;
@@ -467,7 +488,7 @@ class AssistantMessage extends ChatMessage {
   Map<String, dynamic> toResponseJson() => {
     ...toJson(),
     'content': content,
-    if (annotations != null) 'annotations': annotations,
+    if (rawAnnotations != null) 'annotations': rawAnnotations,
   };
 
   /// Converts to JSON for sending back to the API.
@@ -498,6 +519,7 @@ class AssistantMessage extends ChatMessage {
           reasoningContent == other.reasoningContent &&
           reasoning == other.reasoning &&
           listsEqual(reasoningDetails, other.reasoningDetails) &&
+          mapsDeepEqual(_annotationFallback, other._annotationFallback) &&
           listOfMapsDeepEqual(annotations, other.annotations) &&
           audio == other.audio;
 
@@ -510,6 +532,7 @@ class AssistantMessage extends ChatMessage {
     reasoningContent,
     reasoning,
     listHash(reasoningDetails),
+    mapDeepHashCode(_annotationFallback),
     listOfMapsHashCode(annotations),
     audio,
   );
@@ -526,7 +549,10 @@ class AssistantMessage extends ChatMessage {
     Object? audio = unsetCopyWithValue,
     Object? annotations = unsetCopyWithValue,
   }) {
-    return AssistantMessage(
+    return AssistantMessage._(
+      annotationFallback: identical(annotations, unsetCopyWithValue)
+          ? _annotationFallback
+          : const {},
       content: content == unsetCopyWithValue
           ? this.content
           : content as String?,

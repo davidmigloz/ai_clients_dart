@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
-import '../chat/chat_annotations.dart';
 import '../chat/chat_audio.dart';
 import '../chat/chat_completion.dart';
 import '../chat/chat_completion_moderation.dart';
 import '../chat/chat_message.dart';
+import '../chat/chat_response_metadata.dart';
 import '../chat/reasoning_detail.dart';
 import '../chat/tool_call.dart';
 import '../common/copy_with_sentinel.dart';
@@ -49,14 +49,31 @@ class ChatStreamEvent {
     this.moderation,
     this.provider,
     this.obfuscation,
+  }) : additionalProperties = const {};
+
+  const ChatStreamEvent._({
+    required this.additionalProperties,
+    this.id,
+    this.object,
+    this.created,
+    this.model,
+    this.choices,
+    this.usage,
+    this.systemFingerprint,
+    this.serviceTier,
+    this.moderation,
+    this.provider,
+    this.obfuscation,
   });
 
   /// Creates a [ChatStreamEvent] from JSON.
   factory ChatStreamEvent.fromJson(Map<String, dynamic> json) {
-    return ChatStreamEvent(
+    final fields = ChatResponseMetadata(json, stream: true);
+    return ChatStreamEvent._(
+      additionalProperties: fields.additionalProperties,
       id: json['id'] as String?,
       object: json['object'] as String?,
-      created: json['created'] as int?,
+      created: fields.created,
       model: json['model'] as String?,
       choices: (json['choices'] as List<dynamic>?)
           ?.map((e) => ChatStreamChoice.fromJson(e as Map<String, dynamic>))
@@ -64,14 +81,14 @@ class ChatStreamEvent {
       usage: json['usage'] != null
           ? Usage.fromJson(json['usage'] as Map<String, dynamic>)
           : null,
-      systemFingerprint: json['system_fingerprint'] as String?,
-      serviceTier: json['service_tier'] as String?,
+      systemFingerprint: fields.systemFingerprint,
+      serviceTier: fields.serviceTier,
       moderation: json['moderation'] != null
           ? ChatCompletionModeration.fromJson(
               json['moderation'] as Map<String, dynamic>,
             )
           : null,
-      provider: json['provider'] as String?,
+      provider: fields.provider,
       obfuscation: json.containsKey('obfuscation')
           ? requireJsonString(
               json['obfuscation'],
@@ -136,6 +153,9 @@ class ChatStreamEvent {
   /// supplied. Omission is supported; an explicitly null wire value is invalid.
   final String? obfuscation;
 
+  /// Immutable response-only provider fields and incompatible metadata.
+  final Map<String, dynamic> additionalProperties;
+
   /// Gets the text delta from the first choice.
   ///
   /// Returns null if there are no choices or no content delta.
@@ -148,6 +168,7 @@ class ChatStreamEvent {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (id != null) 'id': id,
     if (object != null) 'object': object,
     if (created != null) 'created': created,
@@ -174,7 +195,14 @@ class ChatStreamEvent {
     Object? moderation = unsetCopyWithValue,
     Object? provider = unsetCopyWithValue,
     Object? obfuscation = unsetCopyWithValue,
-  }) => ChatStreamEvent(
+  }) => ChatStreamEvent._(
+    additionalProperties: copyChatExtras(
+      additionalProperties,
+      created: created,
+      systemFingerprint: systemFingerprint,
+      serviceTier: serviceTier,
+      provider: provider,
+    ),
     id: id == unsetCopyWithValue ? this.id : id as String?,
     object: object == unsetCopyWithValue ? this.object : object as String?,
     created: created == unsetCopyWithValue ? this.created : created as int?,
@@ -217,7 +245,8 @@ class ChatStreamEvent {
           serviceTier == other.serviceTier &&
           moderation == other.moderation &&
           provider == other.provider &&
-          obfuscation == other.obfuscation;
+          obfuscation == other.obfuscation &&
+          mapsDeepEqual(additionalProperties, other.additionalProperties);
 
   @override
   int get hashCode => Object.hash(
@@ -232,6 +261,7 @@ class ChatStreamEvent {
     moderation,
     provider,
     obfuscation,
+    mapDeepHashCode(additionalProperties),
   );
 
   @override
@@ -415,6 +445,7 @@ class ChatDelta {
         throw FormatException('ChatDelta.audio: ${error.message}');
       }
     }
+    final annotations = readChatAnnotations(json['annotations']);
     return ChatDelta._(
       role: json['role'] as String?,
       content: json['content'] as String?,
@@ -434,8 +465,9 @@ class ChatDelta {
           ?.map((e) => ReasoningDetail.fromJson(e as Map<String, dynamic>))
           .toList(),
       audio: audio,
-      annotations: snapshotChatAnnotations(json['annotations']),
+      annotations: annotations.typed,
       extraFields: freezeJsonObject({
+        ...annotations.fallback,
         for (final entry in json.entries)
           if (!_knownDeltaKeys.contains(entry.key) ||
               ((_providerReasoningKeys.contains(entry.key) ||
@@ -480,8 +512,11 @@ class ChatDelta {
   /// to inspect progress without requiring a complete output.
   final ChatAudioDelta? audio;
 
-  /// Annotations supplied by the provider, in wire order.
+  /// Object annotations in wire order. See [rawAnnotations] for other shapes.
   final List<Map<String, dynamic>>? annotations;
+
+  /// Original annotation value, including any non-object members.
+  Object? get rawAnnotations => _extraFields['annotations'] ?? annotations;
 
   // Unknown and provider-reasoning keys affect Node's pure-expiry predicate.
   // Preserve their parsed presence and JSON, including explicit nulls.
@@ -543,7 +578,7 @@ class ChatDelta {
     if (reasoningDetails != null)
       'reasoning_details': reasoningDetails!.map((rd) => rd.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
-    if (annotations != null) 'annotations': annotations,
+    if (annotations != null) 'annotations': rawAnnotations,
   };
 
   /// Creates a copy, allowing every optional field to be explicitly cleared.
@@ -994,6 +1029,7 @@ class ChatStreamAccumulator {
   Usage? _usage;
   ChatCompletionModeration? _moderation;
   final List<_AccumulatedChoice> _choices = [];
+  final _metadata = <String, dynamic>{};
 
   _AccumulatedChoice _getOrCreateChoice(int index) {
     while (_choices.length <= index) {
@@ -1010,6 +1046,19 @@ class ChatStreamAccumulator {
     _systemFingerprint ??= event.systemFingerprint;
     _serviceTier ??= event.serviceTier;
     _provider ??= event.provider;
+    // Keep the first fallback for completion metadata. Chunk-specific
+    // extensions and padding stay on their original event.
+    for (final entry in event.additionalProperties.entries) {
+      if (const {
+        'created',
+        'system_fingerprint',
+        'service_tier',
+        'provider',
+        'metadata',
+      }.contains(entry.key)) {
+        _metadata[entry.key] ??= entry.value;
+      }
+    }
     if (event.usage != null) _usage = event.usage;
     if (event.moderation != null) _moderation = event.moderation;
 
@@ -1035,10 +1084,9 @@ class ChatStreamAccumulator {
       }
 
       if (choice._deltaPresence != _DeltaPresence.present) continue;
-      accumulated.audioDone = delta._isPureAudioExpiry;
-      if (delta.annotations case final annotations?) {
-        (accumulated.annotations ??= []).addAll(annotations);
-      }
+      accumulated
+        ..audioDone = delta._isPureAudioExpiry
+        ..addAnnotations(delta);
       if (delta.audio case final audio?) {
         accumulated.audioSeen = true;
         if (audio.id case final id?) accumulated.audioId = id;
@@ -1278,18 +1326,16 @@ class ChatStreamAccumulator {
               _buildChatChoice(i, _choices[i]),
           ];
 
-    return ChatCompletion(
-      id: _id,
-      object: 'chat.completion',
-      created: _created,
-      model: _model ?? '',
-      choices: chatChoices,
-      usage: _usage,
-      systemFingerprint: _systemFingerprint,
-      serviceTier: _serviceTier,
-      moderation: _moderation,
-      provider: _provider,
-    );
+    // A later typed value takes precedence over an earlier fallback.
+    return ChatCompletion.fromJson({
+      ..._metadata,
+      'id': ?_id,
+      'created': ?_created,
+      'model': ?_model,
+      'system_fingerprint': ?_systemFingerprint,
+      'service_tier': ?_serviceTier,
+      'provider': ?_provider,
+    }).copyWith(choices: chatChoices, usage: _usage, moderation: _moderation);
   }
 
   ChatChoice _buildChatChoice(int index, _AccumulatedChoice choice) {
@@ -1314,9 +1360,8 @@ class ChatStreamAccumulator {
           ? FinishReason.stop
           : null,
       logprobs: lp,
-      message: AssistantMessage(
+      message: choice.annotationMessage().copyWith(
         audio: audio?.toCompleteAudio(),
-        annotations: choice.snapshotAnnotations(),
         content: contentStr.isNotEmpty ? contentStr : null,
         refusal: refusalStr.isNotEmpty ? refusalStr : null,
         toolCalls: tcs.isNotEmpty ? tcs : null,
@@ -1325,7 +1370,7 @@ class ChatStreamAccumulator {
             : null,
         reasoning: reasoningStr.isNotEmpty ? reasoningStr : null,
         reasoningDetails: choice.reasoningDetailsPresent
-            ? List.unmodifiable(rds)
+            ? List<ReasoningDetail>.unmodifiable(rds)
             : null,
       ),
     );
@@ -1341,6 +1386,7 @@ class ChatStreamAccumulator {
     _provider = null;
     _usage = null;
     _moderation = null;
+    _metadata.clear();
     _choices.clear();
   }
 }
@@ -1349,10 +1395,36 @@ class ChatStreamAccumulator {
 class _AccumulatedChoice {
   String? role;
   String? finishReasonValue;
-  List<Map<String, dynamic>>? annotations;
+  List<Object?>? _annotations;
+  bool _singleNonList = false;
 
-  List<Map<String, dynamic>>? snapshotAnnotations() =>
-      annotations == null ? null : List.unmodifiable(annotations!);
+  void addAnnotations(ChatDelta delta) {
+    final raw = delta.rawAnnotations;
+    if (raw == null) return;
+    _singleNonList = _annotations == null && raw is! List;
+    final items = _annotations ??= [];
+    if (raw is List) {
+      items.addAll(raw);
+    } else {
+      items.add(raw);
+    }
+  }
+
+  List<Map<String, dynamic>>? snapshotAnnotations() {
+    final items = _annotations;
+    if (items == null || _singleNonList) return null;
+    final typed = items.whereType<Map<String, dynamic>>();
+    return items.isNotEmpty && typed.isEmpty ? null : List.unmodifiable(typed);
+  }
+
+  AssistantMessage annotationMessage() {
+    final items = _annotations;
+    if (items == null) return const AssistantMessage();
+    return AssistantMessage.fromResponseJson({
+      'annotations': _singleNonList ? items.single : items,
+    });
+  }
+
   final StringBuffer content = StringBuffer();
   final StringBuffer refusal = StringBuffer();
   final StringBuffer reasoningContent = StringBuffer();
