@@ -268,6 +268,8 @@ mixin StreamingResource on ResourceBase {
   /// Yields parsed JSON maps from Server-Sent Events. Handles error
   /// responses (status >= 400) by throwing appropriate [ApiException]s.
   /// Set [includeEventType] to false to yield the original event body.
+  /// With [strictJson], malformed or non-object event data ends the stream
+  /// with a [FormatException] instead of being skipped.
   Stream<Map<String, dynamic>> streamSseEvents({
     required String endpoint,
     required Map<String, dynamic> body,
@@ -275,6 +277,7 @@ mixin StreamingResource on ResourceBase {
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
     bool includeEventType = true,
+    bool strictJson = false,
   }) {
     return _streamSseEvents(
       () => http.Request(
@@ -285,6 +288,7 @@ mixin StreamingResource on ResourceBase {
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
       includeEventType: includeEventType,
+      strictJson: strictJson,
     );
   }
 
@@ -307,6 +311,7 @@ mixin StreamingResource on ResourceBase {
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
     bool includeEventType = true,
+    bool strictJson = false,
   }) {
     final nativeAbort = Completer<void>();
     StreamSubscription<Map<String, dynamic>>? subscription;
@@ -426,6 +431,7 @@ mixin StreamingResource on ResourceBase {
           events = const SseParser().parse(
             responseBytes,
             includeEventType: includeEventType,
+            strictJson: strictJson,
           );
         }
         subscription = events.listen(

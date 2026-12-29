@@ -201,8 +201,8 @@ final class ReasoningTimingOutputItem extends OutputItem {
 /// A message output item.
 @immutable
 class MessageOutputItem extends OutputItem {
-  /// Unique identifier.
-  final String id;
+  /// Message identifier, if supplied by the provider.
+  final String? id;
 
   /// The agent that produced this item.
   ///
@@ -225,7 +225,7 @@ class MessageOutputItem extends OutputItem {
   /// Creates a [MessageOutputItem].
   const MessageOutputItem({
     super.wire,
-    required this.id,
+    this.id,
     this.agent,
     required this.role,
     required this.content,
@@ -237,7 +237,7 @@ class MessageOutputItem extends OutputItem {
   factory MessageOutputItem.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'MessageOutputItem');
     return MessageOutputItem(
-      id: json['id'] as String,
+      id: optionalJsonString(json, 'id', 'MessageOutputItem', nullable: true),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -262,7 +262,7 @@ class MessageOutputItem extends OutputItem {
       responsesWireJson(this, _typedJson, type: 'message');
 
   Map<String, dynamic> _typedJson() => {
-    'id': id,
+    'id': ?id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
     'content': content.map((e) => e.toJson()).toList(),
@@ -272,14 +272,14 @@ class MessageOutputItem extends OutputItem {
 
   /// Copies the message while retaining untouched response fields.
   MessageOutputItem copyWith({
-    String? id,
+    Object? id = unsetCopyWithValue,
     MessageRole? role,
     List<OutputContent>? content,
     Object? agent = unsetCopyWithValue,
     Object? status = unsetCopyWithValue,
     Object? phase = unsetCopyWithValue,
   }) => MessageOutputItem(
-    id: id ?? this.id,
+    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
     role: role ?? this.role,
     content: content == null ? this.content : List.unmodifiable(content),
     agent: identical(agent, unsetCopyWithValue)
@@ -292,7 +292,7 @@ class MessageOutputItem extends OutputItem {
         ? this.phase
         : phase as MessagePhase?,
     wire: editResponsesWire(this, {
-      if (id != null) 'id',
+      if (!identical(id, unsetCopyWithValue)) 'id',
       if (role != null) 'role',
       if (content != null) 'content',
       if (!identical(agent, unsetCopyWithValue)) 'agent',

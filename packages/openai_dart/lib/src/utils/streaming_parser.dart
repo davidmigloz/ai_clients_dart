@@ -33,9 +33,11 @@ class SseParser {
   /// The stream ends when `[DONE]` is received or the input stream ends.
   ///
   /// With [includeEventType], named events add the SSE name as `_event`.
+  /// With [strictJson], report invalid or non-object data as a [FormatException].
   Stream<Map<String, dynamic>> parse(
     Stream<List<int>> bytes, {
     bool includeEventType = true,
+    bool strictJson = false,
   }) {
     return parseRaw(bytes).expand((event) {
       if (event.isDone) return const <Map<String, dynamic>>[];
@@ -45,6 +47,9 @@ class SseParser {
           json['_event'] = event.event;
         }
         return [json];
+      }
+      if (strictJson) {
+        throw const FormatException('SSE data: expected a JSON object');
       }
       if (event.event == 'error') {
         return [

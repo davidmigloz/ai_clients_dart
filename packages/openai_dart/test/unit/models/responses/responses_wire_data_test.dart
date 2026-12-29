@@ -461,7 +461,7 @@ void main() {
       'type': 'future_item',
       'payload': [null],
     });
-  });
+  }, testOn: 'vm');
 
   test('unknown events own their payload and respect edits', () {
     final wire = {

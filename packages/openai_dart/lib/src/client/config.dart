@@ -207,6 +207,11 @@ class OpenAIConfig {
 
   /// The timeout for individual HTTP requests.
   ///
+  /// Buffered requests include the response body. For Responses SSE,
+  /// the deadline ends when successful headers arrive. An HTTP error body
+  /// is still covered. Injected clients must support `http.Abortable` to
+  /// cancel the underlying request.
+  ///
   /// Defaults to 10 minutes to accommodate long-running operations
   /// like image generation and large file uploads.
   final Duration timeout;

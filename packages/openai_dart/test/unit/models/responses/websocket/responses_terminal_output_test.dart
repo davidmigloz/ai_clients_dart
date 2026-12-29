@@ -186,26 +186,36 @@ void main() {
     expect(wire['sequence_number'], 8);
     expect(ResponsesStreamEvent.fromJson(wire), changed);
   });
-  test('HTTP and SSE Response parsing remain strict about omitted output', () {
+  test('HTTP, SSE and WebSocket responses preserve omitted output', () {
     final wire = <String, dynamic>{
       'id': 'warmup',
       'object': 'response',
-      'created_at': 1,
       'status': 'completed',
     };
-    expect(() => Response.fromJson(wire), throwsA(isA<TypeError>()));
+    final terminal =
+        ResponseStreamEvent.fromJson({
+              'type': 'response.completed',
+              'response': wire,
+            })
+            as ResponseCompletedEvent;
+    final created =
+        ResponsesStreamEvent.fromJson({
+              'type': 'response.created',
+              'response': wire,
+            }).event
+            as ResponseCreatedEvent;
+    for (final response in [
+      Response.fromJson(wire),
+      terminal.response,
+      created.response,
+    ]) {
+      expect(response.output, isEmpty);
+      expect(response.createdAt, isNull);
+      expect(response.toJson(), wire);
+      expect(response.copyWith(output: const []).toJson()['output'], isEmpty);
+    }
     expect(
-      () => ResponseStreamEvent.fromJson({
-        'type': 'response.completed',
-        'response': wire,
-      }),
-      throwsFormatException,
-    );
-    expect(
-      () => ResponsesServerEvent.fromJson({
-        'type': 'response.created',
-        'response': wire,
-      }),
+      () => Response.fromJson({...wire, 'output': null}),
       throwsFormatException,
     );
   });
