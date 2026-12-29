@@ -3,6 +3,69 @@ import 'package:test/test.dart';
 
 void main() {
   group('Model', () {
+    test('keeps unexpected metadata immutable without coercing it', () {
+      final owner = {'org': 'example'};
+      final json = {
+        'id': 'custom',
+        'object': 'model',
+        'created': '1700000000',
+        'owned_by': owner,
+        'shutdown_date': false,
+      };
+      final model = Model.fromJson(json);
+      expect(model.created, isNull);
+      expect(model.createdAt, isNull);
+      expect(model.ownedBy, isNull);
+      expect(model.shutdownDate, isNull);
+      expect(model.additionalProperties, {
+        'created': '1700000000',
+        'owned_by': owner,
+        'shutdown_date': false,
+      });
+      expect(model.toJson(), json);
+      owner.clear();
+      expect(model.toJson()['owned_by'], {'org': 'example'});
+      expect(
+        (model.additionalProperties['owned_by'] as Map).clear,
+        throwsUnsupportedError,
+      );
+    });
+
+    test('excludes typed values and optional nulls from extra metadata', () {
+      final model = Model.fromJson(const {
+        'id': 'custom',
+        'created': 0,
+        'owned_by': null,
+        'shutdown_date': '2027-02-10',
+        'extra': null,
+      });
+      expect(model.additionalProperties, {'extra': null});
+      expect(model.toJson(), {
+        'id': 'custom',
+        'object': 'model',
+        'created': 0,
+        'shutdown_date': '2027-02-10',
+        'extra': null,
+      });
+    });
+
+    test('createdAt checks the DateTime range before multiplying seconds', () {
+      const limit = 8_640_000_000_000;
+      for (final sign in [-1, 1]) {
+        final boundary = Model(id: 'm', object: 'model', created: sign * limit);
+        expect(boundary.createdAt?.millisecondsSinceEpoch, sign * limit * 1000);
+        // Multiplying 2^60 by 1000 would overflow a signed 64-bit integer.
+        for (final seconds in [
+          sign * (limit + 1),
+          sign * 1_152_921_504_606_846_976,
+        ]) {
+          final model = Model.fromJson({'id': 'm', 'created': seconds});
+          expect(model.createdAt, isNull);
+          expect(model.toJson()['created'], seconds);
+        }
+      }
+    });
+
     test('fromJson parses full response correctly', () {
       final json = {
         'id': 'gpt-4o',
@@ -134,6 +197,50 @@ void main() {
   });
 
   group('ModelList', () {
+    test('defaults omitted object fields and still validates page cursors', () {
+      const legacy = {
+        'data': [
+          {'id': 'm'},
+        ],
+      };
+      final list = ModelList.fromJson(legacy);
+      expect(list.object, 'list');
+      expect(list.data.single.object, 'model');
+      expect(list.hasMore, isNull);
+      expect(
+        () => ModelList.fromJson(const {...legacy, 'has_more': true}),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects malformed entries, missing IDs and invalid envelopes', () {
+      for (final bad in [
+        null,
+        1,
+        <String, dynamic>{},
+        {'id': false},
+        {'id': 'm', 'object': null},
+        {'id': 'm', 'object': 1},
+      ]) {
+        expect(
+          () => ModelList.fromJson({
+            'data': [
+              const {'id': 'ok'},
+              bad,
+            ],
+          }),
+          throwsFormatException,
+        );
+      }
+      for (final json in <Map<String, dynamic>>[
+        {},
+        {'data': 'invalid'},
+        {'data': <Object>[], 'object': false},
+      ]) {
+        expect(() => ModelList.fromJson(json), throwsFormatException);
+      }
+    });
+
     test('fromJson parses minimal response (Cohere-style)', () {
       final json = {
         'object': 'list',

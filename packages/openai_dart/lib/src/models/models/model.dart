@@ -36,18 +36,35 @@ class Model {
     required this.additionalProperties,
   });
 
-  /// Creates a [Model] from JSON.
+  /// Creates a [Model] from JSON, defaulting an omitted `object` to `model`.
+  ///
+  /// If a provider uses a different type for optional metadata, the typed
+  /// field is null and [additionalProperties] retains the original value.
   factory Model.fromJson(Map<String, dynamic> json) {
+    final extra = Map.of(json)
+      ..remove('id')
+      ..remove('object');
+
+    T? takeMetadata<T extends Object>(String key) {
+      final value = extra[key];
+      if (value is! T?) return null;
+      extra.remove(key);
+      return value;
+    }
+
+    final created = takeMetadata<int>('created');
+    final ownedBy = takeMetadata<String>('owned_by');
+    final shutdownDate = takeMetadata<String>('shutdown_date');
     return Model._(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      created: json['created'] as int?,
-      ownedBy: json['owned_by'] as String?,
-      shutdownDate: json['shutdown_date'] as String?,
-      additionalProperties: freezeFiniteJsonObject({
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      }, 'Model.additionalProperties'),
+      id: requireJsonString(json['id'], 'Model.id'),
+      object: optionalJsonString(json, 'object', 'Model') ?? 'model',
+      created: created,
+      ownedBy: ownedBy,
+      shutdownDate: shutdownDate,
+      additionalProperties: freezeFiniteJsonObject(
+        extra,
+        'Model.additionalProperties',
+      ),
     );
   }
 
@@ -77,21 +94,18 @@ class Model {
   /// The announced shutdown date as `YYYY-MM-DD`, if available.
   final String? shutdownDate;
 
-  /// Provider-specific model metadata, as immutable JSON.
+  /// Immutable provider metadata, including non-null values of `created`,
+  /// `owned_by` and `shutdown_date` that don't match their declared types.
   final Map<String, dynamic> additionalProperties;
 
-  static const _knownKeys = {
-    'id',
-    'object',
-    'created',
-    'owned_by',
-    'shutdown_date',
-  };
-
-  /// The creation time as a [DateTime], or null if [created] is null.
-  DateTime? get createdAt => created != null
-      ? DateTime.fromMillisecondsSinceEpoch(created! * 1000)
-      : null;
+  /// The creation time, or null if [created] is absent or out of range.
+  DateTime? get createdAt {
+    // Check seconds before multiplying to avoid integer overflow.
+    const limit = 100_000_000 * Duration.secondsPerDay;
+    final seconds = created;
+    if (seconds == null || seconds < -limit || seconds > limit) return null;
+    return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+  }
 
   /// Whether this is a GPT-4 model.
   bool get isGpt4 => id.startsWith('gpt-4');
@@ -157,12 +171,17 @@ class ModelList {
     this.hasMore,
   });
 
-  /// Creates a [ModelList] from JSON.
+  /// Creates a [ModelList] from JSON, defaulting an omitted `object` to `list`.
   factory ModelList.fromJson(Map<String, dynamic> json) {
+    final object = optionalJsonString(json, 'object', 'ModelList') ?? 'list';
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('ModelList.data: expected a list');
+    }
     if (json.containsKey('has_more') ||
         json.containsKey('first_id') ||
         json.containsKey('last_id')) {
-      if (json['object'] != 'list' ||
+      if (object != 'list' ||
           json['has_more'] is! bool ||
           !json.containsKey('first_id') ||
           !json.containsKey('last_id')) {
@@ -170,13 +189,19 @@ class ModelList {
       }
     }
     return ModelList(
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'ModelList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(json, 'last_id', 'ModelList', nullable: true),
       hasMore: json['has_more'] as bool?,
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => Model.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      object: object,
+      data: [
+        for (final (index, entry) in data.indexed)
+          Model.fromJson(requireJsonObject(entry, 'ModelList.data[$index]')),
+      ],
     );
   }
 

@@ -6,6 +6,47 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'unexpected metadata preserves the whole model page and retrieval',
+    () async {
+      const custom = {
+        'id': 'custom',
+        'created': 1.5,
+        'owned_by': ['team'],
+        'shutdown_date': 1802217600,
+        'capabilities': {'completion_chat': true},
+      };
+      final client = _client(
+        (request) async => _json(
+          request.url.path.endsWith('/models')
+              ? {
+                  'data': [_model, custom],
+                  'first_id': _model['id'],
+                  'last_id': 'custom',
+                  'has_more': true,
+                }
+              : custom,
+        ),
+      );
+      final page = await client.models.list();
+      expect(page.data.first.toJson(), _model);
+      expect(page.length, 2);
+      expect(page.lastId, 'custom');
+      expect(page.hasMore, isTrue);
+      expect(page.toJson()['object'], 'list');
+      for (final model in [
+        page.data.last,
+        await client.models.retrieve('custom'),
+      ]) {
+        expect(model.created, isNull);
+        expect(model.ownedBy, isNull);
+        expect(model.shutdownDate, isNull);
+        expect(model.additionalProperties['shutdown_date'], 1802217600);
+        expect(model.toJson(), {...custom, 'object': 'model'});
+      }
+    },
+  );
+
   test('list and retrieve retain model capability metadata', () async {
     final client = _client(
       (request) async => _json(

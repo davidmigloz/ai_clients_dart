@@ -6,6 +6,27 @@
 
 ## OpenAI-Specific Patterns
 
+### Response parsing for OpenAI-compatible providers
+
+When adding a typed response field, check what happens if a provider already
+uses that key for a different JSON type. A previously ignored key can start
+breaking a whole page or stream. Keep outgoing request validation separate.
+
+- Require identifiers, payloads and pagination fields needed to interpret
+  the result. Throw a `FormatException` naming the field if it is malformed.
+  Never silently skip an invalid list entry or invent token counts or costs.
+- Default an omitted fixed discriminator only when the endpoint determines
+  the type unambiguously. Keep explicit nulls distinct from omitted keys and
+  preserve checks for conflicting discriminators.
+- For optional descriptive metadata, expose null when the type is incompatible.
+  Preserve the original value alongside unfamiliar keys in immutable
+  `additionalProperties` or `rawJson`. For example, a numeric `shutdown_date`
+  survives `Model.toJson()` while `Model.shutdownDate` returns null.
+- Preserve unfamiliar enum strings alongside the typed fallback. Keep unknown
+  replayable variants intact. Explicit typed edits take precedence on output.
+- Test missing, null, valid and unexpected values, including a mixed page or
+  stream. Check round trips, nested immutability and malformed required fields.
+
 ### Binary field encodings
 
 Choose the encoding for the exact endpoint, event and field. Test the actual
