@@ -1,8 +1,8 @@
 import 'package:http/http.dart' as http;
 
-import '../errors/exceptions.dart';
 import '../interceptors/interceptor.dart';
 import '../utils/request_id.dart';
+import 'buffered_request.dart';
 import 'retry_wrapper.dart';
 
 /// Builds and executes an interceptor chain.
@@ -16,6 +16,9 @@ class InterceptorChain {
   /// Retry wrapper for transport execution.
   final RetryWrapper? retryWrapper;
 
+  /// Deadline for each transport attempt, including the response body.
+  final Duration? timeout;
+
   /// Callback to check if the client has been closed.
   final void Function()? ensureNotClosed;
 
@@ -24,6 +27,7 @@ class InterceptorChain {
     required this.interceptors,
     required this.httpClient,
     this.retryWrapper,
+    this.timeout,
     this.ensureNotClosed,
   });
 
@@ -69,84 +73,34 @@ class InterceptorChain {
       return (context) {
         final originalRequest = context.request;
 
-        // For retries, clone the request since http.BaseRequest can only be
-        // finalized once. Capture body bytes before the first finalize().
-        List<int>? bodyBytes;
-        if (originalRequest is http.Request) {
-          bodyBytes = originalRequest.bodyBytes;
-        }
+        final correlationId =
+            context.metadata['correlationId'] as String? ??
+            context.request.headers['X-Request-ID'] ??
+            generateRequestId();
 
-        // Creates a fresh request for each attempt (required for retries).
-        http.BaseRequest createRequest() {
-          if (requestFactory != null) {
-            return requestFactory()
-              ..headers.clear()
-              ..headers.addAll(originalRequest.headers)
-              ..followRedirects = originalRequest.followRedirects
-              ..maxRedirects = originalRequest.maxRedirects
-              ..persistentConnection = originalRequest.persistentConnection;
-          }
-          if (originalRequest is http.Request) {
-            return http.Request(originalRequest.method, originalRequest.url)
-              ..headers.addAll(originalRequest.headers)
-              ..followRedirects = originalRequest.followRedirects
-              ..maxRedirects = originalRequest.maxRedirects
-              ..persistentConnection = originalRequest.persistentConnection
-              ..bodyBytes = bodyBytes ?? [];
-          }
-          // Non-cloneable request types (MultipartRequest, etc.) are returned
-          // as-is and will not be retried.
-          return originalRequest;
-        }
-
-        // Transport execution function
-        Future<http.Response> executeTransport() async {
-          final requestToSend = createRequest();
-          if (context.abortTrigger != null) {
-            // Wrap request to enable http client's native abort support
-            final abortableRequest = _AbortableRequestWrapper(
-              requestToSend,
-              context.abortTrigger,
-            );
-
-            // Track stage for accurate abort reporting
-            var stage = AbortionStage.beforeRequest;
-
-            try {
-              final streamedResponse = await httpClient.send(abortableRequest);
-              // If we get here, request was sent successfully
-              stage = AbortionStage.duringResponse;
-              return await http.Response.fromStream(streamedResponse);
-            } on http.RequestAbortedException catch (e) {
-              // Convert http package's abort exception to our AbortedException
-              final correlationId =
-                  context.metadata['correlationId'] as String? ??
-                  context.request.headers['X-Request-ID'] ??
-                  generateRequestId();
-              throw AbortedException(
-                message: 'Request aborted by user',
-                correlationId: correlationId,
-                timestamp: DateTime.now(),
-                stage: stage,
-                reason: e,
-              );
-            }
-          } else {
-            // No abort trigger - normal execution
-            final streamedResponse = await httpClient.send(requestToSend);
-            return http.Response.fromStream(streamedResponse);
-          }
+        Future<http.Response> executeTransport() {
+          ensureNotClosed?.call();
+          final request = requestFactory == null
+              ? originalRequest
+              : (requestFactory()
+                  ..headers.clear()
+                  ..headers.addAll(originalRequest.headers)
+                  ..followRedirects = originalRequest.followRedirects
+                  ..maxRedirects = originalRequest.maxRedirects
+                  ..persistentConnection =
+                      originalRequest.persistentConnection);
+          return sendBuffered(
+            httpClient,
+            request,
+            timeout: timeout,
+            abortTrigger: context.abortTrigger,
+            correlationId: correlationId,
+          );
         }
 
         // Execute with or without retry wrapper
         if (retryWrapper != null &&
             (originalRequest is http.Request || requestFactory != null)) {
-          // Extract correlation ID for retry wrapper tracing
-          final correlationId =
-              context.metadata['correlationId'] as String? ??
-              context.request.headers['X-Request-ID'] ??
-              generateRequestId();
-
           // Per spec: Retry wraps transport execution
           return retryWrapper!.executeWithRetry(
             originalRequest,
@@ -167,33 +121,5 @@ class InterceptorChain {
 
       return interceptor.intercept(context, next);
     };
-  }
-}
-
-/// Wrapper to make a BaseRequest abortable by implementing Abortable mixin.
-///
-/// This allows the http client (IOClient/BrowserClient) to properly cancel
-/// the HTTP connection when the abort trigger completes, preventing resource
-/// leaks and background network activity.
-class _AbortableRequestWrapper extends http.BaseRequest
-    implements http.Abortable {
-  final http.BaseRequest _inner;
-
-  @override
-  final Future<void>? abortTrigger;
-
-  _AbortableRequestWrapper(this._inner, this.abortTrigger)
-    : super(_inner.method, _inner.url) {
-    headers.addAll(_inner.headers);
-    followRedirects = _inner.followRedirects;
-    maxRedirects = _inner.maxRedirects;
-    persistentConnection = _inner.persistentConnection;
-    contentLength = _inner.contentLength;
-  }
-
-  @override
-  http.ByteStream finalize() {
-    super.finalize();
-    return _inner.finalize();
   }
 }
