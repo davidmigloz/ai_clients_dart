@@ -40,6 +40,44 @@ void main() {
     );
   });
 
+  test('edited decoded roots preserve schema extras and analytics fields', () {
+    final schema = _clone({'remove': true})
+      ..clear()
+      ..addAll({
+        'type': 'object',
+        'properties': {
+          'n': {
+            'enum': [1, 2, null],
+          },
+        },
+        'future': [false],
+      });
+    final tool = Tool.fromJson({'name': 'test', 'input_schema': schema});
+    expect(tool.toJson()['input_schema'], schema);
+    expect(CustomToolInputSchema.fromJson(schema).toJson(), schema);
+    expect(InputSchema(extra: schema).toJson(), schema);
+    expect(CustomToolInputSchema(extra: schema).toJson()['future'], [false]);
+    final tags = _clone({'remove': true})
+      ..clear()
+      ..['ns'] = {'key': 'value'};
+    expect(AnalyticsDimensions.fromJson({'tags': tags}).tags, tags);
+    final config = _clone({'remove': true})
+      ..clear()
+      ..addAll({
+        'model': 'claude-opus-5',
+        'future': [false],
+      });
+    expect(FallbackConfigV2.fromJson(config).toJson(), config);
+    expect(FallbackConfigV2(model: 'claude-opus-5', extra: schema).toJson(), {
+      for (final key in schema.keys) key: schema[key],
+      'model': 'claude-opus-5',
+    });
+    final cost = _clone({'remove': true})
+      ..clear()
+      ..addAll({'currency': 'USD', 'amount': '10'});
+    expect(LegacyAnalyticsCostRow.fromJson(cost).cost.currency, 'USD');
+  });
+
   test('edited JSON maps remain usable for tool input and replay', () {
     final edited = _clone({'remove': true})..clear();
     final nested = <Object?, Object?>{'value': edited};

@@ -90,7 +90,7 @@ int listHash<T>(List<T>? list) {
 int mapHash<K, V>(Map<K, V>? map) {
   if (map == null) return null.hashCode;
   return Object.hashAllUnordered(
-    map.entries.map((e) => Object.hash(e.key, e.value)),
+    map.keys.map((key) => Object.hash(key, map[key])),
   );
 }
 

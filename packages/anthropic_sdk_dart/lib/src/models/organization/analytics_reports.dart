@@ -172,13 +172,13 @@ final class AnalyticsDimensions extends AnalyticsResponseRecord {
       throw const FormatException('Expected grouped tags');
     }
     final groups = <String, Map<String, String?>>{};
-    for (final entry in value.entries) {
-      final keys = entry.value;
+    for (final group in value.keys) {
+      final keys = value[group];
       if (keys is! Map<String, dynamic> ||
           keys.values.any((v) => v != null && v is! String)) {
         throw const FormatException('Expected grouped tag values');
       }
-      groups[entry.key] = Map<String, String?>.unmodifiable(keys);
+      groups[group] = Map<String, String?>.unmodifiable(keys);
     }
     return Map.unmodifiable(groups);
   }
