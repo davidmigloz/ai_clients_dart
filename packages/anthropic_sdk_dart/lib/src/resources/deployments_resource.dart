@@ -11,7 +11,7 @@ import '../models/managed_agents/deployments/deployment_status.dart';
 import '../models/managed_agents/deployments/update_deployment_params.dart';
 import '../utils/path_segment.dart';
 import 'base_resource.dart';
-import 'mount_request.dart';
+import 'managed_agent_request.dart';
 
 /// Beta header for the Managed Agents API.
 const _betaHeader = 'managed-agents-2026-04-01';
@@ -42,7 +42,7 @@ class DeploymentsResource extends ResourceBase {
     final url = requestBuilder.buildUrl('/v1/deployments');
     final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
-    encodeMountRequest(httpRequest, request.toJson());
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -140,7 +140,7 @@ class DeploymentsResource extends ResourceBase {
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
-    encodeMountRequest(httpRequest, request.toJson());
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,

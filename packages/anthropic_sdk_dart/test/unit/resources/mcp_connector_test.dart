@@ -101,6 +101,202 @@ void main() {
     );
     addTearDown(client.close);
   });
+  test('vault credentials stay on the wire and out of diagnostics', () async {
+    const url = 'https://vault-marker.example.invalid/mcp';
+    const create = CreateCredentialParams(
+      auth: McpOauthCreateParams(
+        accessToken: 'vault-marker-access',
+        mcpServerUrl: url,
+        refresh: McpOauthRefreshParams(
+          clientId: 'client',
+          refreshToken: 'vault-marker-refresh',
+          tokenEndpoint: 'https://vault-marker.example.invalid/auth',
+          tokenEndpointAuth: TokenEndpointAuthBasicParam(
+            clientSecret: 'vault-marker-client',
+          ),
+        ),
+      ),
+    );
+    const update = UpdateCredentialParams(
+      auth: McpOauthUpdateParams(
+        accessToken: 'vault-marker-new',
+        refresh: McpOauthRefreshUpdateParams(
+          refreshToken: 'vault-marker-rotated',
+          tokenEndpointAuth: TokenEndpointAuthPostUpdateParam(
+            clientSecret: 'vault-marker-post',
+          ),
+        ),
+      ),
+    );
+    const bearer = CreateCredentialParams(
+      auth: StaticBearerCreateParams(
+        token: 'vault-marker-bearer',
+        mcpServerUrl: url,
+      ),
+    );
+    const rotate = UpdateCredentialParams(
+      auth: StaticBearerUpdateParams(token: 'vault-marker-next'),
+    );
+    const env = UpdateCredentialParams(
+      auth: EnvironmentVariableUpdateParams(secretValue: 'vault-marker-env'),
+    );
+    final credentials = client.vaults.credentials('vault_fixture');
+    for (final params in <Object>[create, update, bearer, rotate, env]) {
+      final wire = jsonEncode(params);
+      final values = RegExp(
+        r'"([^"]*vault-marker[^"]*)"',
+      ).allMatches(wire).map((m) => m[1]).toList();
+      expect(values, isNotEmpty);
+      transport.queueJsonResponse(
+        {
+          'type': 'error',
+          'error': {
+            'type': 'invalid_request_error',
+            'message': 'invalid ${values.join(' ')}',
+            'details': {'error_code': 'bad_value', 'echo': values},
+          },
+        },
+        statusCode: 400,
+        headers: {'request-id': 'req_safe'},
+      );
+      final send = params is CreateCredentialParams
+          ? credentials.create(params)
+          : credentials.update(
+              'cred_fixture',
+              params as UpdateCredentialParams,
+            );
+      await expectLater(
+        send,
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.requestId, 'ID', 'req_safe')
+              .having(
+                (e) =>
+                    '$e ${e.message} ${e.errorDetails} ${e.responseMetadata?.bodyExcerpt}',
+                'diagnostic',
+                isNot(contains('vault-marker')),
+              ),
+        ),
+      );
+      expect(_body(transport.lastRequest!), jsonDecode(wire));
+      expect(params.toString(), isNot(contains('vault-marker')));
+    }
+  });
+
+  test('Managed Agents protect configured MCP URLs in diagnostics', () async {
+    const url = 'https://marker.example.invalid/mcp';
+    const servers = [URLMCPServerParams(name: 'search', url: url)];
+    expect(servers.toString(), isNot(contains('marker')));
+    for (final send in <Future<Object> Function()>[
+      () => client.agents.create(
+        const CreateAgentParams(
+          name: 'agent',
+          model: ModelParamsId(id: 'claude-sonnet-5'),
+          mcpServers: servers,
+        ),
+      ),
+      () => client.agents.update(
+        'agent',
+        const UpdateAgentParams(mcpServers: servers),
+      ),
+      () => client.sessions.update(
+        'session',
+        const UpdateSessionParams(
+          agent: SessionAgentUpdate(mcpServers: servers),
+        ),
+      ),
+    ]) {
+      transport.queueJsonResponse({
+        'type': 'error',
+        'error': {'type': 'invalid_request_error', 'message': 'invalid $url'},
+      }, statusCode: 400);
+      await expectLater(
+        send(),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => '$e ${e.responseMetadata?.bodyExcerpt}',
+            'diagnostic',
+            isNot(contains('marker')),
+          ),
+        ),
+      );
+      expect(jsonEncode(_body(transport.lastRequest!)), contains(url));
+    }
+  });
+
+  const url = 'https://tools.example.invalid/mcp';
+  final definition = ToolDefinition.fromJson({
+    'type': 'mcp_20250819',
+    'name': 'mcp',
+    'authorization_token': _serverToken,
+    'server_definition': {'type': 'url', 'url': url},
+  });
+  final addition = InputContentBlock.toolAddition(
+    tool: ToolChangeReference.definition(definition),
+  );
+  for (final (label, request) in [
+    ('connector', _request()),
+    for (final (label, message) in [
+      ('inline', InputMessage.systemBlocks([addition])),
+      (
+        'compaction',
+        InputMessage.assistantBlocks([
+          InputContentBlock.compaction(
+            content: 'ok',
+            toolChanges: [addition.toJson()],
+          ),
+        ]),
+      ),
+    ])
+      (
+        label,
+        MessageCreateRequest(
+          model: 'claude-sonnet-5-5',
+          maxTokens: 64,
+          messages: [message],
+        ),
+      ),
+  ]) {
+    test('MCP $label credentials stay out of HTTP errors', () async {
+      for (final send in <Future<Object> Function()>[
+        () => client.messages.create(request, betas: _betas),
+        () => client.messages.countTokens(
+          TokenCountRequest.fromMessageCreateRequest(request),
+          betas: _betas,
+        ),
+        () => client.messages.batches.create(
+          MessageBatchCreateRequest(
+            requests: [BatchRequestItem(customId: 'item', params: request)],
+          ),
+          betas: const ['message-batches-2024-09-24', ..._betas],
+        ),
+        () => client.messages.createStream(request, betas: _betas).toList(),
+      ]) {
+        transport.queueJsonResponse({
+          'type': 'error',
+          'error': {
+            'type': 'invalid_request_error',
+            'message': 'invalid $_serverToken $url',
+            'details': {'error_code': 'bad_value', 'echo': _serverToken},
+          },
+        }, statusCode: 400);
+        await expectLater(
+          send(),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => '$e ${e.errorDetails} ${e.responseMetadata?.bodyExcerpt}',
+              'diagnostic',
+              allOf(isNot(contains(_serverToken)), isNot(contains(url))),
+            ),
+          ),
+        );
+        expect(
+          jsonEncode(_body(transport.lastRequest!)),
+          allOf(contains(_serverToken), contains(url)),
+        );
+      }
+    });
+  }
 
   test(
     'current connector configuration reaches create and countTokens',

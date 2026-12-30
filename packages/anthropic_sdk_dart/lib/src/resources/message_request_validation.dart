@@ -228,7 +228,49 @@ void applyMessageOptions(
 /// Opaque tokens that services may echo in response diagnostics.
 Set<String> messageDiagnosticTokens(Map<String, dynamic> body) {
   final tokens = <String>{};
+  void inspectTool(Object? item) {
+    if (item case {'authorization_token': final String token}) {
+      tokens.add(token);
+    }
+    if (item case {'server_definition': {'url': final String url}}) {
+      tokens.add(url);
+    }
+  }
+
+  void inspectChange(Object? change) {
+    if (change case {
+      'tool': {
+        'type': 'tool_definition',
+        'definition': final Object definition,
+      },
+    }) {
+      inspectTool(definition);
+    }
+  }
+
   void inspect(Map<String, dynamic> params) {
+    if (params['mcp_servers'] case final List<Object?> servers) {
+      for (final server in servers) {
+        inspectTool(server);
+        if (server case {'url': final String url}) tokens.add(url);
+      }
+    }
+    if (params['tools'] case final List<Object?> tools) {
+      tools.forEach(inspectTool);
+    }
+    // Inspect only tool-change envelopes, never arbitrary tool input or metadata.
+    if (params['messages'] case final List<Object?> messages) {
+      for (final message in messages) {
+        if (message case {'content': final List<Object?> blocks}) {
+          for (final block in blocks) {
+            inspectChange(block);
+            if (block case {'tool_changes': final List<Object?> changes}) {
+              changes.forEach(inspectChange);
+            }
+          }
+        }
+      }
+    }
     if (params['resumption'] case {'token': final String token}) {
       tokens.add(token);
     }
