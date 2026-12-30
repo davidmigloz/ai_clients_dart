@@ -107,6 +107,12 @@ Future<void> main() async {
 
 Use `OpenResponsesClient.fromEnvironment()` for OpenAI-style defaults, or provide `OpenResponsesConfig` directly when you target another provider. This keeps provider switching explicit and easy to test.
 
+`OpenResponsesConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`. Streaming requests time out during
+startup or when no bytes arrive for the configured interval. Each non-empty
+chunk resets the idle timer. Pausing the subscription suspends that timer.
+
 ```dart
 import 'package:open_responses/open_responses.dart';
 
