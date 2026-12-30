@@ -13,7 +13,7 @@ For this package version, run `dart run skills@ get` to install `anthropic-sdk-d
 ## Examples
 
 - [messages_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/messages_example.dart) (~788 tokens): Basic message creation.
-- [streaming_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart) (~1.4k tokens): Streaming responses.
+- [streaming_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/streaming_example.dart) (~1.3k tokens): Streaming responses.
 - [workload_identity_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/workload_identity_example.dart) (~375 tokens): Exchange a workload identity JWT and call Messages.
 - [federation_issuers_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/federation_issuers_example.dart) (~247 tokens): List OIDC issuers with an organization OAuth token.
 - [federation_rules_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/federation_rules_example.dart) (~217 tokens): List federation rules and workspace bindings.

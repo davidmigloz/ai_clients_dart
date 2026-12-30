@@ -110,8 +110,6 @@ void main() async {
 
     // Example 4: Streaming with usage tracking
     print('\n=== Streaming with Usage Tracking ===');
-    int? inputTokens;
-    int? outputTokens;
 
     final usageStream = client.messages.createStream(
       MessageCreateRequest(
@@ -121,19 +119,12 @@ void main() async {
       ),
     );
 
-    await for (final event in usageStream) {
-      if (event is ErrorEvent) throw MessageStreamFailure(event);
-      switch (event) {
-        case MessageStartEvent(:final message):
-          inputTokens = message.usage.inputTokens;
-        case MessageDeltaEvent(:final usage):
-          outputTokens = usage.outputTokens;
-        default:
-          break;
-      }
-    }
-
-    print('Token usage - Input: $inputTokens, Output: $outputTokens');
+    // Server tools can increase input tokens after message_start.
+    // Wait for a complete message before reporting cumulative usage.
+    final usage = (await usageStream.finalMessage()).usage;
+    print(
+      'Token usage - Input: ${usage.inputTokens}, Output: ${usage.outputTokens}',
+    );
 
     // Example 5: Using stream extensions
     print('\n=== Stream Extensions ===');
