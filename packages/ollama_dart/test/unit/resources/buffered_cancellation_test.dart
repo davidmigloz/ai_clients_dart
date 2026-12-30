@@ -195,6 +195,11 @@ void main() {
     test(
       'NDJSON negotiates all five operations (custom Accept=$override)',
       () async {
+        final chatInput = chat.copyWith(stream: false);
+        final generateInput = generate.copyWith(stream: false);
+        final createInput = create.copyWith(stream: false);
+        final pullInput = pull.copyWith(stream: false);
+        final pushInput = push.copyWith(stream: false);
         final paths = <String>[];
         final client = OllamaClient(
           config: OllamaConfig(defaultHeaders: {if (override) 'aCcEpT': '*/*'}),
@@ -217,26 +222,34 @@ void main() {
         );
         addTearDown(client.close);
         expect(
-          (await client.chat.createStream(request: chat).single).done,
+          (await client.chat.createStream(request: chatInput).single).done,
           isTrue,
         );
         expect(
-          (await client.completions.generateStream(request: generate).single)
+          (await client.completions
+                  .generateStream(request: generateInput)
+                  .single)
               .done,
           isTrue,
         );
         expect(
-          (await client.models.createStream(request: create).single).status,
+          (await client.models.createStream(request: createInput).single)
+              .status,
           'success',
         );
         expect(
-          (await client.models.pullStream(request: pull).single).status,
+          (await client.models.pullStream(request: pullInput).single).status,
           'success',
         );
         expect(
-          (await client.models.pushStream(request: push).single).status,
+          (await client.models.pushStream(request: pushInput).single).status,
           'success',
         );
+        expect(chatInput.stream, isFalse);
+        expect(generateInput.stream, isFalse);
+        expect(createInput.stream, isFalse);
+        expect(pullInput.stream, isFalse);
+        expect(pushInput.stream, isFalse);
         expect(paths, [
           '/api/chat',
           '/api/generate',
