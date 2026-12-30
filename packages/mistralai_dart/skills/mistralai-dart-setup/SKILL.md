@@ -111,3 +111,11 @@ on persistent 429. Use `RetryPolicy(maxRetries: 0)` if your queue owns
 retries. Streams have no automatic replay. See `mistralai-dart-error-handling`.
 Filter SDK logs at the sink, including URL and stream error records.
 Prefer allowlisted status, elapsed time and a local correlation ID.
+
+## Cloud access
+
+Use the bearer client on a trusted backend for `webFilters`,
+`studioSessions` and `workspaceSecrets`. Domain filtering affects the
+organization and user keys need organization admin rights. Start with
+`getConfig()`. Never use secret writes as connectivity checks. The
+offline `example/cloud_example.dart` demonstrates all three resources.
