@@ -13,7 +13,10 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 A manual redemption cannot use a fallback chain, enabled resumption or
 thread continuation. Conflicts now raise `ValidationException` before
 dispatch. Use a full request within five minutes. A thread token is
-single-use. For token counting omit the credit, including on Bedrock.
+single-use. Thread handles clear the credit on the first attempt, even
+if it fails. A later send can be billed at the normal price. Start a new
+handle to explicitly redeem a valid credit. For token counting omit the
+credit, including on Bedrock.
 Automatic helpers leave resumption off for the redemption request.
 
 ```dart

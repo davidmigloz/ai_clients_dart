@@ -227,6 +227,71 @@ void main() {
     },
   );
 
+  for (final replacement in [false, true]) {
+    test(
+      'an interrupted thread cannot reuse credit, new input=$replacement',
+      () async {
+        transport
+          ..queueStreamingResponse([_events(start: _redeemed).first])
+          ..queueJsonResponse(MockResponses.message());
+        final thread = client.messages.createThread(
+          retry,
+          betas: const [_beta],
+        );
+        await expectLater(thread.stream().finalMessage(), throwsStateError);
+        expect(
+          body()['fallback_credit_token'],
+          retry.fallbackCreditToken!.toJson(),
+        );
+        expect(thread.params.fallbackCreditToken, isNull);
+        expect(thread.fork().params.fallbackCreditToken, isNull);
+        await thread.send(
+          messages: [if (replacement) InputMessage.user('replacement')],
+        );
+        expect(body(), isNot(contains('fallback_credit_token')));
+        expect(body()['thread'], {'type': 'create'});
+      },
+    );
+  }
+
+  test(
+    'a failed attempt cannot carry thread credit into a later request',
+    () async {
+      transport
+        ..queueErrorResponse(
+          statusCode: 400,
+          errorType: 'invalid_request_error',
+          message: 'invalid token',
+        )
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(bare, betas: const [_beta]);
+      await expectLater(thread.send(), throwsA(isA<ApiException>()));
+      expect(body()['fallback_credit_token'], _token);
+      expect(thread.params.fallbackCreditToken, isNull);
+      await thread.send();
+      expect(body(), isNot(contains('fallback_credit_token')));
+    },
+  );
+
+  test(
+    'a thread sends the original partial assistant retry exactly once',
+    () async {
+      transport.queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(bare, betas: const [_beta])
+        ..append([InputMessage.assistant('earlier content')]);
+      final lazy = thread.stream();
+      expect(thread.params.fallbackCreditToken, bare.fallbackCreditToken);
+      expect(lazy, isA<Stream<MessageStreamEvent>>());
+      await thread.send();
+      expect(body()['fallback_credit_token'], _token);
+      expect(
+        (body()['messages'] as List).last,
+        InputMessage.assistant('earlier content').toJson(),
+      );
+      expect(thread.params.fallbackCreditToken, isNull);
+    },
+  );
+
   const error = {
     'type': 'error',
     'error': {

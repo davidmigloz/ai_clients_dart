@@ -518,11 +518,12 @@ void main() {
   test(
     'redemption is initial-only and a returned container is reused',
     () async {
-      for (final (useThread, automatic) in [
-        (false, false),
-        (true, false),
-        (false, true),
-        (true, true),
+      for (final (useThread, automatic, preselected) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+        (true, true, true),
       ]) {
         httpClient
           ..reset()
@@ -542,7 +543,10 @@ void main() {
           ),
           tools: [_calculator((_, _) => MessageToolResult.text('6'))],
           useThread: useThread,
-          betas: const ['fallback-credit-2026-07-01'],
+          betas: [
+            'fallback-credit-2026-07-01',
+            if (preselected) 'resumption-2026-10-08',
+          ],
           autoResume: automatic ? AutoResume(maxResumes: 1) : null,
         );
         expect(result.message.stopReason, StopReason.endTurn);
@@ -552,14 +556,28 @@ void main() {
         expect(first, isNot(contains('resumption')));
         expect(
           httpClient.requests.first.headers['anthropic-beta'],
-          isNot(contains('resumption-2026-10-08')),
+          preselected
+              ? contains('resumption-2026-10-08')
+              : isNot(contains('resumption-2026-10-08')),
         );
-        if (automatic) {
+        if (useThread) {
+          expect(last['thread'], {
+            'type': 'continue',
+            'previous_message_id': 'msg_tools',
+          });
+          expect(
+            httpClient.requests.last.headers['anthropic-beta'],
+            httpClient.requests.first.headers['anthropic-beta'],
+          );
+        }
+        if (automatic && (!useThread || preselected)) {
           expect(last['resumption'], {'type': 'enabled'});
           expect(
             httpClient.requests.last.headers['anthropic-beta'],
             contains('resumption-2026-10-08'),
           );
+        } else {
+          expect(last, isNot(contains('resumption')));
         }
         expect(last, isNot(contains('fallback_credit_token')));
         expect(last['container'], 'container_fixture');

@@ -380,8 +380,12 @@ batches and token counting bypass automatic continuation.
 For a manual [fallback credit retry](https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption),
 send `fallback-credit-2026-07-01` on both calls. Supply the credit within
 five minutes on a full request with no fallback chain or enabled resumption.
-A token from a thread is single-use. The automatic helpers skip enabling
-resumption on the redemption request. Check `message.usage.fallbackCredit?.status`
+A token from a thread is single-use. A thread handle uses credit only for
+its initial send attempt, even on failure. A later send can cost the normal
+price. The automatic helpers skip enabling
+resumption on the redemption request. In a threaded tool run, later
+turns can opt in only if the thread started with the resumption beta.
+Check `message.usage.fallbackCredit?.status`
 on the buffered response or after `finalMessage()`. A best-effort retry can
 succeed at the normal price. See the fallback example below.
 

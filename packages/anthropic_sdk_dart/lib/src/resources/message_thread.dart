@@ -24,6 +24,11 @@ const _threadsBeta = 'message-threads-2026-08-12';
 extension MessageThreadResource on MessagesResource {
   /// Creates a local handle for a beta Messages thread.
   ///
+  /// A fallback credit is attached only to the initial send attempt, even
+  /// if it fails or the stream ends early. Subsequent sends cost the normal
+  /// price. To explicitly retry redemption, create a new handle with a
+  /// valid credit and the matching conversation.
+  ///
   /// The first turn sends [request] with the full conversation. Later turns
   /// send only new messages and preserve the original request settings.
   ///
@@ -154,9 +159,6 @@ final class MessageThread {
   MessageCreateRequest get _turnSettings {
     if (!_hasCompletedTurn && _originalInputs) return _request;
     return _request.copyWith(
-      fallbackCreditToken: _hasCompletedTurn
-          ? null
-          : _request.fallbackCreditToken,
       resumption: _request.resumption?.token == null
           ? _request.resumption
           : const Resumption.enabled(),
@@ -406,6 +408,11 @@ final class MessageThread {
         _ => _request.resumption,
       },
     );
+    // A timeout can consume a thread credit. Capture it only in this
+    // request, before any async gap, so even a fork cannot inherit it.
+    if (settings.fallbackCreditToken != null) {
+      _request = _request.copyWith(fallbackCreditToken: null);
+    }
     if (previousId != null && !replay) {
       return settings.copyWith(
         messages: turn.inputs,

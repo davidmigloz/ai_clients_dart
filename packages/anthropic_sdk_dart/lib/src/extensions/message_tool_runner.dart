@@ -268,7 +268,9 @@ extension MessageToolRunner on MessagesResource {
   /// Its extra requests are billed separately. [onEvent] sees raw events
   /// for each request and [onTurn] sees the joined result. Token and timeout
   /// limits stop the run by default. Manual pause_turn continuations count
-  /// against [maxIterations].
+  /// against [maxIterations]. A credit retry skips implicit resumption.
+  /// If [useThread] is set, later turns can enable it only when the thread
+  /// started with the resumption beta. Thread beta headers must stay fixed.
   ///
   /// [maxIterations] caps assistant iterations. A tool call in the last
   /// allowed response is returned pending so a side effect cannot run without
@@ -359,11 +361,17 @@ extension MessageToolRunner on MessagesResource {
     final activeBetas = autoResume != null && useThread
         ? <String>{
             ..._effectiveBetas(betas).where((beta) => beta.isNotEmpty),
-            // Redemption must keep the original betas. A later eligible
-            // turn adds its own resumption selector via applyMessageOptions.
+            // Redemption must keep the original betas.
             if (configured.fallbackCreditToken == null) 'resumption-2026-10-08',
           }.toList()
         : List<String>.of(betas);
+    // Never change a thread's fixed beta set to enable resumption after
+    // redemption. Stateless requests can opt in on a later eligible turn.
+    final canEnableResumption =
+        autoResume != null &&
+        (!useThread ||
+            activeBetas.contains('resumption-2026-10-08') ||
+            configured.serverTimeoutMinutes != null);
     final thread = useThread
         ? createThread(
             configured,
@@ -405,7 +413,7 @@ extension MessageToolRunner on MessagesResource {
     for (var iteration = 1; ; iteration++) {
       abort.check();
       final current = settings.copyWith(messages: history);
-      final params = autoResume != null ? enableResumption(current) : current;
+      final params = canEnableResumption ? enableResumption(current) : current;
       if (thread != null &&
           autoResume != null &&
           current.resumption == null &&
