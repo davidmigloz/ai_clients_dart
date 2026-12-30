@@ -498,14 +498,67 @@
     },
     "MCPTool": {
       "spec": "main",
-      "kind": "skip",
+      "kind": "object",
       "dart_class": "McpTool",
       "file": "lib/src/models/responses/tools/response_tool.dart",
       "schema": "MCPTool",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Implemented (not codegen-tracked) as McpTool (a ResponseTool variant); tunnel_id + connector_id added, server_url now optional. GPT-5.6 sync: allowed_callers added."
+      "note": "Responses tool. Both policy unions have separate typed alternatives. Keep the Live input context distinct."
+    },
+    "MCPToolFilter": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "McpToolFilter",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "MCPToolFilter",
+      "note": "Responses selection or approval predicate. Unknown keys fail closed."
+    },
+    "ConversationParam-2": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseConversation",
+      "file": "lib/src/models/responses/response_conversation.dart",
+      "schema": "ConversationParam-2",
+      "note": "ConversationParam handles string shorthand and delegates object references to ResponseConversation."
+    },
+    "ResponseConversation": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseConversation",
+      "file": "lib/src/models/responses/response_conversation.dart",
+      "schema": "ResponseConversation",
+      "note": "Returned object with raw extensions."
+    },
+    "BetaMCPTool": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "McpTool",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "BetaMCPTool",
+      "note": "Responses tool. Both policy unions have separate typed alternatives. Keep the Live input context distinct."
+    },
+    "BetaMCPToolFilter": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "McpToolFilter",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "BetaMCPToolFilter",
+      "note": "Responses selection or approval predicate. Unknown keys fail closed."
+    },
+    "BetaConversationParam-2": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseConversation",
+      "file": "lib/src/models/responses/response_conversation.dart",
+      "schema": "BetaConversationParam-2",
+      "note": "ConversationParam handles string shorthand and delegates object references to ResponseConversation."
+    },
+    "BetaResponseConversation": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseConversation",
+      "file": "lib/src/models/responses/response_conversation.dart",
+      "schema": "BetaResponseConversation",
+      "note": "Returned object with raw extensions."
     },
     "CreateChatCompletionRequest": {
       "spec": "main",

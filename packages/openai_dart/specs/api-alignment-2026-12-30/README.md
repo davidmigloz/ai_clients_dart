@@ -24,6 +24,7 @@ cover filenames, media types and binary data.
 
 | Owner | Surface and evidence | Acceptance |
 | --- | --- | --- |
+| #864 | GA and beta Responses and MCP. Python response_create_params.py, input_token_count_params.py, response.py and tool_param.py plus Node responses.ts | Verify both reference forms, returned settings, completion time, policy filters and private credentials. See the [supplemental inventory](verification.md#responses-supplement). |
 | #852 | Node main src/core/streaming.ts and src/lib/ChatCompletionStream.ts, upstream #3360, #3359, #3363 | Distinguish missing and explicitly empty data. Exercise strict raw Responses, event reset, EOF, whitespace, cancellation and terminal boundaries. Test ChatStreamAccumulator with concurrent choices sharing an index and final argument deltas. Dart emits chunks and accumulates per choice. |
 | #853 | Python src/openai/types/batch.py, batch_usage.py, batch_create_params.py and Node src/resources/batches.ts | All four /batches operations. Map Batch, BatchError, BatchRequestCounts, ListBatchesResponse, CreateBatchRequest and BatchFileExpirationAfter. Reuse FileExpirationAfter. Test output expiry, typed usage, model, sparse errors, unknown statuses, old video reads and malformed pages. Keep seven writable endpoints. |
 | #853 | Python src/openai/resources/uploads/uploads.py upload_file_chunked | Add sequential chunking over create, addPart, complete and cancel. Exercise binary wire data, input failure, limits, ordered part IDs and cleanup. Use a byte stream across native and browser targets. |
