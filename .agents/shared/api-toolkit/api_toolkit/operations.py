@@ -2201,7 +2201,7 @@ def _parse_exports(config: ToolkitConfig, path: Path, visited: set[Path]) -> set
     exported: set[Path] = set()
     package = f"package:{config.package.name}/"
     values = dict(literals)
-    for directive in re.finditer(r"\bexport\s+@[^;]*;", code):
+    for directive in re.finditer(r"\bexport\s*@[^;]*;", code):
         # URI literals may be adjacent. Ignore comparison strings inside
         # conditional export tests and include every possible target.
         for group in re.finditer(r"(?:\bexport|\))\s*((?:@\s*)+)", directive[0]):

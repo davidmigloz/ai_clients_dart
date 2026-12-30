@@ -39,6 +39,8 @@ class ValueTests(unittest.TestCase):
             for source in (
                 "export 'package:openai_dart/src/models/private/helper.dart';",
                 'export "private/helper.dart" show Snapshot;',
+                "export'private/helper.dart';",
+                "export/*comment*/'private/' 'helper.dart';",
                 "export 'private/' 'helper.dart';",
                 "export 'private/%68elper.dart';",
                 "export 'stub.dart' if (dart.library.io) 'private/helper.dart';",
