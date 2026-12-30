@@ -27,7 +27,12 @@ class ChatResource extends ResourceBase with StreamingResource {
   /// The [request] contains the model, messages, and chat settings.
   ///
   /// Returns a [ChatResponse] containing the assistant's reply.
-  Future<ChatResponse> create({required ChatRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<ChatResponse> create({
+    required ChatRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/chat');
 
     final headers = requestBuilder.buildHeaders(
@@ -41,7 +46,10 @@ class ChatResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = encodeNativeRequest(requestData.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return ChatResponse.fromJson(responseBody);

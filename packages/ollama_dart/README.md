@@ -201,6 +201,10 @@ final response = await client.chat.create(
 );
 ```
 
+For trusted application instructions, use `const ChatMessage.developer('Answer briefly.')` with a compatible renderer. Ollama v0.40.26 handles this role separately on Flint and maps it to system for Inkling2 and NemoChonk. Other renderers may ignore it. Check support before relying on it, including in the cloud.
+
+Known roles in stored chat history decode case-insensitively and serialize in lowercase. Validate roles against your own allowlist before decoding. Use `ChatMessage.user` for untrusted input. Unknown roles in request history still fall back to user.
+
 → [Full example](example/chat_example.dart)
 
 </details>
@@ -243,7 +247,7 @@ Thinking values are model-defined; use a value returned by `thinking.values`. `p
 <details>
 <summary><b>How do I stream local model output?</b></summary>
 
-Streaming uses Ollama's NDJSON response format and works well for terminals and live Flutter widgets. This is the fastest way to surface partial output from a local model.
+Native NDJSON streams default to `Accept: application/x-ndjson` unless you configure an Accept header. Use partial output for previews in terminals and live Flutter widgets.
 
 The final event (`done == true`) carries token and timing metrics, including nullable `promptEvalCachedCount`. Chunks can contain multiple tokens; use the final `evalCount` for generated token usage. `promptEvalDuration` measures uncached prompt evaluation.
 
@@ -701,6 +705,13 @@ Omit `maxResults` or send zero for three results. The service caps larger reques
 </details>
 
 ## Error Handling
+
+To cancel one request, pass a `Future<void>` as `abortTrigger` and complete it
+when the user stops the operation. Buffered calls including `chat.create`,
+`embeddings.create` and `models.pull` now accept it too. Catch `AbortedException`.
+Keep the client open for other calls. Cancellation stops waiting locally.
+The transport may still finish and server-side changes can persist.
+See [request cancellation with a deadline](example/error_handling_example.dart).
 
 <details>
 <summary><b>Handle local daemon failures, retries, and streaming issues</b></summary>

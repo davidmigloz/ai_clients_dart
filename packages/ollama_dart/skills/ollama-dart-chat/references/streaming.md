@@ -17,6 +17,7 @@ Future<ChatMessage> preview(OllamaClient client, ChatRequest request,
   final text = StringBuffer();
   final thought = StringBuffer();
   final calls = <ToolCall>[];
+  final images = <String>[];
   ChatStreamEvent? last;
   await for (final event in client.chat.createStream(
     request: request,
@@ -32,14 +33,16 @@ Future<ChatMessage> preview(OllamaClient client, ChatRequest request,
     }
     if (part?.thinking case final delta?) thought.write(delta);
     calls.addAll(part?.toolCalls ?? const []);
+    images.addAll(part?.images ?? const []);
     last = event;
   }
   if (last?.done != true || last?.doneReason != DoneReason.stop ||
       (text.toString().trim().isEmpty && calls.isEmpty)) {
     throw StateError('Incomplete turn');
   }
-  return ChatMessage.assistant(
-    text.toString(),
+  return ChatMessage(
+    role: MessageRole.assistant, content: text.toString(),
+    images: images.isEmpty ? null : images,
     thinking: thought.isEmpty ? null : thought.toString(),
     toolCalls: calls.isEmpty ? null : calls,
   );

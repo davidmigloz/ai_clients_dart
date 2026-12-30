@@ -104,8 +104,10 @@ void main() async {
           model: 'gpt-oss',
           messages: [
             const ChatMessage.user('What is the weather in London?'),
-            ChatMessage.assistant(
-              response.message?.content ?? '',
+            ChatMessage(
+              role: MessageRole.assistant,
+              content: response.message?.content ?? '',
+              images: response.message?.images,
               thinking: response.message?.thinking,
               toolCalls: toolCalls,
             ),

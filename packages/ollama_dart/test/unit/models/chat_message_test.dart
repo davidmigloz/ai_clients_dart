@@ -17,6 +17,8 @@ void main() {
 
     test('messageRoleFromNullableString returns correct enum values', () {
       expect(messageRoleFromNullableString('system'), MessageRole.system);
+      expect(messageRoleFromNullableString('SYSTEM'), MessageRole.system);
+      expect(messageRoleFromString('TOOl'), MessageRole.tool);
       expect(messageRoleFromNullableString('user'), MessageRole.user);
       expect(messageRoleFromNullableString('assistant'), MessageRole.assistant);
       expect(messageRoleFromNullableString('tool'), MessageRole.tool);
@@ -28,7 +30,6 @@ void main() {
         expect(messageRoleFromNullableString('unknown'), isNull);
         expect(messageRoleFromNullableString(null), isNull);
         expect(messageRoleFromNullableString(''), isNull);
-        expect(messageRoleFromNullableString('SYSTEM'), isNull);
       },
     );
 

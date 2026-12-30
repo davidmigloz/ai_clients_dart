@@ -8,6 +8,45 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from v5.x (unreleased)
 
+### Buffered cancellation and replay
+
+Existing calls and typed tear-offs keep working. If you implement or override
+`chat.create`, `completions.generate`, `embeddings.create`, `version.get` or
+`models.list/ps/show/create/copy/delete/pull/push`, add the optional named
+`Future<void>? abortTrigger` and forward it. Regenerate mocks. For example,
+change the signature on a version resource wrapper as follows.
+
+```dart
+// Before
+Future<VersionResponse> get() => inner.get();
+
+// After
+Future<VersionResponse> get({Future<void>? abortTrigger}) =>
+    inner.get(abortTrigger: abortTrigger);
+```
+
+Add a `MessageRole.developer` branch to exhaustive switches. The new value
+is appended so previous indices stay stable. Preserve the role when
+replaying instructions. Only use it with a compatible model and trusted input.
+
+```dart
+// Before, when only system instructions were recognized
+bool isInstruction(MessageRole role) => role == MessageRole.system;
+
+// After, when both roles are supported
+bool isInstruction(MessageRole role) =>
+    role == MessageRole.system || role == MessageRole.developer;
+```
+
+Both `messageRoleFromString` and `messageRoleFromNullableString` now
+recognize mixed-case names. For strict lowercase input, check the original
+string against `MessageRole.values` names before decoding.
+Known mixed-case roles such as `Assistant` now decode as their native roles
+instead of falling back to user in history or null in replies. Update stored
+snapshots to lowercase. Unknown and absent roles keep their old fallbacks.
+Native NDJSON requests now send `Accept: application/x-ndjson` by default.
+An explicit Accept header in `defaultHeaders` still takes precedence.
+
 ### Diagnostics and public types
 
 A failed abort future now cancels streaming requests as well as buffered
