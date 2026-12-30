@@ -204,6 +204,123 @@ void main() {
       {'type': 'text', 'text': 'last'},
     ],
   };
+  List<InputMessage> imageTurn({bool raw = false}) => [
+    InputMessage.user('Run a lookup'),
+    InputMessage.assistantBlocks([
+      InputContentBlock.fromJson(_mcpUse),
+      if (raw)
+        UnknownInputContentBlock(raw: mixed)
+      else
+        InputContentBlock.fromJson(mixed),
+    ]),
+    InputMessage.user('Explain the image'),
+  ];
+
+  for (final stream in [false, true]) {
+    for (final raw in [false, true]) {
+      test('late MCP image fails locally (stream $stream, raw $raw)', () async {
+        transport
+          ..queueJsonResponse(MockResponses.message(id: 'msg_first'))
+          ..queueJsonResponse(MockResponses.message(id: 'msg_second'))
+          ..queueStreamingResponse(MockResponses.streamingEvents())
+          ..queueJsonResponse(MockResponses.message());
+        final thread = client.messages.createThread(
+          _request(),
+          betas: const ['custom'],
+          replayOnThreadError: true,
+        );
+        await thread.send();
+        final before = thread.messages;
+        final additions = imageTurn(raw: raw);
+        final turn = stream
+            ? thread.stream(messages: additions).finalMessage()
+            : thread.send(messages: additions);
+        await expectLater(
+          turn,
+          throwsA(
+            isA<ValidationException>().having(
+              (e) => e.fieldErrors,
+              'field',
+              contains('anthropic-beta'),
+            ),
+          ),
+        );
+        expect(transport.requests, hasLength(1));
+        expect(thread.messages, before);
+        expect(thread.previousMessageId, 'msg_first');
+
+        final fork = thread.fork();
+        await thread.send(messages: [InputMessage.user('Text only')]);
+        final second = transport.requests[1];
+        expect(_body(second)['thread'], {
+          'type': 'continue',
+          'previous_message_id': 'msg_first',
+        });
+        expect(
+          second.headers['anthropic-beta'],
+          'custom,message-threads-2026-08-12',
+        );
+        await fork.stream(messages: additions).finalMessage();
+        expect(_body(transport.requests[2])['thread'], {'type': 'create'});
+        await fork.send(messages: [InputMessage.user('More')]);
+        for (final request in transport.requests.skip(2)) {
+          expect(
+            request.headers['anthropic-beta'],
+            'custom,message-threads-2026-08-12,$beta',
+          );
+        }
+      });
+    }
+  }
+
+  test(
+    'preselected image beta allows staged images on a continuation',
+    () async {
+      transport
+        ..queueStreamingResponse(MockResponses.streamingEvents())
+        ..queueJsonResponse(MockResponses.message());
+      final thread = client.messages.createThread(
+        _request(),
+        betas: const ['custom', beta],
+      );
+      await thread.stream().finalMessage();
+      thread.append(imageTurn());
+      await thread.send();
+      expect(transport.requests, hasLength(2));
+      expect(
+        (_body(transport.lastRequest!)['thread'] as Map)['type'],
+        'continue',
+      );
+      for (final request in transport.requests) {
+        expect(
+          request.headers['anthropic-beta'],
+          'custom,$beta,message-threads-2026-08-12',
+        );
+      }
+    },
+  );
+
+  test('server history cannot change the continuation beta set', () async {
+    transport
+      ..queueJsonResponse(
+        MockResponses.message()..['content'] = [_mcpUse, mixed],
+      )
+      ..queueJsonResponse(MockResponses.message());
+    final thread = client.messages.createThread(
+      _request(),
+      betas: const ['custom'],
+    );
+    await thread.send();
+    await thread.send(messages: [InputMessage.user('Text only')]);
+    expect(transport.requests, hasLength(2));
+    for (final request in transport.requests) {
+      expect(
+        request.headers['anthropic-beta'],
+        'custom,message-threads-2026-08-12',
+      );
+    }
+  });
+
   test(
     'thread retains inferred image beta during resume and streamed continuation',
     () async {
