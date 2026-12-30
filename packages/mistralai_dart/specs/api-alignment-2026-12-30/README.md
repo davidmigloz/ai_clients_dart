@@ -137,3 +137,9 @@ In #877 add the missing actor_service_account_id and actor_api_key_id
 filters to GET /v1/admin/audit-logs. Document v1 deprecation and the risk
 of repeats or omissions on tied timestamps. No withdrawal date is given.
 Track GET /v2/admin/audit-logs in #882 pending a cursor and response contract.
+
+[Usage limits](https://docs.mistral.ai/admin/billing-usage/limits) mentions
+/v1/admin/workspaces/{id}/spend-limit for earlier monthly limits. Keep
+that historical setting separate from organization caps. Revisit when
+Mistral publishes a verb and payload. Use the supported workspace target
+on Admin spending limits for new rules.
