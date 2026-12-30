@@ -43,9 +43,10 @@ class ChromaConfig {
   /// Defaults to [NoAuthProvider] for local instances.
   final AuthProvider authProvider;
 
-  /// Timeout for individual requests.
+  /// Timeout for each HTTP attempt, including the response body.
   ///
   /// Defaults to 30 seconds.
+  /// Native cancellation requires an HTTP client supporting `http.Abortable`.
   final Duration timeout;
 
   /// Policy for retrying failed requests.

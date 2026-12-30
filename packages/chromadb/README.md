@@ -96,6 +96,10 @@ Future<void> main() async {
 
 Use the default constructor for local development, or pass a `ChromaConfig` when you need Chroma Cloud credentials, custom tenants, or non-default databases.
 
+`ChromaConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`.
+
 ```dart
 import 'package:chromadb/chromadb.dart';
 
