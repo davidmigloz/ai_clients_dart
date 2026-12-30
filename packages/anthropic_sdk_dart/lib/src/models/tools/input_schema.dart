@@ -52,8 +52,8 @@ class InputSchema {
   factory InputSchema.fromJson(Map<String, dynamic> json) {
     const knownKeys = {'type', 'properties', 'required'};
     final extraEntries = {
-      for (final entry in json.entries)
-        if (!knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in json.keys)
+        if (!knownKeys.contains(key)) key: json[key],
     };
     return InputSchema(
       type: json['type'] as String? ?? 'object',
@@ -70,7 +70,8 @@ class InputSchema {
   /// [extra] is spread first; known keys are written after, so typed fields
   /// always take precedence on key collision.
   Map<String, dynamic> toJson() => {
-    ...?extra,
+    if (extra != null)
+      for (final key in extra!.keys) key: extra![key],
     'type': type,
     if (properties != null) 'properties': properties,
     if (required != null) 'required': required,

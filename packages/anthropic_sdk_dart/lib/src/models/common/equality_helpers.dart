@@ -90,7 +90,7 @@ int listHash<T>(List<T>? list) {
 int mapHash<K, V>(Map<K, V>? map) {
   if (map == null) return null.hashCode;
   return Object.hashAllUnordered(
-    map.entries.map((e) => Object.hash(e.key, e.value)),
+    map.keys.map((key) => Object.hash(key, map[key])),
   );
 }
 
@@ -158,10 +158,12 @@ dynamic _deepUnmodifiableValue(dynamic value) {
 }
 
 /// Detach a JSON object while keeping decoded tool-use inputs mutable.
-Map<String, dynamic> copyJsonObject(Object? value) => {
-  for (final entry in (value! as Map).entries)
-    entry.key as String: _copyJsonValue(entry.value),
-};
+Map<String, dynamic> copyJsonObject(Object? value) {
+  final map = value! as Map;
+  // Edited jsonDecode maps on dart2js can throw when enumerating entries.
+  // Read keys directly, including for generic maps with string keys.
+  return {for (final key in map.keys) key as String: _copyJsonValue(map[key])};
+}
 
 Object? _copyJsonValue(Object? value) => switch (value) {
   Map() => copyJsonObject(value),

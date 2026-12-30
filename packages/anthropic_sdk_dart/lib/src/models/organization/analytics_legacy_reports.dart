@@ -86,19 +86,17 @@ Map<String, dynamic> _metricFields(
   Map<String, dynamic> json,
   Set<String> keys,
 ) => {
-  for (final entry in json.entries)
-    if (keys.contains(entry.key)) entry.key: entry.value,
+  for (final key in json.keys)
+    if (keys.contains(key)) key: json[key],
 };
 
 Map<String, dynamic> _groupFields(
   Map<String, dynamic> json,
   Set<String> keys,
 ) => {
-  for (final entry in json.entries)
-    if (!keys.contains(entry.key) &&
-        entry.key != 'starting_at' &&
-        entry.key != 'ending_at')
-      entry.key: entry.value,
+  for (final key in json.keys)
+    if (!keys.contains(key) && key != 'starting_at' && key != 'ending_at')
+      key: json[key],
 };
 
 /// One Claude Code user or API key's usage for a UTC day.

@@ -60,8 +60,8 @@ class FallbackConfigV2 {
   /// Creates a [FallbackConfigV2] from JSON.
   factory FallbackConfigV2.fromJson(Map<String, dynamic> json) {
     final extraEntries = {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in json.keys)
+        if (!_knownKeys.contains(key)) key: json[key],
     };
     return FallbackConfigV2(
       model: json['model'] as String,
@@ -85,8 +85,8 @@ class FallbackConfigV2 {
     // declared field (e.g. a stray `max_tokens` in `extra` when the typed
     // `maxTokens` is null).
     if (extra != null)
-      for (final entry in extra!.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in extra!.keys)
+        if (!_knownKeys.contains(key)) key: extra![key],
     'model': model,
     if (maxTokens != null) 'max_tokens': maxTokens,
     if (thinking != null) 'thinking': thinking!.toJson(),
