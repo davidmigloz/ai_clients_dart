@@ -64,4 +64,32 @@ final class InputAudioOutputContent extends OutputContent {
 
   @override
   String toString() => 'InputAudioOutputContent(audio: [REDACTED])';
+
+  /// Copies this value, retaining fields that are omitted.
+  InputAudioOutputContent copyWith({
+    Object? audioUrl = unsetCopyWithValue,
+    Object? fileId = unsetCopyWithValue,
+    Object? format = unsetCopyWithValue,
+    Object? promptCacheBreakpoint = unsetCopyWithValue,
+  }) => InputAudioOutputContent(
+    audioUrl: identical(audioUrl, unsetCopyWithValue)
+        ? this.audioUrl
+        : audioUrl as String?,
+    fileId: identical(fileId, unsetCopyWithValue)
+        ? this.fileId
+        : fileId as String?,
+    format: identical(format, unsetCopyWithValue)
+        ? this.format
+        : format as ResponsesAudioFormat?,
+    promptCacheBreakpoint: identical(promptCacheBreakpoint, unsetCopyWithValue)
+        ? this.promptCacheBreakpoint
+        : promptCacheBreakpoint as PromptCacheBreakpointConfig?,
+    wire: editResponsesWire(this, {
+      if (!identical(audioUrl, unsetCopyWithValue)) 'audio_url',
+      if (!identical(fileId, unsetCopyWithValue)) 'file_id',
+      if (!identical(format, unsetCopyWithValue)) 'format',
+      if (!identical(promptCacheBreakpoint, unsetCopyWithValue))
+        'prompt_cache_breakpoint',
+    }),
+  );
 }

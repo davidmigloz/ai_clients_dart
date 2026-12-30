@@ -107,6 +107,34 @@ final class WorkloadIdentityProvider extends AdminJsonValue {
     'created_at': createdAt,
     'updated_at': updatedAt,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkloadIdentityProvider copyWith({
+    String? id,
+    String? name,
+    String? issuer,
+    String? audience,
+    WorkloadIdentityVerification? verification,
+    Object? description = unsetCopyWithValue,
+    List<WorkloadIdentityTransformation>? attributeTransformations,
+    bool? enabled,
+    int? createdAt,
+    int? updatedAt,
+  }) => WorkloadIdentityProvider(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    issuer: issuer ?? this.issuer,
+    audience: audience ?? this.audience,
+    verification: verification ?? this.verification,
+    description: identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    attributeTransformations:
+        attributeTransformations ?? this.attributeTransformations,
+    enabled: enabled ?? this.enabled,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 }
 
 /// The inputs for registering an OIDC workload identity provider.
@@ -208,6 +236,34 @@ final class CreateWorkloadIdentityProviderRequest extends AdminJsonValue {
       ],
     if (enabled != null) 'enabled': enabled,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateWorkloadIdentityProviderRequest copyWith({
+    String? name,
+    String? issuer,
+    String? audience,
+    Object? description = unsetCopyWithValue,
+    Object? verification = unsetCopyWithValue,
+    Object? attributeTransformations = unsetCopyWithValue,
+    Object? enabled = unsetCopyWithValue,
+  }) => CreateWorkloadIdentityProviderRequest(
+    name: name ?? this.name,
+    issuer: issuer ?? this.issuer,
+    audience: audience ?? this.audience,
+    description: identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    verification: identical(verification, unsetCopyWithValue)
+        ? this.verification
+        : verification as WorkloadIdentityVerification?,
+    attributeTransformations:
+        identical(attributeTransformations, unsetCopyWithValue)
+        ? this.attributeTransformations
+        : attributeTransformations as List<WorkloadIdentityTransformation>?,
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+  );
 }
 
 /// A partial update to an OIDC workload identity provider.
@@ -325,6 +381,40 @@ final class UpdateWorkloadIdentityProviderRequest extends AdminJsonValue {
       ],
     if (enabled != null) 'enabled': enabled,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  UpdateWorkloadIdentityProviderRequest copyWith({
+    Object? name = unsetCopyWithValue,
+    Object? issuer = unsetCopyWithValue,
+    Object? audience = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
+    Object? verification = unsetCopyWithValue,
+    Object? attributeTransformations = unsetCopyWithValue,
+    Object? enabled = unsetCopyWithValue,
+  }) => UpdateWorkloadIdentityProviderRequest(
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    issuer: identical(issuer, unsetCopyWithValue)
+        ? this.issuer
+        : issuer as String?,
+    audience: identical(audience, unsetCopyWithValue)
+        ? this.audience
+        : audience as String?,
+    description: identical(description, unsetCopyWithValue) && !hasDescription
+        ? unsetCopyWithValue
+        : identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    verification: identical(verification, unsetCopyWithValue)
+        ? this.verification
+        : verification as WorkloadIdentityVerification?,
+    attributeTransformations:
+        identical(attributeTransformations, unsetCopyWithValue)
+        ? this.attributeTransformations
+        : attributeTransformations as List<WorkloadIdentityTransformation>?,
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+  );
 }
 
 WorkloadIdentityVerification _parseVerification(

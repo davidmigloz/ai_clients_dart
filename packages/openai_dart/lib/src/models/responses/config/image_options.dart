@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../common/copy_with_sentinel.dart';
 import '../../common/json_helpers.dart';
 
 /// Selects the image context optimization policy for a Responses request.
@@ -85,6 +86,14 @@ class ImageOptions {
 
   @override
   int get hashCode => contextCompression.hashCode;
+
+  /// Copies this value, retaining fields that are omitted.
+  ImageOptions copyWith({Object? contextCompression = unsetCopyWithValue}) =>
+      ImageOptions(
+        contextCompression: identical(contextCompression, unsetCopyWithValue)
+            ? this.contextCompression
+            : contextCompression as ImageContextCompression?,
+      );
 }
 
 /// Image options resolved by the service for a Response or compaction.
@@ -141,4 +150,12 @@ class ResolvedImageOptions {
 
   @override
   int get hashCode => contextCompression.hashCode;
+
+  /// Copies this value, retaining fields that are omitted.
+  ResolvedImageOptions copyWith({
+    ResolvedImageContextCompression? contextCompression,
+  }) => ResolvedImageOptions(
+    contextCompression: contextCompression ?? this.contextCompression,
+    additionalProperties: additionalProperties,
+  );
 }

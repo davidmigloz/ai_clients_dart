@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import '../common/json_helpers.dart';
 
 int _positive(int value, String key, {int? max}) {
@@ -86,6 +87,27 @@ class CreateChatSessionRequest {
 
   @override
   String toString() => 'CreateChatSessionRequest([REDACTED])';
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateChatSessionRequest copyWith({
+    WorkflowParam? workflow,
+    String? user,
+    Object? expiresAfter = unsetCopyWithValue,
+    Object? rateLimits = unsetCopyWithValue,
+    Object? chatkitConfiguration = unsetCopyWithValue,
+  }) => CreateChatSessionRequest(
+    workflow: workflow ?? this.workflow,
+    user: user ?? this.user,
+    expiresAfter: identical(expiresAfter, unsetCopyWithValue)
+        ? this.expiresAfter
+        : expiresAfter as int?,
+    rateLimits: identical(rateLimits, unsetCopyWithValue)
+        ? this.rateLimits
+        : rateLimits as RateLimitsParam?,
+    chatkitConfiguration: identical(chatkitConfiguration, unsetCopyWithValue)
+        ? this.chatkitConfiguration
+        : chatkitConfiguration as ChatkitConfigurationParam?,
+  );
 }
 
 /// Workflow parameter for creating a session.
@@ -121,6 +143,25 @@ class WorkflowParam {
 
   @override
   String toString() => 'WorkflowParam(id: $id)';
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkflowParam copyWith({
+    String? id,
+    Object? version = unsetCopyWithValue,
+    Object? stateVariables = unsetCopyWithValue,
+    Object? tracing = unsetCopyWithValue,
+  }) => WorkflowParam(
+    id: id ?? this.id,
+    version: identical(version, unsetCopyWithValue)
+        ? this.version
+        : version as String?,
+    stateVariables: identical(stateVariables, unsetCopyWithValue)
+        ? this.stateVariables
+        : stateVariables as Map<String, dynamic>?,
+    tracing: identical(tracing, unsetCopyWithValue)
+        ? this.tracing
+        : tracing as TracingParam?,
+  );
 }
 
 /// Tracing parameter.
@@ -137,6 +178,13 @@ class TracingParam {
 
   @override
   String toString() => 'TracingParam(enabled: $enabled)';
+
+  /// Copies this value, retaining fields that are omitted.
+  TracingParam copyWith({Object? enabled = unsetCopyWithValue}) => TracingParam(
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+  );
 }
 
 /// Rate limits parameter.
@@ -160,6 +208,15 @@ class RateLimitsParam {
   @override
   String toString() =>
       'RateLimitsParam(maxRequestsPer1Minute: $maxRequestsPer1Minute)';
+
+  /// Copies this value, retaining fields that are omitted.
+  RateLimitsParam copyWith({
+    Object? maxRequestsPer1Minute = unsetCopyWithValue,
+  }) => RateLimitsParam(
+    maxRequestsPer1Minute: identical(maxRequestsPer1Minute, unsetCopyWithValue)
+        ? this.maxRequestsPer1Minute
+        : maxRequestsPer1Minute as int?,
+  );
 }
 
 /// ChatKit configuration parameter.
@@ -191,6 +248,24 @@ class ChatkitConfigurationParam {
 
   @override
   String toString() => 'ChatkitConfigurationParam(...)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ChatkitConfigurationParam copyWith({
+    Object? automaticThreadTitling = unsetCopyWithValue,
+    Object? fileUpload = unsetCopyWithValue,
+    Object? history = unsetCopyWithValue,
+  }) => ChatkitConfigurationParam(
+    automaticThreadTitling:
+        identical(automaticThreadTitling, unsetCopyWithValue)
+        ? this.automaticThreadTitling
+        : automaticThreadTitling as AutomaticThreadTitlingParam?,
+    fileUpload: identical(fileUpload, unsetCopyWithValue)
+        ? this.fileUpload
+        : fileUpload as FileUploadParam?,
+    history: identical(history, unsetCopyWithValue)
+        ? this.history
+        : history as HistoryParam?,
+  );
 }
 
 /// Automatic thread titling parameter.
@@ -207,6 +282,15 @@ class AutomaticThreadTitlingParam {
 
   @override
   String toString() => 'AutomaticThreadTitlingParam(enabled: $enabled)';
+
+  /// Copies this value, retaining fields that are omitted.
+  AutomaticThreadTitlingParam copyWith({
+    Object? enabled = unsetCopyWithValue,
+  }) => AutomaticThreadTitlingParam(
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+  );
 }
 
 /// File upload parameter.
@@ -234,6 +318,23 @@ class FileUploadParam {
 
   @override
   String toString() => 'FileUploadParam(enabled: $enabled)';
+
+  /// Copies this value, retaining fields that are omitted.
+  FileUploadParam copyWith({
+    Object? enabled = unsetCopyWithValue,
+    Object? maxFileSize = unsetCopyWithValue,
+    Object? maxFiles = unsetCopyWithValue,
+  }) => FileUploadParam(
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+    maxFileSize: identical(maxFileSize, unsetCopyWithValue)
+        ? this.maxFileSize
+        : maxFileSize as int?,
+    maxFiles: identical(maxFiles, unsetCopyWithValue)
+        ? this.maxFiles
+        : maxFiles as int?,
+  );
 }
 
 /// History parameter.
@@ -257,4 +358,17 @@ class HistoryParam {
 
   @override
   String toString() => 'HistoryParam(enabled: $enabled)';
+
+  /// Copies this value, retaining fields that are omitted.
+  HistoryParam copyWith({
+    Object? enabled = unsetCopyWithValue,
+    Object? recentThreads = unsetCopyWithValue,
+  }) => HistoryParam(
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+    recentThreads: identical(recentThreads, unsetCopyWithValue)
+        ? this.recentThreads
+        : recentThreads as int?,
+  );
 }

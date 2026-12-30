@@ -114,6 +114,36 @@ final class WorkloadIdentityFederationRule extends AdminJsonValue {
     'created_at': createdAt,
     'updated_at': updatedAt,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkloadIdentityFederationRule copyWith({
+    String? id,
+    String? workloadIdentityProviderId,
+    String? projectId,
+    String? serviceAccountId,
+    Object? name = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
+    Map<String, Object>? attributeMatchers,
+    WorkloadIdentityPermissions? permissions,
+    bool? enabled,
+    int? createdAt,
+    int? updatedAt,
+  }) => WorkloadIdentityFederationRule(
+    id: id ?? this.id,
+    workloadIdentityProviderId:
+        workloadIdentityProviderId ?? this.workloadIdentityProviderId,
+    projectId: projectId ?? this.projectId,
+    serviceAccountId: serviceAccountId ?? this.serviceAccountId,
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    description: identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    attributeMatchers: attributeMatchers ?? this.attributeMatchers,
+    permissions: permissions ?? this.permissions,
+    enabled: enabled ?? this.enabled,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 }
 
 /// The inputs for creating a workload identity federation rule.
@@ -206,6 +236,31 @@ final class CreateWorkloadIdentityFederationRuleRequest extends AdminJsonValue {
     if (permissions != null) 'permissions': permissions!.toJson(),
     if (enabled != null) 'enabled': enabled,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateWorkloadIdentityFederationRuleRequest copyWith({
+    String? projectId,
+    String? serviceAccountId,
+    Map<String, Object>? attributeMatchers,
+    Object? name = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
+    Object? permissions = unsetCopyWithValue,
+    Object? enabled = unsetCopyWithValue,
+  }) => CreateWorkloadIdentityFederationRuleRequest(
+    projectId: projectId ?? this.projectId,
+    serviceAccountId: serviceAccountId ?? this.serviceAccountId,
+    attributeMatchers: attributeMatchers ?? this.attributeMatchers,
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    description: identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    permissions: identical(permissions, unsetCopyWithValue)
+        ? this.permissions
+        : permissions as WorkloadIdentityPermissions?,
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+  );
 }
 
 /// A partial update to a workload identity federation rule.
@@ -290,6 +345,35 @@ final class UpdateWorkloadIdentityFederationRuleRequest extends AdminJsonValue {
     if (permissions != null) 'permissions': permissions!.toJson(),
     if (enabled != null) 'enabled': enabled,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  UpdateWorkloadIdentityFederationRuleRequest copyWith({
+    Object? name = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
+    Object? attributeMatchers = unsetCopyWithValue,
+    Object? permissions = unsetCopyWithValue,
+    Object? enabled = unsetCopyWithValue,
+  }) => UpdateWorkloadIdentityFederationRuleRequest(
+    name: identical(name, unsetCopyWithValue) && !hasName
+        ? unsetCopyWithValue
+        : identical(name, unsetCopyWithValue)
+        ? this.name
+        : name as String?,
+    description: identical(description, unsetCopyWithValue) && !hasDescription
+        ? unsetCopyWithValue
+        : identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    attributeMatchers: identical(attributeMatchers, unsetCopyWithValue)
+        ? this.attributeMatchers
+        : attributeMatchers as Map<String, Object>?,
+    permissions: identical(permissions, unsetCopyWithValue)
+        ? this.permissions
+        : permissions as WorkloadIdentityPermissions?,
+    enabled: identical(enabled, unsetCopyWithValue)
+        ? this.enabled
+        : enabled as bool?,
+  );
 }
 
 WorkloadIdentityPermissions _parsePermissions(Object? value, String context) =>

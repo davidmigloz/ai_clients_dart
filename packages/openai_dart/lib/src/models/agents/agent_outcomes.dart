@@ -160,6 +160,10 @@ final class AgentSessionSetOutcomeInput extends AgentSessionInput {
   void validate() => outcome.validate();
   @override
   Map<String, dynamic> toJson() => {'type': type, 'outcome': outcome.toJson()};
+
+  /// Copies this value, retaining fields that are omitted.
+  AgentSessionSetOutcomeInput copyWith({AgentOutcome? outcome}) =>
+      AgentSessionSetOutcomeInput(outcome: outcome ?? this.outcome);
 }
 
 /// Removes evaluation criteria from a session.

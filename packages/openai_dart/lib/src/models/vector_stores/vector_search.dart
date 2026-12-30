@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 import '../responses/tools/response_tool.dart';
@@ -183,6 +184,34 @@ final class VectorStoreSearchRequest extends _VectorValue {
   double? get scoreThreshold =>
       ((_json['ranking_options'] as Map?)?['score_threshold'] as num?)
           ?.toDouble();
+
+  /// Replaces query or ranking options. Null removes an optional setting.
+  VectorStoreSearchRequest copyWith({
+    Object? query,
+    Object? rewriteQuery = unsetCopyWithValue,
+    Object? maxNumResults = unsetCopyWithValue,
+    Object? filters = unsetCopyWithValue,
+    Object? ranker = unsetCopyWithValue,
+    Object? scoreThreshold = unsetCopyWithValue,
+  }) {
+    final edited = {...toJson()};
+    if (query != null) edited['query'] = query;
+    _editSetting(edited, 'rewrite_query', rewriteQuery);
+    _editSetting(edited, 'max_num_results', maxNumResults);
+    _editSetting(
+      edited,
+      'filters',
+      filters is FileSearchFilter ? filters.toJson() : filters,
+    );
+    if (!identical(ranker, unsetCopyWithValue) ||
+        !identical(scoreThreshold, unsetCopyWithValue)) {
+      final ranking = {...?edited['ranking_options'] as Map<String, dynamic>?};
+      _editSetting(ranking, 'ranker', ranker);
+      _editSetting(ranking, 'score_threshold', scoreThreshold);
+      _editSetting(edited, 'ranking_options', ranking.isEmpty ? null : ranking);
+    }
+    return VectorStoreSearchRequest.fromJson(edited);
+  }
 }
 
 /// A text match returned by semantic search.
@@ -376,6 +405,40 @@ final class CreateVectorStoreFileBatchRequest extends _VectorValue {
       : ChunkingStrategy.fromJson(
           requireJsonObject(_json['chunking_strategy'], 'chunking_strategy'),
         );
+
+  /// Replaces shared options or switches to independent per-file settings.
+  /// A null shared option removes the corresponding key.
+  CreateVectorStoreFileBatchRequest copyWith({
+    List<String>? fileIds,
+    List<CreateVectorStoreFileRequest>? files,
+    Object? attributes = unsetCopyWithValue,
+    Object? chunkingStrategy = unsetCopyWithValue,
+  }) {
+    if (files != null) {
+      if (fileIds != null ||
+          !identical(attributes, unsetCopyWithValue) ||
+          !identical(chunkingStrategy, unsetCopyWithValue)) {
+        throw ArgumentError(
+          'Per-file and shared batch settings are mutually exclusive',
+        );
+      }
+      return CreateVectorStoreFileBatchRequest.files(files);
+    }
+    final edited = {...toJson()};
+    if (fileIds != null) {
+      edited.remove('files');
+      edited['file_ids'] = fileIds;
+    }
+    _editSetting(edited, 'attributes', attributes);
+    _editSetting(
+      edited,
+      'chunking_strategy',
+      chunkingStrategy is ChunkingStrategy
+          ? vectorChunking(chunkingStrategy)
+          : chunkingStrategy,
+    );
+    return CreateVectorStoreFileBatchRequest.fromJson(edited);
+  }
 }
 
 /// Progress and terminal counts for a file ingestion batch.
@@ -420,4 +483,13 @@ final class VectorStoreFileBatch extends _VectorValue {
 
   /// Per-status file counts.
   late final VectorStoreFileCounts fileCounts;
+}
+
+void _editSetting(Map<String, dynamic> edited, String key, Object? value) {
+  if (identical(value, unsetCopyWithValue)) return;
+  if (value == null) {
+    edited.remove(key);
+  } else {
+    edited[key] = value;
+  }
 }

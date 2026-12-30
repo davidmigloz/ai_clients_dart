@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../common/copy_with_sentinel.dart';
 import '../../common/json_helpers.dart';
 import '../../common/prompt_cache_breakpoint.dart';
 import '../responses_wire_data.dart';
@@ -239,6 +240,24 @@ final class VideoFrameOptions extends ResponsesWireData
         },
     },
   );
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoFrameOptions copyWith({
+    num? fps,
+    Object? size = unsetCopyWithValue,
+    Object? crop = unsetCopyWithValue,
+  }) => VideoFrameOptions(
+    fps: fps ?? this.fps,
+    size: identical(size, unsetCopyWithValue)
+        ? this.size
+        : size as VideoDimensions?,
+    crop: identical(crop, unsetCopyWithValue) ? this.crop : crop as VideoCrop?,
+    wire: editResponsesWire(this, {
+      if (fps != null) 'fps',
+      if (!identical(size, unsetCopyWithValue)) 'size',
+      if (!identical(crop, unsetCopyWithValue)) 'crop',
+    }),
+  );
 }
 
 /// Properties of a source video returned by a metadata read.
@@ -301,6 +320,30 @@ final class VideoMetadata extends ResponsesWireData with ResponsesWireValue {
       'source_fps': ?sourceFps,
     },
   );
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoMetadata copyWith({
+    int? width,
+    int? height,
+    num? durationSeconds,
+    bool? hasAudio,
+    Object? sourceFps = unsetCopyWithValue,
+  }) => VideoMetadata(
+    width: width ?? this.width,
+    height: height ?? this.height,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    hasAudio: hasAudio ?? this.hasAudio,
+    sourceFps: identical(sourceFps, unsetCopyWithValue)
+        ? this.sourceFps
+        : sourceFps as num?,
+    wire: editResponsesWire(this, {
+      if (width != null) 'width',
+      if (height != null) 'height',
+      if (durationSeconds != null) 'duration_seconds',
+      if (hasAudio != null) 'has_audio',
+      if (!identical(sourceFps, unsetCopyWithValue)) 'source_fps',
+    }),
+  );
 }
 
 /// A sampled frame, with an optional image payload on returned server records.
@@ -337,6 +380,21 @@ final class VideoFrame extends ResponsesWireData with ResponsesWireValue {
     this,
     () => {'timestamp_seconds': timestampSeconds, 'image_url': ?imageUrl},
   );
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoFrame copyWith({
+    num? timestampSeconds,
+    Object? imageUrl = unsetCopyWithValue,
+  }) => VideoFrame(
+    timestampSeconds: timestampSeconds ?? this.timestampSeconds,
+    imageUrl: identical(imageUrl, unsetCopyWithValue)
+        ? this.imageUrl
+        : imageUrl as String?,
+    wire: editResponsesWire(this, {
+      if (timestampSeconds != null) 'timestamp_seconds',
+      if (!identical(imageUrl, unsetCopyWithValue)) 'image_url',
+    }),
+  );
 }
 
 /// Audio from a video interval.
@@ -369,6 +427,21 @@ final class VideoAudio extends ResponsesWireData with ResponsesWireValue {
   Map<String, dynamic> toJson() => responsesWireJson(
     this,
     () => {'start_seconds': startSeconds, 'audio_url': ?audioUrl},
+  );
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoAudio copyWith({
+    num? startSeconds,
+    Object? audioUrl = unsetCopyWithValue,
+  }) => VideoAudio(
+    startSeconds: startSeconds ?? this.startSeconds,
+    audioUrl: identical(audioUrl, unsetCopyWithValue)
+        ? this.audioUrl
+        : audioUrl as String?,
+    wire: editResponsesWire(this, {
+      if (startSeconds != null) 'start_seconds',
+      if (!identical(audioUrl, unsetCopyWithValue)) 'audio_url',
+    }),
   );
 }
 
@@ -430,6 +503,40 @@ final class VideoMedia extends ResponsesWireData with ResponsesWireValue {
       if (promptCacheBreakpoint != null || sendNullPromptCacheBreakpoint)
         'prompt_cache_breakpoint': promptCacheBreakpoint?.toJson(),
     },
+  );
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoMedia copyWith({
+    Object? frames = unsetCopyWithValue,
+    Object? audio = unsetCopyWithValue,
+    Object? promptCacheBreakpoint = unsetCopyWithValue,
+    bool? sendNullPromptCacheBreakpoint,
+  }) => VideoMedia(
+    frames: identical(frames, unsetCopyWithValue)
+        ? this.frames
+        : frames as List<VideoFrame>?,
+    audio: identical(audio, unsetCopyWithValue)
+        ? this.audio
+        : audio as VideoAudio?,
+    promptCacheBreakpoint:
+        sendNullPromptCacheBreakpoint == true &&
+            identical(promptCacheBreakpoint, unsetCopyWithValue)
+        ? null
+        : identical(promptCacheBreakpoint, unsetCopyWithValue)
+        ? this.promptCacheBreakpoint
+        : promptCacheBreakpoint as PromptCacheBreakpointConfig?,
+    sendNullPromptCacheBreakpoint:
+        sendNullPromptCacheBreakpoint ??
+        (identical(promptCacheBreakpoint, unsetCopyWithValue)
+            ? this.sendNullPromptCacheBreakpoint
+            : promptCacheBreakpoint == null),
+    wire: editResponsesWire(this, {
+      if (!identical(frames, unsetCopyWithValue)) 'frames',
+      if (!identical(audio, unsetCopyWithValue)) 'audio',
+      if (!identical(promptCacheBreakpoint, unsetCopyWithValue) ||
+          sendNullPromptCacheBreakpoint != null)
+        'prompt_cache_breakpoint',
+    }),
   );
 }
 

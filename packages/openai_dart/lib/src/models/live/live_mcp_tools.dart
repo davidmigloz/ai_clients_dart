@@ -103,6 +103,25 @@ final class LiveMCPToolFilter extends LiveMCPAllowedTools {
 
   @override
   Map<String, dynamic> toJson() => rawJson;
+
+  /// Copies this value, retaining fields that are omitted.
+  LiveMCPToolFilter copyWith({
+    Object? toolNames = liveUnset,
+    Object? readOnly = liveUnset,
+  }) => LiveMCPToolFilter(
+    toolNames: identical(toolNames, liveUnset)
+        ? this.toolNames
+        : toolNames as List<String>?,
+    readOnly: identical(readOnly, liveUnset)
+        ? this.readOnly
+        : readOnly as bool?,
+    rawJson: Map.unmodifiable({
+      for (final e in rawJson.entries)
+        if ((e.key != 'tool_names' || identical(toolNames, liveUnset)) &&
+            (e.key != 'read_only' || identical(readOnly, liveUnset)))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// Scalar default approval behavior or a pair of selective approval filters.
@@ -183,6 +202,25 @@ final class LiveMCPApprovalFilter extends LiveMCPApproval {
 
   @override
   Map<String, dynamic> toJson() => rawJson;
+
+  /// Copies this value, retaining fields that are omitted.
+  LiveMCPApprovalFilter copyWith({
+    Object? always = liveUnset,
+    Object? never = liveUnset,
+  }) => LiveMCPApprovalFilter(
+    always: identical(always, liveUnset)
+        ? this.always
+        : always as LiveMCPToolFilter?,
+    never: identical(never, liveUnset)
+        ? this.never
+        : never as LiveMCPToolFilter?,
+    rawJson: Map.unmodifiable({
+      for (final e in rawJson.entries)
+        if ((e.key != 'always' || identical(always, liveUnset)) &&
+            (e.key != 'never' || identical(never, liveUnset)))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// MCP server configuration for a Responses-backed Live delegation.

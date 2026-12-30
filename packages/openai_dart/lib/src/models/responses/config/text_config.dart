@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import 'verbosity.dart';
 
@@ -169,4 +170,21 @@ class JsonSchemaFormat extends TextFormat {
   @override
   String toString() =>
       'JsonSchemaFormat(name: $name, description: $description, schema: $schema, strict: $strict)';
+
+  /// Copies this value, retaining fields that are omitted.
+  JsonSchemaFormat copyWith({
+    String? name,
+    Object? description = unsetCopyWithValue,
+    Map<String, dynamic>? schema,
+    Object? strict = unsetCopyWithValue,
+  }) => JsonSchemaFormat(
+    name: name ?? this.name,
+    description: identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    schema: schema ?? this.schema,
+    strict: identical(strict, unsetCopyWithValue)
+        ? this.strict
+        : strict as bool?,
+  );
 }

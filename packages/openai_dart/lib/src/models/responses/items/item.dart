@@ -2546,6 +2546,33 @@ class CustomToolCallOutputInputItem extends Item {
   @override
   String toString() =>
       'CustomToolCallOutputInputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], caller: $caller)';
+
+  /// Copies this value, retaining fields that are omitted.
+  CustomToolCallOutputInputItem copyWith({
+    Object? id = unsetCopyWithValue,
+    Object? agent = unsetCopyWithValue,
+    String? callId,
+    FunctionCallOutput? output,
+    Object? createdBy = unsetCopyWithValue,
+    Object? status = unsetCopyWithValue,
+    Object? caller = unsetCopyWithValue,
+  }) => CustomToolCallOutputInputItem(
+    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
+    agent: identical(agent, unsetCopyWithValue)
+        ? this.agent
+        : agent as AgentTag?,
+    callId: callId ?? this.callId,
+    output: output ?? this.output,
+    createdBy: identical(createdBy, unsetCopyWithValue)
+        ? this.createdBy
+        : createdBy as String?,
+    status: identical(status, unsetCopyWithValue)
+        ? this.status
+        : status as FunctionCallStatus?,
+    caller: identical(caller, unsetCopyWithValue)
+        ? this.caller
+        : caller as ToolCallCaller?,
+  );
 }
 
 /// A tool search call input item.

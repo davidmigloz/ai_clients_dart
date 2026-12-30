@@ -195,6 +195,12 @@ class ReasoningTextContent extends OutputContent {
 
   @override
   String toString() => 'ReasoningTextContent(text: $text)';
+
+  /// Replaces the text while retaining provider fields.
+  ReasoningTextContent copyWith({String? text}) => ReasoningTextContent(
+    text ?? this.text,
+    wire: editResponsesWire(this, {if (text != null) 'text'}),
+  );
 }
 
 /// Summary text content from reasoning models.

@@ -2197,6 +2197,10 @@ final threads = await client.chatkit.threads.list(user: userId);
 Pass a lifetime of 1 to 600 seconds. Use `client.chatkit.threads.items.list(threadId)`
 to inspect messages, widget definitions, client tool calls and tasks.
 Older unprefixed items still expose the original JSON and category helpers.
+Read an unfamiliar session status through `session.unrecognizedStatus`.
+Page readers check the continuation cursor whenever more rows are promised.
+Use `copyWith` for local edits. For example, `thread.copyWith(title: null)`
+clears the title and retains unrelated fields.
 
 → [ChatKit example](example/chatkit_example.dart)
 

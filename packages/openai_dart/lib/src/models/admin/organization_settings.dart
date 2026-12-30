@@ -255,6 +255,15 @@ final class OrganizationApiKeySettings extends AdminJsonValue {
     'object': object,
     'creation': creation?.toJson(),
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  OrganizationApiKeySettings copyWith({
+    Object? creation = unsetCopyWithValue,
+  }) => OrganizationApiKeySettings(
+    creation: identical(creation, unsetCopyWithValue)
+        ? this.creation
+        : creation as OrganizationApiKeyCreationSettings?,
+  );
 }
 
 /// Updates which kinds of API keys may be created.
@@ -387,6 +396,13 @@ final class OrganizationTextWatermarkingSettings extends AdminJsonValue {
     'object': object,
     'enabled_model_ids': enabledModelIds,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  OrganizationTextWatermarkingSettings copyWith({
+    List<String>? enabledModelIds,
+  }) => OrganizationTextWatermarkingSettings(
+    enabledModelIds: enabledModelIds ?? this.enabledModelIds,
+  );
 }
 
 /// The effective text watermarking configuration of a project.
@@ -425,6 +441,15 @@ final class ProjectTextWatermarkingSettings extends AdminJsonValue {
     'source': source.toJson(),
     'enabled_model_ids': enabledModelIds,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  ProjectTextWatermarkingSettings copyWith({
+    ProjectTextWatermarkingSource? source,
+    List<String>? enabledModelIds,
+  }) => ProjectTextWatermarkingSettings(
+    source: source ?? this.source,
+    enabledModelIds: enabledModelIds ?? this.enabledModelIds,
+  );
 }
 
 /// Replaces the organization default for text watermarking.
@@ -455,6 +480,15 @@ final class UpdateOrganizationTextWatermarkingRequest extends AdminJsonValue {
 
   @override
   Map<String, dynamic> toJson() => {'enabled_model_ids': ?enabledModelIds};
+
+  /// Copies this value, retaining fields that are omitted.
+  UpdateOrganizationTextWatermarkingRequest copyWith({
+    Object? enabledModelIds = unsetCopyWithValue,
+  }) => UpdateOrganizationTextWatermarkingRequest(
+    enabledModelIds: identical(enabledModelIds, unsetCopyWithValue)
+        ? this.enabledModelIds
+        : enabledModelIds as List<String>?,
+  );
 }
 
 /// Configures a project override or restores inheritance.
@@ -515,6 +549,19 @@ final class UpdateProjectTextWatermarkingRequest extends AdminJsonValue {
     if (source != null) 'source': source!.toJson(),
     'enabled_model_ids': ?enabledModelIds,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  UpdateProjectTextWatermarkingRequest copyWith({
+    Object? source = unsetCopyWithValue,
+    Object? enabledModelIds = unsetCopyWithValue,
+  }) => UpdateProjectTextWatermarkingRequest(
+    source: identical(source, unsetCopyWithValue)
+        ? this.source
+        : source as ProjectTextWatermarkingSource?,
+    enabledModelIds: identical(enabledModelIds, unsetCopyWithValue)
+        ? this.enabledModelIds
+        : enabledModelIds as List<String>?,
+  );
 }
 
 List<String> _modelList(Object? value, String context) => adminList(

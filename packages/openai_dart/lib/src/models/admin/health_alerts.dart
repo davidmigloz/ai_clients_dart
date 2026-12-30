@@ -308,6 +308,27 @@ final class HealthAlertNotifications extends _HealthValue {
     adminOptional(rawJson, 'email', 'email', adminObject);
     email?.validate();
   }
+
+  /// Replaces selected settings. Removal flags omit keys from the request.
+  HealthAlertNotifications copyWith({
+    bool? webhookEnabled,
+    bool removeWebhookEnabled = false,
+    HealthAlertEmailNotifications? email,
+    bool removeEmail = false,
+  }) {
+    final edited = toJson();
+    if (removeWebhookEnabled) {
+      edited.remove('webhook');
+    } else if (webhookEnabled != null) {
+      edited['webhook'] = {'enabled': webhookEnabled};
+    }
+    if (removeEmail) {
+      edited.remove('email');
+    } else if (email != null) {
+      edited['email'] = email.toJson();
+    }
+    return HealthAlertNotifications.fromJson(edited);
+  }
 }
 
 /// Creates an organization or project health alert rule.
@@ -343,6 +364,42 @@ final class CreateHealthAlertRuleRequest extends _HealthValue {
       adminObject(rawJson['condition'], 'Health alert condition'),
     ).validate();
     _validateOptionalRuleFields(rawJson);
+  }
+
+  /// Replaces selected settings. Removal flags omit keys from the request.
+  CreateHealthAlertRuleRequest copyWith({
+    String? name,
+    HealthAlertCondition? condition,
+    bool? enabled,
+    bool removeEnabled = false,
+    HealthAlertFilters? filters,
+    bool removeFilters = false,
+    HealthAlertNotifications? notifications,
+    bool removeNotifications = false,
+  }) {
+    final edited = toJson();
+    if (name != null) {
+      edited['name'] = name;
+    }
+    if (condition != null) {
+      edited['condition'] = condition.toJson();
+    }
+    if (removeEnabled) {
+      edited.remove('enabled');
+    } else if (enabled != null) {
+      edited['enabled'] = enabled;
+    }
+    if (removeFilters) {
+      edited.remove('filters');
+    } else if (filters != null) {
+      edited['filters'] = filters.toJson();
+    }
+    if (removeNotifications) {
+      edited.remove('notifications');
+    } else if (notifications != null) {
+      edited['notifications'] = notifications.toJson();
+    }
+    return CreateHealthAlertRuleRequest.fromJson(edited);
   }
 }
 
@@ -396,6 +453,52 @@ final class UpdateHealthAlertRuleRequest extends _HealthValue {
       }
     }
     _validateOptionalRuleFields(rawJson);
+  }
+
+  /// Replaces selected settings. Removal flags omit keys from the request.
+  UpdateHealthAlertRuleRequest copyWith({
+    int? expectedVersion,
+    String? name,
+    bool removeName = false,
+    bool? enabled,
+    bool removeEnabled = false,
+    HealthAlertCondition? condition,
+    bool removeCondition = false,
+    HealthAlertFilters? filters,
+    bool removeFilters = false,
+    HealthAlertNotifications? notifications,
+    bool removeNotifications = false,
+  }) {
+    final edited = toJson();
+    if (expectedVersion != null) {
+      edited['expected_version'] = expectedVersion;
+    }
+    if (removeName) {
+      edited.remove('name');
+    } else if (name != null) {
+      edited['name'] = name;
+    }
+    if (removeEnabled) {
+      edited.remove('enabled');
+    } else if (enabled != null) {
+      edited['enabled'] = enabled;
+    }
+    if (removeCondition) {
+      edited.remove('condition');
+    } else if (condition != null) {
+      edited['condition'] = condition.toJson();
+    }
+    if (removeFilters) {
+      edited.remove('filters');
+    } else if (filters != null) {
+      edited['filters'] = filters.toJson();
+    }
+    if (removeNotifications) {
+      edited.remove('notifications');
+    } else if (notifications != null) {
+      edited['notifications'] = notifications.toJson();
+    }
+    return UpdateHealthAlertRuleRequest.fromJson(edited);
   }
 }
 
