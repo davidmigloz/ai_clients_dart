@@ -1,0 +1,1019 @@
+baseline	final	check	level	name	message	disposition	chain	binding
+1	1	reference	warning	admin_organization_admin_api_keys	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_audit_logs	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_certificates	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_data_retention	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_external_keys	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_external_storage	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_groups	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_groups_roles	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_groups_users	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_health_alert_rules	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_health_alerts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_invites	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_api_keys	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_certificates	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_data_retention	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_groups	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_groups_roles	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_health_alert_rules	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_health_alerts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_hosted_tool_permissions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_model_permissions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_rate_limits	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_roles	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_service_accounts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_service_accounts_api_keys	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_service_tier_settings	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_spend_alerts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_spend_limit	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_text_watermarking	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_users	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_projects_users_roles	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_roles	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_spend_alerts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_spend_limit	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_text_watermarking	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_usage	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_users	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_users_roles	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_webhooks	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_webhooks_event_types	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_workload_identity_providers	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	admin_organization_workload_identity_providers_federation_rules	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_automations	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_automations_invocations	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_environments	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_environments_files	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_environments_templates	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_history_stores	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_history_stores_sessions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_memory_stores	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_memory_stores_notes	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_artifacts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_events	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_items	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_outcome_evaluations	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_subagents	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_subagents_items	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_subagents_turns	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_subagents_turns_items	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_traces	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_turns	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_sessions_turns_items	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_vaults	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_agents_vaults_credentials	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_chatkit_sessions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_chatkit_threads	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_realtime	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_realtime_sessions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_realtime_transcription_sessions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_responses	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_responses_input_items	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_responses_input_tokens	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	beta_threads	Dart resource is missing reference methods: create_and_run, create_and_run_poll, create_and_run_stream	reference	-	-
+1	1	reference	warning	beta_threads_runs	Dart resource is missing reference methods: create_and_poll, create_and_stream, poll, stream, submit_tool_outputs_and_poll, submit_tool_outputs_stream	reference	-	-
+1	1	reference	warning	beta_threads_runs_steps	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	chat_completions	Dart resource is missing reference methods: parse, stream	reference	-	-
+1	1	reference	warning	chat_completions_messages	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	containers_files_content	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	files	Dart resource is missing reference methods: create	reference	-	-
+1	1	reference	warning	fine_tuning_alpha_graders	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	fine_tuning_checkpoints_permissions	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	fine_tuning_jobs	Dart resource is missing reference methods: pause, resume	reference	-	-
+1	1	reference	warning	fine_tuning_jobs_checkpoints	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	live	Dart resource is missing reference methods: create	reference	-	-
+1	1	reference	warning	live_forks	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	live_sideband	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	realtime_calls	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	realtime_client_secrets	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	realtime_translations	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	realtime_translations_client_secrets	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	responses	Dart resource is missing reference methods: parse, stream	reference	-	-
+1	1	reference	warning	skills	Dart resource is missing reference methods: update	reference	-	-
+1	1	reference	warning	skills_content	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	skills_versions_content	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	types	Dart models are missing reference types: AllModels, AudioModel, AutoFileChunkingStrategyParam, BatchCreateParams, BatchListParams, ChatModel, CompletionCreateParams, CompletionUsage, ContainerCreateParams, ContainerCreateResponse, ContainerListParams, ContainerListResponse, ContainerRetrieveResponse, ContentProvenanceCheckCreateParams, CreateEmbeddingResponse, CustomToolInputFormat, Decision, DecisionCreateParams, DecisionInputImageParam, DecisionInputJSON, DecisionInputMessageParam, DecisionInputMessageUnionParam, DecisionInputPartUnionParam, DecisionInputTextParam, DecisionPromptCacheBreakpointParam, DecisionQuestionInputImage, DecisionQuestionInputPart, DecisionQuestionInputText, EmbeddingCreateParams, EmbeddingModel, ErrorObject, EvalCreateParams, EvalCreateResponse, EvalCustomDataSourceConfig, EvalDeleteResponse, EvalListParams, EvalListResponse, EvalRetrieveResponse, EvalStoredCompletionsDataSourceConfig, EvalUpdateParams, EvalUpdateResponse, FileChunkingStrategy, FileChunkingStrategyParam, FileContent, FileCreateParams, FileDeleted, FileListParams, FunctionParameters, Image, ImageCreateVariationParams, ImageEditParams, ImageGenerateParams, ImageInputReferenceParam, ImageModel, ImagesResponse, Metadata, ModelDeleted, ModerationCreateParams, ModerationCreateResponse, ModerationImageURLInputParam, ModerationModel, ModerationMultiModalInputParam, ModerationTextInputParam, OAuthErrorCode, OtherFileChunkingStrategyObject, Reasoning, ReconnectingEvent, ReconnectingOverrides, ResponseFormatJSONObject, ResponseFormatJSONSchema, ResponseFormatText, ResponseFormatTextGrammar, ResponseFormatTextPython, ResponsesModel, SkillCreateParams, SkillListParams, SkillUpdateParams, StaticFileChunkingStrategy, StaticFileChunkingStrategyObject, StaticFileChunkingStrategyObjectParam, StaticFileChunkingStrategyParam, SyncWebSocketConnectionOptions, UploadCompleteParams, UploadCreateParams, VectorStoreCreateParams, VectorStoreDeleted, VectorStoreListParams, VectorStoreSearchParams, VectorStoreSearchResponse, VectorStoreUpdateParams, VideoCreateCharacterParams, VideoCreateCharacterResponse, VideoCreateError, VideoCreateParams, VideoDeleteResponse, VideoDownloadContentParams, VideoEditParams, VideoExtendParams, VideoGetCharacterResponse, VideoListParams, VideoModel, VideoModelParam, VideoRemixParams, WebSocketConnectionOptions, WebsocketConnectionOptions, annotations	reference	-	-
+1	1	reference	warning	uploads_parts	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	vector_stores	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	vector_stores_file_batches	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	vector_stores_files	Reference resource has no Dart counterpart	reference	-	-
+1	1	reference	warning	videos	Dart resource is missing reference methods: create_and_poll, create_character, download_content, edit, extend, get_character, poll	reference	-	-
+1	1	schema	warning	AccessProgramsParam-2	Schema has no Dart model match	nested	AccessProgramsParam-2 <- CreateAgentSessionParams	CreateAgentSessionParams
+1	1	schema	warning	AccessProgramsResource	Schema has no Dart model match	nested	AccessProgramsResource <- SessionResource	SessionResource
+1	1	schema	warning	ActiveStatus	Schema has no Dart model match	nested	ActiveStatus <- ThreadResource	ThreadResource
+1	1	schema	warning	AdditionalTools	Matched Dart model is missing properties: type	skip	AdditionalTools	AdditionalTools
+1	1	schema	warning	AgentEnvironmentParamOpenaiHosted	Matched Dart model is missing properties: capability_directories, desktop, env, files, network, packages, plugins, setup_commands, skills	object	AgentEnvironmentParamOpenaiHosted	AgentEnvironmentParamOpenaiHosted
+1	1	schema	warning	AgentEnvironmentSkillResourceSkillReference	Matched Dart model is missing properties: type	object	AgentEnvironmentSkillResourceSkillReference	AgentEnvironmentSkillResourceSkillReference
+1	1	schema	warning	AgentToolConfigParamHistory	Schema has no Dart model match	nested	AgentToolConfigParamHistory <- AgentToolConfigParam	AgentToolConfigParam
+1	1	schema	warning	AgentToolConfigParamMemory	Schema has no Dart model match	nested	AgentToolConfigParamMemory <- AgentToolConfigParam	AgentToolConfigParam
+1	1	schema	warning	AgentToolResourceHistory	Schema has no Dart model match	nested	AgentToolResourceHistory <- AgentToolResource	AgentToolResource
+1	1	schema	warning	AgentToolResourceMemory	Schema has no Dart model match	nested	AgentToolResourceMemory <- AgentToolResource	AgentToolResource
+1	1	schema	warning	AlertDimensions	Schema has no Dart model match	nested	AlertDimensions <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	AlertRuleNotifications	Matched Dart model is missing properties: webhook	object	AlertRuleNotifications	AlertRuleNotifications
+1	1	schema	warning	AlertRuleNotificationsParams	Matched Dart model is missing properties: webhook	object	AlertRuleNotificationsParams	AlertRuleNotificationsParams
+1	1	schema	warning	AlertWindow	Schema has no Dart model match	nested	AlertWindow <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	ApiKeyCreationAllowance	Schema has no Dart model match	nested	ApiKeyCreationAllowance <- ApiKeyCreationSettings <- OrganizationApiKeySettingsResource	OrganizationApiKeySettingsResource
+1	1	schema	warning	ApiKeyCreationAllowanceInputParam	Schema has no Dart model match	unmapped	ApiKeyCreationAllowanceInputParam	-
+1	1	schema	warning	ApiKeyCreationSettings	Schema has no Dart model match	nested	ApiKeyCreationSettings <- OrganizationApiKeySettingsResource	OrganizationApiKeySettingsResource
+1	1	schema	warning	ApiKeyCreationSettingsInputParam	Schema has no Dart model match	unmapped	ApiKeyCreationSettingsInputParam	-
+1	1	schema	warning	ApiKeyExpiryPolicySource	Schema has no Dart model match	nested	ApiKeyExpiryPolicySource <- EffectiveApiKeyExpiryLimit	EffectiveApiKeyExpiryLimit
+1	1	schema	warning	ApiKeySpendLimitBody	Matched Dart model is missing properties: enforcement	object	ApiKeySpendLimitBody	ApiKeySpendLimitBody
+1	1	schema	warning	ApiKeySpendLimitEnforcementStatus	Schema has no Dart model match	nested	ApiKeySpendLimitEnforcementStatus <- ApiKeySpendLimitEnforcementBody	ApiKeySpendLimitEnforcementBody
+1	1	schema	warning	ApplyPatchCallOutputStatus	Schema has no Dart model match	nested	ApplyPatchCallOutputStatus <- ApplyPatchToolCallOutput	ApplyPatchToolCallOutput
+1	1	schema	warning	ApplyPatchCallStatus	Schema has no Dart model match	nested	ApplyPatchCallStatus <- ApplyPatchToolCall	ApplyPatchToolCall
+1	1	schema	warning	ApplyPatchCreateFileOperation	Schema has no Dart model match	nested	ApplyPatchCreateFileOperation <- ApplyPatchToolCall	ApplyPatchToolCall
+1	1	schema	warning	ApplyPatchDeleteFileOperation	Schema has no Dart model match	nested	ApplyPatchDeleteFileOperation <- ApplyPatchToolCall	ApplyPatchToolCall
+1	1	schema	warning	ApplyPatchToolCall	Matched Dart model is missing properties: call_id, caller, created_by, id, operation, status, type	sealed_variant	ApplyPatchToolCall	ApplyPatchToolCall
+1	1	schema	warning	ApplyPatchToolCallOutput	Matched Dart model is missing properties: call_id, caller, created_by, id, output, status, type	sealed_variant	ApplyPatchToolCallOutput	ApplyPatchToolCallOutput
+1	1	schema	warning	ApplyPatchToolParam	Matched Dart model is missing properties: type	sealed_variant	ApplyPatchToolParam	ApplyPatchToolParam
+1	1	schema	warning	ApplyPatchUpdateFileOperation	Schema has no Dart model match	nested	ApplyPatchUpdateFileOperation <- ApplyPatchToolCall	ApplyPatchToolCall
+1	1	schema	warning	AssistantMessageItem	Matched Dart model is missing properties: created_at, object, thread_id	object	AssistantMessageItem	AssistantMessageItem
+1	1	schema	warning	AssistantStreamEvent	Schema has no Dart model match	unmapped	AssistantStreamEvent	-
+1	1	schema	warning	AssistantSupportedModels	Schema has no Dart model match	unmapped	AssistantSupportedModels	-
+1	1	schema	warning	AssistantTextParam	Schema has no Dart model match	nested	AssistantTextParam <- SessionMessageParamAssistant <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	AssistantToolsCode	Matched Dart model is missing properties: type	sealed_variant	AssistantToolsCode	AssistantToolsCode
+1	1	schema	warning	AssistantToolsFileSearch	Matched Dart model is missing properties: type	sealed_variant	AssistantToolsFileSearch	AssistantToolsFileSearch
+1	1	schema	warning	AssistantToolsFileSearchTypeOnly	Schema has no Dart model match	unmapped	AssistantToolsFileSearchTypeOnly	-
+1	1	schema	warning	AssistantToolsFunction	Matched Dart model is missing properties: type	sealed_variant	AssistantToolsFunction	AssistantToolsFunction
+1	1	schema	warning	AssistantsApiResponseFormatOption	Schema has no Dart model match	nested	AssistantsApiResponseFormatOption <- AssistantObject	AssistantObject
+1	1	schema	warning	AssistantsApiToolChoiceOption	Schema has no Dart model match	nested	AssistantsApiToolChoiceOption <- RunObject	RunObject
+1	1	schema	warning	AssistantsNamedToolChoice	Schema has no Dart model match	nested	AssistantsNamedToolChoice <- AssistantsApiToolChoiceOption <- RunObject	RunObject
+1	1	schema	warning	Attachment	Schema has no Dart model match	nested	Attachment <- UserMessageItem	UserMessageItem
+1	1	schema	warning	AttachmentType	Schema has no Dart model match	nested	AttachmentType <- Attachment <- UserMessageItem	UserMessageItem
+1	1	schema	warning	AudioTranscription	Schema has no Dart model match	nested	AudioTranscription <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	AuditLog	Matched Dart model is missing properties: api_key.created, api_key.deleted, api_key.updated, certificate.created, certificate.deleted, certificate.updated, certificates.activated, certificates.deactivated, checkpoint.permission.created, checkpoint.permission.deleted, external_key.registered, external_key.removed, external_storage.registered, external_storage.removed, group.created, group.deleted, group.updated, invite.accepted, invite.deleted, invite.sent, ip_allowlist.config.activated, ip_allowlist.config.deactivated, ip_allowlist.created, ip_allowlist.deleted, ip_allowlist.updated, login.failed, login.succeeded, logout.failed, logout.succeeded, organization.updated, project.archived, project.created, project.deleted, project.updated, rate_limit.deleted, rate_limit.updated, role.assignment.created, role.assignment.deleted, role.bound_to_resource, role.created, role.deleted, role.unbound_from_resource, role.updated, scim.disabled, scim.enabled, service_account.created, service_account.deleted, service_account.updated, user.added, user.deleted, user.updated, workload_identity_provider.created, workload_identity_provider.deleted, workload_identity_provider.updated, workload_identity_provider_mapping.created, workload_identity_provider_mapping.deleted, workload_identity_provider_mapping.updated	object	AuditLog	AuditLog
+1	1	schema	warning	AuditLogEventType	Schema has no Dart model match	skip	AuditLogEventType	AuditLogEventType
+1	1	schema	warning	AutoChunkingStrategyRequestParam	Schema has no Dart model match	nested	AutoChunkingStrategyRequestParam <- CreateVectorStoreRequest	CreateVectorStoreRequest
+1	1	schema	warning	AutoCodeInterpreterToolParam	Matched Dart model is missing properties: type	sealed_variant	AutoCodeInterpreterToolParam	AutoCodeInterpreterToolParam
+1	1	schema	warning	BetaAdditionalTools	Schema has no Dart model match	nested	BetaAdditionalTools <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaAdditionalToolsItemParam	Schema has no Dart model match	nested	BetaAdditionalToolsItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaAgentMessage	Schema has no Dart model match	nested	BetaAgentMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaAgentMessageItemParam	Schema has no Dart model match	nested	BetaAgentMessageItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaAnnotation	Schema has no Dart model match	nested	BetaAnnotation <- BetaResponseOutputTextAnnotationAddedEvent	BetaResponseOutputTextAnnotationAddedEvent
+1	1	schema	warning	BetaApplyPatchCallOutputStatus	Schema has no Dart model match	nested	BetaApplyPatchCallOutputStatus <- BetaApplyPatchToolCallOutput	BetaApplyPatchToolCallOutput
+1	1	schema	warning	BetaApplyPatchCallOutputStatusParam	Schema has no Dart model match	nested	BetaApplyPatchCallOutputStatusParam <- BetaApplyPatchToolCallOutputItemParam	BetaApplyPatchToolCallOutputItemParam
+1	1	schema	warning	BetaApplyPatchCallStatus	Schema has no Dart model match	nested	BetaApplyPatchCallStatus <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaApplyPatchCallStatusParam	Schema has no Dart model match	nested	BetaApplyPatchCallStatusParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaApplyPatchCreateFileOperation	Schema has no Dart model match	nested	BetaApplyPatchCreateFileOperation <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaApplyPatchCreateFileOperationParam	Schema has no Dart model match	nested	BetaApplyPatchCreateFileOperationParam <- BetaApplyPatchOperationParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaApplyPatchDeleteFileOperation	Schema has no Dart model match	nested	BetaApplyPatchDeleteFileOperation <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaApplyPatchDeleteFileOperationParam	Schema has no Dart model match	nested	BetaApplyPatchDeleteFileOperationParam <- BetaApplyPatchOperationParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaApplyPatchOperationParam	Schema has no Dart model match	nested	BetaApplyPatchOperationParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaApplyPatchToolCall	Matched Dart model is missing properties: agent, call_id, caller, created_by, id, operation, status, type	sealed_variant	BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaApplyPatchToolCallOutput	Matched Dart model is missing properties: agent, call_id, caller, created_by, id, output, status, type	sealed_variant	BetaApplyPatchToolCallOutput	BetaApplyPatchToolCallOutput
+1	1	schema	warning	BetaApplyPatchToolParam	Matched Dart model is missing properties: type	sealed_variant	BetaApplyPatchToolParam	BetaApplyPatchToolParam
+1	1	schema	warning	BetaApplyPatchUpdateFileOperation	Schema has no Dart model match	nested	BetaApplyPatchUpdateFileOperation <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaApplyPatchUpdateFileOperationParam	Schema has no Dart model match	nested	BetaApplyPatchUpdateFileOperationParam <- BetaApplyPatchOperationParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaApproximateLocation	Schema has no Dart model match	nested	BetaApproximateLocation <- BetaWebSearchPreviewTool	BetaWebSearchPreviewTool
+1	1	schema	warning	BetaAutoCodeInterpreterToolParam	Matched Dart model is missing properties: type	sealed_variant	BetaAutoCodeInterpreterToolParam	BetaAutoCodeInterpreterToolParam
+1	1	schema	warning	BetaCallableToolAllowedCaller	Schema has no Dart model match	nested	BetaCallableToolAllowedCaller <- BetaApplyPatchToolParam	BetaApplyPatchToolParam
+1	1	schema	warning	BetaClickButtonType	Schema has no Dart model match	nested	BetaClickButtonType <- BetaClickParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaClickParam	Schema has no Dart model match	nested	BetaClickParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaClockCall	Schema has no Dart model match	nested	BetaClockCall <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaClockCallItemParam	Schema has no Dart model match	nested	BetaClockCallItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaClockCallOutput	Schema has no Dart model match	nested	BetaClockCallOutput <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaClockCallOutputItemParam	Schema has no Dart model match	nested	BetaClockCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaCodeInterpreterOutputImage	Schema has no Dart model match	nested	BetaCodeInterpreterOutputImage <- BetaCodeInterpreterToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaCodeInterpreterOutputLogs	Schema has no Dart model match	nested	BetaCodeInterpreterOutputLogs <- BetaCodeInterpreterToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaCodeInterpreterTool	Schema has no Dart model match	nested	BetaCodeInterpreterTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaCodeInterpreterToolCall	Schema has no Dart model match	nested	BetaCodeInterpreterToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaCompactionBody	Schema has no Dart model match	nested	BetaCompactionBody <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaCompactionSummaryItemParam	Schema has no Dart model match	nested	BetaCompactionSummaryItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaCompactionTriggerItemParam	Schema has no Dart model match	nested	BetaCompactionTriggerItemParam <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaComparisonFilter	Schema has no Dart model match	nested	BetaComparisonFilter <- BetaFilters <- BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaCompoundFilter	Schema has no Dart model match	nested	BetaCompoundFilter <- BetaFilters <- BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaComputerAction	Schema has no Dart model match	nested	BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaComputerActionList	Schema has no Dart model match	nested	BetaComputerActionList <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaComputerCallOutputItemParam	Schema has no Dart model match	nested	BetaComputerCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	0	schema	warning	BetaComputerCallOutputStatus	Schema has no Dart model match	enum	BetaComputerCallOutputStatus	BetaComputerCallOutputStatus
+1	1	schema	warning	BetaComputerCallSafetyCheckParam	Schema has no Dart model match	nested	BetaComputerCallSafetyCheckParam <- BetaComputerToolCallOutput <- BetaComputerToolCallOutputResource	BetaComputerToolCallOutputResource
+1	1	schema	warning	BetaComputerEnvironment	Schema has no Dart model match	nested	BetaComputerEnvironment <- BetaComputerUsePreviewTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaComputerScreenshotContent	Schema has no Dart model match	nested	BetaComputerScreenshotContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaComputerScreenshotImage	Schema has no Dart model match	nested	BetaComputerScreenshotImage <- BetaComputerToolCallOutput <- BetaComputerToolCallOutputResource	BetaComputerToolCallOutputResource
+1	1	schema	warning	BetaComputerTool	Schema has no Dart model match	nested	BetaComputerTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaComputerToolCall	Schema has no Dart model match	nested	BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaComputerToolCallOutput	Schema has no Dart model match	nested	BetaComputerToolCallOutput <- BetaComputerToolCallOutputResource	BetaComputerToolCallOutputResource
+1	0	schema	warning	BetaComputerToolCallOutputResource	Schema has no Dart model match	object	BetaComputerToolCallOutputResource	BetaComputerToolCallOutputResource
+1	1	schema	warning	BetaComputerUsePreviewTool	Schema has no Dart model match	nested	BetaComputerUsePreviewTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaContainerFileCitationBody	Schema has no Dart model match	nested	BetaContainerFileCitationBody <- BetaAnnotation <- BetaResponseOutputTextAnnotationAddedEvent	BetaResponseOutputTextAnnotationAddedEvent
+1	1	schema	warning	BetaContainerFileCitationParam	Schema has no Dart model match	nested	BetaContainerFileCitationParam <- BetaOutputTextContentParam <- BetaMultiAgentCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaContextManagementParam	Schema has no Dart model match	nested	BetaContextManagementParam <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaConversationParam	Schema has no Dart model match	nested	BetaConversationParam <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaCoordParam	Schema has no Dart model match	nested	BetaCoordParam <- BetaDragParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaCreateModelResponseProperties	Schema has no Dart model match	nested	BetaCreateModelResponseProperties <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaCreateResponse	Matched Dart model is missing properties: prompt, user	object	BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaCreateResponseProperties	Schema has no Dart model match	nested	BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaCurrentTimeReminder	Schema has no Dart model match	nested	BetaCurrentTimeReminder <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaCurrentTimeReminderItemParam	Schema has no Dart model match	nested	BetaCurrentTimeReminderItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaCustomGrammarFormatParam	Schema has no Dart model match	nested	BetaCustomGrammarFormatParam <- BetaCustomToolParam	BetaCustomToolParam
+1	1	schema	warning	BetaCustomTextFormatParam	Schema has no Dart model match	nested	BetaCustomTextFormatParam <- BetaCustomToolParam	BetaCustomToolParam
+1	1	schema	warning	BetaCustomToolCallOutput	Schema has no Dart model match	nested	BetaCustomToolCallOutput <- BetaCustomToolCallOutputResource	BetaCustomToolCallOutputResource
+1	0	schema	warning	BetaCustomToolCallOutputResource	Schema has no Dart model match	object	BetaCustomToolCallOutputResource	BetaCustomToolCallOutputResource
+1	1	schema	warning	BetaDetailEnum	Schema has no Dart model match	nested	BetaDetailEnum <- BetaInputImageContentParamAutoParam	SteeringContent:BetaInputImageContentParamAutoParam
+1	1	schema	warning	BetaDirectToolCallCaller	Schema has no Dart model match	nested	BetaDirectToolCallCaller <- BetaToolCallCaller <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaDirectToolCallCallerParam	Schema has no Dart model match	nested	BetaDirectToolCallCallerParam <- BetaToolCallCallerParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaDoubleClickAction	Schema has no Dart model match	nested	BetaDoubleClickAction <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaDragParam	Schema has no Dart model match	nested	BetaDragParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaEasyInputMessage	Schema has no Dart model match	nested	BetaEasyInputMessage <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaEmptyModelParam	Schema has no Dart model match	nested	BetaEmptyModelParam <- BetaToolSearchCallItemParam	BetaToolSearchCallItemParam
+1	1	schema	warning	BetaEncryptedContent	Schema has no Dart model match	nested	BetaEncryptedContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaEncryptedContentParam	Schema has no Dart model match	nested	BetaEncryptedContentParam <- BetaAgentMessageItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaExperimentalReasoning	Schema has no Dart model match	nested	BetaExperimentalReasoning <- BetaResponseConfigurationUpdate	BetaResponseConfigurationUpdate
+1	1	schema	warning	BetaExperimentalReasoningParam	Schema has no Dart model match	nested	BetaExperimentalReasoningParam <- BetaResponseConfigurationUpdateItemParam	BetaResponseConfigurationUpdateItemParam
+1	1	schema	warning	BetaFileCitationBody	Schema has no Dart model match	nested	BetaFileCitationBody <- BetaAnnotation <- BetaResponseOutputTextAnnotationAddedEvent	BetaResponseOutputTextAnnotationAddedEvent
+1	1	schema	warning	BetaFileCitationParam	Schema has no Dart model match	nested	BetaFileCitationParam <- BetaOutputTextContentParam <- BetaMultiAgentCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	0	schema	warning	BetaFileDetailEnum	Schema has no Dart model match	enum	BetaFileDetailEnum	BetaFileDetailEnum
+1	0	schema	warning	BetaFileInputDetail	Schema has no Dart model match	enum	BetaFileInputDetail	BetaFileInputDetail
+1	1	schema	warning	BetaFilePath	Schema has no Dart model match	nested	BetaFilePath <- BetaAnnotation <- BetaResponseOutputTextAnnotationAddedEvent	BetaResponseOutputTextAnnotationAddedEvent
+1	1	schema	warning	BetaFileSearchTool	Schema has no Dart model match	nested	BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaFileSearchToolCall	Schema has no Dart model match	nested	BetaFileSearchToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaFilters	Schema has no Dart model match	nested	BetaFilters <- BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaFunctionAndCustomToolCallOutput	Schema has no Dart model match	nested	BetaFunctionAndCustomToolCallOutput <- BetaCustomToolCallOutput <- BetaCustomToolCallOutputResource	BetaCustomToolCallOutputResource
+1	1	schema	warning	BetaFunctionCallItemStatus	Schema has no Dart model match	nested	BetaFunctionCallItemStatus <- BetaFunctionCallOutputItemParam	BetaFunctionCallOutputItemParam
+1	1	schema	warning	BetaFunctionCallOutputItemParam	Matched Dart model is missing properties: type	sealed_variant	BetaFunctionCallOutputItemParam	BetaFunctionCallOutputItemParam
+1	0	schema	warning	BetaFunctionCallOutputStatusEnum	Schema has no Dart model match	enum	BetaFunctionCallOutputStatusEnum	BetaFunctionCallOutputStatusEnum
+1	1	schema	warning	BetaFunctionCallStatus	Schema has no Dart model match	nested	BetaFunctionCallStatus <- BetaCustomToolCallResource	BetaCustomToolCallResource
+1	1	schema	warning	BetaFunctionShellCallOutputOutcomeParam	Schema has no Dart model match	nested	BetaFunctionShellCallOutputOutcomeParam <- BetaFunctionShellCallOutputContentParam	BetaFunctionShellCallOutputContentParam
+1	1	schema	warning	BetaFunctionToolCallOutput	Schema has no Dart model match	nested	BetaFunctionToolCallOutput <- BetaFunctionToolCallOutputResource	BetaFunctionToolCallOutputResource
+0	1	schema	warning	BetaFunctionToolCallOutputResource	Matched Dart model is missing properties: agent, call_id, caller, name, namespace	object	BetaFunctionToolCallOutputResource	BetaFunctionToolCallOutputResource
+1	0	schema	warning	BetaFunctionToolCallOutputResource	Schema has no Dart model match	object	BetaFunctionToolCallOutputResource	BetaFunctionToolCallOutputResource
+1	1	schema	warning	BetaFunctionToolParam	Schema has no Dart model match	nested	BetaFunctionToolParam <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaGrammarSyntax1	Schema has no Dart model match	nested	BetaGrammarSyntax1 <- BetaCustomGrammarFormatParam <- BetaCustomToolParam	BetaCustomToolParam
+1	1	schema	warning	BetaHTTPError	Matched Dart model is missing properties: type	sealed_variant	BetaHTTPError	BetaHTTPError
+1	1	schema	warning	BetaHybridSearchOptions	Schema has no Dart model match	nested	BetaHybridSearchOptions <- BetaRankingOptions <- BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaImageBackground	Schema has no Dart model match	nested	BetaImageBackground <- BetaImageGenToolCall	BetaImageGenToolCall
+1	1	schema	warning	BetaImageDetail	Schema has no Dart model match	nested	BetaImageDetail <- BetaInputImageContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaImageGenActionEnum	Schema has no Dart model match	nested	BetaImageGenActionEnum <- BetaImageGenTool	BetaImageGenTool
+1	1	schema	warning	BetaImageGenTool	Matched Dart model is missing properties: type	sealed_variant	BetaImageGenTool	BetaImageGenTool
+1	1	schema	warning	BetaImageGenToolCall	Matched Dart model is missing properties: type	sealed_variant	BetaImageGenToolCall	BetaImageGenToolCall
+1	1	schema	warning	BetaIncludeEnum	Schema has no Dart model match	nested	BetaIncludeEnum <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaInputAudioContent	Matched Dart model is missing properties: type	object	BetaInputAudioContent	BetaInputAudioContent
+1	1	schema	warning	BetaInputAudioFormat	Schema has no Dart model match	nested	BetaInputAudioFormat <- BetaInputAudioFileParam	BetaInputAudioFileParam
+1	1	schema	warning	BetaInputContent	Schema has no Dart model match	nested	BetaInputContent <- BetaInputMessageContentList <- BetaEasyInputMessage <- BetaInputItem <- BetaResponse	BetaResponse
+1	0	schema	warning	BetaInputFileContent	Schema has no Dart model match	object	BetaInputFileContent	BetaInputFileContent
+1	1	schema	warning	BetaInputImageContent	Schema has no Dart model match	nested	BetaInputImageContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaInputItem	Schema has no Dart model match	nested	BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaInputMessage	Schema has no Dart model match	nested	BetaInputMessage <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaInputMessageContentList	Schema has no Dart model match	nested	BetaInputMessageContentList <- BetaEasyInputMessage <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaInputMessageResource	Schema has no Dart model match	nested	BetaInputMessageResource <- BetaItemResource <- BetaResponseItemList	BetaResponseItemList
+1	1	schema	warning	BetaInputParam	Schema has no Dart model match	nested	BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaInputTextContent	Schema has no Dart model match	nested	BetaInputTextContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaInputVideoReference	Schema has no Dart model match	nested	BetaInputVideoReference <- BetaReturnedInputContent <- BetaInputMessageResource <- BetaItemResource <- BetaResponseItemList	BetaResponseItemList
+1	1	schema	warning	BetaItem	Schema has no Dart model match	nested	BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaItemField	Schema has no Dart model match	nested	BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaItemReferenceParam	Schema has no Dart model match	nested	BetaItemReferenceParam <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaItemResource	Schema has no Dart model match	nested	BetaItemResource <- BetaResponseItemList	BetaResponseItemList
+1	1	schema	warning	BetaKeyPressAction	Schema has no Dart model match	nested	BetaKeyPressAction <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaLogProb	Schema has no Dart model match	nested	BetaLogProb <- BetaOutputTextContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMCPApprovalRequest	Matched Dart model is missing properties: type	sealed_variant	BetaMCPApprovalRequest	BetaMCPApprovalRequest
+1	1	schema	warning	BetaMCPApprovalResponse	Schema has no Dart model match	nested	BetaMCPApprovalResponse <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaMCPApprovalResponseResource	Matched Dart model is missing properties: type	sealed_variant	BetaMCPApprovalResponseResource	BetaMCPApprovalResponseResource
+1	1	schema	warning	BetaMCPListTools	Matched Dart model is missing properties: type	sealed_variant	BetaMCPListTools	BetaMCPListTools
+1	1	schema	warning	BetaMCPProtocolError	Matched Dart model is missing properties: type	sealed_variant	BetaMCPProtocolError	BetaMCPProtocolError
+1	1	schema	warning	BetaMCPTool	Matched Dart model is missing properties: type	object	BetaMCPTool	BetaMCPTool
+1	1	schema	warning	BetaMCPToolCall	Matched Dart model is missing properties: type	sealed_variant	BetaMCPToolCall	BetaMCPToolCall
+1	1	schema	warning	BetaMCPToolExecutionError	Matched Dart model is missing properties: type	sealed_variant	BetaMCPToolExecutionError	BetaMCPToolExecutionError
+1	1	schema	warning	BetaMessage	Schema has no Dart model match	nested	BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMessagePhase	Schema has no Dart model match	nested	BetaMessagePhase <- BetaEasyInputMessage <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaMessagePhase-2	Schema has no Dart model match	nested	BetaMessagePhase-2 <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMessageRole	Schema has no Dart model match	nested	BetaMessageRole <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMessageStatus	Schema has no Dart model match	nested	BetaMessageStatus <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMetadata	Schema has no Dart model match	nested	BetaMetadata <- BetaModelResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaModelIdsCompaction	Schema has no Dart model match	nested	BetaModelIdsCompaction <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaModelIdsResponses	Schema has no Dart model match	nested	BetaModelIdsResponses <- BetaModelIdsCompaction <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaModelIdsShared	Schema has no Dart model match	nested	BetaModelIdsShared <- BetaModelIdsResponses <- BetaModelIdsCompaction <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaModelResponseProperties	Schema has no Dart model match	nested	BetaModelResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaModeration	Schema has no Dart model match	nested	BetaModeration <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaModerationConfigParam	Schema has no Dart model match	nested	BetaModerationConfigParam <- BetaModerationPolicyParam <- BetaModerationParam <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaModerationErrorBody	Schema has no Dart model match	nested	BetaModerationErrorBody <- BetaModeration <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaModerationInputType	Schema has no Dart model match	nested	BetaModerationInputType <- BetaModerationResultBody <- BetaModeration <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaModerationMode	Schema has no Dart model match	nested	BetaModerationMode <- BetaModerationConfigParam <- BetaModerationPolicyParam <- BetaModerationParam <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaModerationParam	Schema has no Dart model match	nested	BetaModerationParam <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaModerationPolicyParam	Schema has no Dart model match	nested	BetaModerationPolicyParam <- BetaModerationParam <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaModerationResultBody	Schema has no Dart model match	nested	BetaModerationResultBody <- BetaModeration <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaMoveParam	Schema has no Dart model match	nested	BetaMoveParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMultiAgentAction1	Schema has no Dart model match	nested	BetaMultiAgentAction1 <- BetaMultiAgentCallItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaMultiAgentCall	Schema has no Dart model match	nested	BetaMultiAgentCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMultiAgentCallItemParam	Schema has no Dart model match	nested	BetaMultiAgentCallItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaMultiAgentCallOutput	Schema has no Dart model match	nested	BetaMultiAgentCallOutput <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaMultiAgentCallOutputItemParam	Schema has no Dart model match	nested	BetaMultiAgentCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaOutputContent	Schema has no Dart model match	nested	BetaOutputContent <- BetaResponseContentPartAddedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaOutputItem	Schema has no Dart model match	nested	BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaOutputMessage	Schema has no Dart model match	nested	BetaOutputMessage <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaOutputMessageContent	Schema has no Dart model match	nested	BetaOutputMessageContent <- BetaOutputMessage <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaOutputTextContent	Schema has no Dart model match	nested	BetaOutputTextContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaOutputTextContentParam	Schema has no Dart model match	nested	BetaOutputTextContentParam <- BetaMultiAgentCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaPersistentReasoning	Schema has no Dart model match	nested	BetaPersistentReasoning <- BetaExperimentalReasoning <- BetaResponseConfigurationUpdate	BetaResponseConfigurationUpdate
+1	1	schema	warning	BetaPersistentReasoningParam	Schema has no Dart model match	nested	BetaPersistentReasoningParam <- BetaExperimentalReasoningParam <- BetaResponseConfigurationUpdateItemParam	BetaResponseConfigurationUpdateItemParam
+1	1	schema	warning	BetaPersonalityEnum	Schema has no Dart model match	unmapped	BetaPersonalityEnum	-
+1	1	schema	warning	BetaProgram	Schema has no Dart model match	nested	BetaProgram <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaProgramItemParam	Schema has no Dart model match	nested	BetaProgramItemParam <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaProgramOutput	Schema has no Dart model match	nested	BetaProgramOutput <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaProgramOutputItemParam	Schema has no Dart model match	nested	BetaProgramOutputItemParam <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaProgramOutputItemStatus	Schema has no Dart model match	nested	BetaProgramOutputItemStatus <- BetaProgramOutputItemParam <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaProgramOutputStatus	Schema has no Dart model match	nested	BetaProgramOutputStatus <- BetaProgramOutput <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaProgramToolCallCaller	Schema has no Dart model match	nested	BetaProgramToolCallCaller <- BetaToolCallCaller <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaProgramToolCallCallerParam	Schema has no Dart model match	nested	BetaProgramToolCallCallerParam <- BetaToolCallCallerParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaProgrammaticToolCallingParam	Schema has no Dart model match	nested	BetaProgrammaticToolCallingParam <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaPrompt	Schema has no Dart model match	nested	BetaPrompt <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaRankerVersionType	Schema has no Dart model match	nested	BetaRankerVersionType <- BetaRankingOptions <- BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaRankingOptions	Schema has no Dart model match	nested	BetaRankingOptions <- BetaFileSearchTool <- BetaConfigurationToolDefinition	BetaConfigurationToolDefinition
+1	1	schema	warning	BetaReasoning	Schema has no Dart model match	nested	BetaReasoning <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaReasoningContextEffectiveEnum	Schema has no Dart model match	nested	BetaReasoningContextEffectiveEnum <- Betacontext <- BetaResolvedReasoning <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaReasoningDeadline	Schema has no Dart model match	nested	BetaReasoningDeadline <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaReasoningDeadlineItemParam	Schema has no Dart model match	nested	BetaReasoningDeadlineItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaReasoningDeadlineReason	Schema has no Dart model match	nested	BetaReasoningDeadlineReason <- BetaReasoningDeadline <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaReasoningEffort	Schema has no Dart model match	nested	BetaReasoningEffort <- BetaResponseConfigurationUpdate	BetaResponseConfigurationUpdate
+1	1	schema	warning	BetaReasoningModeEnum	Schema has no Dart model match	nested	BetaReasoningModeEnum <- BetaReasoning <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaReasoningSummaryEnum	Schema has no Dart model match	nested	BetaReasoningSummaryEnum <- Betagenerate_summary <- BetaResolvedReasoning <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaReasoningTextContent	Matched Dart model is missing properties: type	sealed_variant	BetaReasoningTextContent	BetaResponsesReasoningTextContent
+1	1	schema	warning	BetaRefusalContent	Schema has no Dart model match	nested	BetaRefusalContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaReplayTool	Schema has no Dart model match	nested	BetaReplayTool <- BetaToolSearchOutput	BetaToolSearchOutput
+1	1	schema	warning	BetaResolvedReasoning	Schema has no Dart model match	nested	BetaResolvedReasoning <- BetaResponse	BetaResponse
+0	1	schema	warning	BetaResponse	Matched Dart model is missing properties: prompt	object	BetaResponse	BetaResponse
+1	0	schema	warning	BetaResponse	Matched Dart model is missing properties: prompt, user	object	BetaResponse	BetaResponse
+1	1	schema	warning	BetaResponseAudioDeltaEvent	Schema has no Dart model match	nested	BetaResponseAudioDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseAudioDoneEvent	Schema has no Dart model match	nested	BetaResponseAudioDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseAudioTranscriptDeltaEvent	Schema has no Dart model match	nested	BetaResponseAudioTranscriptDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseAudioTranscriptDoneEvent	Schema has no Dart model match	nested	BetaResponseAudioTranscriptDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCodeInterpreterCallCodeDeltaEvent	Schema has no Dart model match	nested	BetaResponseCodeInterpreterCallCodeDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCodeInterpreterCallCodeDoneEvent	Schema has no Dart model match	nested	BetaResponseCodeInterpreterCallCodeDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCodeInterpreterCallCompletedEvent	Schema has no Dart model match	nested	BetaResponseCodeInterpreterCallCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCodeInterpreterCallInProgressEvent	Schema has no Dart model match	nested	BetaResponseCodeInterpreterCallInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCodeInterpreterCallInterpretingEvent	Schema has no Dart model match	nested	BetaResponseCodeInterpreterCallInterpretingEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCompletedEvent	Schema has no Dart model match	nested	BetaResponseCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseContentPartAddedEvent	Schema has no Dart model match	nested	BetaResponseContentPartAddedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseContentPartDoneEvent	Schema has no Dart model match	nested	BetaResponseContentPartDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseContextTool	Schema has no Dart model match	unmapped	BetaResponseContextTool	-
+1	1	schema	warning	BetaResponseCreatedEvent	Schema has no Dart model match	nested	BetaResponseCreatedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCustomToolCallInputDeltaEvent	Schema has no Dart model match	nested	BetaResponseCustomToolCallInputDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseCustomToolCallInputDoneEvent	Schema has no Dart model match	nested	BetaResponseCustomToolCallInputDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseErrorCode	Schema has no Dart model match	nested	BetaResponseErrorCode <- BetaResponseError	BetaResponseError
+1	1	schema	warning	BetaResponseFailedEvent	Schema has no Dart model match	nested	BetaResponseFailedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseFileSearchCallCompletedEvent	Schema has no Dart model match	nested	BetaResponseFileSearchCallCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseFileSearchCallInProgressEvent	Schema has no Dart model match	nested	BetaResponseFileSearchCallInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseFileSearchCallSearchingEvent	Schema has no Dart model match	nested	BetaResponseFileSearchCallSearchingEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseFormatJsonObject	Matched Dart model is missing properties: type	sealed_variant	BetaResponseFormatJsonObject	BetaResponsesResponseFormatJsonObject
+1	1	schema	warning	BetaResponseFormatJsonSchemaSchema	Schema has no Dart model match	nested	BetaResponseFormatJsonSchemaSchema <- BetaTextResponseFormatJsonSchema	BetaResponsesTextResponseFormatJsonSchema
+1	1	schema	warning	BetaResponseFormatText	Matched Dart model is missing properties: type	sealed_variant	BetaResponseFormatText	BetaResponsesResponseFormatText
+1	1	schema	warning	BetaResponseFunctionCallArgumentsDeltaEvent	Schema has no Dart model match	nested	BetaResponseFunctionCallArgumentsDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseFunctionCallArgumentsDoneEvent	Schema has no Dart model match	nested	BetaResponseFunctionCallArgumentsDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseImageGenCallCompletedEvent	Schema has no Dart model match	nested	BetaResponseImageGenCallCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseImageGenCallGeneratingEvent	Schema has no Dart model match	nested	BetaResponseImageGenCallGeneratingEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseImageGenCallInProgressEvent	Schema has no Dart model match	nested	BetaResponseImageGenCallInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseImageGenCallPartialImageEvent	Schema has no Dart model match	nested	BetaResponseImageGenCallPartialImageEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseInProgressEvent	Schema has no Dart model match	nested	BetaResponseInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseIncompleteEvent	Schema has no Dart model match	nested	BetaResponseIncompleteEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseLogProb	Schema has no Dart model match	nested	BetaResponseLogProb <- BetaResponseTextDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPCallArgumentsDeltaEvent	Schema has no Dart model match	nested	BetaResponseMCPCallArgumentsDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPCallArgumentsDoneEvent	Schema has no Dart model match	nested	BetaResponseMCPCallArgumentsDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPCallCompletedEvent	Schema has no Dart model match	nested	BetaResponseMCPCallCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPCallFailedEvent	Schema has no Dart model match	nested	BetaResponseMCPCallFailedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPCallInProgressEvent	Schema has no Dart model match	nested	BetaResponseMCPCallInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPListToolsCompletedEvent	Schema has no Dart model match	nested	BetaResponseMCPListToolsCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPListToolsFailedEvent	Schema has no Dart model match	nested	BetaResponseMCPListToolsFailedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseMCPListToolsInProgressEvent	Schema has no Dart model match	nested	BetaResponseMCPListToolsInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseOutputItemAddedEvent	Schema has no Dart model match	nested	BetaResponseOutputItemAddedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseOutputItemDoneEvent	Schema has no Dart model match	nested	BetaResponseOutputItemDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponsePromptVariables	Schema has no Dart model match	nested	BetaResponsePromptVariables <- BetaPrompt <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaResponseProperties	Schema has no Dart model match	nested	BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaResponseQueuedEvent	Schema has no Dart model match	nested	BetaResponseQueuedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseReasoningSummaryPartAddedEvent	Schema has no Dart model match	nested	BetaResponseReasoningSummaryPartAddedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseReasoningSummaryPartDoneEvent	Schema has no Dart model match	nested	BetaResponseReasoningSummaryPartDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseReasoningSummaryTextDeltaEvent	Schema has no Dart model match	nested	BetaResponseReasoningSummaryTextDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseReasoningSummaryTextDoneEvent	Schema has no Dart model match	nested	BetaResponseReasoningSummaryTextDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseReasoningTextDeltaEvent	Schema has no Dart model match	nested	BetaResponseReasoningTextDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseReasoningTextDoneEvent	Schema has no Dart model match	nested	BetaResponseReasoningTextDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseRefusalDeltaEvent	Schema has no Dart model match	nested	BetaResponseRefusalDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseRefusalDoneEvent	Schema has no Dart model match	nested	BetaResponseRefusalDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseStreamOptions	Schema has no Dart model match	nested	BetaResponseStreamOptions <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaResponseTextDeltaEvent	Schema has no Dart model match	nested	BetaResponseTextDeltaEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseTextDoneEvent	Schema has no Dart model match	nested	BetaResponseTextDoneEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseTextParam	Schema has no Dart model match	nested	BetaResponseTextParam <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaResponseWebSearchCallCompletedEvent	Schema has no Dart model match	nested	BetaResponseWebSearchCallCompletedEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseWebSearchCallInProgressEvent	Schema has no Dart model match	nested	BetaResponseWebSearchCallInProgressEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponseWebSearchCallSearchingEvent	Schema has no Dart model match	nested	BetaResponseWebSearchCallSearchingEvent <- BetaResponseStreamEvent	BetaResponseStreamEvent
+1	1	schema	warning	BetaResponsesAudioInputItem	Schema has no Dart model match	nested	BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaResponsesAudioUserMessage	Schema has no Dart model match	nested	BetaResponsesAudioUserMessage <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaResponsesCustomToolCallOutputItemParam	Matched Dart model is missing properties: type	sealed_variant	BetaResponsesCustomToolCallOutputItemParam	BetaResponsesCustomToolCallOutputItemParam
+1	1	schema	warning	BetaResponsesFunctionCallOutputItemParam	Matched Dart model is missing properties: type	sealed_variant	BetaResponsesFunctionCallOutputItemParam	BetaResponsesFunctionCallOutputItemParam
+1	1	schema	warning	BetaResponsesUserInputContent	Schema has no Dart model match	nested	BetaResponsesUserInputContent <- BetaResponsesAudioUserMessage <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaReturnedInputAudioFormat	Schema has no Dart model match	nested	BetaReturnedInputAudioFormat <- BetaInputAudioContent	BetaInputAudioContent
+1	1	schema	warning	BetaReturnedInputContent	Schema has no Dart model match	nested	BetaReturnedInputContent <- BetaInputMessageResource <- BetaItemResource <- BetaResponseItemList	BetaResponseItemList
+1	1	schema	warning	BetaScreenshotParam	Schema has no Dart model match	nested	BetaScreenshotParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaScrollParam	Schema has no Dart model match	nested	BetaScrollParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaSearchContentType	Schema has no Dart model match	nested	BetaSearchContentType <- BetaWebSearchPreviewTool	BetaWebSearchPreviewTool
+1	1	schema	warning	BetaSearchContextSize	Schema has no Dart model match	nested	BetaSearchContextSize <- BetaWebSearchPreviewTool	BetaWebSearchPreviewTool
+1	1	schema	warning	BetaServiceTierEnum	Schema has no Dart model match	nested	BetaServiceTierEnum <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaServiceTierResponses	Schema has no Dart model match	nested	BetaServiceTierResponses <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaSessionAgentParam	Matched Dart model is missing properties: object	object	BetaSessionAgentParam	BetaSessionAgentParam
+1	1	schema	warning	BetaSpecificProgrammaticToolCallingParam	Schema has no Dart model match	nested	BetaSpecificProgrammaticToolCallingParam <- BetaToolChoiceParam <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaStorageRoutingParam	Schema has no Dart model match	nested	BetaStorageRoutingParam <- Betastorage_routing <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	BetaTextContent	Schema has no Dart model match	nested	BetaTextContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaTextResponseFormatJsonSchema	Matched Dart model is missing properties: type	sealed_variant	BetaTextResponseFormatJsonSchema	BetaResponsesTextResponseFormatJsonSchema
+1	1	schema	warning	BetaTokenCountAccessProgramsParam	Schema has no Dart model match	unmapped	BetaTokenCountAccessProgramsParam	-
+1	1	schema	warning	BetaTokenCountsBody	Schema has no Dart model match	unmapped	BetaTokenCountsBody	-
+1	1	schema	warning	BetaTokenCountsResource	Schema has no Dart model match	unmapped	BetaTokenCountsResource	-
+1	1	schema	warning	BetaTool	Schema has no Dart model match	nested	BetaTool <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaToolCallCaller	Schema has no Dart model match	nested	BetaToolCallCaller <- BetaApplyPatchToolCall	BetaApplyPatchToolCall
+1	1	schema	warning	BetaToolCallCallerParam	Schema has no Dart model match	nested	BetaToolCallCallerParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	BetaToolChoiceAllowed	Matched Dart model is missing properties: type	object	BetaToolChoiceAllowed	BetaToolChoiceAllowed
+1	1	schema	warning	BetaToolChoiceFunction	Schema has no Dart model match	nested	BetaToolChoiceFunction <- BetaToolChoiceParam <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaToolChoiceOptions	Schema has no Dart model match	nested	BetaToolChoiceOptions <- BetaToolChoiceParam <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaToolChoiceParam	Schema has no Dart model match	nested	BetaToolChoiceParam <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaToolOutputWithAudio	Schema has no Dart model match	nested	BetaToolOutputWithAudio <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaToolSearchOutputTool	Schema has no Dart model match	nested	BetaToolSearchOutputTool <- BetaToolSearchOutputItemParam	BetaToolSearchOutputItemParam
+1	1	schema	warning	BetaToolsArray	Schema has no Dart model match	nested	BetaToolsArray <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaTopLogProb	Schema has no Dart model match	nested	BetaTopLogProb <- BetaLogProb <- BetaOutputTextContent <- BetaMessage <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaTruncationEnum	Schema has no Dart model match	unmapped	BetaTruncationEnum	-
+1	1	schema	warning	BetaTypeParam	Schema has no Dart model match	nested	BetaTypeParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaUrlCitationBody	Schema has no Dart model match	nested	BetaUrlCitationBody <- BetaAnnotation <- BetaResponseOutputTextAnnotationAddedEvent	BetaResponseOutputTextAnnotationAddedEvent
+1	1	schema	warning	BetaUrlCitationParam	Schema has no Dart model match	nested	BetaUrlCitationParam <- BetaOutputTextContentParam <- BetaMultiAgentCallOutputItemParam <- BetaItem <- BetaInputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVectorStoreFileAttributes	Schema has no Dart model match	nested	BetaVectorStoreFileAttributes <- BetaFileSearchToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaVerbosity	Schema has no Dart model match	nested	BetaVerbosity <- BetaResponseTextParam <- BetaResponseProperties <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVideoCrop	Schema has no Dart model match	nested	BetaVideoCrop <- BetaVideoFrameOptions	BetaVideoFrameOptions
+1	1	schema	warning	BetaVideoDimensions	Schema has no Dart model match	nested	BetaVideoDimensions <- BetaVideoFrameOptions	BetaVideoFrameOptions
+1	1	schema	warning	BetaVideoDimensionsParam	Schema has no Dart model match	nested	BetaVideoDimensionsParam <- BetaVideoFrameOptionsParam <- BetaVideoReadCallItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoExecution	Schema has no Dart model match	nested	BetaVideoExecution <- BetaResponseVideoReadTool	BetaResponseVideoReadTool
+1	1	schema	warning	BetaVideoFrameOptionsParam	Schema has no Dart model match	nested	BetaVideoFrameOptionsParam <- BetaVideoReadCallItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoInputItemParam	Schema has no Dart model match	nested	BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoMediaParam	Schema has no Dart model match	nested	BetaVideoMediaParam <- BetaVideoReadCallOutputItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoMetadataCall	Schema has no Dart model match	nested	BetaVideoMetadataCall <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVideoMetadataCallItemParam	Schema has no Dart model match	nested	BetaVideoMetadataCallItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoMetadataCallOutput	Schema has no Dart model match	nested	BetaVideoMetadataCallOutput <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVideoMetadataCallOutputItemParam	Schema has no Dart model match	nested	BetaVideoMetadataCallOutputItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoMetadataParam	Schema has no Dart model match	nested	BetaVideoMetadataParam <- BetaVideoMetadataCallOutputItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoModality	Schema has no Dart model match	nested	BetaVideoModality <- BetaVideoReadCall <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVideoReadCall	Schema has no Dart model match	nested	BetaVideoReadCall <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVideoReadCallItemParam	Schema has no Dart model match	nested	BetaVideoReadCallItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoReadCallOutput	Schema has no Dart model match	nested	BetaVideoReadCallOutput <- BetaOutputItem <- BetaResponse	BetaResponse
+1	1	schema	warning	BetaVideoReadCallOutputItemParam	Schema has no Dart model match	nested	BetaVideoReadCallOutputItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaVideoReferenceParam	Schema has no Dart model match	nested	BetaVideoReferenceParam <- BetaResponsesUserInputContent <- BetaResponsesAudioUserMessage <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	BetaWaitParam	Schema has no Dart model match	nested	BetaWaitParam <- BetaComputerAction <- BetaComputerToolCall <- BetaItemField <- BetaCompactResource	BetaCompactResource
+1	1	schema	warning	BetaWebSearchImageResult	Schema has no Dart model match	nested	BetaWebSearchImageResult <- BetaWebSearchResult <- Betaresults <- BetaWebSearchToolCall	BetaWebSearchToolCall
+1	1	schema	warning	BetaWebSearchImageSettingsParam	Schema has no Dart model match	nested	BetaWebSearchImageSettingsParam <- BetaWebSearchTool	BetaWebSearchTool
+1	1	schema	warning	BetaWebSearchResult	Schema has no Dart model match	nested	BetaWebSearchResult <- Betaresults <- BetaWebSearchToolCall	BetaWebSearchToolCall
+1	1	schema	warning	Beta_AgentTagParam	Schema has no Dart model match	nested	Beta_AgentTagParam <- BetaApplyPatchToolCallItemParam	BetaApplyPatchToolCallItemParam
+1	1	schema	warning	Beta_EncodedAudioFormatParam	Schema has no Dart model match	nested	Beta_EncodedAudioFormatParam <- BetaInputAudioFormat <- BetaInputAudioFileParam	BetaInputAudioFileParam
+1	1	schema	warning	Beta_EncodedAudioFormatType	Schema has no Dart model match	nested	Beta_EncodedAudioFormatType <- Beta_EncodedAudioFormatParam <- BetaInputAudioFormat <- BetaInputAudioFileParam	BetaInputAudioFileParam
+1	1	schema	warning	Beta_MisalignmentErrorType	Schema has no Dart model match	nested	Beta_MisalignmentErrorType <- BetaMisalignmentErrorDetailsResource	BetaMisalignmentErrorDetailsResource
+1	1	schema	warning	Beta_RawAudioFormatParam	Schema has no Dart model match	nested	Beta_RawAudioFormatParam <- BetaInputAudioFormat <- BetaInputAudioFileParam	BetaInputAudioFileParam
+1	1	schema	warning	Beta_RawAudioFormatType	Schema has no Dart model match	nested	Beta_RawAudioFormatType <- Beta_RawAudioFormatParam <- BetaInputAudioFormat <- BetaInputAudioFileParam	BetaInputAudioFileParam
+1	1	schema	warning	Beta_VideoAudioParam	Schema has no Dart model match	nested	Beta_VideoAudioParam <- BetaVideoMediaParam <- BetaVideoReadCallOutputItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	Beta_VideoCropParam	Schema has no Dart model match	nested	Beta_VideoCropParam <- BetaVideoFrameOptionsParam <- BetaVideoReadCallItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	Beta_VideoFrameParam	Schema has no Dart model match	nested	Beta_VideoFrameParam <- BetaVideoMediaParam <- BetaVideoReadCallOutputItemParam <- BetaVideoInputItemParam <- BetaResponsesAudioInputItem <- BetaInputParam <- BetaCompactResponseMethodPublicBody	BetaCompactResponseMethodPublicBody
+1	1	schema	warning	Betacontext	Schema has no Dart model match	nested	Betacontext <- BetaResolvedReasoning <- BetaResponse	BetaResponse
+1	1	schema	warning	Betaeffort	Schema has no Dart model match	nested	Betaeffort <- BetaResolvedReasoning <- BetaResponse	BetaResponse
+1	1	schema	warning	Betagenerate_summary	Schema has no Dart model match	nested	Betagenerate_summary <- BetaResolvedReasoning <- BetaResponse	BetaResponse
+1	1	schema	warning	Betaresults	Schema has no Dart model match	nested	Betaresults <- BetaWebSearchToolCall	BetaWebSearchToolCall
+1	1	schema	warning	Betasearch_content_types	Schema has no Dart model match	nested	Betasearch_content_types <- BetaWebSearchTool	BetaWebSearchTool
+1	1	schema	warning	Betastorage_routing	Schema has no Dart model match	nested	Betastorage_routing <- BetaCreateResponseProperties <- BetaCreateResponse	BetaCreateResponse
+1	1	schema	warning	Betasummary	Schema has no Dart model match	nested	Betasummary <- BetaResolvedReasoning <- BetaResponse	BetaResponse
+1	1	schema	warning	CSAMCategoryAppliedInputTypes	Schema has no Dart model match	unmapped	CSAMCategoryAppliedInputTypes	-
+1	1	schema	warning	CSAMCategoryFlags	Schema has no Dart model match	unmapped	CSAMCategoryFlags	-
+1	1	schema	warning	CSAMCategoryScores	Schema has no Dart model match	unmapped	CSAMCategoryScores	-
+1	1	schema	warning	CSAMModerationResult	Schema has no Dart model match	unmapped	CSAMModerationResult	-
+1	1	schema	warning	ChatCompletionAllowedTools	Schema has no Dart model match	nested	ChatCompletionAllowedTools <- ChatCompletionAllowedToolsChoice	ChatCompletionAllowedToolsChoice
+1	1	schema	warning	ChatCompletionAllowedToolsChoice	Matched Dart model is missing properties: type	skip	ChatCompletionAllowedToolsChoice	ChatCompletionAllowedToolsChoice
+1	1	schema	warning	ChatCompletionFunctionCallOption	Schema has no Dart model match	nested	ChatCompletionFunctionCallOption <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	ChatCompletionFunctions	Schema has no Dart model match	nested	ChatCompletionFunctions <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	ChatCompletionMessageCustomToolCall	Schema has no Dart model match	nested	ChatCompletionMessageCustomToolCall <- ChatCompletionMessageToolCalls <- ChatCompletionRequestAssistantMessage	ChatCompletionRequestAssistantMessage
+1	1	schema	warning	ChatCompletionMessageToolCall	Schema has no Dart model match	nested	ChatCompletionMessageToolCall <- ChatCompletionMessageToolCalls <- ChatCompletionRequestAssistantMessage	ChatCompletionRequestAssistantMessage
+1	1	schema	warning	ChatCompletionMessageToolCallChunk	Schema has no Dart model match	nested	ChatCompletionMessageToolCallChunk <- ChatCompletionStreamResponseDelta	ChatCompletionStreamResponseDelta
+1	1	schema	warning	ChatCompletionMessageToolCalls	Schema has no Dart model match	nested	ChatCompletionMessageToolCalls <- ChatCompletionRequestAssistantMessage	ChatCompletionRequestAssistantMessage
+1	1	schema	warning	ChatCompletionNamedToolChoice	Matched Dart model is missing properties: type	skip	ChatCompletionNamedToolChoice	ChatCompletionNamedToolChoice
+1	1	schema	warning	ChatCompletionNamedToolChoiceCustom	Matched Dart model is missing properties: type	skip	ChatCompletionNamedToolChoiceCustom	ChatCompletionNamedToolChoiceCustom
+1	0	schema	warning	ChatCompletionRequestAssistantMessage	Matched Dart model is missing properties: function_call	sealed_variant	ChatCompletionRequestAssistantMessage	ChatCompletionRequestAssistantMessage
+1	1	schema	warning	ChatCompletionRequestAssistantMessageContentPart	Schema has no Dart model match	nested	ChatCompletionRequestAssistantMessageContentPart <- ChatCompletionRequestAssistantMessage	ChatCompletionRequestAssistantMessage
+1	0	schema	warning	ChatCompletionRequestFunctionMessage	Schema has no Dart model match	sealed_variant	ChatCompletionRequestFunctionMessage	ChatCompletionRequestFunctionMessage
+1	1	schema	warning	ChatCompletionRequestSystemMessageContentPart	Schema has no Dart model match	nested	ChatCompletionRequestSystemMessageContentPart <- ChatCompletionRequestSystemMessage	ChatCompletionRequestSystemMessage
+1	1	schema	warning	ChatCompletionRequestToolMessageContentPart	Schema has no Dart model match	nested	ChatCompletionRequestToolMessageContentPart <- ChatCompletionRequestToolMessage	ChatCompletionRequestToolMessage
+1	1	schema	warning	ChatCompletionRequestUserMessageContentPart	Schema has no Dart model match	nested	ChatCompletionRequestUserMessageContentPart <- ChatCompletionRequestUserMessage	ChatCompletionRequestUserMessage
+1	0	schema	warning	ChatCompletionResponseMessage	Matched Dart model is missing properties: function_call	object	ChatCompletionResponseMessage	ChatCompletionResponseMessage
+1	1	schema	warning	ChatCompletionStreamResponseDelta	Matched Dart model is missing properties: function_call	object	ChatCompletionStreamResponseDelta	ChatCompletionStreamResponseDelta
+1	1	schema	warning	ChatCompletionTokenLogprob	Schema has no Dart model match	nested	ChatCompletionTokenLogprob <- CreateChatCompletionResponse	CreateChatCompletionResponse
+1	1	schema	warning	ChatCompletionToolChoiceOption	Schema has no Dart model match	nested	ChatCompletionToolChoiceOption <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	ChunkingStrategyRequestParam	Schema has no Dart model match	nested	ChunkingStrategyRequestParam <- CreateVectorStoreFileBatchRequest	CreateVectorStoreFileBatchRequest
+1	1	schema	warning	ClickParam	Matched Dart model is missing properties: type	skip	ClickParam	ClickParam
+1	1	schema	warning	ClientToolCallItem	Matched Dart model is missing properties: created_at, object, thread_id	object	ClientToolCallItem	ClientToolCallItem
+1	1	schema	warning	ClientToolCallStatus	Schema has no Dart model match	nested	ClientToolCallStatus <- ClientToolCallItem	ClientToolCallItem
+1	1	schema	warning	ClockCall	Schema has no Dart model match	nested	ClockCall <- ItemResource	ItemResource
+1	1	schema	warning	ClockCallItemParam	Schema has no Dart model match	nested	ClockCallItemParam <- Item	Item
+1	1	schema	warning	ClockCallOutput	Schema has no Dart model match	nested	ClockCallOutput <- ItemResource	ItemResource
+1	1	schema	warning	ClockCallOutputItemParam	Schema has no Dart model match	nested	ClockCallOutputItemParam <- Item	Item
+1	1	schema	warning	ClosedStatus	Schema has no Dart model match	nested	ClosedStatus <- ThreadResource	ThreadResource
+1	1	schema	warning	CompactionBody	Schema has no Dart model match	nested	CompactionBody <- ConversationItem	ConversationItem
+1	1	schema	warning	ComputerScreenshotContent	Matched Dart model is missing properties: type	nested	ComputerScreenshotContent <- Message	Message
+1	1	schema	warning	ComputerToolCallOutput	Schema has no Dart model match	nested	ComputerToolCallOutput <- ComputerToolCallOutputResource	ComputerToolCallOutputResource
+1	0	schema	warning	ComputerToolCallOutputResource	Matched Dart model is missing properties: acknowledged_safety_checks, output, type	object	ComputerToolCallOutputResource	ComputerToolCallOutputResource
+1	1	schema	warning	ContainerFileListResource	Schema has no Dart model match	unmapped	ContainerFileListResource	-
+1	1	schema	warning	ContainerFileResource	Schema has no Dart model match	unmapped	ContainerFileResource	-
+1	1	schema	warning	ContextManagementParam	Schema has no Dart model match	nested	ContextManagementParam <- CreateResponseProperties <- CreateResponse	CreateResponse
+1	1	schema	warning	ConversationInputItem	Schema has no Dart model match	unmapped	ConversationInputItem	-
+1	1	schema	warning	ConversationResource	Schema has no Dart model match	unmapped	ConversationResource	-
+1	1	schema	warning	CostModelFamily	Schema has no Dart model match	unmapped	CostModelFamily	-
+1	1	schema	warning	CostsResult	Schema has no Dart model match	unmapped	CostsResult	-
+1	1	schema	warning	CreateAssistantRequest	Matched Dart model is missing properties: reasoning_effort	unmapped	CreateAssistantRequest	-
+1	1	schema	warning	CreateCSAMModerationResponse	Schema has no Dart model match	unmapped	CreateCSAMModerationResponse	-
+1	0	schema	warning	CreateChatCompletionRequest	Matched Dart model is missing properties: function_call, functions, stream	skip	CreateChatCompletionRequest	CreateChatCompletionRequest
+0	1	schema	warning	CreateChatCompletionRequest	Matched Dart model is missing properties: stream	skip	CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	CreateCompletionResponse	Schema has no Dart model match	unmapped	CreateCompletionResponse	-
+1	1	schema	warning	CreateContainerFileBody	Schema has no Dart model match	unmapped	CreateContainerFileBody	-
+1	1	schema	warning	CreateContentProvenanceBody	Schema has no Dart model match	unmapped	CreateContentProvenanceBody	-
+1	1	schema	warning	CreateConversationBody	Schema has no Dart model match	unmapped	CreateConversationBody	-
+1	1	schema	warning	CreateEvalCompletionsRunDataSource	Schema has no Dart model match	unmapped	CreateEvalCompletionsRunDataSource	-
+1	1	schema	warning	CreateEvalCustomDataSourceConfig	Schema has no Dart model match	unmapped	CreateEvalCustomDataSourceConfig	-
+1	1	schema	warning	CreateEvalItem	Schema has no Dart model match	unmapped	CreateEvalItem	-
+1	1	schema	warning	CreateEvalJsonlRunDataSource	Schema has no Dart model match	unmapped	CreateEvalJsonlRunDataSource	-
+1	1	schema	warning	CreateEvalLabelModelGrader	Schema has no Dart model match	unmapped	CreateEvalLabelModelGrader	-
+1	1	schema	warning	CreateEvalLogsDataSourceConfig	Schema has no Dart model match	unmapped	CreateEvalLogsDataSourceConfig	-
+1	1	schema	warning	CreateEvalResponsesRunDataSource	Schema has no Dart model match	unmapped	CreateEvalResponsesRunDataSource	-
+1	1	schema	warning	CreateEvalStoredCompletionsDataSourceConfig	Schema has no Dart model match	unmapped	CreateEvalStoredCompletionsDataSourceConfig	-
+1	1	schema	warning	CreateFileRequest	Schema has no Dart model match	unmapped	CreateFileRequest	-
+1	1	schema	warning	CreateFineTuningCheckpointPermissionRequest	Schema has no Dart model match	unmapped	CreateFineTuningCheckpointPermissionRequest	-
+1	1	schema	warning	CreateHealthAlertRuleBody	Matched Dart model is missing properties: condition, enabled, filters, name, notifications	object	CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	CreateModelResponseProperties	Schema has no Dart model match	nested	CreateModelResponseProperties <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	CreateNoteParams	Schema has no Dart model match	unmapped	CreateNoteParams	-
+1	1	schema	warning	CreateResponse	Matched Dart model is missing properties: prompt, user	object	CreateResponse	CreateResponse
+1	1	schema	warning	CreateResponseProperties	Schema has no Dart model match	nested	CreateResponseProperties <- CreateResponse	CreateResponse
+1	1	schema	warning	CreateRunRequest	Matched Dart model is missing properties: reasoning_effort	unmapped	CreateRunRequest	-
+1	1	schema	warning	CreateSessionItemParam	Schema has no Dart model match	nested	CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	CreateSkillBody	Schema has no Dart model match	unmapped	CreateSkillBody	-
+1	1	schema	warning	CreateSkillVersionBody	Schema has no Dart model match	unmapped	CreateSkillVersionBody	-
+1	1	schema	warning	CreateSpendAlertBody	Matched Dart model is missing properties: currency, interval, notification_channel	object	CreateSpendAlertBody	CreateSpendAlertBody
+1	1	schema	warning	CreateSpendLimitParams	Matched Dart model is missing properties: currency, interval	object	CreateSpendLimitParams	CreateSpendLimitParams
+1	1	schema	warning	CreateThreadAndRunRequest	Schema has no Dart model match	unmapped	CreateThreadAndRunRequest	-
+1	1	schema	warning	CreateVectorStoreFileBatchRequest	Matched Dart model is missing properties: attributes	object	CreateVectorStoreFileBatchRequest	CreateVectorStoreFileBatchRequest
+1	1	schema	warning	CreateVideoCharacterBody	Schema has no Dart model match	skip	CreateVideoCharacterBody	CreateVideoCharacterBody
+1	1	schema	warning	CreateVideoEditJsonBody	Matched Dart model is missing properties: video	skip	CreateVideoEditJsonBody	CreateVideoEditJsonBody
+1	1	schema	warning	CreateVideoEditMultipartBody	Schema has no Dart model match	skip	CreateVideoEditMultipartBody	CreateVideoEditMultipartBody
+1	1	schema	warning	CreateVideoExtendJsonBody	Matched Dart model is missing properties: video	skip	CreateVideoExtendJsonBody	CreateVideoExtendJsonBody
+1	1	schema	warning	CreateVideoExtendMultipartBody	Schema has no Dart model match	skip	CreateVideoExtendMultipartBody	CreateVideoExtendMultipartBody
+1	1	schema	warning	CreateVideoMultipartBody	Schema has no Dart model match	skip	CreateVideoMultipartBody	CreateVideoMultipartBody
+1	1	schema	warning	CreateVideoRemixBody	Schema has no Dart model match	unmapped	CreateVideoRemixBody	-
+1	1	schema	warning	CurrentTimeReminder	Schema has no Dart model match	nested	CurrentTimeReminder <- ItemResource	ItemResource
+1	1	schema	warning	CurrentTimeReminderItemParam	Schema has no Dart model match	nested	CurrentTimeReminderItemParam <- Item	Item
+1	0	schema	warning	CustomToolCallOutputResource	Matched Dart model is missing properties: type	object	CustomToolCallOutputResource	CustomToolCallOutputResource
+1	1	schema	warning	CustomToolChatCompletions	Schema has no Dart model match	nested	CustomToolChatCompletions <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	CyberAccessProgramParam	Schema has no Dart model match	nested	CyberAccessProgramParam <- AccessProgramsParam-2 <- CreateAgentSessionParams	CreateAgentSessionParams
+1	1	schema	warning	CyberAccessProgramResource	Schema has no Dart model match	nested	CyberAccessProgramResource <- AccessProgramsResource <- SessionResource	SessionResource
+1	1	schema	warning	DecisionInputAssistantContentParts	Schema has no Dart model match	nested	DecisionInputAssistantContentParts <- DecisionInputAssistantContent	DecisionInputAssistantContent
+1	1	schema	warning	DecisionInputDeveloperContentParts	Schema has no Dart model match	nested	DecisionInputDeveloperContentParts <- DecisionInputDeveloperContent	DecisionInputDeveloperContent
+1	1	schema	warning	DecisionInputToolOutputContentParts	Schema has no Dart model match	nested	DecisionInputToolOutputContentParts <- DecisionInputToolOutputContent	DecisionInputToolOutputContent
+1	1	schema	warning	DefaultPermissions	Matched Dart model is missing properties: type	object	DefaultPermissions	DefaultPermissions
+1	1	schema	warning	DefaultPermissionsParam	Matched Dart model is missing properties: type	object	DefaultPermissionsParam	DefaultPermissionsParam
+1	1	schema	warning	DeleteFineTuningCheckpointPermissionResponse	Schema has no Dart model match	unmapped	DeleteFineTuningCheckpointPermissionResponse	-
+1	1	schema	warning	DeletedConversationResource	Schema has no Dart model match	unmapped	DeletedConversationResource	-
+1	1	schema	warning	DeletedHealthAlertRuleResource	Matched Dart model is missing properties: object	object	DeletedHealthAlertRuleResource	DeletedHealthAlertRuleResource
+1	1	schema	warning	DeletedMemoryResource	Schema has no Dart model match	unmapped	DeletedMemoryResource	-
+1	1	schema	warning	DeletedSkillResource	Schema has no Dart model match	unmapped	DeletedSkillResource	-
+1	1	schema	warning	DeletedSkillVersionResource	Schema has no Dart model match	unmapped	DeletedSkillVersionResource	-
+1	1	schema	warning	DeletedVideoResource	Schema has no Dart model match	unmapped	DeletedVideoResource	-
+1	1	schema	warning	DiscoveryVerification	Matched Dart model is missing properties: type	object	DiscoveryVerification	DiscoveryVerification
+1	1	schema	warning	DiscoveryVerificationParam	Matched Dart model is missing properties: type	object	DiscoveryVerificationParam	DiscoveryVerificationParam
+1	1	schema	warning	DoneEvent	Schema has no Dart model match	unmapped	DoneEvent	-
+1	1	schema	warning	DoubleClickAction	Matched Dart model is missing properties: type	skip	DoubleClickAction	DoubleClickAction
+1	1	schema	warning	DragParam	Matched Dart model is missing properties: type	skip	DragParam	DragParam
+1	1	schema	warning	Email	Schema has no Dart model match	nested	Email <- AlertRuleNotifications	AlertRuleNotifications
+1	1	schema	warning	EmailParams	Schema has no Dart model match	nested	EmailParams <- AlertRuleNotificationsParams	AlertRuleNotificationsParams
+1	1	schema	warning	Error	Schema has no Dart model match	unmapped	Error	-
+1	1	schema	warning	ErrorEvent	Schema match is ambiguous after applying 'exact_class'	unmapped	ErrorEvent	-
+1	1	schema	warning	ErrorRateCondition	Schema has no Dart model match	nested	ErrorRateCondition <- HealthAlertRuleResource	HealthAlertRuleResource
+1	1	schema	warning	ErrorRateConditionParams	Schema has no Dart model match	nested	ErrorRateConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	ErrorRateMeasurement	Schema has no Dart model match	nested	ErrorRateMeasurement <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	ErrorStatusClass	Schema has no Dart model match	nested	ErrorStatusClass <- ErrorRateConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	EvalCustomDataSourceConfig	Schema has no Dart model match	unmapped	EvalCustomDataSourceConfig	-
+1	1	schema	warning	EvalGraderLabelModel	Schema has no Dart model match	unmapped	EvalGraderLabelModel	-
+1	1	schema	warning	EvalGraderPython	Schema has no Dart model match	unmapped	EvalGraderPython	-
+1	1	schema	warning	EvalGraderScoreModel	Schema has no Dart model match	unmapped	EvalGraderScoreModel	-
+1	1	schema	warning	EvalGraderStringCheck	Schema has no Dart model match	unmapped	EvalGraderStringCheck	-
+1	1	schema	warning	EvalGraderTextSimilarity	Schema has no Dart model match	unmapped	EvalGraderTextSimilarity	-
+1	1	schema	warning	EvalItem	Schema has no Dart model match	unmapped	EvalItem	-
+1	1	schema	warning	EvalItemContent	Schema has no Dart model match	unmapped	EvalItemContent	-
+1	1	schema	warning	EvalItemContentArray	Schema has no Dart model match	unmapped	EvalItemContentArray	-
+1	1	schema	warning	EvalItemContentItem	Schema has no Dart model match	unmapped	EvalItemContentItem	-
+1	1	schema	warning	EvalItemContentOutputText	Schema has no Dart model match	unmapped	EvalItemContentOutputText	-
+1	1	schema	warning	EvalItemContentText	Schema has no Dart model match	unmapped	EvalItemContentText	-
+1	1	schema	warning	EvalItemInputImage	Schema has no Dart model match	unmapped	EvalItemInputImage	-
+1	1	schema	warning	EvalJsonlFileContentSource	Schema has no Dart model match	unmapped	EvalJsonlFileContentSource	-
+1	1	schema	warning	EvalJsonlFileIdSource	Schema has no Dart model match	unmapped	EvalJsonlFileIdSource	-
+1	1	schema	warning	EvalLogsDataSourceConfig	Schema has no Dart model match	unmapped	EvalLogsDataSourceConfig	-
+1	1	schema	warning	EvalResponsesSource	Schema has no Dart model match	unmapped	EvalResponsesSource	-
+1	1	schema	warning	EvalRunOutputItem	Schema has no Dart model match	unmapped	EvalRunOutputItem	-
+1	1	schema	warning	EvalRunOutputItemList	Schema has no Dart model match	unmapped	EvalRunOutputItemList	-
+1	1	schema	warning	EvalRunOutputItemResult	Schema has no Dart model match	unmapped	EvalRunOutputItemResult	-
+1	1	schema	warning	EvalStoredCompletionsDataSourceConfig	Schema has no Dart model match	unmapped	EvalStoredCompletionsDataSourceConfig	-
+1	1	schema	warning	EvalStoredCompletionsSource	Schema has no Dart model match	unmapped	EvalStoredCompletionsSource	-
+1	1	schema	warning	EvaluationStatusResource	Schema has no Dart model match	nested	EvaluationStatusResource <- OutcomeEvaluationResource	OutcomeEvaluationResource
+1	1	schema	warning	ExperimentalReasoningParam	Schema has no Dart model match	nested	ExperimentalReasoningParam <- Reasoning	Reasoning
+1	1	schema	warning	ExpiresAfterParam	Schema has no Dart model match	nested	ExpiresAfterParam <- CreateChatSessionBody	CreateChatSessionBody
+1	1	schema	warning	FallbackSourceTier	Schema has no Dart model match	nested	FallbackSourceTier <- ServiceTierFallbackRateMeasurement <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	FileAnnotation	Schema has no Dart model match	nested	FileAnnotation <- ResponseOutputText <- AssistantMessageItem	AssistantMessageItem
+1	1	schema	warning	FileAnnotationSource	Schema has no Dart model match	nested	FileAnnotationSource <- FileAnnotation <- ResponseOutputText <- AssistantMessageItem	AssistantMessageItem
+1	1	schema	warning	FileSearchRanker	Schema has no Dart model match	nested	FileSearchRanker <- FileSearchRankingOptions <- AssistantToolsFileSearch	AssistantToolsFileSearch
+1	1	schema	warning	FileSearchRankingOptions	Schema match is ambiguous after applying 'exact_class'	nested	FileSearchRankingOptions <- AssistantToolsFileSearch	AssistantToolsFileSearch
+1	1	schema	warning	FineTuneSupervisedHyperparameters	Schema has no Dart model match	unmapped	FineTuneSupervisedHyperparameters	-
+1	1	schema	warning	FineTuningCheckpointPermission	Schema has no Dart model match	unmapped	FineTuningCheckpointPermission	-
+1	1	schema	warning	FineTuningJobCheckpoint	Schema has no Dart model match	unmapped	FineTuningJobCheckpoint	-
+1	1	schema	warning	FineTuningJobEvent	Schema has no Dart model match	unmapped	FineTuningJobEvent	-
+1	1	schema	warning	FunctionCallOutputItemParam	Matched Dart model is missing properties: type	sealed_variant	FunctionCallOutputItemParam	FunctionCallOutputItemParam
+1	0	schema	warning	FunctionCallOutputStatusEnum	Schema has no Dart model match	enum	FunctionCallOutputStatusEnum	FunctionCallOutputStatusEnum
+1	1	schema	warning	FunctionParameters	Schema has no Dart model match	nested	FunctionParameters <- FunctionObject	FunctionObject
+1	1	schema	warning	FunctionToolCallOutput	Schema has no Dart model match	nested	FunctionToolCallOutput <- FunctionToolCallOutputResource	FunctionToolCallOutputResource
+0	1	schema	warning	FunctionToolCallOutputResource	Matched Dart model is missing properties: call_id, caller, name, namespace	object	FunctionToolCallOutputResource	FunctionToolCallOutputResource
+1	0	schema	warning	FunctionToolCallOutputResource	Matched Dart model is missing properties: output	object	FunctionToolCallOutputResource	FunctionToolCallOutputResource
+1	1	schema	warning	GraderLabelModel	Schema has no Dart model match	unmapped	GraderLabelModel	-
+1	1	schema	warning	GraderMulti	Schema has no Dart model match	unmapped	GraderMulti	-
+1	1	schema	warning	GraderPython	Schema has no Dart model match	unmapped	GraderPython	-
+1	1	schema	warning	GraderScoreModel	Schema has no Dart model match	unmapped	GraderScoreModel	-
+1	1	schema	warning	GraderStringCheck	Schema has no Dart model match	unmapped	GraderStringCheck	-
+1	1	schema	warning	GraderTextSimilarity	Schema has no Dart model match	unmapped	GraderTextSimilarity	-
+1	1	schema	warning	HTTPError	Matched Dart model is missing properties: type	sealed_variant	HTTPError	HTTPError
+1	1	schema	warning	HealthAlertResource	Matched Dart model is missing properties: object, window	object	HealthAlertResource	HealthAlertResource
+1	1	schema	warning	HealthAlertRulePageResource	Matched Dart model is missing properties: object	object	HealthAlertRulePageResource	HealthAlertRulePageResource
+1	1	schema	warning	HealthAlertRuleResource	Matched Dart model is missing properties: object	object	HealthAlertRuleResource	HealthAlertRuleResource
+1	1	schema	warning	HistoryStoreList	Matched Dart model is missing properties: object	object	HistoryStoreList	HistoryStoreList
+1	1	schema	warning	HistoryStoreSessionList	Schema has no Dart model match	unmapped	HistoryStoreSessionList	-
+1	1	schema	warning	ImageEditStore	Schema has no Dart model match	nested	ImageEditStore <- EditImageBodyJsonParam	EditImageBodyJsonParam
+1	1	schema	warning	ImageGenTool	Matched Dart model is missing properties: type	sealed_variant	ImageGenTool	ImageGenTool
+1	1	schema	warning	ImageGenToolCall	Matched Dart model is missing properties: type	sealed_variant	ImageGenToolCall	ImageGenToolCall
+1	1	schema	warning	ImageGenUsage	Schema has no Dart model match	nested	ImageGenUsage <- ImagesResponse	ImagesResponse
+1	1	schema	warning	ImageModeration	Schema has no Dart model match	nested	ImageModeration <- CreateImageEditRequest	CreateImageEditRequest
+1	1	schema	warning	ImageRefParam	Schema has no Dart model match	nested	ImageRefParam <- EditImageBodyJsonParam	EditImageBodyJsonParam
+1	1	schema	warning	ImageRefParam-2	Schema has no Dart model match	nested	ImageRefParam-2 <- CreateVideoJsonBody	CreateVideoJsonBody
+1	1	schema	warning	InferenceOptions	Schema has no Dart model match	nested	InferenceOptions <- UserMessageItem	UserMessageItem
+1	1	schema	warning	InputAudio	Schema has no Dart model match	unmapped	InputAudio	-
+1	1	schema	warning	InputAudioContent	Matched Dart model is missing properties: type	object	InputAudioContent	InputAudioContent
+1	1	schema	warning	InputAudioFormat	Schema has no Dart model match	nested	InputAudioFormat <- InputAudioFileParam	InputAudioFileParam
+1	0	schema	warning	InputFileContent	Matched Dart model is missing properties: type	object	InputFileContent	InputFileContent
+1	0	schema	warning	InputFileContentParam	Matched Dart model is missing properties: type	object	InputFileContentParam	InputFileContentParam
+1	1	schema	warning	InputMessageResource	Schema has no Dart model match	nested	InputMessageResource <- ItemResource	ItemResource
+1	1	schema	warning	InputParam	Schema has no Dart model match	nested	InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	InputVideoReference	Schema has no Dart model match	nested	InputVideoReference <- ReturnedInputContent <- InputMessageResource <- ItemResource	ItemResource
+1	1	schema	warning	ItemField	Schema has no Dart model match	skip	ItemField	ItemField
+1	1	schema	warning	ItemResource	Schema has no Dart model match	skip	ItemResource	ItemResource
+1	1	schema	warning	ListAssistantsResponse	Schema has no Dart model match	unmapped	ListAssistantsResponse	-
+1	1	schema	warning	ListFineTuningCheckpointPermissionResponse	Schema has no Dart model match	unmapped	ListFineTuningCheckpointPermissionResponse	-
+1	1	schema	warning	ListFineTuningJobCheckpointsResponse	Schema has no Dart model match	unmapped	ListFineTuningJobCheckpointsResponse	-
+1	1	schema	warning	ListFineTuningJobEventsResponse	Schema has no Dart model match	unmapped	ListFineTuningJobEventsResponse	-
+1	1	schema	warning	ListMessagesResponse	Schema has no Dart model match	unmapped	ListMessagesResponse	-
+1	1	schema	warning	ListPaginatedFineTuningJobsResponse	Schema has no Dart model match	unmapped	ListPaginatedFineTuningJobsResponse	-
+1	1	schema	warning	ListRunStepsResponse	Schema has no Dart model match	unmapped	ListRunStepsResponse	-
+1	1	schema	warning	ListRunsResponse	Schema has no Dart model match	unmapped	ListRunsResponse	-
+1	1	schema	warning	LiveDecisionJsonObject	Schema has no Dart model match	nested	LiveDecisionJsonObject <- LiveDecisionInputJsonParam	LiveDecisionInputJsonParam
+1	1	schema	warning	LiveDetailEnum	Schema has no Dart model match	nested	LiveDetailEnum <- LiveDecisionInputImageParam	LiveDecisionInputImageParam
+1	1	schema	warning	LiveMediaSessionCreateParams	Matched Dart model is missing properties: idle_timeout_s	object	LiveMediaSessionCreateParams	LiveMediaSessionCreateParams
+1	1	schema	warning	LiveSIPAudioCodecPreferences	Schema has no Dart model match	nested	LiveSIPAudioCodecPreferences <- LiveSIPTrunk	LiveSIPTrunk
+1	1	schema	warning	LiveSpeechWakePolicyParam	Schema has no Dart model match	nested	LiveSpeechWakePolicyParam <- LiveMediaSessionCreateParams	LiveMediaSessionCreateParams
+1	1	schema	warning	LockedStatus	Schema has no Dart model match	nested	LockedStatus <- ThreadResource	ThreadResource
+1	1	schema	warning	MCPApprovalRequest	Matched Dart model is missing properties: type	sealed_variant	MCPApprovalRequest	MCPApprovalRequest
+1	1	schema	warning	MCPApprovalResponseResource	Matched Dart model is missing properties: type	sealed_variant	MCPApprovalResponseResource	MCPApprovalResponseResource
+1	1	schema	warning	MCPListTools	Matched Dart model is missing properties: type	sealed_variant	MCPListTools	MCPListTools
+1	1	schema	warning	MCPProtocolError	Matched Dart model is missing properties: type	sealed_variant	MCPProtocolError	MCPProtocolError
+1	1	schema	warning	MCPTool	Matched Dart model is missing properties: type	object	MCPTool	MCPTool
+1	1	schema	warning	MCPToolCall	Matched Dart model is missing properties: type	sealed_variant	MCPToolCall	MCPToolCall
+1	1	schema	warning	MCPToolExecutionError	Matched Dart model is missing properties: type	sealed_variant	MCPToolExecutionError	MCPToolExecutionError
+1	1	schema	warning	MemoryNoteList	Schema has no Dart model match	unmapped	MemoryNoteList	-
+1	1	schema	warning	MemoryNoteMetadataResource	Schema has no Dart model match	unmapped	MemoryNoteMetadataResource	-
+1	1	schema	warning	MemoryNoteResource	Schema has no Dart model match	unmapped	MemoryNoteResource	-
+1	1	schema	warning	MemoryStoreList	Matched Dart model is missing properties: object	object	MemoryStoreList	MemoryStoreList
+1	1	schema	warning	Message	Schema has no Dart model match	skip	Message	Message
+1	1	schema	warning	MessageDeltaContentImageFileObject	Schema has no Dart model match	unmapped	MessageDeltaContentImageFileObject	-
+1	1	schema	warning	MessageDeltaContentImageUrlObject	Schema has no Dart model match	unmapped	MessageDeltaContentImageUrlObject	-
+1	1	schema	warning	MessageDeltaContentRefusalObject	Schema has no Dart model match	unmapped	MessageDeltaContentRefusalObject	-
+1	1	schema	warning	MessageDeltaContentTextAnnotationsFileCitationObject	Schema has no Dart model match	unmapped	MessageDeltaContentTextAnnotationsFileCitationObject	-
+1	1	schema	warning	MessageDeltaContentTextAnnotationsFilePathObject	Schema has no Dart model match	unmapped	MessageDeltaContentTextAnnotationsFilePathObject	-
+1	1	schema	warning	MessageDeltaContentTextObject	Schema has no Dart model match	unmapped	MessageDeltaContentTextObject	-
+1	1	schema	warning	MessageDeltaObject	Schema has no Dart model match	unmapped	MessageDeltaObject	-
+1	1	schema	warning	MessagePhaseParam-2	Schema has no Dart model match	nested	MessagePhaseParam-2 <- SessionMessageParamAssistant <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	MessageRequestContentTextObject	Schema has no Dart model match	unmapped	MessageRequestContentTextObject	-
+1	1	schema	warning	MessageStreamEvent	Schema has no Dart model match	unmapped	MessageStreamEvent	-
+1	1	schema	warning	Metadata	Schema has no Dart model match	nested	Metadata <- AssistantObject	AssistantObject
+1	1	schema	warning	ModelIdsCompaction	Schema has no Dart model match	nested	ModelIdsCompaction <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	ModelIdsLive	Schema has no Dart model match	nested	ModelIdsLive <- LiveCallAcceptSession	LiveCallAcceptSession
+1	1	schema	warning	ModelIdsResponses	Schema has no Dart model match	nested	ModelIdsResponses <- ResponseProperties	ResponseProperties
+1	1	schema	warning	ModelIdsShared	Schema has no Dart model match	nested	ModelIdsShared <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	ModelResponseProperties	Schema has no Dart model match	nested	ModelResponseProperties <- Response	Response
+1	1	schema	warning	ModifyAssistantRequest	Matched Dart model is missing properties: reasoning_effort	unmapped	ModifyAssistantRequest	-
+1	1	schema	warning	ModifyRunRequest	Schema has no Dart model match	unmapped	ModifyRunRequest	-
+1	1	schema	warning	MoveParam	Matched Dart model is missing properties: type	skip	MoveParam	MoveParam
+1	1	schema	warning	OrganizationCostAmountModel	Schema has no Dart model match	nested	OrganizationCostAmountModel <- PublicOrganizationCostResultModel	PublicOrganizationCostResultModel
+1	1	schema	warning	OrganizationCostQuantityUnit	Schema has no Dart model match	nested	OrganizationCostQuantityUnit <- PublicOrganizationCostResultModel	PublicOrganizationCostResultModel
+1	1	schema	warning	OrganizationServiceTierSettingsResource	Schema has no Dart model match	unmapped	OrganizationServiceTierSettingsResource	-
+1	1	schema	warning	OrganizationSpendAlert	Schema has no Dart model match	unmapped	OrganizationSpendAlert	-
+1	1	schema	warning	OrganizationSpendAlertDeletedResource	Schema has no Dart model match	unmapped	OrganizationSpendAlertDeletedResource	-
+1	1	schema	warning	OrganizationSpendAlertListResource	Schema has no Dart model match	unmapped	OrganizationSpendAlertListResource	-
+1	1	schema	warning	OtherChunkingStrategyResponseParam	Schema has no Dart model match	nested	OtherChunkingStrategyResponseParam <- VectorStoreFileObject	VectorStoreFileObject
+1	1	schema	warning	ParallelToolCalls	Schema has no Dart model match	nested	ParallelToolCalls <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	PartialImages	Schema has no Dart model match	nested	PartialImages <- CreateImageEditRequest	CreateImageEditRequest
+1	1	schema	warning	PersistedAgentToolConfigParamHistory	Schema has no Dart model match	nested	PersistedAgentToolConfigParamHistory <- PersistedAgentToolConfigParam	PersistedAgentToolConfigParam
+1	1	schema	warning	PersistedAgentToolConfigParamMemory	Schema has no Dart model match	nested	PersistedAgentToolConfigParamMemory <- PersistedAgentToolConfigParam	PersistedAgentToolConfigParam
+1	1	schema	warning	PersistedAgentToolResourceHistory	Schema has no Dart model match	nested	PersistedAgentToolResourceHistory <- PersistedAgentToolResource	PersistedAgentToolResource
+1	1	schema	warning	PersistedAgentToolResourceMemory	Schema has no Dart model match	nested	PersistedAgentToolResourceMemory <- PersistedAgentToolResource	PersistedAgentToolResource
+1	1	schema	warning	PersistentReasoningParam	Schema has no Dart model match	nested	PersistentReasoningParam <- ExperimentalReasoningParam <- Reasoning	Reasoning
+1	1	schema	warning	PredictionContent	Schema has no Dart model match	nested	PredictionContent <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	Program	Schema has no Dart model match	nested	Program <- ConversationItem	ConversationItem
+1	1	schema	warning	ProgramOutput	Schema has no Dart model match	nested	ProgramOutput <- ConversationItem	ConversationItem
+1	1	schema	warning	ProjectApiKeyDeleteResponse	Schema has no Dart model match	unmapped	ProjectApiKeyDeleteResponse	-
+1	1	schema	warning	ProjectApiKeyListResponse	Schema has no Dart model match	unmapped	ProjectApiKeyListResponse	-
+1	1	schema	warning	ProjectApiKeyStatus	Schema has no Dart model match	nested	ProjectApiKeyStatus <- ProjectApiKey	ProjectApiKey
+1	1	schema	warning	ProjectApiKeyStatusFilter	Schema has no Dart model match	unmapped	ProjectApiKeyStatusFilter	-
+1	1	schema	warning	ProjectCyberAccessParam	Schema has no Dart model match	nested	ProjectCyberAccessParam <- UpdateProjectAccessProgramsParam	UpdateProjectAccessProgramsParam
+1	1	schema	warning	ProjectSpendAlert	Schema has no Dart model match	unmapped	ProjectSpendAlert	-
+1	1	schema	warning	ProjectSpendAlertDeletedResource	Schema has no Dart model match	unmapped	ProjectSpendAlertDeletedResource	-
+1	1	schema	warning	ProjectSpendAlertListResource	Schema has no Dart model match	unmapped	ProjectSpendAlertListResource	-
+1	1	schema	warning	Prompt	Schema has no Dart model match	nested	Prompt <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	PromptCacheHitRateCondition	Schema has no Dart model match	nested	PromptCacheHitRateCondition <- HealthAlertRuleResource	HealthAlertRuleResource
+1	1	schema	warning	PromptCacheHitRateConditionParams	Schema has no Dart model match	nested	PromptCacheHitRateConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	PromptCacheHitRateMeasurement	Schema has no Dart model match	nested	PromptCacheHitRateMeasurement <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	ProvenanceCheckObject	Schema has no Dart model match	nested	ProvenanceCheckObject <- ProvenanceResource	ProvenanceResource
+1	1	schema	warning	PublicOrganizationCostBucketModel	Matched Dart model is missing properties: object	object	PublicOrganizationCostBucketModel	PublicOrganizationCostBucketModel
+1	1	schema	warning	PublicOrganizationCostResultModel	Matched Dart model is missing properties: amount, list_amount, object	object	PublicOrganizationCostResultModel	PublicOrganizationCostResultModel
+1	1	schema	warning	PublicOrganizationCostsResource	Matched Dart model is missing properties: object	object	PublicOrganizationCostsResource	PublicOrganizationCostsResource
+1	1	schema	warning	PublicProjectCyberAccess	Schema has no Dart model match	nested	PublicProjectCyberAccess <- PublicProjectAccessPrograms	PublicProjectAccessPrograms
+1	1	schema	warning	PublicProjectResidency	Schema has no Dart model match	nested	PublicProjectResidency <- Project	Project
+1	1	schema	warning	PublicUsageApiSource	Schema has no Dart model match	unmapped	PublicUsageApiSource	-
+1	1	schema	warning	RateLimitMetric	Schema has no Dart model match	nested	RateLimitMetric <- RateLimitUtilizationMeasurement <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	RateLimitMetric1	Schema has no Dart model match	nested	RateLimitMetric1 <- RateLimitUtilizationConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	RateLimitUtilizationCondition	Schema has no Dart model match	nested	RateLimitUtilizationCondition <- HealthAlertRuleResource	HealthAlertRuleResource
+1	1	schema	warning	RateLimitUtilizationConditionParams	Schema has no Dart model match	nested	RateLimitUtilizationConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	RateLimitUtilizationMeasurement	Schema has no Dart model match	nested	RateLimitUtilizationMeasurement <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	RealtimeCreateClientSecretRequest	Schema has no Dart model match	unmapped	RealtimeCreateClientSecretRequest	-
+1	1	schema	warning	RealtimeCreateClientSecretResponse	Schema has no Dart model match	unmapped	RealtimeCreateClientSecretResponse	-
+1	1	schema	warning	RealtimeFunctionTool	Schema has no Dart model match	nested	RealtimeFunctionTool <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	RealtimeNoiseReductionStrength	Schema has no Dart model match	nested	RealtimeNoiseReductionStrength <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	RealtimeSessionCreateRequest	Matched Dart model is missing properties: client_secret, input_audio_format, input_audio_transcription, max_response_output_tokens, modalities, output_audio_format, prompt, speed, temperature, turn_detection, voice	unmapped	RealtimeSessionCreateRequest	-
+1	1	schema	warning	RealtimeSessionCreateRequestGA	Matched Dart model is missing properties: prompt	object	RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	RealtimeSessionCreateResponse	Matched Dart model is missing properties: turn_detection	unmapped	RealtimeSessionCreateResponse	-
+1	1	schema	warning	RealtimeSessionCreateResponseGA	Matched Dart model is missing properties: prompt	object	RealtimeSessionCreateResponseGA	RealtimeSessionCreateResponseGA
+1	1	schema	warning	RealtimeTranscriptionSessionCreateRequest	Matched Dart model is missing properties: input_audio_format, input_audio_noise_reduction, input_audio_transcription, turn_detection	unmapped	RealtimeTranscriptionSessionCreateRequest	-
+1	1	schema	warning	RealtimeTranscriptionSessionCreateResponse	Matched Dart model is missing properties: client_secret, input_audio_format, input_audio_transcription, modalities, turn_detection	unmapped	RealtimeTranscriptionSessionCreateResponse	-
+1	1	schema	warning	RealtimeTurnDetection	Schema has no Dart model match	nested	RealtimeTurnDetection <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	Reasoning	Matched Dart model is missing properties: generate_summary	skip	Reasoning	Reasoning
+1	1	schema	warning	ReasoningContextEffectiveEnum	Schema has no Dart model match	nested	ReasoningContextEffectiveEnum <- context <- ResolvedReasoning <- Response	Response
+1	1	schema	warning	ReasoningDeadline	Schema has no Dart model match	nested	ReasoningDeadline <- ItemResource	ItemResource
+1	1	schema	warning	ReasoningDeadlineItemParam	Schema has no Dart model match	nested	ReasoningDeadlineItemParam <- Item	Item
+1	1	schema	warning	ReasoningDeadlineReason	Schema has no Dart model match	nested	ReasoningDeadlineReason <- ReasoningDeadlineItemParam <- Item	Item
+1	1	schema	warning	ReasoningSummaryEnum	Schema has no Dart model match	nested	ReasoningSummaryEnum <- generate_summary <- ResolvedReasoning <- Response	Response
+1	1	schema	warning	ReplayTool	Schema has no Dart model match	nested	ReplayTool <- AdditionalTools	AdditionalTools
+1	1	schema	warning	ReportedCompletionWindow	Schema has no Dart model match	nested	ReportedCompletionWindow <- PublicOrganizationCostResultModel	PublicOrganizationCostResultModel
+1	1	schema	warning	ResolvedReasoning	Schema has no Dart model match	nested	ResolvedReasoning <- Response	Response
+0	1	schema	warning	Response	Matched Dart model is missing properties: prompt	object	Response	Response
+1	0	schema	warning	Response	Matched Dart model is missing properties: prompt, user	object	Response	Response
+1	1	schema	warning	ResponseAudioDeltaEvent	Schema match is ambiguous after applying 'exact_class'	nested	ResponseAudioDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseAudioDoneEvent	Schema match is ambiguous after applying 'exact_class'	nested	ResponseAudioDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseAudioTranscriptDeltaEvent	Schema match is ambiguous after applying 'exact_class'	nested	ResponseAudioTranscriptDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseAudioTranscriptDoneEvent	Schema match is ambiguous after applying 'exact_class'	nested	ResponseAudioTranscriptDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseContentPartAddedEvent	Matched Dart model is missing properties: sequence_number	nested	ResponseContentPartAddedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseContentPartDoneEvent	Matched Dart model is missing properties: sequence_number	nested	ResponseContentPartDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseContextTool	Schema has no Dart model match	nested	ResponseContextTool <- TokenCountsBody	TokenCountsBody
+1	1	schema	warning	ResponseCreatedEvent	Schema match is ambiguous after applying 'exact_class'	nested	ResponseCreatedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseErrorCode	Schema has no Dart model match	nested	ResponseErrorCode <- ResponseError	ResponseError
+1	1	schema	warning	ResponseFormatJsonSchemaSchema	Schema has no Dart model match	nested	ResponseFormatJsonSchemaSchema <- ResponseFormatJsonSchema	ResponseFormatJsonSchema
+1	1	schema	warning	ResponseFunctionCallArgumentsDeltaEvent	Matched Dart model is missing properties: sequence_number	nested	ResponseFunctionCallArgumentsDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseFunctionCallArgumentsDoneEvent	Matched Dart model is missing properties: sequence_number	nested	ResponseFunctionCallArgumentsDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseImageGenCallCompletedEvent	Schema has no Dart model match	nested	ResponseImageGenCallCompletedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseImageGenCallGeneratingEvent	Schema has no Dart model match	nested	ResponseImageGenCallGeneratingEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseImageGenCallInProgressEvent	Schema has no Dart model match	nested	ResponseImageGenCallInProgressEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseImageGenCallPartialImageEvent	Schema has no Dart model match	nested	ResponseImageGenCallPartialImageEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseLogProb	Schema has no Dart model match	nested	ResponseLogProb <- ResponseTextDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPCallArgumentsDeltaEvent	Schema has no Dart model match	nested	ResponseMCPCallArgumentsDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPCallArgumentsDoneEvent	Schema has no Dart model match	nested	ResponseMCPCallArgumentsDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPCallCompletedEvent	Schema has no Dart model match	nested	ResponseMCPCallCompletedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPCallFailedEvent	Schema has no Dart model match	nested	ResponseMCPCallFailedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPCallInProgressEvent	Schema has no Dart model match	nested	ResponseMCPCallInProgressEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPListToolsCompletedEvent	Schema has no Dart model match	nested	ResponseMCPListToolsCompletedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPListToolsFailedEvent	Schema has no Dart model match	nested	ResponseMCPListToolsFailedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseMCPListToolsInProgressEvent	Schema has no Dart model match	nested	ResponseMCPListToolsInProgressEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseModalities	Schema has no Dart model match	nested	ResponseModalities <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	ResponseOutputItemAddedEvent	Matched Dart model is missing properties: sequence_number	nested	ResponseOutputItemAddedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseOutputItemDoneEvent	Matched Dart model is missing properties: sequence_number	nested	ResponseOutputItemDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseOutputText	Schema has no Dart model match	nested	ResponseOutputText <- AssistantMessageItem	AssistantMessageItem
+1	1	schema	warning	ResponsePromptVariables	Schema has no Dart model match	nested	ResponsePromptVariables <- Prompt <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	ResponseProperties	Schema has no Dart model match	skip	ResponseProperties	ResponseProperties
+1	1	schema	warning	ResponseReasoningSummaryPartAddedEvent	Schema has no Dart model match	nested	ResponseReasoningSummaryPartAddedEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseReasoningSummaryPartDoneEvent	Schema has no Dart model match	nested	ResponseReasoningSummaryPartDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseReasoningSummaryTextDeltaEvent	Schema has no Dart model match	nested	ResponseReasoningSummaryTextDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseReasoningSummaryTextDoneEvent	Schema has no Dart model match	nested	ResponseReasoningSummaryTextDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseReasoningTextDeltaEvent	Schema has no Dart model match	nested	ResponseReasoningTextDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseReasoningTextDoneEvent	Schema has no Dart model match	nested	ResponseReasoningTextDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseRefusalDeltaEvent	Schema has no Dart model match	nested	ResponseRefusalDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseRefusalDoneEvent	Schema has no Dart model match	nested	ResponseRefusalDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseStreamOptions	Schema has no Dart model match	nested	ResponseStreamOptions <- CreateResponseProperties <- CreateResponse	CreateResponse
+1	1	schema	warning	ResponseTextDeltaEvent	Matched Dart model is missing properties: logprobs, sequence_number	nested	ResponseTextDeltaEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseTextDoneEvent	Matched Dart model is missing properties: logprobs, sequence_number	nested	ResponseTextDoneEvent <- ResponseStreamEvent	ResponseStreamEvent
+1	1	schema	warning	ResponseTextParam	Schema has no Dart model match	nested	ResponseTextParam <- ResponseProperties	ResponseProperties
+1	1	schema	warning	ResponsesAudioInputItem	Schema has no Dart model match	nested	ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	ResponsesAudioUserMessage	Schema has no Dart model match	nested	ResponsesAudioUserMessage <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	ResponsesCustomToolCallOutputItemParam	Matched Dart model is missing properties: type	sealed_variant	ResponsesCustomToolCallOutputItemParam	ResponsesCustomToolCallOutputItemParam
+1	1	schema	warning	ResponsesFunctionCallOutputItemParam	Matched Dart model is missing properties: type	sealed_variant	ResponsesFunctionCallOutputItemParam	ResponsesFunctionCallOutputItemParam
+1	1	schema	warning	ResponsesUserInputContent	Schema has no Dart model match	nested	ResponsesUserInputContent <- ResponsesAudioUserMessage <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	RestrictedPermissions	Matched Dart model is missing properties: type	object	RestrictedPermissions	RestrictedPermissions
+1	1	schema	warning	RestrictedPermissionsParam	Matched Dart model is missing properties: type	object	RestrictedPermissionsParam	RestrictedPermissionsParam
+1	1	schema	warning	ReturnedInputAudioFormat	Schema has no Dart model match	nested	ReturnedInputAudioFormat <- InputAudioContent	InputAudioContent
+1	1	schema	warning	ReturnedInputContent	Schema has no Dart model match	nested	ReturnedInputContent <- InputMessageResource <- ItemResource	ItemResource
+1	1	schema	warning	RuleType	Schema has no Dart model match	unmapped	RuleType	-
+1	1	schema	warning	RunCompletionUsage	Schema has no Dart model match	nested	RunCompletionUsage <- RunObject	RunObject
+1	1	schema	warning	RunGraderRequest	Schema has no Dart model match	unmapped	RunGraderRequest	-
+1	1	schema	warning	RunGraderResponse	Schema has no Dart model match	unmapped	RunGraderResponse	-
+1	1	schema	warning	RunStepCompletionUsage	Schema has no Dart model match	unmapped	RunStepCompletionUsage	-
+1	1	schema	warning	RunStepDeltaObject	Schema has no Dart model match	unmapped	RunStepDeltaObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsMessageCreationObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsMessageCreationObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsToolCallsCodeObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsToolCallsCodeObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsToolCallsCodeOutputImageObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsToolCallsCodeOutputImageObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsToolCallsCodeOutputLogsObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsToolCallsCodeOutputLogsObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsToolCallsFileSearchObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsToolCallsFileSearchObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsToolCallsFunctionObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsToolCallsFunctionObject	-
+1	1	schema	warning	RunStepDeltaStepDetailsToolCallsObject	Schema has no Dart model match	unmapped	RunStepDeltaStepDetailsToolCallsObject	-
+1	1	schema	warning	RunStepDetailsToolCallsFileSearchRankingOptionsObject	Schema has no Dart model match	nested	RunStepDetailsToolCallsFileSearchRankingOptionsObject <- RunStepDetailsToolCallsFileSearchObject	RunStepDetailsToolCallsFileSearchObject
+1	1	schema	warning	RunStepDetailsToolCallsFileSearchResultObject	Schema has no Dart model match	nested	RunStepDetailsToolCallsFileSearchResultObject <- RunStepDetailsToolCallsFileSearchObject	RunStepDetailsToolCallsFileSearchObject
+1	1	schema	warning	RunStepStreamEvent	Schema has no Dart model match	unmapped	RunStepStreamEvent	-
+1	1	schema	warning	RunStreamEvent	Schema has no Dart model match	unmapped	RunStreamEvent	-
+1	1	schema	warning	ScrollParam	Matched Dart model is missing properties: type	skip	ScrollParam	ScrollParam
+1	1	schema	warning	ServiceAccountApiKeyBody	Matched Dart model is missing properties: object	object	ServiceAccountApiKeyBody	ServiceAccountApiKeyBody
+1	1	schema	warning	ServiceTier-2	Schema has no Dart model match	nested	ServiceTier-2 <- AlertRuleFilters	AlertRuleFilters
+1	1	schema	warning	ServiceTierEnum	Schema has no Dart model match	nested	ServiceTierEnum <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	ServiceTierFallbackCondition	Schema has no Dart model match	nested	ServiceTierFallbackCondition <- HealthAlertRuleResource	HealthAlertRuleResource
+1	1	schema	warning	ServiceTierFallbackConditionParams	Schema has no Dart model match	nested	ServiceTierFallbackConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	ServiceTierFallbackRateMeasurement	Schema has no Dart model match	nested	ServiceTierFallbackRateMeasurement <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	ServiceTierResponses	Schema has no Dart model match	nested	ServiceTierResponses <- Response	Response
+1	1	schema	warning	SessionEventAgentOutputCommandExecutionOutputDelta	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentOutputCommandExecutionOutputDelta	SessionEventAgentOutputCommandExecutionOutputDelta
+1	1	schema	warning	SessionEventAgentSessionBudgetReached	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionBudgetReached	SessionEventAgentSessionBudgetReached
+1	1	schema	warning	SessionEventAgentSessionCreated	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionCreated	SessionEventAgentSessionCreated
+1	1	schema	warning	SessionEventAgentSessionEnvironmentConnected	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentConnected	SessionEventAgentSessionEnvironmentConnected
+1	1	schema	warning	SessionEventAgentSessionEnvironmentDisconnected	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentDisconnected	SessionEventAgentSessionEnvironmentDisconnected
+1	1	schema	warning	SessionEventAgentSessionEnvironmentExpired	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentExpired	SessionEventAgentSessionEnvironmentExpired
+1	1	schema	warning	SessionEventAgentSessionEnvironmentFailed	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentFailed	SessionEventAgentSessionEnvironmentFailed
+1	1	schema	warning	SessionEventAgentSessionEnvironmentPending	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentPending	SessionEventAgentSessionEnvironmentPending
+1	1	schema	warning	SessionEventAgentSessionEnvironmentReady	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentReady	SessionEventAgentSessionEnvironmentReady
+1	1	schema	warning	SessionEventAgentSessionEnvironmentReset	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentReset	SessionEventAgentSessionEnvironmentReset
+1	1	schema	warning	SessionEventAgentSessionEnvironmentSuspended	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionEnvironmentSuspended	SessionEventAgentSessionEnvironmentSuspended
+1	1	schema	warning	SessionEventAgentSessionExpired	Matched Dart model is missing properties: obfuscation	object	SessionEventAgentSessionExpired	SessionEventAgentSessionExpired
+1	1	schema	warning	SessionEventAgentSessionFailed	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionFailed	SessionEventAgentSessionFailed
+1	1	schema	warning	SessionEventAgentSessionIdle	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionIdle	SessionEventAgentSessionIdle
+1	1	schema	warning	SessionEventAgentSessionInProgress	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionInProgress	SessionEventAgentSessionInProgress
+1	1	schema	warning	SessionEventAgentSessionRequiresAction	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionRequiresAction	SessionEventAgentSessionRequiresAction
+1	1	schema	warning	SessionEventAgentSessionSubagentActive	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionSubagentActive	SessionEventAgentSessionSubagentActive
+1	1	schema	warning	SessionEventAgentSessionSubagentClosed	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionSubagentClosed	SessionEventAgentSessionSubagentClosed
+1	1	schema	warning	SessionEventAgentSessionSubagentCreated	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionSubagentCreated	SessionEventAgentSessionSubagentCreated
+1	1	schema	warning	SessionEventAgentSessionTurnCancelled	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnCancelled	SessionEventAgentSessionTurnCancelled
+1	1	schema	warning	SessionEventAgentSessionTurnCompleted	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnCompleted	SessionEventAgentSessionTurnCompleted
+1	1	schema	warning	SessionEventAgentSessionTurnContentPartAdded	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnContentPartAdded	SessionEventAgentSessionTurnContentPartAdded
+1	1	schema	warning	SessionEventAgentSessionTurnContentPartDone	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnContentPartDone	SessionEventAgentSessionTurnContentPartDone
+1	1	schema	warning	SessionEventAgentSessionTurnCreated	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnCreated	SessionEventAgentSessionTurnCreated
+1	1	schema	warning	SessionEventAgentSessionTurnFailed	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnFailed	SessionEventAgentSessionTurnFailed
+1	1	schema	warning	SessionEventAgentSessionTurnInProgress	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnInProgress	SessionEventAgentSessionTurnInProgress
+1	1	schema	warning	SessionEventAgentSessionTurnItemAdded	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnItemAdded	SessionEventAgentSessionTurnItemAdded
+1	1	schema	warning	SessionEventAgentSessionTurnItemDone	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnItemDone	SessionEventAgentSessionTurnItemDone
+1	1	schema	warning	SessionEventAgentSessionTurnOutputTextDelta	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnOutputTextDelta	SessionEventAgentSessionTurnOutputTextDelta
+1	1	schema	warning	SessionEventAgentSessionTurnOutputTextDone	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnOutputTextDone	SessionEventAgentSessionTurnOutputTextDone
+1	1	schema	warning	SessionEventAgentSessionTurnReasoningSummaryPartAdded	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnReasoningSummaryPartAdded	SessionEventAgentSessionTurnReasoningSummaryPartAdded
+1	1	schema	warning	SessionEventAgentSessionTurnReasoningSummaryPartDone	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnReasoningSummaryPartDone	SessionEventAgentSessionTurnReasoningSummaryPartDone
+1	1	schema	warning	SessionEventAgentSessionTurnReasoningSummaryTextDelta	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnReasoningSummaryTextDelta	SessionEventAgentSessionTurnReasoningSummaryTextDelta
+1	1	schema	warning	SessionEventAgentSessionTurnReasoningSummaryTextDone	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventAgentSessionTurnReasoningSummaryTextDone	SessionEventAgentSessionTurnReasoningSummaryTextDone
+1	1	schema	warning	SessionEventError	Matched Dart model is missing properties: obfuscation	sealed_variant	SessionEventError	SessionEventError
+1	1	schema	warning	SessionFunctionParamFunctionCall	Schema has no Dart model match	nested	SessionFunctionParamFunctionCall <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionFunctionParamFunctionCallOutput	Schema has no Dart model match	nested	SessionFunctionParamFunctionCallOutput <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionInputTextParam	Schema has no Dart model match	nested	SessionInputTextParam <- SessionTextParam <- SessionMessageParamDeveloper <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionInputTextParamInputText	Schema has no Dart model match	nested	SessionInputTextParamInputText <- SessionInputTextParam <- SessionTextParam <- SessionMessageParamDeveloper <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionMessageParam	Schema has no Dart model match	nested	SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionMessageParamAssistant	Schema has no Dart model match	nested	SessionMessageParamAssistant <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionMessageParamDeveloper	Schema has no Dart model match	nested	SessionMessageParamDeveloper <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionMessageParamUser	Schema has no Dart model match	nested	SessionMessageParamUser <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionOutputTextParam	Schema has no Dart model match	nested	SessionOutputTextParam <- AssistantTextParam <- SessionMessageParamAssistant <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionOutputTextParamOutputText	Schema has no Dart model match	nested	SessionOutputTextParamOutputText <- SessionOutputTextParam <- AssistantTextParam <- SessionMessageParamAssistant <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SessionTextParam	Schema has no Dart model match	nested	SessionTextParam <- SessionMessageParamDeveloper <- SessionMessageParam <- CreateSessionItemParam <- CreateSessionInputParam	CreateSessionInputParam
+1	1	schema	warning	SetDefaultSkillVersionBody	Schema has no Dart model match	unmapped	SetDefaultSkillVersionBody	-
+1	1	schema	warning	SkillListResource	Schema has no Dart model match	unmapped	SkillListResource	-
+1	1	schema	warning	SkillResource	Schema has no Dart model match	unmapped	SkillResource	-
+1	1	schema	warning	SkillVersionListResource	Schema has no Dart model match	unmapped	SkillVersionListResource	-
+1	1	schema	warning	SkillVersionResource	Schema has no Dart model match	unmapped	SkillVersionResource	-
+1	1	schema	warning	SourceTier	Schema has no Dart model match	nested	SourceTier <- ServiceTierFallbackConditionParams <- CreateHealthAlertRuleBody	CreateHealthAlertRuleBody
+1	1	schema	warning	SpecificProgrammaticToolCallingParam	Schema has no Dart model match	nested	SpecificProgrammaticToolCallingParam <- ToolChoiceParam <- ResponseProperties	ResponseProperties
+1	1	schema	warning	SpendAlertNotificationChannel	Matched Dart model is missing properties: type	object	SpendAlertNotificationChannel	SpendAlertNotificationChannel
+1	1	schema	warning	SpendLimitCurrency	Schema has no Dart model match	nested	SpendLimitCurrency <- OrganizationSpendLimitResource	OrganizationSpendLimitResource
+1	1	schema	warning	SpendLimitEnforcementStatus	Schema has no Dart model match	nested	SpendLimitEnforcementStatus <- SpendLimitEnforcement	SpendLimitEnforcement
+1	1	schema	warning	SpendLimitInterval	Schema has no Dart model match	nested	SpendLimitInterval <- OrganizationSpendLimitResource	OrganizationSpendLimitResource
+1	1	schema	warning	StaticChunkingStrategyRequestParam	Schema has no Dart model match	nested	StaticChunkingStrategyRequestParam <- CreateVectorStoreRequest	CreateVectorStoreRequest
+1	1	schema	warning	StaticChunkingStrategyResponseParam	Schema has no Dart model match	nested	StaticChunkingStrategyResponseParam <- VectorStoreFileObject	VectorStoreFileObject
+1	1	schema	warning	StopConfiguration	Schema has no Dart model match	nested	StopConfiguration <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	StorageRoutingParam	Schema has no Dart model match	nested	StorageRoutingParam <- storage_routing <- CreateResponseProperties <- CreateResponse	CreateResponse
+1	1	schema	warning	SubmitToolOutputsRunRequest	Schema has no Dart model match	unmapped	SubmitToolOutputsRunRequest	-
+1	1	schema	warning	TaskGroupItem	Matched Dart model is missing properties: created_at, object, thread_id	object	TaskGroupItem	TaskGroupItem
+1	1	schema	warning	TaskGroupTask	Schema has no Dart model match	nested	TaskGroupTask <- TaskGroupItem	TaskGroupItem
+1	1	schema	warning	TaskItem	Matched Dart model is missing properties: created_at, heading, object, summary, task_type, thread_id	object	TaskItem	TaskItem
+1	1	schema	warning	TaskType	Schema has no Dart model match	nested	TaskType <- TaskItem	TaskItem
+1	1	schema	warning	TextContent	Matched Dart model is missing properties: text, type	nested	TextContent <- Message	Message
+1	1	schema	warning	ThreadStreamEvent	Schema has no Dart model match	unmapped	ThreadStreamEvent	-
+1	1	schema	warning	TokenCountAccessProgramsParam	Schema has no Dart model match	nested	TokenCountAccessProgramsParam <- TokenCountsBody	TokenCountsBody
+1	1	schema	warning	TokenCountsBody	Schema has no Dart model match	skip	TokenCountsBody	TokenCountsBody
+1	1	schema	warning	TokenCountsResource	Schema has no Dart model match	unmapped	TokenCountsResource	-
+1	1	schema	warning	ToolChoice	Matched Dart model is missing properties: id	sealed_parent	ToolChoice	ToolChoice
+1	1	schema	warning	ToolChoiceAllowed	Matched Dart model is missing properties: type	object	ToolChoiceAllowed	ToolChoiceAllowed
+1	1	schema	warning	ToolChoiceFunction	Matched Dart model is missing properties: type	nested	ToolChoiceFunction <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	ToolChoiceOptions	Schema has no Dart model match	nested	ToolChoiceOptions <- RealtimeSessionCreateRequestGA	RealtimeSessionCreateRequestGA
+1	1	schema	warning	ToolChoiceParam	Schema has no Dart model match	nested	ToolChoiceParam <- ResponseProperties	ResponseProperties
+1	1	schema	warning	ToolOutputWithAudio	Schema has no Dart model match	nested	ToolOutputWithAudio <- Item	Item
+1	1	schema	warning	ToolsArray	Schema has no Dart model match	nested	ToolsArray <- ResponseProperties	ResponseProperties
+1	1	schema	warning	TransitionType	Schema has no Dart model match	nested	TransitionType <- HealthAlertResource	HealthAlertResource
+1	1	schema	warning	TruncationEnum	Schema has no Dart model match	nested	TruncationEnum <- TokenCountsBody	TokenCountsBody
+1	1	schema	warning	TruncationObject	Matched Dart model is missing properties: last_messages, type	nested	TruncationObject <- RunObject	RunObject
+1	1	schema	warning	TypedOrganizationResource	Schema has no Dart model match	unmapped	TypedOrganizationResource	-
+1	1	schema	warning	UpdateAlertRuleNotificationsParams	Matched Dart model is missing properties: webhook	object	UpdateAlertRuleNotificationsParams	UpdateAlertRuleNotificationsParams
+1	1	schema	warning	UpdateConversationBody	Schema has no Dart model match	unmapped	UpdateConversationBody	-
+1	1	schema	warning	UpdateEmailParams	Schema has no Dart model match	nested	UpdateEmailParams <- UpdateAlertRuleNotificationsParams	UpdateAlertRuleNotificationsParams
+1	1	schema	warning	UpdateHealthAlertRuleBody	Matched Dart model is missing properties: condition, enabled, expected_version, filters, name, notifications	object	UpdateHealthAlertRuleBody	UpdateHealthAlertRuleBody
+1	1	schema	warning	UpdateNoteParams	Schema has no Dart model match	unmapped	UpdateNoteParams	-
+1	1	schema	warning	UpdateOrganizationApiKeySettingsBody	Schema has no Dart model match	unmapped	UpdateOrganizationApiKeySettingsBody	-
+1	1	schema	warning	UpdateOrganizationProfileBody	Schema has no Dart model match	unmapped	UpdateOrganizationProfileBody	-
+1	1	schema	warning	UpdateOrganizationServiceTierSettingsBody	Schema has no Dart model match	unmapped	UpdateOrganizationServiceTierSettingsBody	-
+1	1	schema	warning	UpdateProjectKeySpendLimitParams	Matched Dart model is missing properties: currency, interval	object	UpdateProjectKeySpendLimitParams	UpdateProjectKeySpendLimitParams
+1	1	schema	warning	UpdateVectorStoreFileAttributesRequest	Schema has no Dart model match	unmapped	UpdateVectorStoreFileAttributesRequest	-
+1	1	schema	warning	UpdateWebhookParams	Schema has no Dart model match	nested	UpdateWebhookParams <- UpdateAlertRuleNotificationsParams	UpdateAlertRuleNotificationsParams
+1	1	schema	warning	UploadedJwksVerification	Matched Dart model is missing properties: type	object	UploadedJwksVerification	UploadedJwksVerification
+1	1	schema	warning	UploadedJwksVerificationParam	Matched Dart model is missing properties: type	object	UploadedJwksVerificationParam	UploadedJwksVerificationParam
+1	1	schema	warning	UrlAnnotation	Schema has no Dart model match	nested	UrlAnnotation <- ResponseOutputText <- AssistantMessageItem	AssistantMessageItem
+1	1	schema	warning	UrlAnnotationSource	Schema has no Dart model match	nested	UrlAnnotationSource <- UrlAnnotation <- ResponseOutputText <- AssistantMessageItem	AssistantMessageItem
+1	1	schema	warning	UsageCompletionsResult	Matched Dart model is missing properties: object	object	UsageCompletionsResult	UsageCompletionsResult
+1	1	schema	warning	UsageResponse	Schema has no Dart model match	unmapped	UsageResponse	-
+1	1	schema	warning	UsageTimeBucket	Schema has no Dart model match	unmapped	UsageTimeBucket	-
+1	1	schema	warning	UserMessageInputText	Schema has no Dart model match	nested	UserMessageInputText <- UserMessageItem	UserMessageItem
+1	1	schema	warning	UserMessageItem	Matched Dart model is missing properties: created_at, object, thread_id	object	UserMessageItem	UserMessageItem
+1	1	schema	warning	UserMessageQuotedText	Schema has no Dart model match	nested	UserMessageQuotedText <- UserMessageItem	UserMessageItem
+1	1	schema	warning	VadConfig	Matched Dart model is missing properties: type	skip	VadConfig	VadConfig
+1	1	schema	warning	ValidateGraderRequest	Schema has no Dart model match	unmapped	ValidateGraderRequest	-
+1	1	schema	warning	ValidateGraderResponse	Schema has no Dart model match	unmapped	ValidateGraderResponse	-
+1	1	schema	warning	VectorStoreFileBatchObject	Matched Dart model is missing properties: file_counts, status	object	VectorStoreFileBatchObject	VectorStoreFileBatchObject
+1	1	schema	warning	VectorStoreFileContentResponse	Matched Dart model is missing properties: data, has_more, next_page, object	object	VectorStoreFileContentResponse	VectorStoreFileContentResponse
+1	1	schema	warning	VectorStoreSearchRequest	Matched Dart model is missing properties: ranking_options	object	VectorStoreSearchRequest	VectorStoreSearchRequest
+1	1	schema	warning	VectorStoreSearchResultContentObject	Matched Dart model is missing properties: type	object	VectorStoreSearchResultContentObject	VectorStoreSearchResultContentObject
+1	1	schema	warning	VectorStoreSearchResultItem	Matched Dart model is missing properties: attributes, content	object	VectorStoreSearchResultItem	VectorStoreSearchResultItem
+1	1	schema	warning	VectorStoreSearchResultsPage	Matched Dart model is missing properties: data, has_more, next_page, object, search_query	object	VectorStoreSearchResultsPage	VectorStoreSearchResultsPage
+1	1	schema	warning	VerdictResource	Schema has no Dart model match	nested	VerdictResource <- OutcomeEvaluationResource	OutcomeEvaluationResource
+1	1	schema	warning	VideoCrop	Schema has no Dart model match	nested	VideoCrop <- VideoFrameOptions	VideoFrameOptions
+1	1	schema	warning	VideoDimensions	Schema has no Dart model match	nested	VideoDimensions <- VideoFrameOptions	VideoFrameOptions
+1	1	schema	warning	VideoDimensionsParam	Schema has no Dart model match	nested	VideoDimensionsParam <- VideoFrameOptionsParam <- VideoReadCallItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoFrameOptionsParam	Schema has no Dart model match	nested	VideoFrameOptionsParam <- VideoReadCallItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoInputItemParam	Schema has no Dart model match	nested	VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoListResource	Schema has no Dart model match	unmapped	VideoListResource	-
+1	1	schema	warning	VideoMediaParam	Schema has no Dart model match	nested	VideoMediaParam <- VideoReadCallOutputItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoMetadataCall	Schema has no Dart model match	nested	VideoMetadataCall <- ItemResource	ItemResource
+1	1	schema	warning	VideoMetadataCallItemParam	Schema has no Dart model match	nested	VideoMetadataCallItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoMetadataCallOutput	Schema has no Dart model match	nested	VideoMetadataCallOutput <- ItemResource	ItemResource
+1	1	schema	warning	VideoMetadataCallOutputItemParam	Schema has no Dart model match	nested	VideoMetadataCallOutputItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoMetadataParam	Schema has no Dart model match	nested	VideoMetadataParam <- VideoMetadataCallOutputItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoModel	Schema has no Dart model match	nested	VideoModel <- CreateVideoJsonBody	CreateVideoJsonBody
+1	1	schema	warning	VideoReadCall	Schema has no Dart model match	nested	VideoReadCall <- ItemResource	ItemResource
+1	1	schema	warning	VideoReadCallItemParam	Schema has no Dart model match	nested	VideoReadCallItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoReadCallOutput	Schema has no Dart model match	nested	VideoReadCallOutput <- ItemResource	ItemResource
+1	1	schema	warning	VideoReadCallOutputItemParam	Schema has no Dart model match	nested	VideoReadCallOutputItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoReferenceInputParam	Schema has no Dart model match	skip	VideoReferenceInputParam	VideoReferenceInputParam
+1	1	schema	warning	VideoReferenceParam	Schema has no Dart model match	nested	VideoReferenceParam <- ResponsesUserInputContent <- ResponsesAudioUserMessage <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	VideoResource	Schema has no Dart model match	unmapped	VideoResource	-
+1	1	schema	warning	VoiceIdsShared	Schema has no Dart model match	nested	VoiceIdsShared <- CreateSpeechRequest	CreateSpeechRequest
+1	1	schema	warning	WebSearchContextSize	Schema has no Dart model match	nested	WebSearchContextSize <- CreateChatCompletionRequest	CreateChatCompletionRequest
+1	1	schema	warning	WebSearchImageSettingsParam	Schema has no Dart model match	nested	WebSearchImageSettingsParam <- WebSearchTool	WebSearchTool
+1	1	schema	warning	Webhook	Schema has no Dart model match	nested	Webhook <- AlertRuleNotifications	AlertRuleNotifications
+1	1	schema	warning	WebhookParams	Schema has no Dart model match	nested	WebhookParams <- AlertRuleNotificationsParams	AlertRuleNotificationsParams
+1	1	schema	warning	WidgetMessageItem	Matched Dart model is missing properties: created_at, object, thread_id	object	WidgetMessageItem	WidgetMessageItem
+1	1	schema	warning	_EncodedAudioFormatParam	Schema has no Dart model match	nested	_EncodedAudioFormatParam <- InputAudioFormat <- InputAudioFileParam	InputAudioFileParam
+1	1	schema	warning	_EncodedAudioFormatType	Schema has no Dart model match	nested	_EncodedAudioFormatType <- _EncodedAudioFormatParam <- InputAudioFormat <- InputAudioFileParam	InputAudioFileParam
+1	1	schema	warning	_MisalignmentErrorType	Schema has no Dart model match	nested	_MisalignmentErrorType <- MisalignmentErrorDetailsResource	MisalignmentErrorDetailsResource
+1	1	schema	warning	_RawAudioFormatParam	Schema has no Dart model match	nested	_RawAudioFormatParam <- InputAudioFormat <- InputAudioFileParam	InputAudioFileParam
+1	1	schema	warning	_RawAudioFormatType	Schema has no Dart model match	nested	_RawAudioFormatType <- _RawAudioFormatParam <- InputAudioFormat <- InputAudioFileParam	InputAudioFileParam
+1	1	schema	warning	_VideoAudioParam	Schema has no Dart model match	nested	_VideoAudioParam <- VideoMediaParam <- VideoReadCallOutputItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	_VideoCropParam	Schema has no Dart model match	nested	_VideoCropParam <- VideoFrameOptionsParam <- VideoReadCallItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	_VideoFrameParam	Schema has no Dart model match	nested	_VideoFrameParam <- VideoMediaParam <- VideoReadCallOutputItemParam <- VideoInputItemParam <- ResponsesAudioInputItem <- InputParam <- CompactResponseMethodPublicBody	CompactResponseMethodPublicBody
+1	1	schema	warning	completion_window	Schema has no Dart model match	nested	completion_window <- UsageCompletionsResult	UsageCompletionsResult
+1	1	schema	warning	context	Schema has no Dart model match	nested	context <- ResolvedReasoning <- Response	Response
+1	1	schema	warning	deleted_at	Schema has no Dart model match	nested	deleted_at <- ProjectApiKey	ProjectApiKey
+1	1	schema	warning	effort	Schema has no Dart model match	nested	effort <- ResolvedReasoning <- Response	Response
+1	1	schema	warning	encrypted_edit_state	Schema has no Dart model match	nested	encrypted_edit_state <- CreateImageEditRequest	CreateImageEditRequest
+1	1	schema	warning	first_id	Schema has no Dart model match	nested	first_id <- ListModelsResponse	ListModelsResponse
+1	1	schema	warning	frame_count	Schema has no Dart model match	nested	frame_count <- CreateImageEditRequest	CreateImageEditRequest
+1	1	schema	warning	frame_duration_ms	Schema has no Dart model match	nested	frame_duration_ms <- CreateImageEditRequest	CreateImageEditRequest
+1	1	schema	warning	generate_summary	Schema has no Dart model match	nested	generate_summary <- ResolvedReasoning <- Response	Response
+1	1	schema	warning	has_more	Schema has no Dart model match	nested	has_more <- ListModelsResponse	ListModelsResponse
+1	1	schema	warning	idle_timeout_s	Schema has no Dart model match	nested	idle_timeout_s <- LiveMediaSessionCreateParams	LiveMediaSessionCreateParams
+1	1	schema	warning	input	Schema has no Dart model match	nested	input <- LiveCallAcceptSession	LiveCallAcceptSession
+1	1	schema	warning	instructions	Schema has no Dart model match	nested	instructions <- LiveCallAcceptSession	LiveCallAcceptSession
+1	1	schema	warning	last_id	Schema has no Dart model match	nested	last_id <- ListModelsResponse	ListModelsResponse
+1	1	schema	warning	markup	Schema has no Dart model match	nested	markup <- CreateImageEditRequest	CreateImageEditRequest
+1	1	schema	warning	model	Schema has no Dart model match	nested	model <- ImageEditCompletedEvent	ImageEditCompletedEvent
+1	1	schema	warning	previous_request_id	Schema has no Dart model match	nested	previous_request_id <- EditImageBodyJsonParam	EditImageBodyJsonParam
+1	1	schema	warning	properties-encrypted_edit_state	Schema has no Dart model match	nested	properties-encrypted_edit_state <- Image	Image
+1	1	schema	warning	properties-spend_limit	Schema has no Dart model match	nested	properties-spend_limit <- ProjectServiceAccountCreateRequest	ProjectServiceAccountCreateRequest
+1	1	schema	warning	properties-store	Schema has no Dart model match	nested	properties-store <- LiveMediaSessionForkParams	LiveMediaSessionForkParams
+1	1	schema	warning	results	Schema has no Dart model match	nested	results <- WebSearchToolCall	WebSearchToolCall
+1	1	schema	warning	safety_identifier	Schema has no Dart model match	nested	safety_identifier <- LiveCallAcceptSession	LiveCallAcceptSession
+1	1	schema	warning	search_content_types	Schema has no Dart model match	nested	search_content_types <- WebSearchTool	WebSearchTool
+1	1	schema	warning	spend_limit	Schema has no Dart model match	nested	spend_limit <- ProjectApiKey	ProjectApiKey
+1	1	schema	warning	storage_routing	Schema has no Dart model match	nested	storage_routing <- CreateResponseProperties <- CreateResponse	CreateResponse
+1	1	schema	warning	store	Schema has no Dart model match	nested	store <- LiveCallAcceptSession	LiveCallAcceptSession
+1	1	schema	warning	summary	Schema has no Dart model match	nested	summary <- ResolvedReasoning <- Response	Response
+1	1	schema	warning	target_uri	Schema has no Dart model match	nested	target_uri <- LiveCallReferRequest	LiveCallReferRequest
+1	1	schema	warning	triggers	Schema has no Dart model match	nested	triggers <- LiveCallAcceptSession	LiveCallAcceptSession
