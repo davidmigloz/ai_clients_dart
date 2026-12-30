@@ -512,7 +512,9 @@ class Webhook {
     return Webhook(
       createdAt: json['created_at'] as String,
       creatorId: json['creator_id'] as String,
-      creatorType: json['creator_type'] as String? ?? 'user',
+      creatorType: json.containsKey('creator_type')
+          ? json['creator_type'] as String
+          : 'user',
       description: json['description'] == null
           ? null
           : json['description'] as String,

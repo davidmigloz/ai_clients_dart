@@ -367,7 +367,10 @@ mixin StreamingResource on ResourceBase {
   /// Maps an HTTP error response to a [MistralException].
   MistralException mapHttpError(http.Response response) {
     final statusCode = response.statusCode;
-    final (parsed, details) = parseErrorBody(response.body);
+    final (parsed, details) = parseErrorBody(
+      response.body,
+      unknownJsonMessage: 'HTTP $statusCode error',
+    );
     final message =
         details.isEmpty &&
             (response.body.isEmpty || response.body.length >= 200)
@@ -406,7 +409,10 @@ mixin StreamingResource on ResourceBase {
   /// Logs a streaming error.
   void _logStreamError(Object error, String requestId) {
     if (config.logLevel.value <= Level.SEVERE.value) {
-      Logger('Mistral.HTTP').severe('STREAM ERROR [$requestId] $error', error);
+      // Neither attach nor stringify exceptions that may reflect caller data.
+      Logger(
+        'Mistral.HTTP',
+      ).severe('STREAM ERROR [$requestId] ${errorSummary(error)}');
     }
   }
 

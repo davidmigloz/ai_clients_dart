@@ -56,6 +56,22 @@ void main() {
           fail('Expected 422');
         }
 
+        for (final unknown in const <Object>[
+          {'input': 'private'},
+          {
+            'detail': {'input': 'private'},
+          },
+          {
+            'error': {'message': 'private'},
+          },
+          ['private'],
+        ]) {
+          result = unknown;
+          final failure = await send();
+          expect(failure.message, 'HTTP 422 error');
+          expect(failure.toString(), isNot(contains('private')));
+        }
+        result = validation;
         final error = await send();
         expect(error.statusCode, 422);
         final parsed = error.validationError!;
@@ -264,6 +280,19 @@ void main() {
         'usage_percentage': 0,
         'included': false,
       };
+      const billing = {'api_budget': detail, 'vibe_budget': detail};
+      expect(BillingBudget.fromJson(billing).merged, isFalse);
+      expect(
+        BillingBudget.fromJson(const {
+          ...billing,
+          'merged': true,
+        }).toJson()['merged'],
+        isTrue,
+      );
+      expect(
+        () => BillingBudget.fromJson(const {...billing, 'merged': null}),
+        throwsA(isA<TypeError>()),
+      );
       for (final json in [detail, window]) {
         bool? read(Map<String, dynamic> row) => row.containsKey('name')
             ? BillingBudgetWindow.fromJson(row).included
@@ -325,7 +354,7 @@ void main() {
         'uploaded_by_type': 'user',
         'tokens_processing_total': 0,
         'created_at': '2026-12-30T00:00:00Z',
-        'process_status': 'completed',
+        'process_status': 'done',
         'processing_status': 'Completed',
       });
       for (final key in [

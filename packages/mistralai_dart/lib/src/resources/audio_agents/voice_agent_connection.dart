@@ -198,7 +198,7 @@ final class VoiceAgentConnection {
   /// RPC used for calls to application-defined functions.
   static const functionToolMethod = 'mistral.function_tool';
 
-  /// RPC used by the TypeScript SDK to update an active room session.
+  /// Legacy room update RPC. Use the backend session API on current servers.
   static const sessionUpdateMethod = 'mistral.session_update';
 
   /// Participant credentials and the session ID.

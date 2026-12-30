@@ -23,7 +23,9 @@ Fixture names are relative to test/unit, omitting the test suffix.
 - For #877, follow the 96 rows of delta.jsonl. Inference HTTP 422 errors
   use ApiException.validationError in both transports. Test first parameter,
   multiple errors, mixed field and index locations and legacy payloads in
-  client/contract_refresh. Keep legacy raw details private. See also
+  client/contract_refresh. Unknown JSON stays in details.
+  The Search error readers use the complete parsed response there.
+  Keep legacy raw details private. See also
   client/completions_alignment, responses_wire and streaming_cancellation.
   ModerationRequest requires complete text or image chunks on reads.
   The two moderation schemas use the existing ContentPart list and batch
@@ -99,7 +101,7 @@ Keep credentials separate on browser, Admin and workspace transports.
 The #847 timeout fix is covered by client/http_timeout and http_timeout_io.
 Updated the shipped skills from #839 and #841 to reflect that behavior.
 
-The candidate passed formatting, dry fixes, strict analysis and 2,712 VM
+The initial candidate passed formatting, dry fixes, strict analysis and 2,712 VM
 tests. The three conditional environment cases passed separately with a
 synthetic key. Targeted Chrome JS and Wasm runs passed 162 each with one
 native-only skip. Exercised four offline examples and checked all 46 index

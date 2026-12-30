@@ -1,7 +1,17 @@
 import 'dart:convert';
 
+import 'exceptions.dart';
+
+/// Logs only the exception category and HTTP status, never echoed inputs.
+String errorSummary(Object error) => error is ApiException
+    ? '${error.runtimeType} HTTP ${error.statusCode} error'
+    : error.runtimeType.toString();
+
 /// Parses error message and details from response body.
-(String, List<Object>) parseErrorBody(String body) {
+(String, List<Object>) parseErrorBody(
+  String body, {
+  required String unknownJsonMessage,
+}) {
   if (body.isEmpty) {
     return ('Unknown error', []);
   }
@@ -27,12 +37,9 @@ import 'dart:convert';
         // Validation error details
         return ('Validation error', [json]);
       }
-
-      // Fallback to body
-      return (body, []);
     }
-    return (body, []);
-  } catch (_) {
+    return (unknownJsonMessage, [?json]);
+  } on FormatException {
     return (body, []);
   }
 }

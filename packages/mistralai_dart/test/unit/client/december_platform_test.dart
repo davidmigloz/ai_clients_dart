@@ -77,6 +77,10 @@ void main() {
       };
       final budgets = await spending.listSeatBudgets(userIds: ['a', 'b']);
       expect(budgets.merged, isTrue);
+      expect(
+        () => AdminSeatBudgets.fromJson({...budgets.toJson(), 'merged': null}),
+        throwsA(isA<TypeError>()),
+      );
       expect(budgets.copyWith().toJson()['merged'], isTrue);
       expect(budgets.copyWith(merged: false), isNot(budgets));
       expect(
@@ -316,6 +320,15 @@ void main() {
         'limit': '100',
         'kind': 'agent',
       });
+      response = {
+        'items': [
+          {...account, 'kind': 'app', 'role_ids': null},
+        ],
+      };
+      final apps = await client.serviceAccounts.list(kind: 'app');
+      expect(calls.last.url.queryParameters['kind'], 'app');
+      expect(apps.items.single.kind, 'app');
+      expect(apps.items.single.roleIds, isNull);
       final active = <String, dynamic>{
         ...account,
         'kind': 'service',

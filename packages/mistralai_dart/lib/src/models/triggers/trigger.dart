@@ -122,7 +122,9 @@ class Trigger {
       description: json['description'] as String?,
       action: TriggerAction.fromJson(json['action'] as Map<String, dynamic>),
       creatorId: json['creator_id'] as String,
-      creatorType: json['creator_type'] as String? ?? 'user',
+      creatorType: json.containsKey('creator_type')
+          ? json['creator_type'] as String
+          : 'user',
       customerId: json['customer_id'] as String,
       eventSource: Webhook.fromJson(
         json['event_source'] as Map<String, dynamic>,

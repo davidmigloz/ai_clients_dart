@@ -168,7 +168,9 @@ void main() {
                 errorLog.message,
                 startsWith('STREAM ERROR [$requestId] '),
               );
-              expect(errorLog.error, errorMatcher);
+              expect(errorLog.error, isNull);
+              expect(errorLog.message, isNot(contains('service unavailable')));
+              expect(errorLog.message, isNot(contains('connection failed')));
             });
           }
         }

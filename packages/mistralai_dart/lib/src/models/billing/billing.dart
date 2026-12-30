@@ -32,7 +32,7 @@ class BillingBudget {
       throw const FormatException('BillingBudget: missing vibe_budget');
     }
     return BillingBudget(
-      merged: json['merged'] as bool?,
+      merged: json.containsKey('merged') && json['merged'] as bool,
       apiBudget: BillingBudgetDetail.fromJson(
         json['api_budget'] as Map<String, dynamic>,
       ),

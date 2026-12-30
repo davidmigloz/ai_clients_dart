@@ -1532,7 +1532,7 @@ class AdminSeatBudgets {
       throw const FormatException('AdminSeatBudgets: missing vibe_amount');
     }
     return AdminSeatBudgets(
-      merged: json['merged'] as bool? ?? false,
+      merged: json.containsKey('merged') && json['merged'] as bool,
       apiAmount: json['api_amount'] == null
           ? null
           : (json['api_amount'] as num).toDouble(),

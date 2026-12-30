@@ -824,8 +824,10 @@ Speech supports `language`, `voiceLocale` for professional clones, IPA
 `phonemeHints` and `expressiveness` from 1 to 4.
 
 Voxtral 3 supports segment timestamps. Keep the legacy word granularity for
-models that support it. Speaker reference clips go in
-`TranscriptionRequest.speakerReferences` with `diarize: true`.
+models that support it. For hosted file transcription with diarization,
+set `timestampGranularityOptions: [TranscriptionTimestampGranularity.segment]`
+and `diarize: true`. To name speakers, supply up to eight base64 clips of
+3–15 seconds each in `TranscriptionRequest.speakerReferences`.
 
 ```dart
 // Find preset voices, then download a sample or generate speech.
@@ -902,7 +904,7 @@ you open directly. Transcription consumes raw mono PCM. When speech uses
 little-endian mono.
 
 Provide two to five distinct candidate language tags or a single language.
-For speaker identification, enable diarization and supply at most eight
+For realtime speaker identification, enable diarization and supply at most eight
 speaker references. Use separate sessions for diarization and turn detection.
 Audio tokens are reported in `promptTokensDetails.audioTokens` separately
 from prompt and cached token counts. Use the server's `totalTokens`.
@@ -1647,7 +1649,13 @@ final limits = await client.billing.getMySpendingLimits();
 print(limits.blocked.api?.reason);
 final budget = await client.billing.getBudget();
 final plan = await client.billing.getSubscription();
-print('${plan.planName}: ${budget.apiBudget.usagePercentage}% API usage');
+print(plan.planName);
+final pool = budget.merged == true ? 'API and Vibe' : 'API';
+if (budget.apiBudget.included == false) {
+  print('No organization allowance for $pool');
+} else {
+  print('$pool usage ${budget.apiBudget.usagePercentage}%');
+}
 ```
 
 → [Full example](example/platform_identity_example.dart)

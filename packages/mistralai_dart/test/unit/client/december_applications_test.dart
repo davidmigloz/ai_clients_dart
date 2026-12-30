@@ -68,6 +68,14 @@ void main() {
     expect(hook.copyWith().toJson()['creator_type'], 'service_account');
     expect(hook.copyWith(creatorType: 'user'), isNot(hook));
     expect(Webhook.fromJson(_webhook).creatorType, 'user');
+    expect(
+      () => Webhook.fromJson(const {..._webhook, 'creator_type': null}),
+      throwsA(isA<TypeError>()),
+    );
+    expect(
+      () => Trigger.fromJson(const {..._trigger, 'creator_type': null}),
+      throwsA(isA<TypeError>()),
+    );
   });
   late MistralClient client;
   late List<http.Request> calls;

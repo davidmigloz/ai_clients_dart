@@ -69,8 +69,9 @@ void main() {
             (error) {
               final ApiException compatible = error;
               expect(compatible.statusCode, 400);
-              expect(compatible.message, raw);
-              expect(compatible.details, isEmpty);
+              expect(compatible.message, 'HTTP 400 error');
+              expect(compatible.toString(), isNot(contains('department')));
+              expect(compatible.details.single, body);
               expect(compatible.requestMetadata?.method, 'POST');
               expect(
                 compatible.responseMetadata?.headers['x-fixture'],

@@ -22,6 +22,12 @@ final client = MistralClient.withApiKey('offline', httpClient: mock);
 
 ### Validation, usage and audit changes
 
+For JSON errors without a recognized message, `ApiException.message` now
+reports the HTTP status. Read `ManagedSearchQueryException.errors` for
+query failures and `ApiException.validationError` for inference 422s.
+Keep `details` private. It can contain the full decoded body including
+reflected inputs. Error logs identify the exception type and request ID.
+
 Add cases for new Admin actors, audit events, targets, API zones and
 `TriggerState.deactivatedByMistral` to exhaustive switches. Audit resource
 overrides must accept the two optional ID filters. The deprecated v1

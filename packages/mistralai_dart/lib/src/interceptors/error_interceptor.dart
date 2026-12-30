@@ -85,7 +85,10 @@ class ErrorInterceptor implements Interceptor {
     // Parse error message from response body
     final (message, details) = context.redactErrorBody
         ? ('HTTP ${response.statusCode} error', const <Object>[])
-        : parseErrorBody(response.body);
+        : parseErrorBody(
+            response.body,
+            unknownJsonMessage: 'HTTP ${response.statusCode} error',
+          );
 
     // Handle authentication errors
     if (response.statusCode == 401) {
