@@ -231,7 +231,8 @@ Responses listing/token counting and WebSockets are unsupported and fail locally
 Do not supply OpenAI auth, organization/project or custom auth headers.
 
 The request timeout includes token acquisition and response headers; buffered HTTP
-also retains its normal body timeout. SSE has no whole-stream deadline: use an
+also retains its normal body timeout. After successful SSE headers, the timeout
+applies to idle gaps between chunks. To stop an active stream, use an
 abort trigger or cancel its subscription. Late timed-out/aborted token results
 cannot dispatch a request; the application still owns cancellation of any work
 inside its callback. Redirect following is disabled. Closing the client promptly aborts provider work,
@@ -384,8 +385,9 @@ await for (final event in client.responses.createStreamRaw(body)) {
 The streaming method yields each JSON object, including inline error events.
 It omits SSE framing and the `[DONE]` marker. HTTP errors throw `ApiException`.
 Both methods accept `beta` and `abortTrigger`. The client timeout covers a
-buffered attempt or the wait for successful stream headers. It does not
-limit the delay before the first event or between events.
+buffered attempt, stream startup, and idle gaps between response bytes.
+After successful headers, each non-empty chunk resets the timer, including
+SSE comments. Pausing the subscription suspends the idle timer.
 
 [Responses example](example/responses_example.dart)
 
@@ -2415,7 +2417,8 @@ requests and streams use a single attempt. Server retry hints are exposed as
 A server stop header (`x-should-retry: false`) prevents replay, including
 when a buffered read ends early. The configured timeout covers each
 buffered attempt and the SSE handshake through any HTTP error body.
-Successful SSE streams can outlive that deadline. Configure the final
+Active streams can run longer than the timeout. A gap without response bytes
+for the configured duration ends the stream with `RequestTimeoutException`. Configure the final
 API URL directly because automatic HTTP redirects are disabled.
 
 → [Full example](example/error_handling_example.dart) · [Retry and quota example](example/retry_guidance_example.dart)

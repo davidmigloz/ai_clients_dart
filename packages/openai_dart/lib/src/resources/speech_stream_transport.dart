@@ -64,7 +64,7 @@ Stream<Uint8List> openSpeechByteStream({
   parseError: parseError,
   ensureNotClosed: ensureNotClosed,
   abortTrigger: abortTrigger,
-  timeoutResponseBody: false,
+  timeoutResponseBody: true,
   redactTransportErrors: false,
 ).stream;
 
@@ -541,7 +541,7 @@ class _PrivateByteOperation {
         () => response.stream.listen(
           (bytes) {
             if (_settled || _cancelled) return;
-            _armBodyTimeout();
+            if (bytes.isNotEmpty) _armBodyTimeout();
             if (failed) {
               errorBytes.add(bytes);
             } else {
