@@ -381,8 +381,10 @@ For a manual [fallback credit retry](https://platform.claude.com/docs/en/build-w
 send `fallback-credit-2026-07-01` on both calls. Supply the credit within
 five minutes on a full request with no fallback chain or enabled resumption.
 A token from a thread is single-use. A thread handle uses credit only for
-its initial send attempt, even on failure. A later send can cost the normal
-price. The automatic helpers skip enabling
+the first logical send or stream, even on failure. A buffered send can
+retry the same body after HTTP 429. Set `RetryPolicy(maxRetries: 0)` to
+prevent automatic retries. A later send can cost the normal price.
+The automatic helpers skip enabling
 resumption on the redemption request. In a threaded tool run, later
 turns can opt in only if the thread started with the resumption beta.
 Check `message.usage.fallbackCredit?.status`

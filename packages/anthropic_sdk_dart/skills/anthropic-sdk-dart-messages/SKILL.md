@@ -174,6 +174,8 @@ Use `fallback-credit-2026-07-01` on both calls. Send the full request
 without a fallback chain, enabled resumption or thread continuation.
 Automatic helpers skip enabling resumption for this request. A threaded
 tool run keeps its original beta set on later turns. A thread handle
-drops the credit after the first attempt, including failures. Inspect
+uses credit only on the first logical send or stream. Buffered sends
+can retry the body on HTTP 429 unless you set `RetryPolicy(maxRetries: 0)`.
+Inspect
 `message.usage.fallbackCredit?.status` after `finalMessage()`. Never log
 a token or run tools from a refused response.

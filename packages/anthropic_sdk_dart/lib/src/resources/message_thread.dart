@@ -24,9 +24,10 @@ const _threadsBeta = 'message-threads-2026-08-12';
 extension MessageThreadResource on MessagesResource {
   /// Creates a local handle for a beta Messages thread.
   ///
-  /// A fallback credit is attached only to the initial send attempt, even
-  /// if it fails or the stream ends early. Subsequent sends cost the normal
-  /// price. To explicitly retry redemption, create a new handle with a
+  /// Only the first logical send or stream uses a fallback credit, even on
+  /// failure. A buffered send may repeat the body after HTTP 429. Configure
+  /// `RetryPolicy(maxRetries: 0)` to prevent automatic retries. Subsequent
+  /// calls can cost the normal price. To retry redemption, use a new handle with a
   /// valid credit and the matching conversation.
   ///
   /// The first turn sends [request] with the full conversation. Later turns

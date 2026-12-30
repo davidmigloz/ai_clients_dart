@@ -292,6 +292,50 @@ void main() {
     },
   );
 
+  for (final retries in [0, 1]) {
+    test(
+      'logical redemption honors $retries buffered retries after a 429',
+      () async {
+        final limited = AnthropicClient(
+          httpClient: transport,
+          config: AnthropicConfig(
+            retryPolicy: RetryPolicy(
+              maxRetries: retries,
+              initialDelay: const Duration(milliseconds: 1),
+            ),
+          ),
+        );
+        addTearDown(limited.close);
+        transport
+          ..queueErrorResponse(
+            statusCode: 429,
+            errorType: 'rate_limit_error',
+            message: 'slow down',
+          )
+          ..queueJsonResponse(MockResponses.message())
+          ..queueJsonResponse(MockResponses.message());
+        final thread = limited.messages.createThread(
+          bare,
+          betas: const [_beta],
+        );
+        if (retries == 0) {
+          await expectLater(thread.send(), throwsA(isA<RateLimitException>()));
+        } else {
+          await thread.send();
+        }
+        expect(transport.requests, hasLength(retries + 1));
+        for (final attempt in transport.requests.cast<http.Request>()) {
+          expect(
+            (jsonDecode(attempt.body) as Map)['fallback_credit_token'],
+            _token,
+          );
+        }
+        await thread.send(messages: [InputMessage.user('next')]);
+        expect(body(), isNot(contains('fallback_credit_token')));
+      },
+    );
+  }
+
   const error = {
     'type': 'error',
     'error': {
