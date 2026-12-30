@@ -27,7 +27,7 @@ function message classes to pick up the new getters and copy methods.
 ## Unreleased ChatKit and model copy changes
 
 Handle `ChatSessionStatus.unknown` in exhaustive switches. The original
-string is available as `session.unrecognizedStatus`. A malformed page
+string is available as `session.unrecognizedStatus`. A ChatKit thread or item page
 now raises `FormatException` if it promises another page without a usable
 `last_id`. Check the field or row index in the exception.
 
@@ -114,8 +114,9 @@ typed view and remains in `file.rawJson`.
 
 Use `bucket.allResults` in place of `bucket.results` for mixed Admin usage
 buckets and switch on the row type before summing. The existing typed
-getter continues to work for homogeneous results. A page that promises
-another page without a usable cursor now throws `FormatException`.
+getter continues to work for homogeneous results. A usage or cost report
+that promises another page without a usable `next_page` cursor now throws
+`FormatException`. Other Admin lists such as audit logs can still omit IDs.
 Model metadata retains explicit nulls. Use `model.copyWith(shutdownDate:
 () => null)` to clear a date and `model.copyWith()` to preserve it.
 

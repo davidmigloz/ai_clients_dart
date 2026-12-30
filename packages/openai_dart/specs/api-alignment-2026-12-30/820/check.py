@@ -16,8 +16,8 @@ OLD = runpy.run_path(str(PACKAGE / 'specs/api-alignment-2026-12-25/verify.py'))
 PINS = {
     'audit.tsv': '278a06f9696c7f707519f85f361c6dcb73e72b6ac2286ee17b5c99ae77660cf0',
     'diagnostics.tsv': '33657772289c085a3581a62654cab6bc405eab35b658bb5fce97888315e758b7',
-    'enums.tsv': 'bb978b5191c2a03073181cc6411e47e57ceec4438a1be158f66f82739f50dafe',
-    'schemas.tsv': '26eb6d942b13ee4cbd6de739d19d05dea87f4c544b724f834ad1a9f7769ec6fe',
+    'enums.tsv': '4d5fd1d9a7dccf3e9744038b0dea02d9866ecad6249801be375d87d2cb7cb47e',
+    'schemas.tsv': '248089389308369c137410f3b5c62687c29673d523a5771986593e052afe7af3',
 }
 
 
@@ -103,6 +103,29 @@ def findings(results):
     return found
 
 
+# Digests of sorted selected and skipped key lists from the Git manifests.
+# Only #896 and #902 changed the selection.
+SELECTIONS = (
+    '7163b825f88bc9d761d1fdab62412be6b0392f603674b4d5eeb18544a9c9014a',  # 2af049a0
+    'c2373b05dccf777b9f340763515a6ffdd03f1720b5614d04b0666cd805b9a70a',  # e9fd28e5
+    'd30cc12c0d89642e70ff3fb9d26789d6b9972852af86e008a17b87ef2cdfc40a',  # a41920f4
+)
+
+
+def split_routes(impl):
+    surfaces = HERE.parents[1] / 'api-alignment-2026-12-25/surfaces.tsv'
+    OLD['checked'](surfaces)
+    expected = Counter()
+    with surfaces.open(newline='') as stream:
+        for row in csv.DictReader(stream, delimiter='\t'):
+            path = row['id']
+            if path.startswith(('/projects/', '/webhook_endpoints')):
+                expected[path.split('/')[1], row['kind'].upper(), path] += 1
+    actual = Counter((g['resource'], endpoint['method'], endpoint['path'])
+                     for g in impl['coverage_gaps'] for endpoint in g['endpoints'])
+    require(actual == expected and actual.total() == 20, 'split route identity')
+
+
 def verify(report, position, expected, enums, changed=False):
     results = json.loads(report.read_bytes())['results']
     impl = results['implementation']
@@ -117,14 +140,18 @@ def verify(report, position, expected, enums, changed=False):
         require(set(coverage['skipped_keys']) == skipped and len(skipped) == 39, 'skips')
         if not changed:
             require(set(impl['selected_types']) == TYPES.keys() - skipped, 'manifest selection')
+    require(coverage['skipped_entry_count'] == coverage['acknowledged_skip_count'] ==
+            len(coverage['skipped_keys']) == coverage['manifest_entry_count'] - (selected or 2083), 'counts')
     if not changed:
-        groups = {g['resource']: len(g['endpoints']) for g in impl['coverage_gaps']}
-        require(groups == {'projects': 13, 'webhook_endpoints': 7}, groups)
-        if position in (0, 6):
-            column = 'final' if position else 'baseline'
-            actual = {(k, g) for g, keys in impl['enum_discovery'].items() for k in keys}
-            require(actual == {(r['schema'], r[column]) for r in enums if r[column] != 'bound'}, column)
+        split_routes(impl)
+        keys = [sorted(impl['selected_types']), sorted(coverage['skipped_keys'])]
+        digest = hashlib.sha256(json.dumps(keys).encode()).hexdigest()
+        require(digest == SELECTIONS[(position >= 4) + (position == 6)], 'selection identity')
+        column = 'final' if position == 6 else 'baseline'
+        actual = Counter((k, g) for g, keys in impl['enum_discovery'].items() for k in keys)
+        require(actual == Counter((r['schema'], r[column]) for r in enums if r[column] != 'bound'), column)
     else:
+        require(not impl['coverage_gaps'] and not impl['enum_discovery'], 'unexpected changed coverage')
         expected = Counter({k: v for k, v in expected.items() if k[0] == 'exports'})
     actual = findings(results)
     require(expected == actual, (report, (expected - actual).most_common(2), (actual - expected).most_common(2)))
@@ -135,6 +162,8 @@ def audit(file):
     report = json.loads(file.read_bytes())
     ref = report['results']['reference']
     require(ref['status'] == 'ok' and ref['ref'] == '81c165b9793f72bc6d5f1d55ba318b2adde8a27f', 'Python adapter')
+    require((ref['repo'], ref['mode'], ref['reference_resource_count'], ref['reference_type_count'],
+             ref['reference_method_count']) == ('openai/openai-python', 'grouped', 134, 137, 0), 'Python index')
     require(not report['summary']['unavailable_checks'], 'audit was incomplete')
     keys = ('check', 'level', 'name', 'message')
     actual = Counter(tuple(row[k] for k in keys) for row in report['issues'])

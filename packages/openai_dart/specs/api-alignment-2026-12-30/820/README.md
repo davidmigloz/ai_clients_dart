@@ -91,7 +91,7 @@ graph. This audit leaves them visible and records their actual handling.
 | Disposition | Count | Interpretation |
 | --- | ---: | --- |
 | codec | 55 | Named record, event or request codec |
-| dispatch | 50 | Typed dispatch by the received Realtime event tag |
+| dispatch | 50 | Typed Realtime dispatch for 47 received events and three translation commands |
 | transport | 39 | Method arguments, multipart forms or socket commands |
 | shared | 10 | Shared page, deletion, record or generic adapter |
 | union | 11 | Context-specific input, content or event union |
