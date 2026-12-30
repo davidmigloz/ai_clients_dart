@@ -105,6 +105,26 @@ Never _reject(String field, String advice) {
 /// Connector version for tool results with base64 images.
 const mcpImageBeta = 'mcp-client-2026-11-21';
 
+/// Match the serialized input, including forward-compatible raw blocks.
+bool requiresMcpImageBeta(Object? messages) {
+  if (messages is! Iterable<Object?>) return false;
+  for (final message in messages) {
+    if (message case {'content': final List<Object?> blocks}) {
+      for (final block in blocks) {
+        if (block case {
+          'type': 'mcp_tool_result',
+          'content': final List<Object?> items,
+        }) {
+          if (items.any((item) => item is Map && item['type'] == 'image')) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /// Add selectors only for explicitly requested beta fields, preserving
 /// effective caller headers. Batch items share the same header.
 void applyMessageOptions(
@@ -114,22 +134,7 @@ void applyMessageOptions(
 }) {
   final required = <String>{};
   void inspect(Map<String, dynamic> params, {bool batch = false}) {
-    if (params['messages'] case final List<Object?> messages) {
-      for (final message in messages) {
-        if (message case {'content': final List<Object?> blocks}) {
-          for (final block in blocks) {
-            if (block case {
-              'type': 'mcp_tool_result',
-              'content': final List<Object?> items,
-            }) {
-              if (items.any((item) => item is Map && item['type'] == 'image')) {
-                required.add(mcpImageBeta);
-              }
-            }
-          }
-        }
-      }
-    }
+    if (requiresMcpImageBeta(params['messages'])) required.add(mcpImageBeta);
     // A credit redeems a previous refusal with a full request. The
     // resumption beta uses its own token for cross-model continuation.
     if (!batch && params.containsKey('fallback_credit_token')) {

@@ -3,7 +3,6 @@ import 'dart:async';
 import '../errors/exceptions.dart';
 import '../extensions/message_extensions.dart';
 import '../models/beta/config/container.dart';
-import '../models/content/input_content_block.dart';
 import '../models/messages/input_message.dart';
 import '../models/messages/message.dart';
 import '../models/messages/message_create_request.dart';
@@ -32,6 +31,9 @@ extension MessageThreadResource on MessagesResource {
   ///
   /// The first turn sends [request] with the full conversation. Later turns
   /// send only new messages and preserve the original request settings.
+  /// Select `mcp-client-2026-11-21` at creation if a later input may contain
+  /// MCP images. A continuation requiring a new beta throws [ValidationException].
+  /// Use [MessageThread.fork] to send full history on a new thread instead.
   ///
   /// Set [replayOnThreadError] to replay history once when the server reports
   /// that a continuation cannot use its previous response ID. Replay can
@@ -110,6 +112,7 @@ final class MessageThread {
   final MessagesResource _resource;
   MessageCreateRequest _request;
   final List<String> _betas;
+  bool _threadUsesImageBeta = false;
   final String? _userProfileId;
   final String? _workspaceId;
   final bool _replayOnThreadError;
@@ -273,9 +276,10 @@ final class MessageThread {
     try {
       while (true) {
         try {
+          final request = _turnRequest(turn, replay: replayed);
           final stream = _resource.createStream(
-            _turnRequest(turn, replay: replayed),
-            betas: _turnBetas(turn),
+            request,
+            betas: _turnBetas(turn, request),
             userProfileId: _userProfileId,
             workspaceId: _workspaceId,
             abortTrigger: abortTrigger,
@@ -330,22 +334,31 @@ final class MessageThread {
     }
   }
 
-  List<String> _turnBetas(_ThreadTurn turn) {
-    // A continuation sends only new messages. Keep the image beta even
-    // when the original MCP result now lives only in server-held history.
-    if (!_betas.contains(mcpImageBeta) &&
-        turn.history
-            .followedBy(turn.inputs)
-            .expand((m) => m.blocks)
-            .whereType<MCPToolResultInputBlock>()
-            .any(
-              (block) =>
-                  block.items?.any((item) => item is MCPResultInputImage) ??
-                  false,
-            )) {
-      return [..._betas, mcpImageBeta];
+  List<String> _turnBetas(_ThreadTurn turn, MessageCreateRequest request) {
+    // Capture what was sent on create. Recomputing from history can mistake
+    // newly staged inputs or server output for a selector on the first turn.
+    final continuing = request.thread?.previousMessageId != null;
+    final selected = _betas
+        .expand((value) => value.split(','))
+        .any((flag) => flag.trim() == mcpImageBeta);
+    final inferred =
+        !selected &&
+        requiresMcpImageBeta(
+          request.messages.map((message) => message.toJson()),
+        );
+    if (continuing && inferred && !_threadUsesImageBeta) {
+      throw const ValidationException(
+        message:
+            'Select mcp-client-2026-11-21 at thread creation or start a new thread',
+        fieldErrors: {
+          'anthropic-beta': ['Cannot change MCP versions on a continuation'],
+        },
+      );
     }
-    return _betas;
+    turn.usesImageBeta = continuing
+        ? _threadUsesImageBeta
+        : selected || inferred;
+    return !selected && turn.usesImageBeta ? [..._betas, mcpImageBeta] : _betas;
   }
 
   Future<Message> _create(
@@ -354,7 +367,7 @@ final class MessageThread {
     Future<void>? abort,
   ) => _resource.create(
     request,
-    betas: _turnBetas(turn),
+    betas: _turnBetas(turn, request),
     userProfileId: _userProfileId,
     workspaceId: _workspaceId,
     abortTrigger: abort,
@@ -489,6 +502,7 @@ final class MessageThread {
         _ => _container,
       };
     }
+    _threadUsesImageBeta = turn.usesImageBeta;
     _previousMessageId = fellBack == true ? null : reply.id;
   }
 
@@ -563,7 +577,7 @@ List<InputMessage> _joinAssistant(
 }
 
 class _ThreadTurn {
-  const _ThreadTurn(
+  _ThreadTurn(
     this.history,
     this.inputs,
     this.previousMessageId,
@@ -573,6 +587,7 @@ class _ThreadTurn {
   });
   final String? token;
   final bool disable;
+  bool usesImageBeta = false;
   final int start;
 
   final List<InputMessage> history;

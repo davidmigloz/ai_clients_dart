@@ -857,6 +857,15 @@ the new output. The handle joins complete blocks in local history and keeps
 the token for an expired thread replay. New input starts a fresh turn.
 After a stream ends early, call `send()` with no new messages to retry that turn.
 
+If later inputs can include MCP image results, pass
+`betas: const ['mcp-client-2026-11-21']` to `createThread` alongside any
+other required flags. Omit earlier MCP versions. The handle can infer this
+beta on creation. Adding it on a continuation would change the thread
+fingerprint, so the handle throws `ValidationException` before dispatch.
+Use a new thread with full history to change the beta set. A fork inherits
+explicit flags and can infer the image beta if no conflicting version was
+selected. A new thread resends the history and can incur additional costs.
+
 [Runnable thread example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_threads_example.dart) · [Runnable thread helper](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_thread_helper_example.dart) · [Claude message threads guide](https://platform.claude.com/docs/en/build-with-claude/message-threads)
 
 </details>
