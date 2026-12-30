@@ -6,6 +6,31 @@ import 'package:ollama_dart/ollama_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('legacy SDK embedding_only is not a native generation option', () async {
+    final client = OllamaClient(
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/api/generate');
+        expect((jsonDecode(request.body) as Map<String, dynamic>)['options'], {
+          'num_ctx': 512,
+        });
+        return http.Response(
+          '{"model":"m","created_at":"2026-01-01T00:00:00Z","response":"ok","done":true}',
+          200,
+        );
+      }),
+    );
+    addTearDown(client.close);
+    final request = GenerateRequest.fromJson(const {
+      'model': 'm',
+      'prompt': 'hello',
+      'options': {'embedding_only': true, 'num_ctx': 512},
+    });
+    expect(
+      (await client.completions.generate(request: request)).response,
+      'ok',
+    );
+  });
+
   test('all floating options accept integers, fractions and null', () {
     const original = ModelOptions(seed: 0);
     ModelOptions change(Object? value) => original.copyWith(

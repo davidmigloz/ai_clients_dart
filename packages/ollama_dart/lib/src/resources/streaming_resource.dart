@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
 import '../auth/auth_provider.dart';
+import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
 import '../utils/http_diagnostics.dart';
 import '../utils/request_id.dart';
@@ -416,20 +417,14 @@ mixin StreamingResource on ResourceBase {
     }
 
     if (statusCode == 429) {
-      DateTime? retryAfter;
-      final retryHeader = response.headers['retry-after'];
-      if (retryHeader != null) {
-        final seconds = int.tryParse(retryHeader);
-        if (seconds != null) {
-          retryAfter = DateTime.now().add(Duration(seconds: seconds));
-        }
-      }
-
       return RateLimitException(
         statusCode: statusCode,
         message: message,
         details: details,
-        retryAfter: retryAfter,
+        retryAfter: parseRetryAfter(
+          response.headers,
+          now: DateTime.now(),
+        ).deadline,
       );
     }
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
 import '../utils/http_diagnostics.dart';
 import 'interceptor.dart';
@@ -80,7 +81,11 @@ class ErrorInterceptor implements Interceptor {
         details: details,
         requestMetadata: requestMetadata,
         responseMetadata: responseMetadata,
-        retryAfter: _parseRetryAfter(response.headers),
+        retryAfter: parseRetryAfter(
+          response.headers,
+          now: DateTime.now(),
+          allowIso: true,
+        ).deadline,
       );
     }
 
@@ -122,25 +127,6 @@ class ErrorInterceptor implements Interceptor {
       return (body, []);
     } catch (_) {
       return (body, []);
-    }
-  }
-
-  /// Parses Retry-After header.
-  DateTime? _parseRetryAfter(Map<String, String> headers) {
-    final retryAfter = headers['retry-after'] ?? headers['Retry-After'];
-    if (retryAfter == null) return null;
-
-    // Try parsing as seconds
-    final seconds = int.tryParse(retryAfter);
-    if (seconds != null) {
-      return DateTime.now().add(Duration(seconds: seconds));
-    }
-
-    // Try parsing as HTTP date
-    try {
-      return DateTime.parse(retryAfter);
-    } catch (_) {
-      return null;
     }
   }
 
