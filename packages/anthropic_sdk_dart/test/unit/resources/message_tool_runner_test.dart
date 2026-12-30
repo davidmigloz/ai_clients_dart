@@ -1235,6 +1235,11 @@ void main() {
       ),
       fallbacks: const FallbacksParam.list([
         FallbackConfigV2(model: 'claude-opus-5-5', outputConfig: output),
+        FallbackConfigV2(model: 'claude-opus-5', clearOutputConfig: true),
+        FallbackConfigV2(
+          model: 'claude-sonnet-5',
+          outputConfig: OutputConfig(clearFormat: true, clearEffort: true),
+        ),
       ]),
     );
     const summary = {
@@ -1280,6 +1285,11 @@ void main() {
       {
         'model': 'claude-opus-5-5',
         'output_config': {'effort': 'low'},
+      },
+      {'model': 'claude-opus-5', 'output_config': null},
+      {
+        'model': 'claude-sonnet-5',
+        'output_config': {'effort': null},
       },
     ]);
     expect(sidecar['messages'], [

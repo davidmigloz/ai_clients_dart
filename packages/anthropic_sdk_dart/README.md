@@ -382,6 +382,15 @@ Use `parseResuming` for structured output or `sendResuming` on a thread
 created with resumption enabled. Manual thread parameters, explicit opt-outs,
 batches and token counting bypass automatic continuation.
 
+For a [server-side fallback](example/fallback_example.dart) with
+`server-side-fallback-2026-07-01`, omitted settings inherit where supported.
+Use `FallbackConfigV2(clearSpeed: true, model: 'claude-opus-5')` for standard
+speed, or `outputConfig: OutputConfig(clearFormat: true)` to reset only the
+format. A non-null override takes precedence over its clear flag.
+For [cache diagnostics](example/diagnostics_example.dart), send
+`DiagnosticsParam.firstTurn()` on the first request and
+`DiagnosticsParam(previousMessageId: first.id)` on the next.
+
 For a manual [fallback credit retry](https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption),
 send `fallback-credit-2026-07-01` on both calls. Supply the credit within
 five minutes on a full request with no fallback chain or enabled resumption.

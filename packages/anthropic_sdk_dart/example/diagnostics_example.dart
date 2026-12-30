@@ -26,12 +26,12 @@ Future<void> main(List<String> arguments) async {
 
   try {
     // First turn — opt in to diagnostics without a prior message to compare
-    // against by passing `previousMessageId: null`.
+    // against. Send an explicit null previous_message_id.
     final first = await client.messages.create(
       MessageCreateRequest(
         model: 'claude-sonnet-5-5',
         maxTokens: 1024,
-        diagnostics: const DiagnosticsParam(),
+        diagnostics: const DiagnosticsParam.firstTurn(),
         messages: [firstTurn],
       ),
     );
