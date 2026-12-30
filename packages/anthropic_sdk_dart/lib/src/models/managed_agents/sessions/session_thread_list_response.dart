@@ -19,9 +19,11 @@ class ListSessionThreadsResponse {
   /// Creates a [ListSessionThreadsResponse] from JSON.
   factory ListSessionThreadsResponse.fromJson(Map<String, dynamic> json) {
     return ListSessionThreadsResponse(
-      data: (json['data'] as List)
-          .map((e) => SessionThread.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      data: !json.containsKey('data')
+          ? const []
+          : (json['data'] as List)
+                .map((e) => SessionThread.fromJson(e as Map<String, dynamic>))
+                .toList(),
       nextPage: json['next_page'] as String?,
     );
   }

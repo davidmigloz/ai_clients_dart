@@ -289,17 +289,26 @@ class InputMessage {
 
   /// Creates an [InputMessage] from JSON.
   factory InputMessage.fromJson(Map<String, dynamic> json) {
+    final role = MessageRole.fromJson(json['role'] as String);
+    final config = json['output_config'] == null
+        ? null
+        : SystemMessageOutputConfig.fromJson(
+            json['output_config'] as Map<String, dynamic>,
+          );
+    // Normalize omitted content to the same representation as systemEffort.
+    final effortOnly =
+        role == MessageRole.system &&
+        config?.effort != null &&
+        !json.containsKey('content');
     return InputMessage(
-      role: MessageRole.fromJson(json['role'] as String),
-      content: MessageContent.fromJson(json['content']),
+      role: role,
+      content: effortOnly
+          ? const BlocksMessageContent([])
+          : MessageContent.fromJson(json['content']),
       clearAt: json['clear_at'] != null
           ? SystemMessageClearAt.fromJson(json['clear_at'] as String)
           : null,
-      outputConfig: json['output_config'] != null
-          ? SystemMessageOutputConfig.fromJson(
-              json['output_config'] as Map<String, dynamic>,
-            )
-          : null,
+      outputConfig: config,
     );
   }
 

@@ -327,6 +327,29 @@ ContentBlockStopEvent copyWith({int? index, Object? incomplete = _unset}) =>
     );
 ```
 
+### Handle optional mount credentials and memory hashes
+
+The public API allows public GitHub mounts without credentials. Keep providing a
+token for private repositories. Both `GitHubRepositoryResourceParams.authorizationToken`
+and `ContentSha256Precondition.contentSha256` now return `String?` to represent
+omission. When copying these objects, omit the argument to retain the current
+value. Passing `null` now clears it. For conditional memory writes supply the
+hash from the prior read. To write unconditionally omit the entire precondition.
+
+```dart
+// Before
+String mountToken(GitHubRepositoryResourceParams mount) => mount.authorizationToken;
+String hash(ContentSha256Precondition check) => check.contentSha256;
+
+// After
+String? mountToken(GitHubRepositoryResourceParams mount) => mount.authorizationToken;
+String hash(ContentSha256Precondition check) =>
+    check.contentSha256 ?? (throw StateError('Expected a memory hash'));
+const publicMount = GitHubRepositoryResourceParams(
+  url: 'https://github.com/davidmigloz/ai_clients_dart',
+);
+```
+
 ## Migrating from v10.x to v11.0.0
 
 The new default API version changes which inputs Messages accepts. Update your
