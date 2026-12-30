@@ -113,7 +113,7 @@ sealed class AgentTool {
       'agent_toolset_20260401' => AgentToolset20260401.fromJson(json),
       'mcp_toolset' => MCPToolset.fromJson(json),
       'custom' => CustomTool.fromJson(json),
-      _ => UnknownAgentTool._(type: type, raw: json),
+      _ => UnknownAgentTool._(type: type, raw: copyJsonObject(json)),
     };
   }
 
@@ -142,7 +142,7 @@ sealed class AgentToolParams {
       'agent_toolset_20260401' => AgentToolset20260401Params.fromJson(json),
       'mcp_toolset' => MCPToolsetParams.fromJson(json),
       'custom' => CustomToolParams.fromJson(json),
-      _ => UnknownAgentToolParams._(type: type, raw: json),
+      _ => UnknownAgentToolParams._(type: type, raw: copyJsonObject(json)),
     };
   }
 
@@ -1047,7 +1047,7 @@ sealed class AgentToolConfig {
       'grep' => GrepToolConfig.fromJson(json),
       'web_fetch' => WebFetchToolConfig.fromJson(json),
       'web_search' => WebSearchToolConfig.fromJson(json),
-      _ => UnknownAgentToolConfig._(rawType: type, raw: json),
+      _ => UnknownAgentToolConfig._(rawType: type, raw: copyJsonObject(json)),
     };
   }
 
@@ -1975,7 +1975,10 @@ sealed class AgentToolConfigParams {
       'grep' => GrepToolConfigParams.fromJson(json),
       'web_fetch' => WebFetchToolConfigParams.fromJson(json),
       'web_search' => WebSearchToolConfigParams.fromJson(json),
-      _ => UnknownAgentToolConfigParams._(rawType: type, raw: json),
+      _ => UnknownAgentToolConfigParams._(
+        rawType: type,
+        raw: copyJsonObject(json),
+      ),
     };
   }
 
@@ -2946,10 +2949,10 @@ class CustomToolInputSchema {
     return CustomToolInputSchema(
       type: json['type'] as String? ?? 'object',
       properties: json['properties'] != null
-          ? Map<String, dynamic>.from(json['properties'] as Map)
+          ? copyJsonObject(json['properties'])
           : null,
-      required: (json['required'] as List?)?.cast<String>(),
-      extra: extraEntries.isEmpty ? null : extraEntries,
+      required: (json['required'] as List?)?.cast<String>().toList(),
+      extra: extraEntries.isEmpty ? null : copyJsonObject(extraEntries),
     );
   }
 
@@ -3007,6 +3010,6 @@ class CustomToolInputSchema {
   @override
   String toString() =>
       'CustomToolInputSchema('
-      'type: $type, properties: $properties, required: $required, '
-      'extra: $extra)';
+      'type: $type, properties: ${properties?.length}, required: ${required?.length}, '
+      'extra: ${extra?.length})';
 }

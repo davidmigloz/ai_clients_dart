@@ -380,7 +380,9 @@ class BashTool extends BuiltInTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
@@ -507,7 +509,9 @@ class TextEditorTool20250124 extends TextEditorToolBase {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
@@ -623,7 +627,9 @@ class TextEditorTool20250429 extends TextEditorToolBase {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
@@ -748,7 +754,9 @@ class TextEditorTool extends TextEditorToolBase {
             )
           : null,
       maxCharacters: json['max_characters'] as int?,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
@@ -904,8 +912,12 @@ class WebSearchTool extends BuiltInTool {
   factory WebSearchTool.fromJson(Map<String, dynamic> json) {
     return WebSearchTool(
       type: json['type'] as String? ?? 'web_search_20250305',
-      allowedDomains: (json['allowed_domains'] as List?)?.cast<String>(),
-      blockedDomains: (json['blocked_domains'] as List?)?.cast<String>(),
+      allowedDomains: (json['allowed_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
+      blockedDomains: (json['blocked_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -915,7 +927,9 @@ class WebSearchTool extends BuiltInTool {
       userLocation: json['user_location'] != null
           ? UserLocation.fromJson(json['user_location'] as Map<String, dynamic>)
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       responseInclusion: json['response_inclusion'] != null
@@ -1106,8 +1120,12 @@ class WebFetchTool extends BuiltInTool {
   factory WebFetchTool.fromJson(Map<String, dynamic> json) {
     return WebFetchTool(
       type: json['type'] as String? ?? 'web_fetch_20260309',
-      allowedDomains: (json['allowed_domains'] as List?)?.cast<String>(),
-      blockedDomains: (json['blocked_domains'] as List?)?.cast<String>(),
+      allowedDomains: (json['allowed_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
+      blockedDomains: (json['blocked_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -1120,7 +1138,9 @@ class WebFetchTool extends BuiltInTool {
               json['citations'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       useCache: json['use_cache'] as bool?,
@@ -1297,7 +1317,9 @@ class MemoryTool extends BuiltInTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
@@ -1414,7 +1436,9 @@ class ToolSearchToolBm25 extends ToolSearchTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );
@@ -1516,7 +1540,9 @@ class ToolSearchToolRegex extends ToolSearchTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );
@@ -1618,7 +1644,9 @@ class CodeExecutionBuiltInTool extends BuiltInTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );

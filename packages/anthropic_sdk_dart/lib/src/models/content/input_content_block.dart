@@ -915,7 +915,7 @@ sealed class ToolResultContent {
       'search_result' => ToolResultSearchResultContent.fromJson(json),
       'tool_reference' => ToolResultToolReferenceContent.fromJson(json),
       'browser_state' => ToolResultBrowserStateContent.fromJson(json),
-      _ => UnknownToolResultContent(raw: json),
+      _ => UnknownToolResultContent(raw: copyJsonObject(json)),
     };
   }
 
@@ -3085,7 +3085,7 @@ class UnknownInputContentBlock extends InputContentBlock {
 
   /// Creates an [UnknownInputContentBlock] from JSON.
   factory UnknownInputContentBlock.fromJson(Map<String, dynamic> json) {
-    return UnknownInputContentBlock(raw: json);
+    return UnknownInputContentBlock(raw: copyJsonObject(json));
   }
 
   @override
@@ -3148,7 +3148,7 @@ sealed class InputCitation {
       'search_result_location' => SearchResultLocationInputCitation.fromJson(
         json,
       ),
-      _ => UnknownInputCitation(rawJson: json),
+      _ => UnknownInputCitation(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -3664,5 +3664,6 @@ class UnknownInputCitation extends InputCitation {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownInputCitation(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownInputCitation(rawJson: ${rawJson.length} fields)';
 }

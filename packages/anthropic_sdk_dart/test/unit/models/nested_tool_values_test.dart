@@ -144,4 +144,143 @@ void main() {
       },
     );
   }
+  test('registered tool definitions stay frozen after decoding', () {
+    final list = ['n'];
+    final tool = RunnableMessageTool<int>(
+      definition: Tool(
+        name: 'lookup',
+        inputSchema: InputSchema(
+          properties: const {
+            'n': {'type': 'integer'},
+          },
+          required: list,
+          extra: {'allOf': list},
+        ),
+        allowedCallers: const ['direct'],
+        inputExamples: [_nested()],
+      ),
+      decode: (input) => input['n'] as int,
+      run: (_, _) => MessageToolResult.text('ok'),
+    );
+    final snapshot = tool.definition;
+    list.clear();
+    expect(snapshot.inputSchema.required, ['n']);
+    expect(
+      () => snapshot.inputSchema.required!.clear(),
+      throwsUnsupportedError,
+    );
+    expect(
+      () => (snapshot.inputSchema.properties!['n'] as Map)['type'] = 'string',
+      throwsUnsupportedError,
+    );
+    expect(
+      () => (snapshot.inputSchema.extra!['allOf'] as List).clear(),
+      throwsUnsupportedError,
+    );
+    expect(() => snapshot.allowedCallers!.clear(), throwsUnsupportedError);
+    expect(() => snapshot.inputExamples!.clear(), throwsUnsupportedError);
+    expect(
+      () => (snapshot.inputExamples!.first['arguments'] as List).clear(),
+      throwsUnsupportedError,
+    );
+    expect(snapshot.inputSchema.properties!['n'], {'type': 'integer'});
+  });
+
+  for (final type in ['advisor_tool_result', 'text', 'future_tool_call']) {
+    test('$type preserves unknown nested payloads on replay', () {
+      final values = ['marker'];
+      final nested = {'type': 'unknown', 'metadata': values};
+      final source = {
+        'type': type,
+        if (type == 'advisor_tool_result') ...{
+          'content': nested,
+          'tool_use_id': 'tool_1',
+        } else if (type == 'text') ...{
+          'text': 'hello',
+          'citations': [nested],
+        } else
+          'input': nested,
+      };
+      final block = ContentBlock.fromJson(source);
+      final replay = block.toInputBlock();
+      final expected = _clone(source);
+      values.clear();
+      expect(block.toJson(), expected);
+      expect(replay.toJson(), expected);
+      expect(block.toString(), isNot(contains('marker')));
+      expect(replay.toString(), isNot(contains('marker')));
+    });
+  }
+
+  for (final type in [
+    'agent.tool_use',
+    'agent.mcp_tool_use',
+    'agent.custom_tool_use',
+    'agent.tool_result',
+  ]) {
+    test('$type snapshots nested event data', () {
+      final nested = ['marker'];
+      final source = {
+        'id': 'evt_1',
+        'name': 'tool',
+        'type': type,
+        'input': {'args': nested},
+        'mcp_server_name': 'example',
+        'processed_at': '2026-01-01T00:00:00Z',
+        'content': [
+          {'type': 'text', 'metadata': nested},
+        ],
+        'tool_use_id': 'id',
+      };
+      final event = SessionEvent.fromJson(source);
+      final expected = _clone(event.toJson());
+      expect(jsonEncode(expected), contains('marker'));
+      nested.clear();
+      expect(event.toJson(), expected);
+      expect(event, SessionEvent.fromJson(expected));
+      expect(event.toString(), isNot(contains('marker')));
+    });
+  }
+
+  test(
+    'schema, caller, fallback and result values survive source mutation',
+    () {
+      final values = ['marker'];
+      final schema = CustomToolInputSchema.fromJson({
+        'properties': {
+          'x': {'enum': values},
+        },
+        'required': values,
+        'future': values,
+      });
+      final fallback = FallbackConfigV2.fromJson({
+        'model': 'x',
+        'new': {'enum': values},
+      });
+      final result = ToolResultContent.fromJson({
+        'type': 'future_result',
+        'content': values,
+      });
+      final allowed = ['direct'];
+      final tool = Tool.fromJson({
+        'name': 'test',
+        'input_schema': const {'type': 'object'},
+        'allowed_callers': allowed,
+      });
+      final builtIn = BuiltInTool.fromJson({
+        'type': 'bash_20250124',
+        'allowed_callers': allowed,
+      });
+      values.clear();
+      allowed.clear();
+      expect(tool.allowedCallers, ['direct']);
+      expect(builtIn.toJson()['allowed_callers'], ['direct']);
+      expect(result.toJson()['content'], ['marker']);
+      expect((schema.properties!['x'] as Map)['enum'], ['marker']);
+      expect(schema.required, ['marker']);
+      expect(schema.extra!['future'], ['marker']);
+      expect((fallback.extra!['new'] as Map)['enum'], ['marker']);
+      expect('$schema $fallback $result', isNot(contains('marker')));
+    },
+  );
 }

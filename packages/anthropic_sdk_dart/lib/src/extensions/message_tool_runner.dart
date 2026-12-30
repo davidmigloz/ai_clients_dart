@@ -39,7 +39,7 @@ final class RunnableMessageTool<T> {
     required T Function(Map<String, dynamic> input) decode,
     required FutureOr<MessageToolResult> Function(T input, MessageToolCall call)
     run,
-  }) : definition = Tool.fromJson(deepUnmodifiableMap(definition.toJson())),
+  }) : definition = _snapshotTool(definition),
        _invoke = ((call, admitHandler) async {
          final input = decode(call.toolUse.input);
          // A synchronous decoder can signal cancellation before returning.
@@ -156,6 +156,30 @@ const Set<String> _browserOptionalMembers = {
   'read_console',
   'read_network',
 };
+
+// Keep registration immutable even when model decoders return mutable copies.
+Tool _snapshotTool(Tool definition) {
+  final schema = definition.inputSchema;
+  return definition.copyWith(
+    inputSchema: schema.copyWith(
+      properties: schema.properties == null
+          ? null
+          : deepUnmodifiableMap(schema.properties!),
+      required: schema.required == null
+          ? null
+          : List<String>.unmodifiable(schema.required!),
+      extra: schema.extra == null ? null : deepUnmodifiableMap(schema.extra!),
+    ),
+    allowedCallers: definition.allowedCallers == null
+        ? null
+        : List<String>.unmodifiable(definition.allowedCallers!),
+    inputExamples: definition.inputExamples == null
+        ? null
+        : List<Map<String, dynamic>>.unmodifiable(
+            definition.inputExamples!.map(deepUnmodifiableMap),
+          ),
+  );
+}
 
 BuiltInTool _copyToolset(BuiltInTool definition) {
   final type = switch (definition) {
@@ -795,7 +819,7 @@ List<ToolDefinition>? _toolDefinitions(
         added.remove(tool.definition.name) == null) {
       throw ArgumentError('The request has conflicting definitions for a tool');
     }
-    definitions.add(ToolDefinition.fromJson(deepUnmodifiableMap(json)));
+    definitions.add(ToolDefinition.custom(_snapshotTool(Tool.fromJson(json))));
   }
   return [
     ...definitions,

@@ -1260,7 +1260,7 @@ sealed class Citation {
         json,
       ),
       'search_result_location' => SearchResultLocationCitation.fromJson(json),
-      _ => UnknownCitation(rawJson: json),
+      _ => UnknownCitation(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -1850,7 +1850,7 @@ class UnknownCitation extends Citation {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownCitation(rawJson: $rawJson)';
+  String toString() => 'UnknownCitation(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -2251,7 +2251,7 @@ class UnknownContentBlock extends ContentBlock {
 
   /// Creates an [UnknownContentBlock] from JSON.
   factory UnknownContentBlock.fromJson(Map<String, dynamic> json) {
-    return UnknownContentBlock(raw: json);
+    return UnknownContentBlock(raw: copyJsonObject(json));
   }
 
   @override
@@ -2565,7 +2565,7 @@ class AdvisorToolResultUnknown extends AdvisorToolResultContent {
 
   /// Creates an [AdvisorToolResultUnknown] from JSON.
   factory AdvisorToolResultUnknown.fromJson(Map<String, dynamic> json) {
-    return AdvisorToolResultUnknown(raw: json);
+    return AdvisorToolResultUnknown(raw: copyJsonObject(json));
   }
 
   @override

@@ -157,7 +157,7 @@ dynamic _deepUnmodifiableValue(dynamic value) {
   return value;
 }
 
-/// Detach a JSON object while preserving mutable tool arguments for callbacks.
+/// Detach a JSON object while keeping decoded tool-use inputs mutable.
 Map<String, dynamic> copyJsonObject(Object? value) => {
   for (final entry in (value! as Map).entries)
     entry.key as String: _copyJsonValue(entry.value),
