@@ -92,7 +92,10 @@ class GenerationConfig {
   /// in a flat structure.
   final ResponseFormatConfig? responseFormat;
 
-  /// Config for translation.
+  /// Preserved for JSON compatibility with the shared generation schema.
+  ///
+  /// Use `LiveGenerationConfig.translationConfig` on a Live Translate model.
+  /// Unary and streaming GenerateContent and Batch do not support this field.
   final TranslationConfig? translationConfig;
 
   /// Config for audio transcription output.

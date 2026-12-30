@@ -149,6 +149,22 @@ void main() {
       expect(r.url.path, '/v1/models/m:generateContent');
       final data = jsonDecode(r.body) as Map<String, dynamic>;
       expect(data['cacheControl'], {'mode': 'OFF'});
+      final contents = data['contents'] as List<dynamic>;
+      final content = contents.single as Map<String, dynamic>;
+      const video = {
+        'inlineData': {'mimeType': 'video/mp4', 'data': 'AA=='},
+        'mediaProcessing': 'AUTO',
+      };
+      expect(content['parts'], [
+        video,
+        {
+          'functionResponse': {
+            'name': 'clip',
+            'response': <String, dynamic>{},
+            'parts': [video],
+          },
+        },
+      ]);
       expect(data['generationConfig'], {
         'responseFormat': {
           'image': {'mimeType': 'IMAGE_JPEG'},
@@ -158,9 +174,32 @@ void main() {
     });
     await stable.models.generateContent(
       model: 'm',
-      request: request.copyWith(
+      request: const GenerateContentRequest(
+        contents: [
+          Content.user([
+            InlineDataPart(
+              Blob(mimeType: 'video/mp4', data: 'AA=='),
+              mediaProcessing: MediaProcessing.auto,
+            ),
+            FunctionResponsePart(
+              FunctionResponse(
+                name: 'clip',
+                response: {},
+                parts: [
+                  FunctionResponseInlinePart(
+                    inlineData: FunctionResponseBlob(
+                      mimeType: 'video/mp4',
+                      data: 'AA==',
+                    ),
+                    mediaProcessing: MediaProcessing.auto,
+                  ),
+                ],
+              ),
+            ),
+          ]),
+        ],
         cacheControl: RequestCacheControl.off,
-        generationConfig: const GenerationConfig(
+        generationConfig: GenerationConfig(
           responseFormat: ResponseFormatConfig(
             image: ImageResponseFormat(
               mimeType: ImageResponseFormatMimeType.imageJpeg,

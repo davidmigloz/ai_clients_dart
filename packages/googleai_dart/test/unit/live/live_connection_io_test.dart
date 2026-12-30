@@ -239,11 +239,74 @@ void main() {
     ]);
   });
 
-  test('Developer Live rejects typed Vertex context updates', () async {
+  for (final constrained in [false, true]) {
+    test(
+      'Developer v1beta orders context updates, constrained=$constrained',
+      () async {
+        final frames = <Map<String, dynamic>>[];
+        final received = Completer<void>();
+        final server = await _Server.start(
+          onClientMessage: (frame) {
+            frames.add(frame);
+            if (frames.length == 3) received.complete();
+          },
+        );
+        final session =
+            await _createLive(
+                  GoogleAIConfig(
+                    baseUrl: server.baseUrl,
+                    apiVersion: constrained ? ApiVersion.v1 : ApiVersion.v1beta,
+                  ),
+                )
+                .connect(
+                  model: 'gemini-4-live',
+                  accessToken: constrained ? 'auth_tokens/fixture' : null,
+                )
+                .timeout(_deadline);
+        final handshake = await server.handshake.future.timeout(_deadline);
+        expect(
+          handshake.uri.path,
+          endsWith(
+            '/google.ai.generativelanguage.v1beta.GenerativeService.'
+            'BidiGenerateContent${constrained ? 'Constrained' : ''}',
+          ),
+        );
+        session
+          ..sendContextUpdate(
+            systemInstruction: const Content(parts: [TextPart('Be concise.')]),
+          )
+          ..sendText('Hello')
+          ..send(const BidiGenerateContentContextUpdate(tools: []));
+        await received.future.timeout(_deadline);
+        expect(frames, [
+          {
+            'contextUpdate': {
+              'systemInstruction': {
+                'parts': [
+                  {'text': 'Be concise.'},
+                ],
+              },
+            },
+          },
+          {
+            'realtimeInput': {'text': 'Hello'},
+          },
+          {
+            'contextUpdate': {
+              'tools': {'tools': <Object>[]},
+            },
+          },
+        ]);
+        await session.close();
+      },
+    );
+  }
+
+  test('Developer v1 still rejects context updates before sending', () async {
     final next = Completer<Map<String, dynamic>>();
     final server = await _Server.start(onClientMessage: next.complete);
     final session = await _createLive(
-      GoogleAIConfig(baseUrl: server.baseUrl),
+      GoogleAIConfig(baseUrl: server.baseUrl, apiVersion: ApiVersion.v1),
     ).connect(model: _model).timeout(_deadline);
     expect(
       () => session.sendContextUpdate(tools: const []),

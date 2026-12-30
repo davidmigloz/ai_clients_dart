@@ -267,7 +267,9 @@ class LiveSession {
       throw const LiveSessionClosedException();
     }
     if (!_allowsContextUpdates && message is BidiGenerateContentContextUpdate) {
-      throw UnsupportedError('Live context updates require Vertex AI.');
+      throw UnsupportedError(
+        'Live context updates require Developer v1beta or Vertex AI.',
+      );
     }
     if (!_allowsRealtimeMediaResolution &&
         message is BidiGenerateContentRealtimeInput &&
@@ -310,8 +312,10 @@ class LiveSession {
     );
   }
 
-  /// Updates the system instruction, tools, or both on a supported Vertex
-  /// AI session. Pass an empty [tools] list to clear the current tools.
+  /// Updates the system instruction, tools, or both on supported Developer
+  /// v1beta and Vertex AI sessions. Omit a field to keep its current value.
+  /// Pass an empty [tools] list to clear the tools. Updates may invalidate
+  /// the cached prompt prefix.
   void sendContextUpdate({Content? systemInstruction, List<Tool>? tools}) {
     send(
       BidiGenerateContentContextUpdate(

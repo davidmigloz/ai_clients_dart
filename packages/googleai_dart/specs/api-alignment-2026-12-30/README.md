@@ -13,7 +13,8 @@ Captured the two Developer API discovery documents once with header authenticati
 Both report revision 20261229. The metadata records each URL, UTC timestamp,
 raw SHA-256 and normalized SHA-256. Normalization uses the toolkit JSON writer
 with sorted keys, two-space indentation and a final newline. The public
-Interactions document and local Live schema still match their pinned content.
+Interactions document matches its pin. The maintained Live schema required
+a backend correction after comparison with discovery and the SDKs.
 The latest releases of [Python](https://github.com/googleapis/python-genai/tree/fbf8b6b61fd370863164474307e48c71bcbc0962/google/genai)
 and [TypeScript](https://github.com/googleapis/js-genai/tree/07312814319c71ab8cdafabbd571242c280c2b04/src)
 remain v3.12.0. Retain the December converter and manual route review.
@@ -52,13 +53,37 @@ separately from model availability.
 - Retain the existing audio language, task, mask, AUTO and cache codecs.
   Keep separate manifest identities for the two request cache controls.
   Realtime input and Part share the media resolution codec. Description
-  changes to padding, translation, resolution and video offsets require no
-  new keys.
+  changes to padding, resolution and video offsets require no new keys.
+  Speech translation is exclusive to Live Translate. Preserve the existing
+  JSON codec for compatibility but direct callers to LiveGenerationConfig
+  instead of unary, streaming or batch requests.
 - Bidi schemas reuse the existing Live codecs. Empty activity markers,
   absent versus empty tools, top-level usage and voice activity travel
   with their envelopes. See [server fixtures](../../test/unit/models/live/messages/server_message_test.dart)
   and the [Live tests](../../test/unit/live/). Music entries describe
   the legacy gateway. Discovery does not reverse the [December retirement](https://aistudio.google.com/docs/deprecations).
+
+## Live context updates
+
+Developer beta discovery, the [session guide](https://aistudio.google.com/docs/live-api/session-management#context-updates),
+[Python](https://github.com/googleapis/python-genai/blob/fbf8b6b61fd370863164474307e48c71bcbc0962/google/genai/live.py#L443-L504)
+and [TypeScript](https://github.com/googleapis/js-genai/blob/07312814319c71ab8cdafabbd571242c280c2b04/src/live.ts#L582-L594)
+all support the client contextUpdate envelope. The previous Vertex-only
+gate was too broad. On supported models allow Developer v1beta, including
+the constrained v1beta endpoint, and retain Vertex support. Other Developer
+versions still reject before sending. The [loopback cases](../../test/unit/live/live_connection_io_test.dart)
+test ordering, omitted and cleared tools, backend selection and connection
+continuity after rejection. Live Interactions has its own update event.
+
+The local source, normalized fetch and canonical Live file have identical
+SHA-256 values recorded in the metadata. The changelog and three Cloud
+pages changed bytes. Their current guidance retains the December retirement,
+Vertex context updates and avatar restrictions. Ten previous evidence
+digests match. Add the session guide and authenticated beta digest.
+The sole protocol change is client context update eligibility and its
+description. Changed-scope selection misses the backend delta as described
+in [#725](https://github.com/davidmigloz/ai_clients_dart/issues/725).
+Check it explicitly in the offline verifier.
 
 ## Verification
 

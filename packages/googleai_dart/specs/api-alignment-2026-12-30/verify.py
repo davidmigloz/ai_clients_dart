@@ -69,11 +69,41 @@ def check_version(doc, beta):
         require('AUTO' in props[name]['mediaProcessing']['enum'], name)
 
 
+def check_live(metadata):
+    live = metadata['specs']['live']
+    source = (SPECS / live['source_file']).read_bytes()
+    canonical = (SPECS / 'live-api-schema.json').read_bytes()
+    require(digest(source) == live['source_sha256'], 'Live source')
+    require(digest(canonical) == live['sha256'], 'Live canonical')
+    doc = json.loads(canonical)
+    require(json.loads(source) == doc, 'Live normalization')
+    info = doc['info']
+    require(set(info['sources']) == info['source_sha256'].keys(), 'Live evidence')
+    main = metadata['specs']['main']
+    require(info['source_sha256'][main['source_url']] == main['raw_sha256'], 'Live beta pin')
+    pins = metadata['alignment']['sdk_revisions']
+    require(info['reference_commits'] == {k: v['commit'] for k, v in pins.items()}, 'SDK pins')
+    before = subprocess.check_output(
+        ['git', 'show', BASE + ':packages/googleai_dart/specs/live-api-schema.json'], cwd=HERE)
+    require(digest(before) == live['version_history'][-1]['sha256'], 'prior Live')
+    old = json.loads(before)
+    for data in (old, doc):
+        del data['info']
+    update = 'BidiGenerateContentContextUpdate'
+    original = old['message_types']['client'][update]
+    current = doc['message_types']['client'][update]
+    require(original['backends'] == ['vertex_ai'], 'old context scope')
+    original.update(backends=['google_ai', 'vertex_ai'], description=current['description'])
+    require(old == doc, 'Live backend delta or unexpected protocol drift')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('captures', nargs='?', type=Path)
     args = parser.parse_args()
-    meta = json.loads((SPECS / 'spec_metadata.json').read_bytes())['specs']['main']
+    metadata = json.loads((SPECS / 'spec_metadata.json').read_bytes())
+    check_live(metadata)
+    meta = metadata['specs']['main']
     previous = subprocess.check_output(
         ['git', 'show', BASE + ':packages/googleai_dart/specs/openapi.json'], cwd=HERE)
     require(digest(previous) == meta['version_history'][-1]['sha256'], 'prior beta')
@@ -102,7 +132,7 @@ def main():
     require(sorted(links) == list(map(json.loads, bindings)), 'binding inventory')
     require(types['interactions:RequestCacheControl']['dart_class']
             == 'InteractionCacheControl', 'separate Interactions codec')
-    print('Beta snapshot, operation inventory, delta and mapping links verified.')
+    print('Live scope, beta snapshot, operation inventory, delta and mapping links verified.')
     if args.captures is None:
         print('Original capture hashes and stable comparison skipped.')
         return

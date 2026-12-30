@@ -1241,13 +1241,19 @@ and proactive audio controls with supported Gemini 2.5 Flash Live models.
 Vertex AI Gemini 3.8 Live enables both behaviors by default. Omit
 `enableAffectiveDialog` and `proactivity` for that model. Use
 `ThinkingConfig.thinkingLevel` only with models supporting Live thinking. Select a supported Live Translate
-model when setting `LiveGenerationConfig.translationConfig`.
+model when setting `LiveGenerationConfig.translationConfig`. Unary and
+streaming GenerateContent and Batch do not support speech translation.
 [Google Cloud model guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-live) ·
 [Developer Live thinking](https://aistudio.google.com/docs/live-api/thinking)
 
-For a supported Vertex AI session, `sendContextUpdate()` replaces the system
-instruction or tools during the session. Pass an empty tool list to clear the
-tools. On models that accept client content, `sendContent(turnComplete: true)`
+On supported Developer v1beta and Vertex AI sessions, use
+`sendContextUpdate()` to replace the system instruction or tools. Omit
+`tools` to keep them or pass an empty list to clear them. Updates may
+invalidate the cached prompt prefix. With `gemini-live-1` at low, medium
+or high thinking, declare a custom function during setup before adding
+or replacing custom tools mid-session. See the [Developer session guide](https://aistudio.google.com/docs/live-api/session-management#context-updates).
+
+On models that accept client content, `sendContent(turnComplete: true)`
 can finish a turn with the conversation already sent. Use client content to
 seed configured initial history on Vertex AI Gemini 3.8 Live, then send
 new text with `sendText()`. On the Gemini Developer API, pass

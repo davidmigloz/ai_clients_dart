@@ -87,7 +87,7 @@
       "source_url": "https://aistudio.google.com/api-reference/live",
       "cloud_source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session",
       "source_file": "live-api-schema.source.json",
-      "sha256": "cf4da74192d1abc2926452ba9bdac934809c4ecd05de3d89a34552ed9852ac9c",
+      "sha256": "6fc80a3cc5247885153f2360a41a633b35b6357e3670d3e269126e282d677f15",
       "version_history": [
         {
           "title": "Gemini Live API",
@@ -111,10 +111,34 @@
               }
             }
           }
+        },
+        {
+          "title": "Gemini Live API",
+          "source_url": "https://aistudio.google.com/api-reference/live",
+          "cloud_source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session",
+          "source_file": "live-api-schema.source.json",
+          "sha256": "cf4da74192d1abc2926452ba9bdac934809c4ecd05de3d89a34552ed9852ac9c",
+          "source_sha256": "cf4da74192d1abc2926452ba9bdac934809c4ecd05de3d89a34552ed9852ac9c",
+          "version": "v1beta",
+          "fetched_at": "2026-12-25T22:40:06.874880Z",
+          "alignment": {
+            "date": "2026-12-25",
+            "time_zone": "UTC",
+            "sdk_revisions": {
+              "googleapis/python-genai": {
+                "tag": "v3.12.0",
+                "commit": "fbf8b6b61fd370863164474307e48c71bcbc0962"
+              },
+              "googleapis/js-genai": {
+                "tag": "v3.12.0",
+                "commit": "07312814319c71ab8cdafabbd571242c280c2b04"
+              }
+            }
+          }
         }
       ],
-      "source_sha256": "cf4da74192d1abc2926452ba9bdac934809c4ecd05de3d89a34552ed9852ac9c",
-      "last_fetched": "2026-12-25T22:40:06.874880Z"
+      "source_sha256": "6fc80a3cc5247885153f2360a41a633b35b6357e3670d3e269126e282d677f15",
+      "last_fetched": "2026-12-30T17:12:52.685331Z"
     }
   },
   "alignment": {

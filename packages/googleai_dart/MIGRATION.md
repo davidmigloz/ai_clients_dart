@@ -42,6 +42,14 @@ Add `ImageResponseFormatMimeType.imagePng` to exhaustive switches. A stored
 supported Developer v1beta models. Interactions uses a separate enum and
 the MIME string `image/png`.
 
+### Live context updates
+
+On supported Developer v1beta sessions, `sendContextUpdate()` now sends
+a frame. Callers that caught `UnsupportedError` to detect the backend
+should check the client configuration instead. Constrained connections
+use v1beta even when the configured REST version is v1. Omitted tools stay
+in place and an empty tool list clears them.
+
 ### Interaction steps and image formats
 
 Add `SystemInputStep` and `ImageAnnotationDelta` to exhaustive switches
