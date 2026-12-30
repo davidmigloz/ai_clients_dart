@@ -313,7 +313,10 @@ class ChatStreamChoice {
           : _DeltaPresence.present,
       finishReasonValue: json['finish_reason'] as String?,
       logprobs: json['logprobs'] != null
-          ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
+          ? Logprobs.fromJson(
+              requireJsonObject(json['logprobs'], 'choice.logprobs'),
+              legacy: false,
+            )
           : null,
     );
   }
@@ -1125,11 +1128,8 @@ class ChatStreamAccumulator {
 
       if (delta._extraFields['function_call'] case final Object value) {
         final call = requireJsonObject(value, 'delta.function_call');
-        accumulated.legacyName ??= optionalJsonString(
-          call,
-          'name',
-          'delta.function_call',
-        );
+        final name = optionalJsonString(call, 'name', 'delta.function_call');
+        if (name != null && name.isNotEmpty) accumulated.legacyName = name;
         final fragment = optionalJsonString(
           call,
           'arguments',
@@ -1416,7 +1416,7 @@ class _AccumulatedChoice {
   StringBuffer? legacyArguments;
   bool hasLegacyCall = false;
   FunctionCall? legacyCall(int index) {
-    if (!hasLegacyCall) return null;
+    if (!hasLegacyCall && finishReasonValue != 'function_call') return null;
     if (legacyName == null || legacyName!.isEmpty || legacyArguments == null) {
       throw StateError('Incomplete function_call for choice $index');
     }

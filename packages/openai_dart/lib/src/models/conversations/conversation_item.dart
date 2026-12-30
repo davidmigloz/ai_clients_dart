@@ -263,6 +263,9 @@ class ConversationConfigurationUpdateItem extends ConversationItem {
 /// A message item in a conversation.
 @immutable
 class ConversationMessageItem extends ConversationItem {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Unique identifier.
   final String id;
 
@@ -280,6 +283,7 @@ class ConversationMessageItem extends ConversationItem {
 
   /// Creates a [ConversationMessageItem].
   const ConversationMessageItem({
+    this.rawJson = const {},
     required this.id,
     required this.role,
     required this.content,
@@ -289,30 +293,47 @@ class ConversationMessageItem extends ConversationItem {
 
   /// Creates a [ConversationMessageItem] from JSON.
   factory ConversationMessageItem.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'message', 'ConversationMessageItem');
+    }
     return ConversationMessageItem(
-      id: json['id'] as String,
-      role: ConversationRole.fromJson(json['role'] as String),
-      content: (json['content'] as List)
-          .map((e) => ConversationContent.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'ConversationMessageItem.id'),
+      role: ConversationRole.fromJson(
+        requireJsonString(json['role'], 'ConversationMessageItem.role'),
+      ),
+      content: responseRows(
+        json['content'],
+        'ConversationMessageItem.content',
+        ConversationContent.fromJson,
+      ),
       status: json['status'] != null
-          ? ItemStatus.fromJson(json['status'] as String)
+          ? ItemStatus.fromJson(
+              requireJsonString(
+                json['status'],
+                'ConversationMessageItem.status',
+              ),
+            )
           : null,
       phase: json['phase'] != null
-          ? MessagePhase.fromJson(json['phase'] as String)
+          ? MessagePhase.fromJson(
+              requireJsonString(json['phase'], 'ConversationMessageItem.phase'),
+            )
           : null,
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'message',
-    'id': id,
-    'role': role.toJson(),
-    'content': content.map((e) => e.toJson()).toList(),
-    if (status != null) 'status': status!.toJson(),
-    if (phase != null) 'phase': phase!.toJson(),
-  };
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          'type': 'message',
+          'id': id,
+          'role': role.toJson(),
+          'content': content.map((e) => e.toJson()).toList(),
+          if (status != null) 'status': status!.toJson(),
+          if (phase != null) 'phase': phase!.toJson(),
+        };
 
   @override
   bool operator ==(Object other) =>
@@ -1021,7 +1042,13 @@ class ConversationMcpListToolsItem extends ConversationItem {
       serverLabel: json['server_label'] as String?,
       tools: json['tools'] == null
           ? null
-          : responseRows(json['tools'], 'tools', freezeJsonObject),
+          : responseRows(json['tools'], 'ConversationMcpListToolsItem.tools', (
+              row,
+            ) {
+              requireJsonString(row['name'], 'name');
+              requireJsonObject(row['input_schema'], 'input_schema');
+              return freezeJsonObject(row);
+            }),
       status: json['status'] != null
           ? ItemStatus.fromJson(
               requireJsonString(
@@ -1910,7 +1937,19 @@ class ConversationCodeInterpreterCallItem extends ConversationItem {
       language: json['language'] as String?,
       outputs: json['outputs'] == null
           ? null
-          : responseRows(json['outputs'], 'outputs', freezeJsonObject),
+          : responseRows(
+              json['outputs'],
+              'ConversationCodeInterpreterCallItem.outputs',
+              (row) {
+                switch (requireJsonString(row['type'], 'type')) {
+                  case 'logs':
+                    requireJsonString(row['logs'], 'logs');
+                  case 'image':
+                    requireJsonString(row['url'], 'url');
+                }
+                return freezeJsonObject(row);
+              },
+            ),
       status: json['status'] != null
           ? ItemStatus.fromJson(
               requireJsonString(

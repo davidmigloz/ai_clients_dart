@@ -300,7 +300,10 @@ class ChatChoice {
       finishReasonValue: json['finish_reason'] as String?,
       hasLogprobs: json.containsKey('logprobs'),
       logprobs: json['logprobs'] != null
-          ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
+          ? Logprobs.fromJson(
+              requireJsonObject(json['logprobs'], 'choice.logprobs'),
+              legacy: false,
+            )
           : null,
     );
   }

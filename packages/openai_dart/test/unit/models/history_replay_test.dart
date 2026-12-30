@@ -5,6 +5,174 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('legacy definitions are bounded snapshots without tool-only strict', () {
+    final p = {'type': 'object'};
+    final req = ChatCompletionCreateRequest.fromJson({
+      'model': 'm',
+      'messages': const [
+        {'role': 'user', 'content': 'hello'},
+      ],
+      'functions': [
+        {'name': 'f', 'parameters': p},
+      ],
+    });
+    p['type'] = 'number';
+    expect(req.functions!.single.parameters!['type'], 'object');
+    for (final functions in [
+      <FunctionDefinition>[],
+      List.filled(129, const FunctionDefinition(name: 'a')),
+      [const FunctionDefinition(name: 'f', strict: true)],
+    ]) {
+      expect(
+        () => req.copyWith(functions: functions).toJson(),
+        throwsFormatException,
+      );
+      expect(
+        () => ChatCompletionCreateRequest.fromJson({
+          ...req.toJson(),
+          'functions': functions.map((f) => f.toJson()).toList(),
+        }),
+        throwsFormatException,
+      );
+    }
+  });
+  test(
+    'stream legacy names validate every fragment including empty finishes',
+    () {
+      String? collect(List<Map<String, dynamic>> parts) {
+        final acc = ChatStreamAccumulator();
+        for (final (i, delta) in parts.indexed) {
+          acc.add(
+            ChatStreamEvent.fromJson({
+              'id': 'chat',
+              'model': 'm',
+              'created': 1,
+              'object': 'chat.completion.chunk',
+              'choices': [
+                {
+                  'index': 0,
+                  'finish_reason': i == parts.length - 1
+                      ? 'function_call'
+                      : null,
+                  'delta': {'role': 'assistant', 'function_call': delta},
+                },
+              ],
+            }),
+          );
+        }
+        return acc.toChatCompletion().choices.single.message.functionCall?.name;
+      }
+
+      expect(
+        collect([
+          {'name': '', 'arguments': '{'},
+          {'name': 'two', 'arguments': '}'},
+        ]),
+        'two',
+      );
+      expect(() => collect([{}]), throwsStateError);
+      expect(
+        () => collect([
+          {'name': 'one', 'arguments': '{'},
+          {'name': 42, 'arguments': '}'},
+        ]),
+        throwsFormatException,
+      );
+    },
+  );
+  test(
+    'endpoint chooses the logprob shape despite overlapping extension keys',
+    () {
+      expect(
+        CompletionChoice.fromJson(const {
+          'text': 'a',
+          'index': 0,
+          'logprobs': {
+            'tokens': ['a'],
+            'content': null,
+          },
+        }).logprobs!.tokens,
+        ['a'],
+      );
+      expect(
+        ChatChoice.fromJson(const {
+          'message': {'role': 'assistant', 'content': 'ok'},
+          'index': 0,
+          'logprobs': {'tokens': 42},
+        }).toJson()['logprobs'],
+        {'tokens': 42},
+      );
+    },
+  );
+  test(
+    'message extensions, unknown enums and cleared phases survive replay',
+    () {
+      for (final phase in ['future', null]) {
+        final m = {
+          'type': 'message',
+          'id': 'm',
+          'role': 'future',
+          'phase': phase,
+          'status': 'future',
+          'content': <Object>[],
+          'vendor': 1,
+        };
+        final c = ConversationItem.fromJson(m) as ConversationMessageItem;
+        final r = Item.fromResourceJson(m);
+        expect(c.toJson(), m);
+        expect(r.toJson(), m);
+        expect(c.content.clear, throwsUnsupportedError);
+        m['vendor'] = 42;
+        expect(c.toJson()['vendor'], 1);
+        expect(r.toJson()['vendor'], 1);
+      }
+    },
+  );
+  test(
+    'known nested history payloads require tool definitions and results',
+    () {
+      for (final m in <Map<String, dynamic>>[
+        {
+          'type': 'mcp_list_tools',
+          'id': 'i',
+          'server_label': 'x',
+          'tools': [<String, dynamic>{}],
+        },
+        {
+          'type': 'code_interpreter_call',
+          'id': 'i',
+          'container_id': 'x',
+          'outputs': [
+            {'type': 'logs'},
+          ],
+          'status': 'completed',
+          'code': null,
+        },
+        {
+          'type': 'code_interpreter_call',
+          'id': 'i',
+          'container_id': 'x',
+          'outputs': [
+            {'type': 'image'},
+          ],
+          'status': 'completed',
+          'code': null,
+        },
+      ]) {
+        expect(() => ConversationItem.fromJson(m), throwsFormatException);
+      }
+      expect(
+        () => Item.fromResourceJson({
+          'type': 'computer_call_output',
+          'id': 'i',
+          'call_id': 'c',
+          'status': 'completed',
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+
   test(
     'partial legacy calls accumulate independently and require arguments',
     () {

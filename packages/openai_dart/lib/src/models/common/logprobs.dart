@@ -39,11 +39,13 @@ class Logprobs {
   final Map<String, dynamic> additionalProperties;
 
   /// Reads either Chat token records or legacy parallel arrays.
-  factory Logprobs.fromJson(Map<String, dynamic> json) {
+  factory Logprobs.fromJson(Map<String, dynamic> json, {bool? legacy}) {
     final extra = Map.of(json);
-    final chat = json.containsKey('content') || json.containsKey('refusal');
+    final chat = legacy == null
+        ? json.containsKey('content') || json.containsKey('refusal')
+        : !legacy;
     List<T>? array<T>(String field, T Function(Object?, String) decode) {
-      if (chat && field != 'content' && field != 'refusal') return null;
+      if (chat != (field == 'content' || field == 'refusal')) return null;
       final value = json[field];
       if (value == null) return null;
       if (value is! List) {

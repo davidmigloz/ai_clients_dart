@@ -133,10 +133,12 @@ class ChatCompletionCreateRequest {
       topP: (json['top_p'] as num?)?.toDouble(),
       functions: json['functions'] == null
           ? null
-          : responseRows(
-              json['functions'],
-              'ChatCompletionCreateRequest.functions',
-              FunctionDefinition.fromJson,
+          : _legacyFunctions(
+              responseRows(
+                json['functions'],
+                'ChatCompletionCreateRequest.functions',
+                (row) => FunctionDefinition.fromJson(freezeJsonObject(row)),
+              ),
             ),
       functionCall: json['function_call'] == null
           ? null
@@ -303,6 +305,22 @@ class ChatCompletionCreateRequest {
 
   /// Legacy function definitions. Prefer [tools] for new requests.
   final List<FunctionDefinition>? functions;
+
+  static List<FunctionDefinition> _legacyFunctions(
+    List<FunctionDefinition> values,
+  ) {
+    if (values.isEmpty || values.length > 128) {
+      throw const FormatException(
+        'ChatCompletionCreateRequest.functions: expected 1 to 128 entries',
+      );
+    }
+    for (final (index, function) in values.indexed) {
+      if (function.strict) {
+        throw FormatException('functions[$index]: strict requires tools');
+      }
+    }
+    return values;
+  }
 
   /// Legacy selection. Prefer [toolChoice] for new requests.
   final LegacyFunctionChoice? functionCall;
@@ -500,7 +518,10 @@ class ChatCompletionCreateRequest {
     if (stop != null) 'stop': stop,
     if (temperature != null) 'temperature': temperature,
     if (topP != null) 'top_p': topP,
-    'functions': ?functions?.map((e) => e.toJson()).toList(),
+    if (functions case final definitions?)
+      'functions': _legacyFunctions(
+        definitions,
+      ).map((e) => e.toJson()).toList(),
     'function_call': ?functionCall?.toJson(),
     if (tools != null) 'tools': tools!.map((t) => t.toJson()).toList(),
     if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),

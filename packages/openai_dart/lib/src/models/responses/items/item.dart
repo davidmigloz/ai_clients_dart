@@ -867,15 +867,21 @@ class ComputerCallOutputResourceItem extends Item {
       'computer_call_output',
       'ComputerCallOutputResourceItem',
     );
-    final output = json['output'] as Map<String, dynamic>;
+    final output = requireJsonObject(
+      json['output'],
+      'ComputerCallOutputResourceItem.output',
+    );
     requireJsonType(
       output,
       'computer_screenshot',
       'ComputerCallOutputResourceItem.output',
     );
     return ComputerCallOutputResourceItem(
-      id: json['id'] as String,
-      callId: json['call_id'] as String,
+      id: requireJsonString(json['id'], 'ComputerCallOutputResourceItem.id'),
+      callId: requireJsonString(
+        json['call_id'],
+        'ComputerCallOutputResourceItem.call_id',
+      ),
       output: ComputerScreenshotOutputContent.fromJson(output),
       agent: json['agent'] == null
           ? null
@@ -1393,6 +1399,9 @@ class ConfigurationUpdateItemResponse extends Item {
 /// A message item in a conversation.
 @immutable
 class MessageItem extends Item {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Unique identifier.
   final String? id;
 
@@ -1425,6 +1434,7 @@ class MessageItem extends Item {
 
   /// Creates a [MessageItem].
   const MessageItem({
+    this.rawJson = const {},
     this.phaseWasNull = false,
     this.stringContent,
     this.omitType = false,
@@ -1493,7 +1503,11 @@ class MessageItem extends Item {
     final role = MessageRole.fromJson(
       requireJsonString(json['role'], 'MessageItem.role'),
     );
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'message', 'MessageItem');
+    }
     return MessageItem(
+      rawJson: freezeJsonObject(json),
       phaseWasNull: json.containsKey('phase') && json['phase'] == null,
       stringContent: text,
       omitType: !json.containsKey('type'),
@@ -1529,24 +1543,30 @@ class MessageItem extends Item {
               },
             ),
       status: json['status'] != null
-          ? ItemStatus.fromJson(json['status'] as String)
+          ? ItemStatus.fromJson(
+              requireJsonString(json['status'], 'MessageItem.status'),
+            )
           : null,
       phase: json['phase'] != null
-          ? MessagePhase.fromJson(json['phase'] as String)
+          ? MessagePhase.fromJson(
+              requireJsonString(json['phase'], 'MessageItem.phase'),
+            )
           : null,
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    if (!omitType) 'type': 'message',
-    if (id != null) 'id': id,
-    if (agent != null) 'agent': agent!.toJson(),
-    'role': role.toJson(),
-    'content': stringContent ?? content.map((e) => e.toJson()).toList(),
-    if (status != null) 'status': status!.toJson(),
-    if (phase != null || phaseWasNull) 'phase': phase?.toJson(),
-  };
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          if (!omitType) 'type': 'message',
+          if (id != null) 'id': id,
+          if (agent != null) 'agent': agent!.toJson(),
+          'role': role.toJson(),
+          'content': stringContent ?? content.map((e) => e.toJson()).toList(),
+          if (status != null) 'status': status!.toJson(),
+          if (phase != null || phaseWasNull) 'phase': phase?.toJson(),
+        };
 
   @override
   bool operator ==(Object other) =>

@@ -296,6 +296,7 @@ class CompletionChoice {
       logprobs: json['logprobs'] != null
           ? Logprobs.fromJson(
               requireJsonObject(json['logprobs'], 'CompletionChoice.logprobs'),
+              legacy: true,
             )
           : null,
       finishReason: json['finish_reason'] != null
