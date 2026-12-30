@@ -441,23 +441,34 @@ void main() {
             Uri.parse('https://api.example.com'),
           );
 
-          await wrapper.executeWithRetry(
-            request,
-            () async {
-              callCount++;
-              if (callCount == 1) {
-                return http.Response(
-                  'unavailable',
-                  503,
-                  headers: {'retry-after': '1'},
-                );
-              }
-              return http.Response('{"ok": true}', 200);
-            },
-            null,
-            'req_123',
+          final delays = <Duration>[];
+          final response = await dart_async.runZoned(
+            () => wrapper.executeWithRetry(
+              request,
+              () async {
+                callCount++;
+                if (callCount == 1) {
+                  return http.Response(
+                    'unavailable',
+                    503,
+                    headers: {'retry-after': '1'},
+                  );
+                }
+                return http.Response('{"ok": true}', 200);
+              },
+              null,
+              'req_123',
+            ),
+            zoneSpecification: dart_async.ZoneSpecification(
+              createTimer: (self, parent, zone, duration, callback) {
+                delays.add(duration);
+                return parent.createTimer(zone, Duration.zero, callback);
+              },
+            ),
           );
 
+          expect(delays, [const Duration(milliseconds: 200)]);
+          expect(response.statusCode, 200);
           expect(callCount, 2);
         },
       );
