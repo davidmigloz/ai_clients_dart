@@ -117,15 +117,19 @@ class VectorStore {
     'id': id,
     'object': object,
     'created_at': createdAt,
-    'name': ?name,
+    if (rawJson.isEmpty || name != null) 'name': name,
     'usage_bytes': usageBytes,
     'file_counts': fileCounts.toJson(),
     'status': status == VectorStoreStatus.unknown
         ? rawJson['status'] ?? status.toJson()
         : status.toJson(),
-    if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-    if (expiresAt != null || expiresAtWasNull) 'expires_at': ?expiresAt,
-    'last_active_at': ?lastActiveAt,
+    if (expiresAfter != null)
+      'expires_after': {
+        ...?rawJson['expires_after'] as Map<String, dynamic>?,
+        ...expiresAfter!.toJson(),
+      },
+    if (expiresAt != null || expiresAtWasNull) 'expires_at': expiresAt,
+    if (rawJson.isEmpty || lastActiveAt != null) 'last_active_at': lastActiveAt,
     if (rawJson.isEmpty || metadata.isNotEmpty)
       'metadata': metadataWasNull && metadata.isEmpty ? null : metadata,
   };

@@ -969,6 +969,9 @@ class ResponseInputItemsResource extends ResourceBase {
 /// A list of input items with pagination.
 @immutable
 class InputItemList {
+  /// Provider extensions and explicit null cursor fields.
+  final Map<String, dynamic> additionalProperties;
+
   /// The list of input items.
   final List<Item> data;
 
@@ -986,6 +989,7 @@ class InputItemList {
 
   /// Creates an [InputItemList].
   const InputItemList({
+    this.additionalProperties = const {},
     required this.data,
     required this.object,
     required this.hasMore,
@@ -996,23 +1000,46 @@ class InputItemList {
   /// Creates an [InputItemList] from JSON.
   factory InputItemList.fromJson(Map<String, dynamic> json) {
     return InputItemList(
-      data: (json['data'] as List)
-          .map((e) => Item.fromResourceJson(e as Map<String, dynamic>))
-          .toList(),
-      object: json['object'] as String,
-      hasMore: json['has_more'] as bool,
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
+      additionalProperties: freezeJsonObject(
+        Map.of(json)
+          ..remove('data')
+          ..remove('object')
+          ..remove('has_more')
+          ..removeWhere(
+            (key, value) =>
+                value != null && (key == 'first_id' || key == 'last_id'),
+          ),
+      ),
+      data: responseRows(
+        json['data'],
+        'InputItemList.data',
+        Item.fromResourceJson,
+      ),
+      object: responseObject(json, 'list', 'InputItemList'),
+      hasMore: responseHasMore(json, 'InputItemList'),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'InputItemList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'InputItemList',
+        nullable: true,
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'data': data.map((e) => e.toJson()).toList(),
     'object': object,
     'has_more': hasMore,
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
   };
 
   /// Copies every field; explicit null clears an optional pagination ID.
@@ -1025,6 +1052,13 @@ class InputItemList {
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
   }) => InputItemList(
+    additionalProperties: freezeJsonObject(
+      Map.of(additionalProperties)..removeWhere(
+        (key, _) =>
+            key == 'first_id' && firstId != unsetCopyWithValue ||
+            key == 'last_id' && lastId != unsetCopyWithValue,
+      ),
+    ),
     data: data ?? this.data,
     object: object ?? this.object,
     hasMore: hasMore ?? this.hasMore,

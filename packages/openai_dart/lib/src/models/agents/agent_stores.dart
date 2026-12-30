@@ -115,10 +115,14 @@ final class AgentStore extends AgentJsonModel {
 final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
   /// Creates a detached cursor page.
   AgentStorePage({
+    this.rawJson = const {},
     required Iterable<T> data,
     required this.next,
     required this.hasMore,
   }) : data = List.unmodifiable(data);
+
+  /// Original response fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
 
   /// Records in the page.
   final List<T> data;
@@ -136,6 +140,7 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
   ) {
     requireAgentTag(json, 'object', 'page', 'AgentStorePage');
     return AgentStorePage<T>(
+      rawJson: freezeJsonObject(json),
       data: _readList(json['data'], 'AgentStorePage.data', read),
       next: _requiredNullableString(json, 'next', 'AgentStorePage'),
       hasMore: responseHasMore(json, 'AgentStorePage', cursor: 'next'),
@@ -144,6 +149,7 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': 'page',
     'data': data.map((record) => record.toJson()).toList(),
     'next': next,

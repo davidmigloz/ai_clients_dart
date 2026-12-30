@@ -52,7 +52,7 @@ class FileObject {
           : requireJsonInt(json['bytes'], 'FileObject.bytes'),
       createdAt: requireJsonInt(json['created_at'], 'FileObject.created_at'),
       filename: requireJsonString(json['filename'], 'FileObject.filename'),
-      purpose: FilePurpose.fromJson(
+      purpose: FilePurpose.fromResponse(
         requireJsonString(json['purpose'], 'FileObject.purpose'),
       ),
       status: json['status'] is String
@@ -111,7 +111,9 @@ class FileObject {
     'bytes': bytes,
     'created_at': createdAt,
     'filename': filename,
-    'purpose': purpose.toJson(),
+    'purpose': purpose == FilePurpose.unknown
+        ? rawJson['purpose'] ?? 'unknown'
+        : purpose.toJson(),
     if (status != null) 'status': status!.toJson(),
     if (statusDetails != null) 'status_details': statusDetails,
     if (expiresAt != null) 'expires_at': expiresAt,
@@ -147,6 +149,10 @@ class FileList {
 
   /// Creates a [FileList] from JSON.
   factory FileList.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('has_more') &&
+        (json.containsKey('first_id') || json.containsKey('last_id'))) {
+      throw const FormatException('FileList.has_more is required with cursors');
+    }
     return FileList(
       rawJson: freezeJsonObject(json),
       firstId: optionalJsonString(json, 'first_id', 'FileList', nullable: true),
@@ -289,14 +295,21 @@ enum FilePurpose {
   evals._('evals'),
 
   /// User data.
-  userData._('user_data');
+  userData._('user_data'),
+
+  /// Unrecognized response spelling preserved in the record.
+  unknown._('unknown');
 
   const FilePurpose._(this._value);
+
+  /// Accepts unfamiliar values only when decoding a server record.
+  static FilePurpose fromResponse(String value) =>
+      values.firstWhere((v) => v._value == value, orElse: () => unknown);
 
   /// Creates from JSON string.
   factory FilePurpose.fromJson(String json) {
     return values.firstWhere(
-      (e) => e._value == json,
+      (e) => e != unknown && e._value == json,
       orElse: () => throw FormatException('Unknown purpose: $json'),
     );
   }
@@ -304,7 +317,12 @@ enum FilePurpose {
   final String _value;
 
   /// Converts to JSON string.
-  String toJson() => _value;
+  String toJson() {
+    if (this == unknown) {
+      throw ArgumentError('Unknown file purpose cannot be sent');
+    }
+    return _value;
+  }
 
   @override
   String toString() => _value;

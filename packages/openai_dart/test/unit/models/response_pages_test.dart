@@ -6,6 +6,74 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('partial usage costs keep sparse values distinct from billing', () {
+    const json = {
+      'object': 'organization.costs.result',
+      'amount': {'value': 1},
+    };
+    final cost = OrganizationUsageCost.fromJson(json);
+    expect(cost.value, 1);
+    expect(cost.currency, isNull);
+    expect(cost.toJson(), json);
+    expect(() => OrganizationCostResult.fromJson(json), throwsFormatException);
+    expect(
+      () => OrganizationUsageCost.fromJson(const {
+        'object': 'organization.costs.result',
+        'amount': {'value': 'zero'},
+      }),
+      throwsFormatException,
+    );
+    expect(
+      const SkillList(object: 'list', data: [], hasMore: false).toJson(),
+      containsPair('last_id', null),
+    );
+  });
+  test('constructor nulls, cursor edits and future file purpose', () {
+    const value = VectorStore(
+      id: 'vs',
+      object: 'vector_store',
+      createdAt: 1,
+      usageBytes: 0,
+      metadata: {},
+      name: null,
+      status: VectorStoreStatus.completed,
+      expiresAtWasNull: true,
+      fileCounts: VectorStoreFileCounts(
+        inProgress: 0,
+        completed: 0,
+        failed: 0,
+        cancelled: 0,
+        total: 0,
+      ),
+    );
+    for (final key in ['name', 'expires_at', 'last_active_at']) {
+      expect(value.toJson(), containsPair(key, null));
+    }
+    final legacy = ModelList.fromJson(const {'data': <Object>[]});
+    expect(() => legacy.copyWith(lastId: () => 'c'), throwsArgumentError);
+    const json = {
+      'id': 'f',
+      'object': 'file',
+      'filename': 'f',
+      'created_at': 1,
+      'purpose': 'future',
+      'bytes': null,
+    };
+    final file = FileObject.fromJson(json);
+    expect(file.purpose, FilePurpose.unknown);
+    expect(file.toJson(), json);
+    expect(file.purpose.toJson, throwsArgumentError);
+    expect(
+      () => ContainerFile.fromJson(const {
+        'id': 'f',
+        'container_id': 'cntr',
+        'created_at': 1,
+        'path': 'f',
+        'source': 'user',
+      }),
+      throwsFormatException,
+    );
+  });
   const skill = {
     'object': 'skill',
     'id': 's',
@@ -41,6 +109,7 @@ void main() {
       VectorStoreList.fromJson,
       VectorStoreFileList.fromJson,
       ResponseList.fromJson,
+      InputItemList.fromJson,
       ConversationItemList.fromJson,
       FileList.fromJson,
     ]) {

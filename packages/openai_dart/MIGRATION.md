@@ -12,7 +12,9 @@ Exhaustive switches on `VectorStoreStatus` need a branch for future values.
 For example, replace `VectorStoreStatus.expired => false` with
 `VectorStoreStatus.expired || VectorStoreStatus.unknown => false` when
 checking readiness, or use `store.isReady`. Read `store.rawJson['status']`
-for the original spelling. An unfamiliar file status now has a null
+for the original spelling. Apply the same switch migration to `VectorStoreFileStatus`,
+`FilePurpose` and `UploadStatus`. Choose a supported purpose for new uploads.
+An unfamiliar `FileObject` status now has a null
 typed view and remains in `file.rawJson`.
 
 Use `bucket.allResults` in place of `bucket.results` for mixed Admin usage

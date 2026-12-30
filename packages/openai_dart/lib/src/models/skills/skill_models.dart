@@ -238,8 +238,8 @@ class SkillList {
     ...rawJson,
     'object': object,
     'data': data.map((e) => e.toJson()).toList(),
-    'first_id': ?firstId,
-    'last_id': ?lastId,
+    if (rawJson.isEmpty || firstId != null) 'first_id': firstId,
+    if (rawJson.isEmpty || lastId != null) 'last_id': lastId,
     'has_more': hasMore,
   };
 
@@ -321,8 +321,8 @@ class SkillVersionList {
     ...rawJson,
     'object': object,
     'data': data.map((e) => e.toJson()).toList(),
-    'first_id': ?firstId,
-    'last_id': ?lastId,
+    if (rawJson.isEmpty || firstId != null) 'first_id': firstId,
+    if (rawJson.isEmpty || lastId != null) 'last_id': lastId,
     'has_more': hasMore,
   };
 

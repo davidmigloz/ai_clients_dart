@@ -182,6 +182,9 @@ class ModelList {
     bool? Function()? hasMore,
   }) {
     final more = hasMore == null ? this.hasMore : hasMore();
+    if (more == null && (firstId != null || lastId != null)) {
+      throw ArgumentError('Cursor edits require hasMore');
+    }
     final fields = toJson()
       ..remove('has_more')
       ..remove('first_id')

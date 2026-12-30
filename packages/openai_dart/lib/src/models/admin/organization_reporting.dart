@@ -385,6 +385,65 @@ AdminJsonValue _usageResult(Map<String, dynamic> json) =>
         AdminUsageWebSearchCallsResult.fromJson(json),
       'organization.usage.completions.result' =>
         OrganizationCompletionUsage.fromJson(json),
-      'organization.costs.result' => OrganizationCostResult.fromJson(json),
+      'organization.costs.result' => OrganizationUsageCost.fromJson(json),
       _ => throw const FormatException('Unknown usage result.object'),
     };
+
+/// A usage dimension row. Unlike a billing report, even the amount's
+/// currency and value can be supplied independently.
+final class OrganizationUsageCost extends AdminJsonValue {
+  /// Reads a sparse cost row without inferring an amount.
+  OrganizationUsageCost.fromJson(Map<String, dynamic> json)
+    : rawJson = adminSnapshot(json, 'OrganizationUsageCost') {
+    adminTag(
+      rawJson,
+      'object',
+      'organization.costs.result',
+      'OrganizationUsageCost',
+    );
+    if (rawJson.containsKey('amount')) {
+      final amount = adminObject(rawJson['amount'], 'Usage cost amount');
+      if (amount.containsKey('value')) {
+        _reportNumber(amount['value'], 'Usage cost amount.value');
+      }
+      if (amount.containsKey('currency')) {
+        adminString(amount['currency'], 'Usage cost amount.currency');
+      }
+    }
+    quantity;
+  }
+
+  /// All original dimensions, including omitted versus empty amounts.
+  final Map<String, dynamic> rawJson;
+
+  /// Numeric portion of the amount if provided.
+  num? get value => (rawJson['amount'] as Map?)?['value'] as num?;
+
+  /// Billing currency if provided.
+  String? get currency => (rawJson['amount'] as Map?)?['currency'] as String?;
+
+  /// Usage quantity.
+  num? get quantity => rawJson['quantity'] == null
+      ? null
+      : _reportNumber(rawJson['quantity'], 'Usage cost quantity');
+
+  /// Unit associated with [quantity].
+  String? get quantityUnit => _reportString(rawJson, 'quantity_unit');
+
+  /// API source used for grouping.
+  String? get apiSource => _reportString(rawJson, 'api_source');
+
+  /// Line item used for grouping.
+  String? get lineItem => _reportString(rawJson, 'line_item');
+
+  /// Project dimension.
+  String? get projectId => _reportString(rawJson, 'project_id');
+
+  /// User dimension.
+  String? get userId => _reportString(rawJson, 'user_id');
+
+  /// API key dimension.
+  String? get apiKeyId => _reportString(rawJson, 'api_key_id');
+  @override
+  Map<String, dynamic> toJson() => rawJson;
+}

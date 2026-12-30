@@ -34,6 +34,11 @@ class ContainerFile {
 
   /// Creates a [ContainerFile] from JSON.
   factory ContainerFile.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('bytes')) {
+      throw const FormatException(
+        'ContainerFile.bytes is required but may be null',
+      );
+    }
     return ContainerFile(
       rawJson: freezeJsonObject(json),
       id: requireJsonString(json['id'], 'ContainerFile.id'),

@@ -27,6 +27,10 @@ void main() {
 
     test('fromJson parses all purposes', () {
       for (final purpose in FilePurpose.values) {
+        if (purpose == FilePurpose.unknown) {
+          expect(purpose.toJson, throwsArgumentError);
+          continue;
+        }
         final json = {
           'id': 'file-abc123',
           'object': 'file',

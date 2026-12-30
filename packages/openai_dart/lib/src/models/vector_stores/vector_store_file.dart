@@ -10,8 +10,12 @@ import '../common/json_helpers.dart';
 /// Files are processed and indexed for semantic search.
 @immutable
 class VectorStoreFile {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [VectorStoreFile].
   const VectorStoreFile({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.usageBytes,
@@ -30,28 +34,46 @@ class VectorStoreFile {
     if (json['object'] != 'vector_store.file') {
       throw const FormatException('Unexpected vector store object');
     }
+    final chunk = json['chunking_strategy'] == null
+        ? null
+        : requireJsonObject(
+            json['chunking_strategy'],
+            'VectorStoreFile.chunking_strategy',
+          );
     return VectorStoreFile(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      usageBytes: json['usage_bytes'] as int,
-      createdAt: json['created_at'] as int,
-      vectorStoreId: json['vector_store_id'] as String,
-      status: VectorStoreFileStatus.fromJson(json['status'] as String),
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'VectorStoreFile.id'),
+      object: requireJsonString(json['object'], 'VectorStoreFile.object'),
+      usageBytes: requireJsonInt(
+        json['usage_bytes'],
+        'VectorStoreFile.usage_bytes',
+      ),
+      createdAt: requireJsonInt(
+        json['created_at'],
+        'VectorStoreFile.created_at',
+      ),
+      vectorStoreId: requireJsonString(
+        json['vector_store_id'],
+        'VectorStoreFile.vector_store_id',
+      ),
+      status: VectorStoreFileStatus.fromJson(
+        requireJsonString(json['status'], 'VectorStoreFile.status'),
+      ),
       lastError: json['last_error'] != null
           ? VectorStoreFileError.fromJson(
-              json['last_error'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['last_error'],
+                'VectorStoreFile.last_error',
+              ),
             )
           : null,
       sendNullAttributes:
           json.containsKey('attributes') && json['attributes'] == null,
       attributes: vectorAttributes(json['attributes']),
-      hasOtherChunking: (json['chunking_strategy'] as Map?)?['type'] == 'other',
+      hasOtherChunking: chunk?['type'] == 'other',
       chunkingStrategy:
-          json['chunking_strategy'] != null &&
-              (json['chunking_strategy'] as Map)['type'] != 'other'
-          ? ChunkingStrategy.fromJson(
-              json['chunking_strategy'] as Map<String, dynamic>,
-            )
+          chunk != null && const {'auto', 'static'}.contains(chunk['type'])
+          ? ChunkingStrategy.fromJson(chunk)
           : null,
     );
   }
@@ -97,15 +119,18 @@ class VectorStoreFile {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'usage_bytes': usageBytes,
     'created_at': createdAt,
     'vector_store_id': vectorStoreId,
-    'status': status.toJson(),
-    'last_error': lastError?.toJson(),
+    'status': status == VectorStoreFileStatus.unknown
+        ? rawJson['status'] ?? 'unknown'
+        : status.toJson(),
+    if (rawJson.isEmpty || lastError != null) 'last_error': lastError?.toJson(),
     if (sendNullAttributes || attributes != null) 'attributes': attributes,
-    if (hasOtherChunking)
+    if (hasOtherChunking && rawJson.isEmpty)
       'chunking_strategy': {'type': 'other'}
     else if (chunkingStrategy != null)
       'chunking_strategy': chunkingStrategy!.toJson(),
@@ -333,16 +358,16 @@ enum VectorStoreFileStatus {
   cancelled._('cancelled'),
 
   /// File processing failed.
-  failed._('failed');
+  failed._('failed'),
+
+  /// Unrecognized response spelling preserved in the record.
+  unknown._('unknown');
 
   const VectorStoreFileStatus._(this._value);
 
   /// Creates from JSON string.
   factory VectorStoreFileStatus.fromJson(String json) {
-    return values.firstWhere(
-      (e) => e._value == json,
-      orElse: () => throw FormatException('Unknown status: $json'),
-    );
+    return values.firstWhere((e) => e._value == json, orElse: () => unknown);
   }
 
   final String _value;

@@ -314,7 +314,11 @@ class VectorStoreFilesResource extends ResourceBase {
     if (after != null) queryParams['after'] = after;
     if (before != null) queryParams['before'] = before;
     if (filter != null) {
-      queryParams['filter'] = VectorStoreFileStatus.fromJson(filter).toJson();
+      final status = VectorStoreFileStatus.fromJson(filter);
+      if (status == VectorStoreFileStatus.unknown) {
+        throw const FormatException('Unknown vector file filter');
+      }
+      queryParams['filter'] = status.toJson();
     }
 
     return _send(
@@ -467,6 +471,9 @@ class VectorStoreFileBatchesResource extends ResourceBase {
     }
     if (order != null && order != 'asc' && order != 'desc') {
       throw ArgumentError.value(order, 'order');
+    }
+    if (filter == VectorStoreFileStatus.unknown) {
+      throw ArgumentError('Unknown vector file filter');
     }
     return _send(
       this,
