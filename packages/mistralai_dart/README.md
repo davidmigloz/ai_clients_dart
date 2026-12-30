@@ -1634,6 +1634,43 @@ print('${plan.planName}: ${budget.apiBudget.usagePercentage}% API usage');
 
 </details>
 
+### How do I manage domain filters, Studio sessions and deployment secrets?
+
+<details>
+<summary><b>Show example</b></summary>
+
+Use a trusted backend and the ordinary bearer client. Organization
+[web filters](https://docs.mistral.ai/admin/identity-access/web-search-domain-filtering)
+are managed in Mistral cloud. A user key needs organization admin rights.
+Both lists apply after configuration. The most specific domain wins.
+
+```dart
+final blockByDefault = await client.webFilters.getConfig();
+final allowed = await client.webFilters.list(WebFilterList.allowed);
+print(blockByDefault == null ? 'Unconfigured' : 'Allowed entries: ${allowed.length}');
+```
+
+Use `setConfig` to set the default, and `get`, `add`, `delete` or
+`batchDelete` with `WebFilterList.allowed` or `WebFilterList.blocked`.
+These writes affect the entire organization. A 404 indicates an absent
+entry, 409 a conflicting entry and 422 an invalid request.
+
+For a deployed Studio agent, use `client.studioSessions.create` with its
+name, initial text and a fresh idempotency key. Read
+`agent_session.agent_session_id` and `initial_turn.id` from the returned
+JSON. Use `get` for session metadata and `startTurn` for a follow-up.
+Pass the last event sequence as the next `history` cursor. Match the
+`turn_terminated` payload to your turn ID before consuming its output.
+These methods preserve the v2 JSON envelopes. Run the agent separately.
+
+`client.workspaceSecrets.put` creates or replaces a deployment secret.
+Pass the workspace ID, secret name and a string value. Keep secrets out
+of logs and obtain them at runtime from your backend's secret store.
+
+[Offline example](example/cloud_example.dart)
+
+</details>
+
 ### How do I start a workflow on a webhook event?
 
 <details>
@@ -1828,6 +1865,7 @@ See the [example/](example/) directory for complete examples:
 | [`managed_search_indexes_example.dart`](example/managed_search_indexes_example.dart) | Mistral-hosted Managed Search |
 | [`rag_index_example.dart`](example/rag_index_example.dart) | RAG ingestion pipeline configuration (beta) |
 | [`users_example.dart`](example/users_example.dart) | Legacy current user profile |
+| [`cloud_example.dart`](example/cloud_example.dart) | Offline domain filters, Studio sessions and workspace secrets |
 | [`platform_identity_example.dart`](example/platform_identity_example.dart) | Caller identity, memberships, billing, and workspace roles |
 | [`workflow_trigger_example.dart`](example/workflow_trigger_example.dart) | Provider webhook setup and workflow trigger events |
 | [`admin_example.dart`](example/admin_example.dart) | Organization roles and workspaces (Enterprise Preview) |
@@ -1867,6 +1905,7 @@ See the [example/](example/) directory for complete examples:
 | Prompts (Beta) | ✅ Full |
 | Skills (Beta) | ✅ Full |
 | Observability (Enterprise Public Preview) | ✅ Public API |
+| Cloud governance and Studio | Web filters, deployment secret writes and Studio agent sessions |
 | Workflows | ✅ Supported |
 | Managed Search | Mistral-hosted Public Preview |
 | RAG (Beta) | Ingestion pipeline configuration and legacy index wrappers |
