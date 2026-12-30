@@ -40,6 +40,7 @@ before the first event.
 | Simulated DNS failure or refused connection | `http.ClientException`, 1 / 4 / 1 | Check the host and network. |
 | Invalid JSON body on buffered 200 | `FormatException`, one attempt | Check proxy response and encoding. |
 | In-band SSE failure | Raw `ErrorEvent`, one attempt | Fail the turn even after visible text. |
+| Malformed nonempty SSE delta JSON | `FormatException` during iteration | Discard partial output. |
 | Clean EOF before `message_stop` | `finalMessage()` throws `StateError` | Mark the preview unfinished. |
 
 ## Budget attempts once

@@ -146,8 +146,10 @@ Ignore callbacks for disposed screens. Replace the preview with the final
 text. Never append the entire answer to already visible deltas.
 
 Catch around iteration. HTTP, transport and decoding failures can throw.
-Raw in-band errors arrive as `ErrorEvent`. `textDeltas()`, `collectText()`
-and `finalMessage()` throw `MessageStreamFailure` on that event. A clean
+Raw in-band errors arrive as `ErrorEvent`. Plain-text errors can span
+multiple lines. Empty non-error data is skipped. Malformed nonempty delta JSON
+throws `FormatException`. `textDeltas()`, `collectText()`
+and `finalMessage()` throw `MessageStreamFailure` on an error event. A clean
 early EOF can leave the text helpers with partial text. `finalMessage()`
 and `toFinalMessage()` check the block sequence and require `message_delta`
 and `message_stop`. Missing terminal events raise `StateError`. Still check
