@@ -589,6 +589,7 @@ class LiveSessionResourceParam extends LiveJsonModel {
   /// Creates LiveSessionResourceParam.
   LiveSessionResourceParam({
     this.speechEagerness,
+    this.unrecognizedSpeechEagerness,
     List<LiveDecisionTriggerInputParam>? triggers,
     this.audio,
     this.client,
@@ -620,6 +621,9 @@ class LiveSessionResourceParam extends LiveJsonModel {
 
   /// Resolved startup behavior. May be absent on older sessions.
   final LiveSpeechEagerness? speechEagerness;
+
+  /// Original level from a newer server, retained for replay only.
+  final String? unrecognizedSpeechEagerness;
 
   static const _knownKeys = {
     'speech_eagerness',
@@ -698,14 +702,19 @@ class LiveSessionResourceParam extends LiveJsonModel {
       key: 'status',
       required: true,
     );
+    final level = optionalLiveValue(
+      json,
+      'speech_eagerness',
+      'LiveSessionResourceParam',
+      requireLiveString,
+      nullable: false,
+    );
+    final known = LiveSpeechEagerness.values
+        .where((e) => e.name == level)
+        .firstOrNull;
     return LiveSessionResourceParam(
-      speechEagerness: optionalLiveValue(
-        json,
-        'speech_eagerness',
-        'LiveSessionResourceParam',
-        LiveSpeechEagerness.fromJson,
-        nullable: false,
-      ),
+      speechEagerness: known,
+      unrecognizedSpeechEagerness: known == null ? level : null,
       triggers: optionalLiveValue(
         json,
         'triggers',
@@ -829,7 +838,7 @@ class LiveSessionResourceParam extends LiveJsonModel {
 
   @override
   Map<String, dynamic> toJson() => mergeLiveJson(rawJson, _knownKeys, {
-    'speech_eagerness': ?speechEagerness?.name,
+    'speech_eagerness': ?(speechEagerness?.name ?? unrecognizedSpeechEagerness),
     if (triggers != null)
       'triggers': triggers!.map((trigger) => trigger.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
@@ -865,6 +874,9 @@ class LiveSessionResourceParam extends LiveJsonModel {
     Object? store = liveUnset,
     Map<String, dynamic>? rawJson,
   }) => LiveSessionResourceParam(
+    unrecognizedSpeechEagerness: identical(speechEagerness, liveUnset)
+        ? unrecognizedSpeechEagerness
+        : null,
     speechEagerness: copyLiveValue<LiveSpeechEagerness>(
       speechEagerness,
       this.speechEagerness,

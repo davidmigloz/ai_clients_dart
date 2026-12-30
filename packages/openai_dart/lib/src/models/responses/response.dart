@@ -112,6 +112,10 @@ class Response extends ResponsesWireData with ResponsesWireValue {
   /// Effective identifier used for safety monitoring, when reported.
   final String? safetyIdentifier;
 
+  /// Legacy end-user identifier on returned responses. New requests use
+  /// [safetyIdentifier] and [promptCacheKey] instead.
+  final String? user;
+
   /// Effective image context options when returned by the service.
   final ResolvedImageOptions? image;
 
@@ -197,6 +201,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     this.conversation,
     this.serviceTier,
     this.safetyIdentifier,
+    this.user,
     this.image,
     this.metadata,
     this.maxOutputTokens,
@@ -357,17 +362,14 @@ class Response extends ResponsesWireData with ResponsesWireValue {
           ResponseConversation.fromJson(value),
         _ => null,
       },
+      user: json['user'] is String ? json['user'] as String : null,
       safetyIdentifier: json['safety_identifier'] is String
           ? json['safety_identifier'] as String
           : null,
       serviceTier: json['service_tier'] is String
           ? ServiceTier.fromJson(json['service_tier'] as String)
           : null,
-      image: json['image'] == null
-          ? null
-          : ResolvedImageOptions.fromJson(
-              requireJsonObject(json['image'], 'Response.image'),
-            ),
+      image: ResolvedImageOptions.tryParse(json['image']),
       metadata: metadata is Map && metadata.values.every((v) => v is String)
           ? Map<String, String>.unmodifiable(metadata)
           : null,
@@ -445,6 +447,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     'conversation': ?conversation?.toJson(),
     if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
     'safety_identifier': ?safetyIdentifier,
+    'user': ?user,
     if (image != null) 'image': image!.toJson(),
     if (metadata != null) 'metadata': metadata,
     if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
@@ -491,6 +494,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     Object? conversation = unsetCopyWithValue,
     Object? serviceTier = unsetCopyWithValue,
     Object? safetyIdentifier = unsetCopyWithValue,
+    Object? user = unsetCopyWithValue,
     Object? image = unsetCopyWithValue,
     Object? metadata = unsetCopyWithValue,
     Object? maxOutputTokens = unsetCopyWithValue,
@@ -553,6 +557,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     conversation: identical(conversation, unsetCopyWithValue)
         ? this.conversation
         : conversation as ResponseConversation?,
+    user: identical(user, unsetCopyWithValue) ? this.user : user as String?,
     safetyIdentifier: safetyIdentifier == unsetCopyWithValue
         ? this.safetyIdentifier
         : safetyIdentifier as String?,
@@ -629,6 +634,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
       if (!identical(maxToolCalls, unsetCopyWithValue)) 'max_tool_calls',
       if (!identical(topLogprobs, unsetCopyWithValue)) 'top_logprobs',
       if (!identical(serviceTier, unsetCopyWithValue)) 'service_tier',
+      if (!identical(user, unsetCopyWithValue)) 'user',
       if (!identical(safetyIdentifier, unsetCopyWithValue)) 'safety_identifier',
       if (!identical(image, unsetCopyWithValue)) 'image',
       if (!identical(metadata, unsetCopyWithValue)) 'metadata',

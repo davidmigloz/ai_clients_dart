@@ -1477,14 +1477,11 @@
     },
     "ComputerToolCallOutputResource": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": "ComputerCallOutputItem",
-      "file": "lib/src/models/responses/items/output_item.dart",
+      "kind": "object",
+      "dart_class": "ComputerCallOutputResourceItem",
+      "file": "lib/src/models/responses/items/item.dart",
       "schema": "ComputerToolCallOutputResource",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Spec resource maps to Dart ComputerCallOutputItem. createdBy added."
+      "note": "The stored screenshot result is shared by Item.fromResourceJson and the ComputerResultOutputItem wrapper in Responses and Live."
     },
     "ConversationItem": {
       "spec": "main",

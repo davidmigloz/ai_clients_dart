@@ -291,11 +291,18 @@ void main() {
           expect(model.requestId, value);
           expect(model.toJson(), wire);
           expect(model.copyWith(requestId: value), model);
+          final standard = {...wire}..remove('request_id');
+          expect(model.hasRequestId, isTrue);
+          expect(model.copyWith(clearRequestId: true).toJson(), standard);
+          expect(
+            LiveInputMCPApprovalResponse.fromJson(standard).hasRequestId,
+            isFalse,
+          );
           expect(
             () => LiveInputMCPApprovalResponse.fromJson(
-              {...wire}..remove('request_id'),
+              {...wire}..remove('approval_request_id'),
             ),
-            throwsA(_safe('request_id')),
+            throwsA(_safe('approval_request_id')),
           );
         },
       );

@@ -1,5 +1,7 @@
 import 'dart:collection';
+
 import 'package:meta/meta.dart';
+
 import '../common/equality_helpers.dart';
 import '../common/prompt_cache_breakpoint.dart' show PromptCacheBreakpointTtl;
 import '../images/image_common.dart' show ImageComplexity;
@@ -7,15 +9,30 @@ import '../images/image_tool_error.dart';
 import '../images/svg_options.dart' show SvgOptions, SvgUsage;
 import '../responses/config/configuration_tool_update.dart';
 import '../responses/config/configuration_update_text.dart';
+import '../responses/config/experimental_reasoning.dart';
 import '../responses/items/item.dart' show Item, WritableResponseItem;
 import '../responses/items/output_item.dart'
     show
         ApplyPatchOutputItem,
+        ComputerResultOutputItem,
         ConfigurationUpdateOutputItem,
         CustomToolCallOutputItem,
         FunctionResultOutputItem,
         OutputItem;
+import '../responses/items/reasoning_timing_item.dart';
+import '../responses/items/web_search_result.dart';
+import '../responses/tools/web_search_image_settings.dart';
 import 'live_json_helpers.dart';
+
+void _validateLiveReasoning(Object? value) {
+  try {
+    validatePersistentReasoning(value);
+  } on ArgumentError {
+    throw const FormatException(
+      'Live configuration: incompatible persistent reasoning settings',
+    );
+  }
+}
 
 /// A finite, deeply immutable canonical Live backend payload value.
 @immutable
@@ -42,7 +59,7 @@ sealed class LiveInputValue {
 
 /// Canonical writable InputItem, distinct from standalone Responses DTOs.
 /// Concrete adapters: [LiveEasyInputMessage], [LiveInputMessage], [LiveInputOutputMessage], [LiveInputFileSearchToolCall], [LiveInputComputerToolCall], [LiveInputComputerCallOutputItemParam], [LiveInputWebSearchToolCall], [LiveInputFunctionToolCall], [LiveInputFunctionCallOutputItemParam], [LiveInputToolSearchCallItemParam], [LiveInputToolSearchOutputItemParam], [LiveInputAdditionalToolsItemParam], [LiveInputResponseConfigurationUpdateItemParam], [LiveInputReasoningItem], [LiveInputCompactionSummaryItemParam], [LiveInputImageGenToolCall], [LiveInputCodeInterpreterToolCall], [LiveInputLocalShellToolCall], [LiveInputLocalShellToolCallOutput], [LiveInputFunctionShellCallItemParam], [LiveInputFunctionShellCallOutputItemParam], [LiveInputApplyPatchToolCallItemParam], [LiveInputApplyPatchToolCallOutputItemParam], [LiveInputMCPListTools], [LiveInputMCPApprovalRequest], [LiveInputMCPApprovalResponse], [LiveInputMCPToolCall], [LiveInputCustomToolCallOutput], [LiveInputCustomToolCall], [LiveInputCompactionTriggerItemParam], [LiveInputItemReferenceParam], [LiveInputProgramItemParam], [LiveInputProgramOutputItemParam].
-/// Includes all 33 reachable item branch contracts; an omitted message/reference
+/// [LiveInputTimingItem] covers clock and deadline records. An omitted message/reference
 /// type and nullable caller/result IDs retain their original wire presence.
 /// Existing Responses input/output objects can be detached with fromItem or
 /// fromOutputItem where their serialized contracts match this canonical union.
@@ -58,6 +75,7 @@ sealed class LiveInputItem extends LiveInputValue {
   /// Parses and validates the canonical value.
   factory LiveInputItem.fromOutputItem(OutputItem item) =>
       LiveInputItem.fromJson(switch (item) {
+        ComputerResultOutputItem() => item.toInputItem().toJson(),
         ConfigurationUpdateOutputItem() => item.update.toInputJson(),
         ApplyPatchOutputItem() => item.item.toInputJson(),
         FunctionResultOutputItem() => item.result.toInputJson(),
@@ -101,6 +119,12 @@ sealed class LiveInputItem extends LiveInputValue {
       return LiveInputItemReferenceParam.fromJson(json);
     }
     return switch (type) {
+      'clock_call' ||
+      'clock_call_output' ||
+      'current_time_reminder' ||
+      'reasoning_deadline' => LiveInputTimingItem(
+        ReasoningTimingItem.fromJson(json),
+      ),
       'file_search_call' => LiveInputFileSearchToolCall.fromJson(json),
       'computer_call' => LiveInputComputerToolCall.fromJson(json),
       'computer_call_output' => LiveInputComputerCallOutputItemParam.fromJson(
@@ -152,6 +176,52 @@ sealed class LiveInputItem extends LiveInputValue {
   }
   @override
   Map<String, dynamic> toJson();
+}
+
+/// Clock and persistent reasoning history in Live context.
+final class LiveInputTimingItem extends LiveInputItem {
+  /// Wraps a validated timing record for replay.
+  LiveInputTimingItem(this.item) {
+    validate();
+  }
+
+  /// Shared Responses timing value, including exact UTC timestamps.
+  final ReasoningTimingItem item;
+  @override
+  Map<String, dynamic> toJson() => item.toJson();
+  @override
+  void validate() {
+    final reason = item.reason;
+    if (reason != null &&
+        !const {'activated', 'updated', 'turn_start'}.contains(reason)) {
+      throw const FormatException(
+        'LiveInputTimingItem.reason: unknown deadline reason',
+      );
+    }
+    final timestamp = item.timestamp;
+    if (timestamp != null) {
+      final time = DateTime.parse(timestamp);
+      final match = RegExp(
+        r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:[.]\d+)?(?:Z|[+]00:00)$',
+      ).firstMatch(timestamp);
+      if (match == null ||
+          !listsEqual(
+            [
+              time.year,
+              time.month,
+              time.day,
+              time.hour,
+              time.minute,
+              time.second,
+            ],
+            [for (var i = 1; i <= 6; i++) int.parse(match[i]!)],
+          )) {
+        throw const FormatException(
+          'LiveInputTimingItem: invalid UTC timestamp',
+        );
+      }
+    }
+  }
 }
 
 /// Immutable typed adapter for EasyInputMessage.
@@ -6603,7 +6673,10 @@ final class LiveInputMCPApprovalResponse extends LiveInputItem {
   /// Canonical `type` value.
   String get type => rawJson['type'] as String;
 
-  /// Canonical `request_id` value.
+  /// Whether this provider included the extra correlation value.
+  bool get hasRequestId => rawJson.containsKey('request_id');
+
+  /// Optional provider `request_id`. The SDK uses `approval_request_id`.
   Object? get requestId => rawJson['request_id'];
   @override
   void validate() => _validateInputComponent(
@@ -6623,6 +6696,7 @@ final class LiveInputMCPApprovalResponse extends LiveInputItem {
     Object? reason = liveUnset,
     bool clearReason = false,
     Object? requestId = liveUnset,
+    bool clearRequestId = false,
     Map<String, dynamic>? rawJson,
 
     /// Parses and validates the canonical value.
@@ -6638,7 +6712,11 @@ final class LiveInputMCPApprovalResponse extends LiveInputItem {
         'reason': reason,
         'request_id': requestId,
       },
-      <String>{if (clearId) 'id', if (clearReason) 'reason'},
+      <String>{
+        if (clearId) 'id',
+        if (clearReason) 'reason',
+        if (clearRequestId) 'request_id',
+      },
       'LiveInputMCPApprovalResponse',
     ),
   );
@@ -8528,6 +8606,7 @@ final class LiveInputResponseConfigurationUpdateItemParam
   String get type => rawJson['type'] as String;
   @override
   void validate() {
+    _validateLiveReasoning(rawJson['reasoning']);
     if (hasTools) {
       ConfigurationToolUpdate.fromJson(
         requireLiveObject(
@@ -8603,10 +8682,20 @@ final class LiveInputResponseConfigurationUpdateItemParamReasoningValue
       ) {
     validate();
   }
-  static const Set<String> _knownKeys = {'effort'};
+  static const Set<String> _knownKeys = {'effort', 'experimental'};
 
   /// Complete immutable wire object; all declared fields below are typed.
   final Map<String, dynamic> rawJson;
+
+  /// Persistent reasoning configuration.
+  ExperimentalReasoning? get experimental => !hasExperimental
+      ? null
+      : ExperimentalReasoning.fromJson(
+          requireLiveObject(rawJson['experimental'], 'reasoning.experimental'),
+        );
+
+  /// Whether the update includes experimental settings.
+  bool get hasExperimental => rawJson.containsKey('experimental');
 
   /// Canonical `effort` value.
   LiveInputReasoningEffort? get effort => rawJson['effort'] == null
@@ -8616,21 +8705,30 @@ final class LiveInputResponseConfigurationUpdateItemParamReasoningValue
   /// Distinguishes absent `effort` from an explicit null.
   bool get hasEffort => rawJson.containsKey('effort');
   @override
-  void validate() => _validateInputSchema(
-    {
-      'properties': {
-        'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+  void validate() {
+    _validateLiveReasoning(rawJson);
+    _validateInputSchema(
+      {
+        'properties': {
+          'experimental': {
+            r'$ref': '#/components/schemas/ExperimentalReasoningParam',
+          },
+          'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+        },
+        'type': 'object',
       },
-      'type': 'object',
-    },
-    rawJson,
-    'LiveInputResponseConfigurationUpdateItemParamReasoningValue',
-  );
+      rawJson,
+      'LiveInputResponseConfigurationUpdateItemParamReasoningValue',
+    );
+  }
+
   @override
   Map<String, dynamic> toJson() => Map<String, dynamic>.of(rawJson);
 
   /// Copies typed members; null is explicit and clear flags remove optional keys.
   LiveInputResponseConfigurationUpdateItemParamReasoningValue copyWith({
+    Object? experimental = liveUnset,
+    bool clearExperimental = false,
     Object? effort = liveUnset,
     bool clearEffort = false,
     Map<String, dynamic>? rawJson,
@@ -8641,8 +8739,11 @@ final class LiveInputResponseConfigurationUpdateItemParamReasoningValue
       this.rawJson,
       _knownKeys,
       rawJson,
-      {'effort': effort},
-      <String>{if (clearEffort) 'effort'},
+      {'experimental': experimental, 'effort': effort},
+      <String>{
+        if (clearExperimental) 'experimental',
+        if (clearEffort) 'effort',
+      },
       'LiveInputResponseConfigurationUpdateItemParamReasoningValue',
     ),
   );
@@ -10324,6 +10425,8 @@ final class LiveInputWebSearchTool extends LiveInputValue {
   static const Set<String> _knownKeys = {
     'external_web_access',
     'filters',
+    'image_settings',
+    'search_content_types',
     'search_context_size',
     'type',
     'user_location',
@@ -10331,6 +10434,32 @@ final class LiveInputWebSearchTool extends LiveInputValue {
 
   /// Complete immutable wire object; all declared fields below are typed.
   final Map<String, dynamic> rawJson;
+
+  /// Canonical `search_content_types` value.
+  List<LiveInputSearchContentType>? get searchContentTypes =>
+      rawJson['search_content_types'] == null
+      ? null
+      : List.unmodifiable(
+          (rawJson['search_content_types'] as List).map(
+            LiveInputSearchContentType.fromJson,
+          ),
+        );
+
+  /// Distinguishes absent `search_content_types` from an explicit null.
+  bool get hasSearchContentTypes => rawJson.containsKey('search_content_types');
+
+  /// Settings for image search and captions.
+  WebSearchImageSettings? get imageSettings => !hasImageSettings
+      ? null
+      : WebSearchImageSettings.fromJson(
+          requireLiveObject(
+            rawJson['image_settings'],
+            'WebSearchTool.image_settings',
+          ),
+        );
+
+  /// Whether image settings were supplied.
+  bool get hasImageSettings => rawJson.containsKey('image_settings');
 
   /// Canonical `external_web_access` value.
   bool? get externalWebAccess => rawJson['external_web_access'] == null
@@ -10382,6 +10511,10 @@ final class LiveInputWebSearchTool extends LiveInputValue {
   LiveInputWebSearchTool copyWith({
     Object? externalWebAccess = liveUnset,
     bool clearExternalWebAccess = false,
+    Object? imageSettings = liveUnset,
+    bool clearImageSettings = false,
+    Object? searchContentTypes = liveUnset,
+    bool clearSearchContentTypes = false,
     Object? filters = liveUnset,
     bool clearFilters = false,
     Object? searchContextSize = liveUnset,
@@ -10400,6 +10533,8 @@ final class LiveInputWebSearchTool extends LiveInputValue {
       {
         'external_web_access': externalWebAccess,
         'filters': filters,
+        'image_settings': imageSettings,
+        'search_content_types': searchContentTypes,
         'search_context_size': searchContextSize,
         'type': type,
         'user_location': userLocation,
@@ -10407,6 +10542,8 @@ final class LiveInputWebSearchTool extends LiveInputValue {
       <String>{
         if (clearExternalWebAccess) 'external_web_access',
         if (clearFilters) 'filters',
+        if (clearImageSettings) 'image_settings',
+        if (clearSearchContentTypes) 'search_content_types',
         if (clearSearchContextSize) 'search_context_size',
         if (clearUserLocation) 'user_location',
       },
@@ -10430,10 +10567,32 @@ final class LiveInputWebSearchToolCall extends LiveInputItem {
       ) {
     validate();
   }
-  static const Set<String> _knownKeys = {'action', 'id', 'status', 'type'};
+  static const Set<String> _knownKeys = {
+    'action',
+    'id',
+    'status',
+    'type',
+    'results',
+  };
 
   /// Complete immutable wire object; all declared fields below are typed.
   final Map<String, dynamic> rawJson;
+
+  /// Returned text or image search results.
+  List<WebSearchResult>? get results => rawJson['results'] == null
+      ? null
+      : List.unmodifiable([
+          for (final row in requireLiveList(
+            rawJson['results'],
+            'WebSearchToolCall.results',
+          ))
+            WebSearchResult.fromJson(
+              requireLiveObject(row, 'WebSearchToolCall.results'),
+            ),
+        ]);
+
+  /// Distinguishes absent results from explicit null.
+  bool get hasResults => rawJson.containsKey('results');
 
   /// Canonical `action` value.
   Map<String, dynamic>? get action => rawJson['action'] == null
@@ -10468,6 +10627,8 @@ final class LiveInputWebSearchToolCall extends LiveInputItem {
 
   /// Copies typed members; null is explicit and clear flags remove optional keys.
   LiveInputWebSearchToolCall copyWith({
+    Object? results = liveUnset,
+    bool clearResults = false,
     Object? action = liveUnset,
     bool clearAction = false,
     Object? id = liveUnset,
@@ -10480,8 +10641,8 @@ final class LiveInputWebSearchToolCall extends LiveInputItem {
       this.rawJson,
       _knownKeys,
       rawJson,
-      {'action': action, 'id': id, 'status': status},
-      <String>{if (clearAction) 'action'},
+      {'results': results, 'action': action, 'id': id, 'status': status},
+      <String>{if (clearResults) 'results', if (clearAction) 'action'},
       'LiveInputWebSearchToolCall',
     ),
   );
@@ -14801,7 +14962,7 @@ final class LiveInputGrammarSyntax1 extends LiveInputValue {
 }
 
 /// Typed canonical union Item.
-/// Variants: [LiveInputHistoryItemBranch0], [LiveInputHistoryItemBranch1], [LiveInputHistoryItemBranch2], [LiveInputHistoryItemBranch3], [LiveInputHistoryItemBranch4], [LiveInputHistoryItemBranch5], [LiveInputHistoryItemBranch6], [LiveInputHistoryItemBranch7], [LiveInputHistoryItemBranch8], [LiveInputHistoryItemBranch9], [LiveInputHistoryItemBranch10], [LiveInputHistoryItemBranch11], [LiveInputHistoryItemBranch12], [LiveInputHistoryItemBranch13], [LiveInputHistoryItemBranch14], [LiveInputHistoryItemBranch15], [LiveInputHistoryItemBranch16], [LiveInputHistoryItemBranch17], [LiveInputHistoryItemBranch18], [LiveInputHistoryItemBranch19], [LiveInputHistoryItemBranch20], [LiveInputHistoryItemBranch21], [LiveInputHistoryItemBranch22], [LiveInputHistoryItemBranch23], [LiveInputHistoryItemBranch24], [LiveInputHistoryItemBranch25], [LiveInputHistoryItemBranch26], [LiveInputHistoryItemBranch27].
+/// Variants: [LiveInputHistoryItemBranch0], [LiveInputHistoryItemBranch1], [LiveInputHistoryItemBranch2], [LiveInputHistoryItemBranch3], [LiveInputHistoryItemBranch4], [LiveInputHistoryItemBranch5], [LiveInputHistoryItemBranch6], [LiveInputHistoryItemBranch7], [LiveInputHistoryItemBranch8], [LiveInputHistoryItemBranch9], [LiveInputHistoryItemBranch10], [LiveInputHistoryItemBranch11], [LiveInputHistoryItemBranch12], [LiveInputHistoryItemBranch13], [LiveInputHistoryItemBranch14], [LiveInputHistoryItemBranch15], [LiveInputHistoryItemBranch16], [LiveInputHistoryItemBranch17], [LiveInputHistoryItemBranch18], [LiveInputHistoryItemBranch19], [LiveInputHistoryItemBranch20], [LiveInputHistoryItemBranch21], [LiveInputHistoryItemBranch22], [LiveInputHistoryItemBranch23], [LiveInputHistoryItemBranch24], [LiveInputHistoryItemBranch25], [LiveInputHistoryItemBranch26], [LiveInputHistoryItemBranch27], [LiveInputTimingHistoryItem].
 @immutable
 sealed class LiveInputHistoryItem extends LiveInputValue {
   /// Creates the immutable value base.
@@ -14810,6 +14971,14 @@ sealed class LiveInputHistoryItem extends LiveInputValue {
   /// Parses and validates the canonical value.
   factory LiveInputHistoryItem.fromJson(Object? value) {
     final wireValue = _snapshotInputValue(value, 'LiveInputHistoryItem');
+    if (wireValue is Map<String, dynamic> &&
+        ReasoningTimingItemType.values.any(
+          (type) => type.value == wireValue['type'],
+        )) {
+      return LiveInputTimingHistoryItem(
+        ReasoningTimingItem.fromJson(wireValue),
+      );
+    }
     final tagged = _inputTaggedBranch([
       {r'$ref': '#/components/schemas/InputMessage'},
       {r'$ref': '#/components/schemas/OutputMessage'},
@@ -15020,6 +15189,24 @@ sealed class LiveInputHistoryItem extends LiveInputValue {
             ? toJson()
             : _inputWire(value, context: 'LiveInputHistoryItem.value'),
       );
+}
+
+/// Hosted clock or reasoning deadline in the history union.
+@immutable
+final class LiveInputTimingHistoryItem extends LiveInputHistoryItem {
+  /// Validates the record before exposing it for replay.
+  LiveInputTimingHistoryItem(this.value) {
+    validate();
+  }
+
+  /// The typed timing record.
+  final ReasoningTimingItem value;
+  @override
+  Map<String, dynamic> toJson() => value.toJson();
+  @override
+  void validate() {
+    LiveInputTimingItem(value);
+  }
 }
 
 /// Branch 0 of LiveInputHistoryItem.
@@ -15412,11 +15599,9 @@ final class LiveInputHistoryItemBranch11 extends LiveInputHistoryItem {
   @override
   Object? toJson() => rawValue;
   @override
-  void validate() => _validateInputSchema(
-    {r'$ref': '#/components/schemas/ResponseConfigurationUpdateItemParam'},
-    rawValue,
-    'LiveInputHistoryItemBranch11',
-  );
+  void validate() {
+    LiveInputResponseConfigurationUpdateItemParam.fromJson(rawValue);
+  }
 
   /// Parses and validates the canonical value.
   @override
@@ -19858,6 +20043,9 @@ Object? _inputWire(
   String context = 'LiveInputValue',
   Set<Object>? ancestors,
 }) {
+  if (value is ExperimentalReasoning) return value.toJson();
+  if (value is WebSearchResult) return value.toJson();
+  if (value is WebSearchImageSettings) return value.toJson();
   if (value is LiveInputValue) return value.toJson();
   if (value is LiveJsonModel) return value.toJson();
   if (value is ImageGenerationCallError) return value.toJson();
@@ -19941,6 +20129,13 @@ void _validateInputSchema(
   String context,
 ) {
   final reference = schema[r'$ref'];
+  if (reference == '#/components/schemas/WebSearchResult') {
+    WebSearchResult.fromJson(
+      requireLiveObject(value, context),
+      context: context,
+    );
+    return;
+  }
   if (reference is String) {
     _validateInputComponent(reference.split('/').last, value, context);
   }
@@ -22150,7 +22345,7 @@ const Map<String, dynamic> _inputSchemas = {
         'type': 'string',
       },
     },
-    'required': ['type', 'request_id', 'approve', 'approval_request_id'],
+    'required': ['type', 'approve', 'approval_request_id'],
     'type': 'object',
   },
   'MCPListTools': {
@@ -22631,45 +22826,6 @@ const Map<String, dynamic> _inputSchemas = {
   },
   'ResponseConfigurationUpdateItemParam': {
     'properties': {
-      'text': {
-        'type': 'object',
-        'properties': {
-          'format': {
-            'oneOf': [
-              {
-                'type': 'object',
-                'properties': {
-                  'type': {
-                    'type': 'string',
-                    'enum': ['text'],
-                  },
-                },
-                'required': ['type'],
-              },
-              {
-                'type': 'object',
-                'properties': {
-                  'type': {
-                    'type': 'string',
-                    'enum': ['json_schema'],
-                  },
-                  'name': {'type': 'string'},
-                  'schema': {'type': 'object'},
-                  'description': {'type': 'string'},
-                  'strict': {
-                    'anyOf': [
-                      {'type': 'boolean'},
-                      {'type': 'null'},
-                    ],
-                  },
-                },
-                'required': ['type', 'name', 'schema'],
-              },
-            ],
-          },
-        },
-        'required': ['format'],
-      },
       'id': {
         'anyOf': [
           {'type': 'string'},
@@ -22679,12 +22835,27 @@ const Map<String, dynamic> _inputSchemas = {
       'reasoning': {
         'properties': {
           'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+          'experimental': {
+            r'$ref': '#/components/schemas/ExperimentalReasoningParam',
+          },
         },
         'type': 'object',
       },
+      'text': {
+        'properties': {
+          'format': {
+            'oneOf': [
+              {r'$ref': '#/components/schemas/ResponseFormatText'},
+              {r'$ref': '#/components/schemas/TextResponseFormatJsonSchema'},
+            ],
+          },
+        },
+        'required': ['format'],
+        'type': 'object',
+      },
       'type': {
-        'enum': ['configuration_update'],
         'type': 'string',
+        'enum': ['configuration_update'],
       },
     },
     'required': ['type'],
@@ -23045,12 +23216,12 @@ const Map<String, dynamic> _inputSchemas = {
     'properties': {
       'pattern': {'type': 'string'},
       'type': {
-        'enum': ['find_in_page'],
         'type': 'string',
+        'enum': ['find_in_page'],
       },
       'url': {
         'anyOf': [
-          {'format': 'uri', 'type': 'string'},
+          {'type': 'string'},
           {'type': 'null'},
         ],
       },
@@ -23190,6 +23361,12 @@ const Map<String, dynamic> _inputSchemas = {
           {'type': 'null'},
         ],
       },
+      'image_settings': {
+        r'$ref': '#/components/schemas/WebSearchImageSettingsParam',
+      },
+      'search_content_types': {
+        r'$ref': '#/components/schemas/search_content_types',
+      },
       'search_context_size': {
         'enum': ['low', 'medium', 'high'],
         'type': 'string',
@@ -23208,7 +23385,6 @@ const Map<String, dynamic> _inputSchemas = {
   'WebSearchToolCall': {
     'properties': {
       'action': {
-        'discriminator': {'propertyName': 'type'},
         'oneOf': [
           {r'$ref': '#/components/schemas/WebSearchActionSearch'},
           {r'$ref': '#/components/schemas/WebSearchActionOpenPage'},
@@ -23217,13 +23393,149 @@ const Map<String, dynamic> _inputSchemas = {
         'type': 'object',
       },
       'id': {'type': 'string'},
+      'results': {r'$ref': '#/components/schemas/results'},
       'status': {r'$ref': '#/components/schemas/WebSearchCallStatus'},
       'type': {
-        'enum': ['web_search_call'],
         'type': 'string',
+        'enum': ['web_search_call'],
       },
     },
     'required': ['id', 'type', 'status'],
     'type': 'object',
+  },
+  // Shared Responses contracts reachable through Live replay.
+  'ExperimentalReasoningParam': {
+    'properties': {
+      'persistent': {r'$ref': '#/components/schemas/PersistentReasoningParam'},
+    },
+    'type': 'object',
+  },
+  'PersistentReasoningParam': {
+    'properties': {
+      'deadline': {
+        'enum': ['24h'],
+        'type': 'string',
+      },
+    },
+    'required': ['deadline'],
+    'type': 'object',
+  },
+  'ResponseFormatJsonSchemaSchema': {
+    'additionalProperties': true,
+    'type': 'object',
+  },
+  'ResponseFormatText': {
+    'properties': {
+      'type': {
+        'type': 'string',
+        'enum': ['text'],
+      },
+    },
+    'required': ['type'],
+    'type': 'object',
+  },
+  'TextResponseFormatJsonSchema': {
+    'properties': {
+      'description': {'type': 'string'},
+      'name': {'type': 'string'},
+      'schema': {
+        r'$ref': '#/components/schemas/ResponseFormatJsonSchemaSchema',
+      },
+      'strict': {
+        'anyOf': [
+          {'type': 'boolean'},
+          {'type': 'null'},
+        ],
+      },
+      'type': {
+        'type': 'string',
+        'enum': ['json_schema'],
+      },
+    },
+    'required': ['type', 'schema', 'name'],
+    'type': 'object',
+  },
+  'WebSearchImageResult': {
+    'properties': {
+      'caption': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
+      'image_height': {'type': 'integer'},
+      'image_url': {'type': 'string'},
+      'image_width': {'type': 'integer'},
+      'source_website_url': {'type': 'string'},
+      'thumbnail_height': {'type': 'integer'},
+      'thumbnail_url': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
+      'thumbnail_width': {'type': 'integer'},
+      'type': {
+        'type': 'string',
+        'enum': ['image_result'],
+      },
+    },
+    'required': [
+      'type',
+      'image_url',
+      'thumbnail_url',
+      'source_website_url',
+      'caption',
+    ],
+    'type': 'object',
+  },
+  'WebSearchImageSettingsParam': {
+    'properties': {
+      'caption': {
+        'anyOf': [
+          {'type': 'boolean'},
+          {'type': 'null'},
+        ],
+      },
+      'max_results': {
+        'anyOf': [
+          {'minimum': 1, 'type': 'integer'},
+          {'type': 'null'},
+        ],
+      },
+    },
+    'type': 'object',
+  },
+  'WebSearchResult': {
+    'oneOf': [
+      {
+        'properties': {
+          'snippet': {'type': 'string'},
+          'title': {'type': 'string'},
+          'type': {
+            'type': 'string',
+            'enum': ['text_result'],
+          },
+          'url': {'type': 'string'},
+        },
+        'required': ['type'],
+        'type': 'object',
+      },
+      {r'$ref': '#/components/schemas/WebSearchImageResult'},
+    ],
+  },
+  'results': {
+    'anyOf': [
+      {
+        'items': {r'$ref': '#/components/schemas/WebSearchResult'},
+        'type': 'array',
+      },
+      {'type': 'null'},
+    ],
+  },
+  'search_content_types': {
+    'items': {r'$ref': '#/components/schemas/SearchContentType'},
+    'minItems': 1,
+    'type': 'array',
   },
 };

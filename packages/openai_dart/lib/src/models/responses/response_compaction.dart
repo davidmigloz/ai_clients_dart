@@ -61,11 +61,7 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
       ),
       createdAt: json['created_at'] as int,
       usage: ResponseUsage.fromJson(json['usage'] as Map<String, dynamic>),
-      image: json['image'] == null
-          ? null
-          : ResolvedImageOptions.fromJson(
-              requireJsonObject(json['image'], 'ResponseCompaction.image'),
-            ),
+      image: ResolvedImageOptions.tryParse(json['image']),
       safetyIdentifier: optionalJsonString(
         json,
         'safety_identifier',

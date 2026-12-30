@@ -117,6 +117,7 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
         'tool_search_call' => ToolSearchCallOutputItem.fromJson(json),
         'tool_search_output' => ToolSearchOutputItem.fromJson(json),
         'computer_call' => ComputerCallOutputItem.fromJson(json),
+        'computer_call_output' => ComputerResultOutputItem.fromJson(json),
         'custom_tool_call' => CustomToolCallItem.fromJson(json),
         'custom_tool_call_output' => CustomToolCallOutputItem.fromJson(json),
         'additional_tools' => AdditionalToolsOutputItem.fromJson(json),
@@ -137,6 +138,34 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
   /// Converts to JSON.
   @override
   Map<String, dynamic> toJson();
+}
+
+/// A returned screenshot result, distinct from a request to operate a computer.
+@immutable
+final class ComputerResultOutputItem extends OutputItem {
+  /// Wraps a returned result.
+  const ComputerResultOutputItem(this.result, {super.wire});
+
+  /// Stored screenshot and acknowledged safety checks.
+  final ComputerCallOutputResourceItem result;
+
+  /// Parses the stored result using the same codec as input-item history.
+  factory ComputerResultOutputItem.fromJson(Map<String, dynamic> json) {
+    final raw = snapshotResponsesJson(json, 'ComputerResultOutputItem');
+    return ComputerResultOutputItem(
+      ComputerCallOutputResourceItem.fromJson(raw),
+      wire: ResponsesWireSnapshot(raw),
+    );
+  }
+
+  /// Projects the screenshot into a new request without server attribution.
+  ComputerCallOutputInputItem toInputItem() => result.toInputItem();
+
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, result.toJson);
+
+  @override
+  String toString() => 'ComputerResultOutputItem([redacted])';
 }
 
 /// A video tool call or result emitted in a Responses output.
