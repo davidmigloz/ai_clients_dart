@@ -1195,6 +1195,41 @@ void main() {
   });
 
   group('SessionsResource', () {
+    test(
+      'session creation omits public mount credentials and sends private ones',
+      () async {
+        const pub = GitHubRepositoryResourceParams(
+          url: 'https://github.com/example/public',
+        );
+        const priv = GitHubRepositoryResourceParams(
+          url: 'https://github.com/example/private',
+          authorizationToken: 'fixture',
+        );
+        mockHttpClient.queueJsonResponse(ManagedAgentsFixtures.session());
+        await client.sessions.create(
+          const CreateSessionParams(
+            agent: AgentParamsId(id: 'agent_test123'),
+            environmentId: 'env_123',
+            resources: [pub, priv],
+          ),
+        );
+        final body =
+            jsonDecode((mockHttpClient.lastRequest as dynamic).body as String)
+                as Map;
+        expect(body['resources'], [
+          {'type': 'github_repository', 'url': pub.url},
+          {
+            'type': 'github_repository',
+            'url': priv.url,
+            'authorization_token': 'fixture',
+          },
+        ]);
+        mockHttpClient.queueJsonResponse({'next_page': 'cursor'});
+        final page = await client.sessions.list();
+        expect(page.data, isEmpty);
+        expect(page.nextPage, 'cursor');
+      },
+    );
     test('create sends correct request and parses response', () async {
       mockHttpClient.queueJsonResponse(ManagedAgentsFixtures.session());
 

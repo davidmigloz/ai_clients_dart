@@ -59,11 +59,15 @@ void main() async {
     // =========================================================================
     print('\n=== Sessions ===');
 
-    // Create a session from the agent
+    // Optionally mount a public repository without supplying credentials.
+    final publicUrl = Platform.environment['PUBLIC_GITHUB_REPO_URL'];
     final session = await client.sessions.create(
       CreateSessionParams(
         agent: AgentParamsId(id: agent.id),
         environmentId: 'default',
+        resources: publicUrl == null || publicUrl.isEmpty
+            ? null
+            : [GitHubRepositoryResourceParams(url: publicUrl)],
       ),
     );
     print('Created session: ${session.id} (status: ${session.status.value})');

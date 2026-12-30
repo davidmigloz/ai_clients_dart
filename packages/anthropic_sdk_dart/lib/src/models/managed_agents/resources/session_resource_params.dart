@@ -109,8 +109,8 @@ class GitHubRepositoryResourceParams extends SessionResourceParams {
   /// GitHub URL of the repository.
   final String url;
 
-  /// GitHub authorization token used to clone the repository.
-  final String authorizationToken;
+  /// GitHub authorization token. Required only for private repositories.
+  final String? authorizationToken;
 
   /// Mount path in the container.
   final String? mountPath;
@@ -122,7 +122,7 @@ class GitHubRepositoryResourceParams extends SessionResourceParams {
   const GitHubRepositoryResourceParams({
     this.type = 'github_repository',
     required this.url,
-    required this.authorizationToken,
+    this.authorizationToken,
     this.mountPath,
     this.checkout,
   });
@@ -132,7 +132,7 @@ class GitHubRepositoryResourceParams extends SessionResourceParams {
     return GitHubRepositoryResourceParams(
       type: json['type'] as String? ?? 'github_repository',
       url: json['url'] as String,
-      authorizationToken: json['authorization_token'] as String,
+      authorizationToken: json['authorization_token'] as String?,
       mountPath: json['mount_path'] as String?,
       checkout: json['checkout'] != null
           ? RepositoryCheckout.fromJson(
@@ -146,7 +146,7 @@ class GitHubRepositoryResourceParams extends SessionResourceParams {
   Map<String, dynamic> toJson() => {
     'type': type,
     'url': url,
-    'authorization_token': authorizationToken,
+    if (authorizationToken != null) 'authorization_token': authorizationToken,
     if (mountPath != null) 'mount_path': mountPath,
     if (checkout != null) 'checkout': checkout!.toJson(),
   };
@@ -155,14 +155,16 @@ class GitHubRepositoryResourceParams extends SessionResourceParams {
   GitHubRepositoryResourceParams copyWith({
     String? type,
     String? url,
-    String? authorizationToken,
+    Object? authorizationToken = unsetCopyWithValue,
     Object? mountPath = unsetCopyWithValue,
     Object? checkout = unsetCopyWithValue,
   }) {
     return GitHubRepositoryResourceParams(
       type: type ?? this.type,
       url: url ?? this.url,
-      authorizationToken: authorizationToken ?? this.authorizationToken,
+      authorizationToken: authorizationToken == unsetCopyWithValue
+          ? this.authorizationToken
+          : authorizationToken as String?,
       mountPath: mountPath == unsetCopyWithValue
           ? this.mountPath
           : mountPath as String?,
