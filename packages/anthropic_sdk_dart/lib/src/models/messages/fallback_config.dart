@@ -75,7 +75,7 @@ class FallbackConfigV2 {
       speed: json['speed'] != null
           ? Speed.fromJson(json['speed'] as String)
           : null,
-      extra: extraEntries.isEmpty ? null : extraEntries,
+      extra: extraEntries.isEmpty ? null : copyJsonObject(extraEntries),
     );
   }
 
@@ -147,7 +147,7 @@ class FallbackConfigV2 {
   String toString() =>
       'FallbackConfigV2(model: $model, maxTokens: $maxTokens, '
       'thinking: $thinking, outputConfig: $outputConfig, speed: $speed, '
-      'extra: $extra)';
+      'extra: ${extra?.length})';
 }
 
 /// The `fallbacks` request field: either an explicit ordered chain of

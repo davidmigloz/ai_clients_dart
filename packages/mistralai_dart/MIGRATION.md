@@ -8,6 +8,18 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 9.0.0 (unreleased)
 
+If you implement `MistralClient` directly, add getters for `webFilters`,
+`studioSessions` and `workspaceSecrets`. To test a workflow without
+implementing those members, inject a mock transport instead.
+
+```dart
+// Before
+final client = MyClientFake();
+
+// After, with a package:http/testing.dart MockClient
+final client = MistralClient.withApiKey('offline', httpClient: mock);
+```
+
 Library sharing supports `EntityType.group`. Include it in exhaustive
 switches. Sharing responses compare the target type, UUID and user ID as
 well as the library, organization and role. A null `share_with_uuid` is

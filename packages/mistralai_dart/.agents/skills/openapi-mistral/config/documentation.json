@@ -26,6 +26,9 @@
   ],
   "resource_to_example": {
     "chat": "chat",
+    "web_filters": "cloud",
+    "workspace_secrets": "cloud",
+    "studio_sessions": "cloud",
     "classifications": "classification",
     "embeddings": "embeddings",
     "fim": "fim",

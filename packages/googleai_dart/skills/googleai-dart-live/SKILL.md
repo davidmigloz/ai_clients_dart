@@ -135,6 +135,14 @@ separately. `turnComplete` can precede playback completion.
 
 ## Scope credentials to this route
 
+On supported Developer v1beta and Vertex AI Bidi sessions, use
+`session.sendContextUpdate(systemInstruction: const Content(parts: [TextPart('Be concise.')]))`
+to change instructions. Omit tools to keep them. Pass `tools: const []`
+to clear them. Updating either may invalidate the cached prompt prefix. On `gemini-live-1` with low, medium or high
+thinking, declare a custom function during setup before adding custom tools.
+Speech translation requires a Live Translate model and
+`LiveGenerationConfig.translationConfig`.
+
 Developer Bidi uses `apiVersion` (default v1beta). Native API keys go in
 the socket query. `accessToken` overrides configured credentials and forces
 the Developer constrained v1beta method. Use query placement for browsers.

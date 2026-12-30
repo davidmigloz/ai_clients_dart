@@ -44,7 +44,7 @@ sealed class ToolChangeReference {
       'mcp_tool_reference' => ToolChangeMCPToolReference.fromJson(json),
       'mcp_toolset_reference' => ToolChangeMCPToolsetReference.fromJson(json),
       'tool_definition' => ToolChangeInlineDefinition.fromJson(json),
-      _ => UnknownToolChangeReference(rawJson: json),
+      _ => UnknownToolChangeReference(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -315,7 +315,7 @@ class UnknownToolChangeReference extends ToolChangeReference {
 
   /// Creates an [UnknownToolChangeReference] from JSON.
   factory UnknownToolChangeReference.fromJson(Map<String, dynamic> json) {
-    return UnknownToolChangeReference(rawJson: json);
+    return UnknownToolChangeReference(rawJson: copyJsonObject(json));
   }
 
   @override
@@ -332,5 +332,6 @@ class UnknownToolChangeReference extends ToolChangeReference {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownToolChangeReference(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownToolChangeReference(rawJson: ${rawJson.length} fields)';
 }

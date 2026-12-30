@@ -966,8 +966,8 @@
       "kind": "object",
       "dart_class": "MediaResolution",
       "file": "lib/src/models/content/media_resolution.dart",
-      "schema": "V1mainMediaResolution",
-      "note": "Spec schema restored under the renamed key V1mainMediaResolution (previously a dangling ref from Part.mediaResolution). Dart keeps the class name MediaResolution; Dart-only numTokens field retained for parity with PartMediaResolution in python-genai/js-genai."
+      "schema": "MediaResolution",
+      "note": "Live realtimeInput uses the same level strings as V1mainMediaResolution on Part."
     },
     "ModalityTokens": {
       "spec": "interactions",
@@ -2868,13 +2868,256 @@
       "file": "lib/src/models/interactions/deltas/image_annotation_delta.dart",
       "parent": "StepDeltaData"
     },
-    "RequestCacheControl": {
+    "interactions:RequestCacheControl": {
       "spec": "interactions",
       "schema": "RequestCacheControl",
       "kind": "object",
       "dart_class": "InteractionCacheControl",
       "file": "lib/src/models/interactions/interaction.dart",
       "note": "Input-only object with one allowed mode. Reads either the object or off shorthand."
+    },
+    "main:V1mainMediaResolution": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "MediaResolution",
+      "file": "lib/src/models/content/media_resolution.dart",
+      "schema": "V1mainMediaResolution",
+      "note": "The Developer Part and FunctionResponsePart resolution shares its Dart codec with Live. Preserve the SDK numTokens option."
+    },
+    "ActivityEnd": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentRealtimeInput",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "Empty activity signal serialized inside realtimeInput. Compatibility reads also accept boolean values."
+    },
+    "ActivityStart": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentRealtimeInput",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "Empty activity signal serialized inside realtimeInput. Compatibility reads also accept boolean values."
+    },
+    "AudioChunk": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicAudioChunk",
+      "file": "lib/src/models/live/music/live_music_server_message.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover AudioChunk via LiveMusicAudioChunk. Discovery does not restore hosted access."
+    },
+    "BidiGenerateContentClientContent": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentClientContent",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentClientMessage": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentClientMessage",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentContextUpdate": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentContextUpdate",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentRealtimeInput": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentRealtimeInput",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentServerContent": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentServerContent",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentServerMessage": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentServerMessage",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentSetupComplete": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentSetupComplete",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentToolCall": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentToolCall",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentToolCallCancellation": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentToolCallCancellation",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "BidiGenerateContentToolResponse": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentToolResponse",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "main:BidiGenerateContentTranscription": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "Transcription",
+      "file": "lib/src/models/live/config/transcription.dart",
+      "schema": "BidiGenerateContentTranscription",
+      "note": "Live transcription carries language and offsets plus provider-specific extensions."
+    },
+    "BidiGenerateMusicClientContent": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicSession",
+      "file": "lib/src/live/live_music_session.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicClientContent via LiveMusicSession. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicClientMessage": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicSession",
+      "file": "lib/src/live/live_music_session.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicClientMessage via LiveMusicSession. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicFilteredPrompt": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicFilteredPrompt",
+      "file": "lib/src/models/live/music/live_music_server_message.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicFilteredPrompt via LiveMusicFilteredPrompt. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicGenerationConfig": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicGenerationConfig",
+      "file": "lib/src/models/live/music/live_music_generation_config.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicGenerationConfig via LiveMusicGenerationConfig. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicPlaybackControl": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicSession",
+      "file": "lib/src/live/live_music_session.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicPlaybackControl via LiveMusicSession. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicServerContent": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicServerContent",
+      "file": "lib/src/models/live/music/live_music_server_message.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicServerContent via LiveMusicServerContent. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicServerMessage": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicServerMessage",
+      "file": "lib/src/models/live/music/live_music_server_message.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicServerMessage via LiveMusicServerMessage. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicSetup": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicSession",
+      "file": "lib/src/live/live_music_session.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicSetup via LiveMusicSession. Discovery does not restore hosted access."
+    },
+    "BidiGenerateMusicSetupComplete": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicServerMessage",
+      "file": "lib/src/models/live/music/live_music_server_message.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover BidiGenerateMusicSetupComplete via LiveMusicServerMessage. Discovery does not restore hosted access."
+    },
+    "GoAway": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "GoAway",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "main:ImageMetadata": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ImageMetadata",
+      "file": "lib/src/models/content/media_metadata.dart",
+      "schema": "ImageMetadata",
+      "note": "Input image role shared by inline bytes and file references."
+    },
+    "LiveUsageMetadata": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveUsageMetadata",
+      "file": "lib/src/models/live/messages/server/live_usage_metadata.dart",
+      "note": "LiveUsageMetadata.counts delegates to UsageMetadata. Server fixtures assert response and candidate aliases plus top-level and nested counts."
+    },
+    "RequestCacheControl": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "RequestCacheControl",
+      "file": "lib/src/models/generation/generate_content_request.dart",
+      "note": "Request-only enum wraps OFF in a mode object. The wire test checks the shape and omission."
+    },
+    "SessionResumptionUpdate": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "SessionResumptionUpdate",
+      "file": "lib/src/models/live/messages/server/server_message.dart",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "SourceMetadata": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicSourceMetadata",
+      "file": "lib/src/models/live/music/live_music_server_message.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover SourceMetadata via LiveMusicSourceMetadata. Discovery does not restore hosted access."
+    },
+    "Tools": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "BidiGenerateContentContextUpdate",
+      "file": "lib/src/models/live/messages/client/client_message.dart",
+      "note": "Context update wraps a present tools list, including an explicit empty list to clear tools."
+    },
+    "main:VoiceActivity": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "LiveVoiceActivity",
+      "file": "lib/src/models/live/messages/server/live_voice_activity.dart",
+      "schema": "VoiceActivity",
+      "note": "The WebSocket manifest and Live fixtures cover this message, including envelope dispatch. No separate REST representation."
+    },
+    "WeightedPrompt": {
+      "spec": "main",
+      "kind": "extension",
+      "dart_class": "LiveMusicWeightedPrompt",
+      "file": "lib/src/models/live/music/live_music_generation_config.dart",
+      "note": "Legacy Lyria gateway only. Live Music fixtures cover WeightedPrompt via LiveMusicWeightedPrompt. Discovery does not restore hosted access."
+    },
+    "main:ImageConfig": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ImageConfig",
+      "file": "lib/src/models/generation/image_config.dart",
+      "schema": "ImageConfig",
+      "note": "GenerateContent uses camelCase image settings and uppercase task and background values."
     }
   }
 }

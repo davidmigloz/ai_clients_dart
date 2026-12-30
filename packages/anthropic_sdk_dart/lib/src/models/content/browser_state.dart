@@ -132,7 +132,7 @@ sealed class BrowserStateChange {
         json,
       ),
       'download_failed' => BrowserStateChangeDownloadFailed.fromJson(json),
-      _ => UnknownBrowserStateChange(raw: json),
+      _ => UnknownBrowserStateChange(raw: copyJsonObject(json)),
     };
   }
 

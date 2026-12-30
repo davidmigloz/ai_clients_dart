@@ -1,3 +1,4 @@
+import 'dart:async' as async;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -16,7 +17,35 @@ class ErrorInterceptor implements Interceptor {
     InterceptorNext next,
   ) async {
     final startTime = DateTime.now();
-    final response = await next(context);
+    final http.Response response;
+    try {
+      response = await next(context);
+    } catch (error) {
+      // A transport may include the entire request in its exception.
+      // Sanitize after retries but before the logging interceptor sees it.
+      if (!context.redactErrorBody) rethrow;
+      const message = 'Sensitive Mistral request failed.';
+      if (error is StateError) throw StateError(message);
+      throw switch (error) {
+        async.TimeoutException() => async.TimeoutException(
+          message,
+          error.duration,
+        ),
+        TimeoutException() => TimeoutException(
+          message: message,
+          timeout: error.timeout,
+          elapsed: error.elapsed,
+        ),
+        AbortedException() => AbortedException(
+          message: message,
+          correlationId:
+              context.metadata['correlationId'] as String? ?? 'unknown',
+          timestamp: error.timestamp,
+          stage: error.stage,
+        ),
+        _ => http.ClientException(message),
+      };
+    }
 
     // Check for error status codes
     if (response.statusCode >= 400) {

@@ -117,7 +117,7 @@ sealed class SessionEvent {
       'user.define_outcome' => UserDefineOutcomeEvent.fromJson(json),
       'event_start' => EventStartEvent.fromJson(json),
       'event_delta' => EventDeltaEvent.fromJson(json),
-      _ => UnknownSessionEvent(rawJson: json),
+      _ => UnknownSessionEvent(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -220,7 +220,7 @@ sealed class AgentMessageContentBlock {
     return switch (type) {
       'text' => ManagedAgentsTextBlock.fromJson(json),
       'redacted' => ManagedAgentsRedactedBlock.fromJson(json),
-      _ => UnknownAgentMessageContentBlock(rawJson: json),
+      _ => UnknownAgentMessageContentBlock(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -320,7 +320,8 @@ class UnknownAgentMessageContentBlock extends AgentMessageContentBlock {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownAgentMessageContentBlock(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownAgentMessageContentBlock(rawJson: ${rawJson.length} fields)';
 }
 
 /// Agent thinking progress signal.
@@ -440,7 +441,7 @@ class AgentToolUseEvent extends SessionEvent {
     return AgentToolUseEvent._(
       id: json['id'] as String,
       name: json['name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
       rawEvaluatedPermission: json['evaluated_permission'] as String?,
       evaluation: json['evaluation'] != null
           ? AgentToolEvaluation.fromJson(
@@ -522,7 +523,7 @@ class AgentToolUseEvent extends SessionEvent {
 
   @override
   String toString() =>
-      'AgentToolUseEvent(id: $id, name: $name, input: $input, '
+      'AgentToolUseEvent(id: $id, name: $name, input: ${input.length} fields, '
       'evaluatedPermission: $rawEvaluatedPermission, evaluation: $evaluation, '
       'processedAt: $processedAt, '
       'sessionThreadId: $sessionThreadId)';
@@ -563,9 +564,7 @@ class AgentToolResultEvent extends SessionEvent {
     return AgentToolResultEvent(
       id: json['id'] as String,
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List?)?.map(copyJsonObject).toList(),
       isError: json['is_error'] as bool?,
       processedAt: DateTime.parse(json['processed_at'] as String),
     );
@@ -623,7 +622,7 @@ class AgentToolResultEvent extends SessionEvent {
   @override
   String toString() =>
       'AgentToolResultEvent(id: $id, toolUseId: $toolUseId, '
-      'content: $content, isError: $isError, processedAt: $processedAt)';
+      'content: ${content?.length} items, isError: $isError, processedAt: $processedAt)';
 }
 
 /// Agent MCP tool invocation event.
@@ -696,7 +695,7 @@ class AgentMcpToolUseEvent extends SessionEvent {
       id: json['id'] as String,
       mcpServerName: json['mcp_server_name'] as String,
       name: json['name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
       rawEvaluatedPermission: json['evaluated_permission'] as String?,
       evaluation: json['evaluation'] != null
           ? AgentToolEvaluation.fromJson(
@@ -784,7 +783,7 @@ class AgentMcpToolUseEvent extends SessionEvent {
   @override
   String toString() =>
       'AgentMcpToolUseEvent(id: $id, mcpServerName: $mcpServerName, '
-      'name: $name, input: $input, '
+      'name: $name, input: ${input.length} fields, '
       'evaluatedPermission: $rawEvaluatedPermission, evaluation: $evaluation, '
       'processedAt: $processedAt, '
       'sessionThreadId: $sessionThreadId)';
@@ -825,9 +824,7 @@ class AgentMcpToolResultEvent extends SessionEvent {
     return AgentMcpToolResultEvent(
       id: json['id'] as String,
       mcpToolUseId: json['mcp_tool_use_id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List?)?.map(copyJsonObject).toList(),
       isError: json['is_error'] as bool?,
       processedAt: DateTime.parse(json['processed_at'] as String),
     );
@@ -885,7 +882,7 @@ class AgentMcpToolResultEvent extends SessionEvent {
   @override
   String toString() =>
       'AgentMcpToolResultEvent(id: $id, mcpToolUseId: $mcpToolUseId, '
-      'content: $content, isError: $isError, processedAt: $processedAt)';
+      'content: ${content?.length} items, isError: $isError, processedAt: $processedAt)';
 }
 
 /// Agent custom tool invocation event.
@@ -957,7 +954,7 @@ class AgentCustomToolUseEvent extends SessionEvent {
     return AgentCustomToolUseEvent._(
       id: json['id'] as String,
       name: json['name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
       rawEvaluatedPermission: json['evaluated_permission'] as String?,
       evaluation: json['evaluation'] != null
           ? AgentToolEvaluation.fromJson(
@@ -1136,9 +1133,7 @@ class UserMessageEvent extends SessionEvent {
   factory UserMessageEvent.fromJson(Map<String, dynamic> json) {
     return UserMessageEvent(
       id: json['id'] as String,
-      content: (json['content'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List).map(copyJsonObject).toList(),
       processedAt: json['processed_at'] != null
           ? DateTime.parse(json['processed_at'] as String)
           : null,
@@ -1183,7 +1178,7 @@ class UserMessageEvent extends SessionEvent {
 
   @override
   String toString() =>
-      'UserMessageEvent(id: $id, content: $content, '
+      'UserMessageEvent(id: $id, content: ${content.length} items, '
       'processedAt: $processedAt)';
 }
 
@@ -1216,9 +1211,7 @@ class SystemMessageEvent extends SessionEvent {
   factory SystemMessageEvent.fromJson(Map<String, dynamic> json) {
     return SystemMessageEvent(
       id: json['id'] as String,
-      content: (json['content'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List).map(copyJsonObject).toList(),
       processedAt: json['processed_at'] != null
           ? DateTime.parse(json['processed_at'] as String)
           : null,
@@ -1263,7 +1256,7 @@ class SystemMessageEvent extends SessionEvent {
 
   @override
   String toString() =>
-      'SystemMessageEvent(id: $id, content: $content, '
+      'SystemMessageEvent(id: $id, content: ${content.length} items, '
       'processedAt: $processedAt)';
 }
 
@@ -1524,9 +1517,7 @@ class UserCustomToolResultEvent extends SessionEvent {
     return UserCustomToolResultEvent(
       id: json['id'] as String,
       customToolUseId: json['custom_tool_use_id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List?)?.map(copyJsonObject).toList(),
       isError: json['is_error'] as bool?,
       processedAt: json['processed_at'] != null
           ? DateTime.parse(json['processed_at'] as String)
@@ -1597,7 +1588,7 @@ class UserCustomToolResultEvent extends SessionEvent {
   @override
   String toString() =>
       'UserCustomToolResultEvent(id: $id, '
-      'customToolUseId: $customToolUseId, content: $content, '
+      'customToolUseId: $customToolUseId, content: ${content?.length} items, '
       'isError: $isError, processedAt: $processedAt, '
       'sessionThreadId: $sessionThreadId)';
 }
@@ -1641,9 +1632,7 @@ class UserToolResultEvent extends SessionEvent {
     return UserToolResultEvent(
       id: json['id'] as String,
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List?)?.map(copyJsonObject).toList(),
       isError: json['is_error'] as bool?,
       processedAt: json['processed_at'] != null
           ? DateTime.parse(json['processed_at'] as String)
@@ -1714,7 +1703,7 @@ class UserToolResultEvent extends SessionEvent {
   @override
   String toString() =>
       'UserToolResultEvent(id: $id, toolUseId: $toolUseId, '
-      'content: $content, isError: $isError, processedAt: $processedAt, '
+      'content: ${content?.length} items, isError: $isError, processedAt: $processedAt, '
       'sessionThreadId: $sessionThreadId)';
 }
 
@@ -1801,7 +1790,7 @@ sealed class SessionStopReason {
       'retries_exhausted' => SessionRetriesExhausted.fromJson(json),
       'budget_reached' => SessionBudgetReached.fromJson(json),
       'refusal' => const SessionRefusal(),
-      _ => UnknownSessionStopReason(rawJson: json),
+      _ => UnknownSessionStopReason(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -2020,7 +2009,8 @@ class UnknownSessionStopReason extends SessionStopReason {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownSessionStopReason(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownSessionStopReason(rawJson: ${rawJson.length} fields)';
 }
 
 /// Session is idle, awaiting user input.
@@ -2281,7 +2271,7 @@ class SessionErrorEvent extends SessionEvent {
   factory SessionErrorEvent.fromJson(Map<String, dynamic> json) {
     return SessionErrorEvent(
       id: json['id'] as String,
-      error: json['error'] as Map<String, dynamic>,
+      error: copyJsonObject(json['error']),
       processedAt: DateTime.parse(json['processed_at'] as String),
     );
   }
@@ -2321,7 +2311,7 @@ class SessionErrorEvent extends SessionEvent {
 
   @override
   String toString() =>
-      'SessionErrorEvent(id: $id, error: $error, '
+      'SessionErrorEvent(id: $id, error: ${error.length} fields, '
       'processedAt: $processedAt)';
 }
 
@@ -3407,9 +3397,7 @@ class AgentThreadMessageReceivedEvent extends SessionEvent {
       id: json['id'] as String,
       fromSessionThreadId: json['from_session_thread_id'] as String,
       fromAgentName: json['from_agent_name'] as String?,
-      content: (json['content'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List).map(copyJsonObject).toList(),
       processedAt: DateTime.parse(json['processed_at'] as String),
     );
   }
@@ -3509,9 +3497,7 @@ class AgentThreadMessageSentEvent extends SessionEvent {
       id: json['id'] as String,
       toSessionThreadId: json['to_session_thread_id'] as String,
       toAgentName: json['to_agent_name'] as String?,
-      content: (json['content'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List).map(copyJsonObject).toList(),
       processedAt: DateTime.parse(json['processed_at'] as String),
     );
   }
@@ -4005,7 +3991,7 @@ class UnknownSessionEvent extends SessionEvent {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownSessionEvent(rawJson: $rawJson)';
+  String toString() => 'UnknownSessionEvent(rawJson: ${rawJson.length} fields)';
 }
 
 // ---------------------------------------------------------------------------
@@ -4072,7 +4058,7 @@ sealed class EventStartPreview {
     return switch (type) {
       'agent.message' => AgentMessagePreview.fromJson(json),
       'agent.thinking' => AgentThinkingPreview.fromJson(json),
-      _ => UnknownEventStartPreview(rawJson: json),
+      _ => UnknownEventStartPreview(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -4182,7 +4168,8 @@ class UnknownEventStartPreview extends EventStartPreview {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownEventStartPreview(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownEventStartPreview(rawJson: ${rawJson.length} fields)';
 }
 
 /// Previews a fragment of an event's content as it is generated.
@@ -4254,7 +4241,7 @@ sealed class EventDelta {
     final type = json['type'] as String?;
     return switch (type) {
       'content_delta' => ContentDelta.fromJson(json),
-      _ => UnknownEventDelta(rawJson: json),
+      _ => UnknownEventDelta(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -4281,7 +4268,7 @@ class ContentDelta extends EventDelta {
   /// Creates a [ContentDelta] from JSON.
   factory ContentDelta.fromJson(Map<String, dynamic> json) {
     return ContentDelta(
-      content: json['content'] as Map<String, dynamic>,
+      content: copyJsonObject(json['content']),
       index: json['index'] as int?,
     );
   }
@@ -4316,7 +4303,8 @@ class ContentDelta extends EventDelta {
   int get hashCode => Object.hash(mapDeepHashCode(content), index);
 
   @override
-  String toString() => 'ContentDelta(content: $content, index: $index)';
+  String toString() =>
+      'ContentDelta(content: ${content.length} items, index: $index)';
 }
 
 /// Unrecognized event-delta type — preserves raw JSON for forward
@@ -4343,5 +4331,5 @@ class UnknownEventDelta extends EventDelta {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownEventDelta(rawJson: $rawJson)';
+  String toString() => 'UnknownEventDelta(rawJson: ${rawJson.length} fields)';
 }
