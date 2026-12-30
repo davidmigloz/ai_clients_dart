@@ -5,6 +5,50 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'computer output replays metadata and projects only writable checks',
+    () {
+      final source = <String, dynamic>{
+        'type': 'computer_call_output',
+        'id': 'i',
+        'call_id': 'call',
+        'status': 'completed',
+        'output': {'type': 'computer_screenshot', 'file_id': 'file_x'},
+        'created_by': {'agent': 'x'},
+        'extension': 1,
+      };
+      for (final check in <Map<String, dynamic>>[
+        {'id': 's', 'message': null, 'code': null},
+        {
+          'id': 's',
+          'message': {'text': 'info'},
+        },
+        {'id': 's', 'extra': 1},
+      ]) {
+        final row = {
+          ...source,
+          'acknowledged_safety_checks': [check],
+        };
+        final item =
+            Item.fromResourceJson(row) as ComputerCallOutputResourceItem;
+        expect(item.createdBy, isNull);
+        expect(item.copyWith().toJson(), row);
+        expect(ConversationItem.fromJson(row).toJson(), row);
+        expect(item.copyWith(createdBy: 's').toJson()['created_by'], 's');
+        expect(item.toInputJson(), isNot(contains('created_by')));
+        expect(item.toInputJson()['acknowledged_safety_checks'], [
+          {'id': 's'},
+        ]);
+        expect(
+          item.acknowledgedSafetyChecks!.single
+              .copyWith(message: null)
+              .toJson(),
+          Map.of(check)..remove('message'),
+        );
+      }
+    },
+  );
+
   test('stored safety checks require IDs and a screenshot result', () {
     final input = {
       'type': 'computer_call',

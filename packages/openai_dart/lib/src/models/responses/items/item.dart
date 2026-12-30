@@ -657,6 +657,9 @@ ComputerAction _snapshotComputerAction(ComputerAction action) {
 /// A safety check acknowledged by the developer.
 @immutable
 class ComputerSafetyCheck {
+  /// Unmodeled attributes and nullable descriptions retained on replay.
+  final Map<String, dynamic> additionalProperties;
+
   /// The ID of the safety check.
   final String id;
 
@@ -667,18 +670,31 @@ class ComputerSafetyCheck {
   final String? message;
 
   /// Creates a safety check.
-  const ComputerSafetyCheck({required this.id, this.code, this.message});
+  const ComputerSafetyCheck({
+    this.additionalProperties = const {},
+    required this.id,
+    this.code,
+    this.message,
+  });
 
   /// Parses a safety check.
   factory ComputerSafetyCheck.fromJson(Map<String, dynamic> json) =>
       ComputerSafetyCheck(
+        additionalProperties: freezeJsonObject({
+          for (final e in json.entries)
+            if (e.key != 'id' &&
+                (!(e.key == 'message' || e.key == 'code') ||
+                    e.value is! String))
+              e.key: e.value,
+        }),
         id: requireJsonString(json['id'], 'ComputerSafetyCheck.id'),
-        code: json['code'] as String?,
-        message: json['message'] as String?,
+        code: json['code'] is String ? json['code'] as String : null,
+        message: json['message'] is String ? json['message'] as String : null,
       );
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => {...additionalProperties, ..._toInputJson()};
+  Map<String, dynamic> _toInputJson() => {
     'id': id,
     if (code != null) 'code': code,
     if (message != null) 'message': message,
@@ -690,6 +706,12 @@ class ComputerSafetyCheck {
     Object? code = unsetCopyWithValue,
     Object? message = unsetCopyWithValue,
   }) => ComputerSafetyCheck(
+    additionalProperties: Map.unmodifiable({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'code' || identical(code, unsetCopyWithValue)) &&
+            (e.key != 'message' || identical(message, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
     id: id ?? this.id,
     code: identical(code, unsetCopyWithValue) ? this.code : code as String?,
     message: identical(message, unsetCopyWithValue)
@@ -793,7 +815,7 @@ class ComputerCallOutputInputItem extends Item {
     if (id != null) 'id': id,
     if (acknowledgedSafetyChecks != null)
       'acknowledged_safety_checks': acknowledgedSafetyChecks!
-          .map((e) => e.toJson())
+          .map((e) => e._toInputJson())
           .toList(),
     if (status != null) 'status': status!.toJson(),
   };
@@ -848,6 +870,9 @@ class ComputerCallOutputInputItem extends Item {
 /// A computer call output returned by the input-items resource.
 @immutable
 class ComputerCallOutputResourceItem extends Item {
+  /// Unmodeled fields retained on the returned record only.
+  final Map<String, dynamic> additionalProperties;
+
   /// Agent metadata on the beta multi-agent protocol.
   final AgentTag? agent;
 
@@ -871,6 +896,7 @@ class ComputerCallOutputResourceItem extends Item {
 
   /// Creates a stored result, snapshotting acknowledged safety checks.
   ComputerCallOutputResourceItem({
+    this.additionalProperties = const {},
     required this.id,
     required this.callId,
     required this.output,
@@ -921,7 +947,26 @@ class ComputerCallOutputResourceItem extends Item {
               'ComputerCallOutputResourceItem.acknowledged_safety_checks',
               ComputerSafetyCheck.fromJson,
             ),
-      createdBy: json['created_by'] as String?,
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+                'type',
+                'id',
+                'call_id',
+                'output',
+                'status',
+                'agent',
+                'created_by',
+                'acknowledged_safety_checks',
+              }.contains(e.key) ||
+              (e.key == 'created_by' && e.value is! String) ||
+              ((e.key == 'acknowledged_safety_checks' || e.key == 'agent') &&
+                  e.value == null))
+            e.key: e.value,
+      }),
     );
   }
 
@@ -960,6 +1005,7 @@ class ComputerCallOutputResourceItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'computer_call_output',
     'id': id,
     'call_id': callId,
@@ -983,6 +1029,15 @@ class ComputerCallOutputResourceItem extends Item {
     Object? acknowledgedSafetyChecks = unsetCopyWithValue,
     Object? createdBy = unsetCopyWithValue,
   }) => ComputerCallOutputResourceItem(
+    additionalProperties: Map.unmodifiable({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'agent' || identical(agent, unsetCopyWithValue)) &&
+            (e.key != 'created_by' ||
+                identical(createdBy, unsetCopyWithValue)) &&
+            (e.key != 'acknowledged_safety_checks' ||
+                identical(acknowledgedSafetyChecks, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
     id: id ?? this.id,
     callId: callId ?? this.callId,
     output: output ?? this.output,

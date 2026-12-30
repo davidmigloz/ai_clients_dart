@@ -1824,12 +1824,9 @@ class ConversationComputerCallOutputItem extends ConversationItem {
         'ConversationComputerCallOutputItem',
         nullable: true,
       ),
-      createdBy: optionalJsonString(
-        json,
-        'created_by',
-        'ConversationComputerCallOutputItem',
-        nullable: true,
-      ),
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
       acknowledgedSafetyChecks: json['acknowledged_safety_checks'] == null
           ? null
           : responseRows(
