@@ -105,10 +105,11 @@ class LibrariesResource extends ResourceBase {
   /// `next_page_token`. Preferred over [page].
   /// [filterOwnedByMe] filters to libraries owned by the caller (deprecated).
   Future<LibraryList> list({
-    int? page,
+    @Deprecated('Use pageToken from the previous page instead.') int? page,
     int? pageSize,
     String? pageToken,
     String? search,
+    @Deprecated('Mistral plans to remove the ownership filter.')
     bool? filterOwnedByMe,
   }) async {
     final queryParams = <String, String>{
@@ -154,6 +155,7 @@ class LibrariesResource extends ResourceBase {
   /// [libraryId] is the unique identifier of the library.
   /// [name] is the new name for the library.
   /// [description] is the new description for the library.
+  @Deprecated('Use updatePartial with UpdateLibraryRequest. PUT is deprecated.')
   Future<Library> update({
     required String libraryId,
     String? name,
@@ -385,6 +387,7 @@ class LibraryDocumentsResource extends ResourceBase {
     int? page,
     int? pageSize,
     String? search,
+    @Deprecated('Mistral plans to remove the document attributes filter.')
     String? filtersAttributes,
     String? sortBy,
     String? sortOrder,
@@ -436,6 +439,9 @@ class LibraryDocumentsResource extends ResourceBase {
   /// [libraryId] is the ID of the library.
   /// [documentId] is the unique identifier of the document.
   /// [documentName] is the new name for the document.
+  @Deprecated(
+    'Use updatePartial with UpdateDocumentRequest. PUT is deprecated.',
+  )
   Future<LibraryDocument> update({
     required String libraryId,
     required String documentId,

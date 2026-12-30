@@ -57,6 +57,7 @@ class AgentsResource extends ResourceBase with StreamingResource {
   /// cursor pagination and shared agents.
   ///
   /// Returns an [AgentList] containing the agents.
+  @Deprecated('Use listPages for cursor pagination and shared agents.')
   Future<AgentList> list({
     int? page,
     int? pageSize,

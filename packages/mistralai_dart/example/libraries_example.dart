@@ -54,11 +54,9 @@ Future<void> libraryManagementExample(MistralClient client) async {
   print('  Documents: ${library.nbDocuments ?? 0}');
   print('');
 
-  // List all libraries
-  print('Listing all libraries...');
-  final libraries = await client.libraries.list(page: 0, pageSize: 10);
-
-  print('Found ${libraries.total ?? libraries.length} libraries:');
+  // Read the first page. Pass nextPageToken as pageToken to continue.
+  final libraries = await client.libraries.list(pageSize: 10);
+  print('Libraries on this page: ${libraries.length}');
   for (final lib in libraries.data) {
     print('  - ${lib.name} (${lib.id})');
     if (lib.hasDocuments) {
@@ -111,7 +109,7 @@ Future<void> documentOperationsExample(MistralClient client) async {
       fileName: 'api-reference.txt',
       mimeType: 'text/plain',
     );
-    print('Uploaded ${document.name}: ${document.processingStatus}');
+    print('Uploaded ${document.name}: ${document.processStatus}');
     final status = await client.libraries.documents.getStatus(
       libraryId: library.id,
       documentId: document.id,

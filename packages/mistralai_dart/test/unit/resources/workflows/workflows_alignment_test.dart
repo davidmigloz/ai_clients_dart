@@ -25,6 +25,31 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 
 void main() {
   test(
+    'legacy registration execution keeps the original POST contract',
+    () async {
+      const id = 'ffd22583-9778-4447-9315-ca922a7cb58a';
+      final transport = MockClient((request) async {
+        expect(request.url.path, '/v1/workflows/registrations/$id/execute');
+        expect(request.method, 'POST');
+        expect(request.headers['authorization'], 'Bearer offline');
+        expect(jsonDecode(request.body), {
+          'deployment_name': 'test',
+          'wait_for_result': false,
+        });
+        return _json(_executionWire);
+      });
+      addTearDown(transport.close);
+      final client = MistralClient.withApiKey('offline', httpClient: transport);
+      addTearDown(client.close);
+      final run = await client.workflows.registrations.executeAsync(
+        workflowRegistrationId: id,
+        request: const WorkflowExecutionRequest(deploymentName: 'test'),
+      );
+      expect(run.executionId, 'exec-1');
+    },
+  );
+
+  test(
     'creates and retrieves signed archive metadata on the Mistral API',
     () async {
       var requests = 0;
