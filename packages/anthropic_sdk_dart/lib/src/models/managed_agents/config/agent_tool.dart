@@ -739,7 +739,8 @@ class UnknownAgentTool extends AgentTool {
   int get hashCode => Object.hash(type, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownAgentTool(type: $type, raw: $raw)';
+  String toString() =>
+      'UnknownAgentTool(type: $type, raw: ${raw.length} fields)';
 }
 
 /// Unrecognised agent tool params type — preserves the raw JSON.
@@ -768,7 +769,8 @@ class UnknownAgentToolParams extends AgentToolParams {
   int get hashCode => Object.hash(type, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownAgentToolParams(type: $type, raw: $raw)';
+  String toString() =>
+      'UnknownAgentToolParams(type: $type, raw: ${raw.length} fields)';
 }
 
 // ---------------------------------------------------------------------------
@@ -1870,7 +1872,8 @@ class UnknownAgentToolConfig extends AgentToolConfig {
   int get hashCode => Object.hash(rawType, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownAgentToolConfig(rawType: $rawType, raw: $raw)';
+  String toString() =>
+      'UnknownAgentToolConfig(rawType: $rawType, raw: ${raw.length} fields)';
 }
 
 /// Configuration for a specific MCP tool (response variant).
@@ -2832,7 +2835,7 @@ class UnknownAgentToolConfigParams extends AgentToolConfigParams {
 
   @override
   String toString() =>
-      'UnknownAgentToolConfigParams(rawType: $rawType, raw: $raw)';
+      'UnknownAgentToolConfigParams(rawType: $rawType, raw: ${raw.length} fields)';
 }
 
 /// Configuration override for a specific MCP tool (request variant).

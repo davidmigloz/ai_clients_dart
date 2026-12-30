@@ -283,4 +283,43 @@ void main() {
       expect('$schema $fallback $result', isNot(contains('marker')));
     },
   );
+  test('advisor and code execution detach their caller lists', () {
+    final callers = ['direct'];
+    final advisor = BuiltInTool.fromJson({
+      'type': 'advisor_20260301',
+      'model': 'claude-opus-5',
+      'allowed_callers': callers,
+    });
+    final code = CodeExecutionTool.fromJson({
+      'type': 'code_execution_20260521',
+      'allowed_callers': callers,
+    });
+    callers.clear();
+    expect(advisor.toJson()['allowed_callers'], ['direct']);
+    expect(code.toJson()['allowed_callers'], ['direct']);
+  });
+
+  test('managed tool and message diagnostics summarize unknown content', () {
+    final values = ['marker'];
+    final nested = {'type': 'unknown', 'metadata': values};
+    final models = [
+      AgentTool.fromJson(nested),
+      AgentToolParams.fromJson(nested),
+      AgentToolConfig.fromJson(nested),
+      AgentToolConfigParams.fromJson(nested),
+      EventParams.fromJson({
+        'type': 'user.message',
+        'content': [nested],
+      }),
+      EventParams.fromJson({
+        'type': 'system.message',
+        'content': [nested],
+      }),
+    ];
+    values.clear();
+    for (final model in models) {
+      expect(jsonEncode(model), contains('marker'));
+      expect(model.toString(), isNot(contains('marker')));
+    }
+  });
 }

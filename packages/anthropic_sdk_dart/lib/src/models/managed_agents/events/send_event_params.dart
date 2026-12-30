@@ -122,7 +122,8 @@ class UserMessageEventParams extends EventParams {
   int get hashCode => listOfMapsHashCode(content);
 
   @override
-  String toString() => 'UserMessageEventParams(content: $content)';
+  String toString() =>
+      'UserMessageEventParams(content: ${content.length} items)';
 }
 
 /// Parameters for appending a mid-conversation system message.
@@ -170,7 +171,8 @@ class SystemMessageEventParams extends EventParams {
   int get hashCode => listOfMapsHashCode(content);
 
   @override
-  String toString() => 'SystemMessageEventParams(content: $content)';
+  String toString() =>
+      'SystemMessageEventParams(content: ${content.length} items)';
 }
 
 /// Parameters for sending an interrupt.
