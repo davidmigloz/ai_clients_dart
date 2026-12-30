@@ -131,7 +131,7 @@ class JsonOutputFormat {
   factory JsonOutputFormat.fromJson(Map<String, dynamic> json) {
     return JsonOutputFormat(
       type: json['type'] as String? ?? 'json_schema',
-      schema: json['schema'] as Map<String, dynamic>,
+      schema: copyJsonObject(json['schema']),
     );
   }
 
@@ -152,11 +152,12 @@ class JsonOutputFormat {
       other is JsonOutputFormat &&
           runtimeType == other.runtimeType &&
           type == other.type &&
-          mapsEqual(schema, other.schema);
+          mapsDeepEqual(schema, other.schema);
 
   @override
-  int get hashCode => Object.hash(type, mapHash(schema));
+  int get hashCode => Object.hash(type, mapDeepHashCode(schema));
 
   @override
-  String toString() => 'JsonOutputFormat(type: $type, schema: $schema)';
+  String toString() =>
+      'JsonOutputFormat(type: $type, schema: ${schema.length} fields)';
 }

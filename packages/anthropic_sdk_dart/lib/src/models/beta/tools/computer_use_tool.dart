@@ -117,7 +117,7 @@ class ComputerUseTool extends BuiltInTool {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
       enableZoom: json['enable_zoom'] as bool?,
     );
@@ -192,7 +192,7 @@ class ComputerUseTool extends BuiltInTool {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples) &&
+          listOfMapsDeepEqual(inputExamples, other.inputExamples) &&
           enableZoom == other.enableZoom;
 
   @override
@@ -205,7 +205,7 @@ class ComputerUseTool extends BuiltInTool {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
     enableZoom,
   );
 
@@ -215,5 +215,5 @@ class ComputerUseTool extends BuiltInTool {
       'displayHeightPx: $displayHeightPx, displayNumber: $displayNumber, '
       'cacheControl: $cacheControl, allowedCallers: $allowedCallers, '
       'deferLoading: $deferLoading, strict: $strict, '
-      'inputExamples: $inputExamples, enableZoom: $enableZoom)';
+      'inputExamples: ${inputExamples?.length}, enableZoom: $enableZoom)';
 }

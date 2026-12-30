@@ -58,8 +58,8 @@ bool mapsDeepEqual(Map<String, dynamic>? a, Map<String, dynamic>? b) {
 }
 
 bool _valuesDeepEqual(dynamic a, dynamic b) {
-  if (a is Map<String, dynamic> && b is Map<String, dynamic>) {
-    return mapsDeepEqual(a, b);
+  if (a is Map && b is Map) {
+    return mapsDeepEqual(a.cast<String, dynamic>(), b.cast<String, dynamic>());
   } else if (a is List && b is List) {
     return _listsDeepEqual(a, b);
   }
@@ -119,8 +119,8 @@ int mapDeepHashCode(Map<String, dynamic>? map) {
 }
 
 int _valueDeepHashCode(dynamic value) {
-  if (value is Map<String, dynamic>) {
-    return mapDeepHashCode(value);
+  if (value is Map) {
+    return mapDeepHashCode(value.cast<String, dynamic>());
   } else if (value is List) {
     return Object.hashAll(value.map(_valueDeepHashCode));
   }
@@ -156,3 +156,15 @@ dynamic _deepUnmodifiableValue(dynamic value) {
   }
   return value;
 }
+
+/// Detach a JSON object while preserving mutable tool arguments for callbacks.
+Map<String, dynamic> copyJsonObject(Object? value) => {
+  for (final entry in (value! as Map).entries)
+    entry.key as String: _copyJsonValue(entry.value),
+};
+
+Object? _copyJsonValue(Object? value) => switch (value) {
+  Map() => copyJsonObject(value),
+  List() => value.map(_copyJsonValue).toList(),
+  _ => value,
+};

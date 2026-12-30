@@ -786,7 +786,7 @@ class ToolUseInputBlock extends InputContentBlock {
     return ToolUseInputBlock(
       id: json['id'] as String,
       name: json['name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
       caller: json['caller'] != null
           ? ToolCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -842,18 +842,24 @@ class ToolUseInputBlock extends InputContentBlock {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
-          mapsEqual(input, other.input) &&
+          mapsDeepEqual(input, other.input) &&
           caller == other.caller &&
           cacheControl == other.cacheControl &&
           toolsetName == other.toolsetName;
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, mapHash(input), caller, cacheControl, toolsetName);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    mapDeepHashCode(input),
+    caller,
+    cacheControl,
+    toolsetName,
+  );
 
   @override
   String toString() =>
-      'ToolUseInputBlock(id: $id, name: $name, input: $input, '
+      'ToolUseInputBlock(id: $id, name: $name, input: ${input.length} fields, '
       'caller: $caller, cacheControl: $cacheControl, '
       'toolsetName: $toolsetName)';
 }
@@ -1517,7 +1523,7 @@ class ServerToolUseInputBlock extends InputContentBlock {
     return ServerToolUseInputBlock(
       id: json['id'] as String,
       name: json['name'] as String,
-      input: (json['input'] as Map).cast<String, dynamic>(),
+      input: copyJsonObject(json['input']),
       caller: json['caller'] != null
           ? ToolCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -1567,17 +1573,17 @@ class ServerToolUseInputBlock extends InputContentBlock {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
-          mapsEqual(input, other.input) &&
+          mapsDeepEqual(input, other.input) &&
           caller == other.caller &&
           cacheControl == other.cacheControl;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, mapHash(input), caller, cacheControl);
+      Object.hash(id, name, mapDeepHashCode(input), caller, cacheControl);
 
   @override
   String toString() =>
-      'ServerToolUseInputBlock(id: $id, name: $name, input: $input, '
+      'ServerToolUseInputBlock(id: $id, name: $name, input: ${input.length} fields, '
       'caller: $caller, cacheControl: $cacheControl)';
 }
 
@@ -1703,7 +1709,7 @@ class WebFetchToolResultInputBlock extends InputContentBlock {
   factory WebFetchToolResultInputBlock.fromJson(Map<String, dynamic> json) {
     return WebFetchToolResultInputBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
       caller: json['caller'] != null
           ? ToolCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -1749,18 +1755,18 @@ class WebFetchToolResultInputBlock extends InputContentBlock {
       other is WebFetchToolResultInputBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content) &&
+          mapsDeepEqual(content, other.content) &&
           caller == other.caller &&
           cacheControl == other.cacheControl;
 
   @override
   int get hashCode =>
-      Object.hash(toolUseId, mapHash(content), caller, cacheControl);
+      Object.hash(toolUseId, mapDeepHashCode(content), caller, cacheControl);
 
   @override
   String toString() =>
       'WebFetchToolResultInputBlock(toolUseId: $toolUseId, '
-      'content: $content, caller: $caller, cacheControl: $cacheControl)';
+      'content: ${content.length} fields, caller: $caller, cacheControl: $cacheControl)';
 }
 
 /// Code execution tool result block in input.
@@ -1788,7 +1794,7 @@ class CodeExecutionToolResultInputBlock extends InputContentBlock {
   ) {
     return CodeExecutionToolResultInputBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -1826,16 +1832,17 @@ class CodeExecutionToolResultInputBlock extends InputContentBlock {
       other is CodeExecutionToolResultInputBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content) &&
+          mapsDeepEqual(content, other.content) &&
           cacheControl == other.cacheControl;
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content), cacheControl);
+  int get hashCode =>
+      Object.hash(toolUseId, mapDeepHashCode(content), cacheControl);
 
   @override
   String toString() =>
       'CodeExecutionToolResultInputBlock(toolUseId: $toolUseId, '
-      'content: $content, cacheControl: $cacheControl)';
+      'content: ${content.length} fields, cacheControl: $cacheControl)';
 }
 
 /// Bash code execution tool result block in input.
@@ -1863,7 +1870,7 @@ class BashCodeExecutionToolResultInputBlock extends InputContentBlock {
   ) {
     return BashCodeExecutionToolResultInputBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -1901,16 +1908,17 @@ class BashCodeExecutionToolResultInputBlock extends InputContentBlock {
       other is BashCodeExecutionToolResultInputBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content) &&
+          mapsDeepEqual(content, other.content) &&
           cacheControl == other.cacheControl;
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content), cacheControl);
+  int get hashCode =>
+      Object.hash(toolUseId, mapDeepHashCode(content), cacheControl);
 
   @override
   String toString() =>
       'BashCodeExecutionToolResultInputBlock(toolUseId: $toolUseId, '
-      'content: $content, cacheControl: $cacheControl)';
+      'content: ${content.length} fields, cacheControl: $cacheControl)';
 }
 
 /// Text-editor code execution tool result block in input.
@@ -1938,7 +1946,7 @@ class TextEditorCodeExecutionToolResultInputBlock extends InputContentBlock {
   ) {
     return TextEditorCodeExecutionToolResultInputBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -1976,16 +1984,17 @@ class TextEditorCodeExecutionToolResultInputBlock extends InputContentBlock {
       other is TextEditorCodeExecutionToolResultInputBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content) &&
+          mapsDeepEqual(content, other.content) &&
           cacheControl == other.cacheControl;
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content), cacheControl);
+  int get hashCode =>
+      Object.hash(toolUseId, mapDeepHashCode(content), cacheControl);
 
   @override
   String toString() =>
       'TextEditorCodeExecutionToolResultInputBlock(toolUseId: $toolUseId, '
-      'content: $content, cacheControl: $cacheControl)';
+      'content: ${content.length} fields, cacheControl: $cacheControl)';
 }
 
 /// Tool-search tool result block in input.
@@ -2011,7 +2020,7 @@ class ToolSearchToolResultInputBlock extends InputContentBlock {
   factory ToolSearchToolResultInputBlock.fromJson(Map<String, dynamic> json) {
     return ToolSearchToolResultInputBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -2049,16 +2058,17 @@ class ToolSearchToolResultInputBlock extends InputContentBlock {
       other is ToolSearchToolResultInputBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content) &&
+          mapsDeepEqual(content, other.content) &&
           cacheControl == other.cacheControl;
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content), cacheControl);
+  int get hashCode =>
+      Object.hash(toolUseId, mapDeepHashCode(content), cacheControl);
 
   @override
   String toString() =>
       'ToolSearchToolResultInputBlock(toolUseId: $toolUseId, '
-      'content: $content, cacheControl: $cacheControl)';
+      'content: ${content.length} fields, cacheControl: $cacheControl)';
 }
 
 /// Container upload block in input.
@@ -2698,7 +2708,7 @@ class MCPToolUseInputBlock extends InputContentBlock {
       id: json['id'] as String,
       name: json['name'] as String,
       serverName: json['server_name'] as String,
-      input: (json['input'] as Map).cast<String, dynamic>(),
+      input: copyJsonObject(json['input']),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -2744,17 +2754,17 @@ class MCPToolUseInputBlock extends InputContentBlock {
           id == other.id &&
           name == other.name &&
           serverName == other.serverName &&
-          mapsEqual(input, other.input) &&
+          mapsDeepEqual(input, other.input) &&
           cacheControl == other.cacheControl;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, serverName, mapHash(input), cacheControl);
+      Object.hash(id, name, serverName, mapDeepHashCode(input), cacheControl);
 
   @override
   String toString() =>
       'MCPToolUseInputBlock(id: $id, name: $name, '
-      'serverName: $serverName, input: $input, '
+      'serverName: $serverName, input: ${input.length} fields, '
       'cacheControl: $cacheControl)';
 }
 

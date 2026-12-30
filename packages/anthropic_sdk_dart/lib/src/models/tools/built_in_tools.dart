@@ -384,7 +384,7 @@ class BashTool extends BuiltInTool {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -437,7 +437,7 @@ class BashTool extends BuiltInTool {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -446,14 +446,14 @@ class BashTool extends BuiltInTool {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'BashTool(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 // ============================================================================
@@ -511,7 +511,7 @@ class TextEditorTool20250124 extends TextEditorToolBase {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -564,7 +564,7 @@ class TextEditorTool20250124 extends TextEditorToolBase {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -573,14 +573,14 @@ class TextEditorTool20250124 extends TextEditorToolBase {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'TextEditorTool20250124(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 /// Text editor tool (version 2025-04-29).
@@ -627,7 +627,7 @@ class TextEditorTool20250429 extends TextEditorToolBase {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -680,7 +680,7 @@ class TextEditorTool20250429 extends TextEditorToolBase {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -689,14 +689,14 @@ class TextEditorTool20250429 extends TextEditorToolBase {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'TextEditorTool20250429(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 /// Text editor tool (version 2025-07-28, latest).
@@ -752,7 +752,7 @@ class TextEditorTool extends TextEditorToolBase {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -811,7 +811,7 @@ class TextEditorTool extends TextEditorToolBase {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -821,7 +821,7 @@ class TextEditorTool extends TextEditorToolBase {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
@@ -829,7 +829,7 @@ class TextEditorTool extends TextEditorToolBase {
       'TextEditorTool(type: $type, cacheControl: $cacheControl, '
       'maxCharacters: $maxCharacters, allowedCallers: $allowedCallers, '
       'deferLoading: $deferLoading, strict: $strict, '
-      'inputExamples: $inputExamples)';
+      'inputExamples: ${inputExamples?.length})';
 }
 
 // ============================================================================
@@ -1301,7 +1301,7 @@ class MemoryTool extends BuiltInTool {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -1327,7 +1327,7 @@ class MemoryTool extends BuiltInTool {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   /// Creates a copy with replaced values.
   MemoryTool copyWith({
@@ -1363,14 +1363,14 @@ class MemoryTool extends BuiltInTool {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'MemoryTool(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 /// Base class for tool search built-ins.

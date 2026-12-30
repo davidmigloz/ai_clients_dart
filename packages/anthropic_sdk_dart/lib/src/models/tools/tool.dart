@@ -75,7 +75,7 @@ class Tool {
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
       eagerInputStreaming: json['eager_input_streaming'] as bool?,
     );
@@ -148,7 +148,7 @@ class Tool {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples) &&
+          listOfMapsDeepEqual(inputExamples, other.inputExamples) &&
           eagerInputStreaming == other.eagerInputStreaming;
 
   @override
@@ -161,7 +161,7 @@ class Tool {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
     eagerInputStreaming,
   );
 
@@ -170,6 +170,6 @@ class Tool {
       'Tool(type: $type, name: $name, description: $description, '
       'inputSchema: $inputSchema, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples, '
+      'strict: $strict, inputExamples: ${inputExamples?.length}, '
       'eagerInputStreaming: $eagerInputStreaming)';
 }

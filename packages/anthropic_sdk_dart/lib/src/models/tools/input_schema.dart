@@ -57,9 +57,11 @@ class InputSchema {
     };
     return InputSchema(
       type: json['type'] as String? ?? 'object',
-      properties: json['properties'] as Map<String, dynamic>?,
-      required: (json['required'] as List?)?.cast<String>(),
-      extra: extraEntries.isEmpty ? null : extraEntries,
+      properties: json['properties'] == null
+          ? null
+          : copyJsonObject(json['properties']),
+      required: (json['required'] as List?)?.cast<String>().toList(),
+      extra: extraEntries.isEmpty ? null : copyJsonObject(extraEntries),
     );
   }
 
@@ -115,7 +117,7 @@ class InputSchema {
 
   @override
   String toString() =>
-      'InputSchema(type: $type, properties: $properties, '
-      'required: $required, '
+      'InputSchema(type: $type, properties: ${properties?.length}, '
+      'required: ${required?.length}, '
       'extra: ${extra != null ? '${extra!.length} entries' : null})';
 }
