@@ -109,7 +109,6 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
   /// Copies this value, retaining fields that are omitted.
   ResponseCompaction copyWith({
     String? id,
-    String? object,
     List<OutputItem>? output,
     int? createdAt,
     ResponseUsage? usage,
@@ -118,8 +117,8 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
     Object? serviceTier = unsetCopyWithValue,
   }) => ResponseCompaction(
     id: id ?? this.id,
-    object: object ?? this.object,
-    output: output ?? this.output,
+    object: object,
+    output: List.unmodifiable(output ?? this.output),
     createdAt: createdAt ?? this.createdAt,
     usage: usage ?? this.usage,
     image: identical(image, unsetCopyWithValue)
@@ -133,7 +132,6 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
         : serviceTier as String?,
     wire: editResponsesWire(this, {
       if (id != null) 'id',
-      if (object != null) 'object',
       if (output != null) 'output',
       if (createdAt != null) 'created_at',
       if (usage != null) 'usage',

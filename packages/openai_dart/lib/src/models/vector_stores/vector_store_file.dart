@@ -191,7 +191,7 @@ class VectorStoreFile {
       if (!identical(lastError, unsetCopyWithValue))
         'last_error': (lastError as VectorStoreFileError?)?.toJson(),
       if (!identical(attributes, unsetCopyWithValue))
-        'attributes': attributes as Map<String, Object>?,
+        'attributes': copyMapValue<Object>(attributes),
     };
     if (!identical(chunkingStrategy, unsetCopyWithValue)) {
       if (chunkingStrategy == null) {
@@ -284,30 +284,37 @@ class VectorStoreFileList {
 
   /// Copies this value, retaining fields that are omitted.
   VectorStoreFileList copyWith({
-    String? object,
     List<VectorStoreFile>? data,
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
     bool? hasMore,
-  }) => VectorStoreFileList(
-    object: object ?? this.object,
-    data: data ?? this.data,
-    firstId: identical(firstId, unsetCopyWithValue)
-        ? this.firstId
-        : firstId as String?,
-    lastId: identical(lastId, unsetCopyWithValue)
-        ? this.lastId
-        : lastId as String?,
-    hasMore: hasMore ?? this.hasMore,
-    rawJson: Map.unmodifiable({
-      for (final e in rawJson.entries)
-        if ((e.key != 'data' || data == null) &&
-            (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
-            (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
-            (e.key != 'has_more' || hasMore == null))
-          e.key: e.value,
-    }),
-  );
+  }) {
+    final copy = VectorStoreFileList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      rawJson: Map.unmodifiable({
+        for (final e in rawJson.entries)
+          if ((e.key != 'data' || data == null) &&
+              (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
+              (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
+              (e.key != 'has_more' || hasMore == null))
+            e.key: e.value,
+      }),
+    );
+    validateResponseCursor(
+      copy.hasMore,
+      copy.lastId,
+      'VectorStoreFileList.last_id',
+    );
+    return copy;
+  }
 }
 
 /// A request to create a vector store file.
@@ -389,8 +396,10 @@ class CreateVectorStoreFileRequest {
         sendNullAttributes == true && identical(attributes, unsetCopyWithValue)
         ? null
         : identical(attributes, unsetCopyWithValue)
-        ? this.attributes
-        : attributes as Map<String, Object>?,
+        ? this.attributes == null
+              ? null
+              : Map<String, Object>.unmodifiable(this.attributes!)
+        : copyMapValue<Object>(attributes),
     sendNullAttributes:
         sendNullAttributes ??
         (identical(attributes, unsetCopyWithValue)
@@ -452,15 +461,12 @@ class DeleteVectorStoreFileResponse {
       'DeleteVectorStoreFileResponse(id: $id, deleted: $deleted)';
 
   /// Copies this value, retaining fields that are omitted.
-  DeleteVectorStoreFileResponse copyWith({
-    String? id,
-    String? object,
-    bool? deleted,
-  }) => DeleteVectorStoreFileResponse(
-    id: id ?? this.id,
-    object: object ?? this.object,
-    deleted: deleted ?? this.deleted,
-  );
+  DeleteVectorStoreFileResponse copyWith({String? id, bool? deleted}) =>
+      DeleteVectorStoreFileResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+      );
 }
 
 /// Vector store file status values.

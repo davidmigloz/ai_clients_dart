@@ -1,7 +1,202 @@
+import 'dart:typed_data';
+
 import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('stored custom results keep provider fields out of requests', () {
+    final data = {
+      'type': 'custom_tool_call_output',
+      'id': 'r',
+      'call_id': 'call',
+      'output': 'yes',
+      'caller': null,
+      'status': 'future',
+      'created_by': {'agent': 'x'},
+      'extension': [1],
+    };
+    final result = Item.fromResourceJson(data) as CustomToolCallOutputInputItem;
+    expect(result.copyWith().toJson(), data);
+    expect(result.copyWith(callId: 'edited').toJson(), {
+      ...data,
+      'call_id': 'edited',
+    });
+    expect(
+      result.copyWith(status: null, createdBy: null).toJson(),
+      {...data}
+        ..remove('status')
+        ..remove('created_by'),
+    );
+    expect(result.toInputJson(), {
+      'type': 'custom_tool_call_output',
+      'id': 'r',
+      'call_id': 'call',
+      'output': 'yes',
+    });
+    for (final key in ['call_id', 'output', 'type']) {
+      expect(
+        () => CustomToolCallOutputInputItem.fromJson({...data, key: null}),
+        throwsFormatException,
+      );
+    }
+  });
+  test('typed page copies keep continuation and collection invariants', () {
+    final raw = {
+      'object': 'list',
+      'data': <Object>[],
+      'has_more': true,
+      'last_id': 'f',
+      'first_id': 'f',
+    };
+    final files = FileList.fromJson(raw);
+    final list = <FileObject>[];
+    final page = files.copyWith(data: list);
+    expect(page.data.clear, throwsUnsupportedError);
+    expect(identical(list, page.data), isFalse);
+    expect(() => files.copyWith(lastId: null), throwsFormatException);
+    expect(() => files.copyWith(hasMore: null), throwsFormatException);
+    expect(
+      () => VectorStoreList.fromJson(raw).copyWith(lastId: ' '),
+      throwsFormatException,
+    );
+    expect(
+      () => VectorStoreFileList.fromJson(raw).copyWith(lastId: null),
+      throwsFormatException,
+    );
+    expect(
+      () => ThreadItemList.fromJson(raw).copyWith(lastId: null),
+      throwsFormatException,
+    );
+    expect(
+      () => ChatkitThreadList.fromJson(raw).copyWith(lastId: null),
+      throwsFormatException,
+    );
+    final WorkloadIdentityCursorPage<WorkloadIdentityProvider> providers =
+        WorkloadIdentityCursorPage<WorkloadIdentityProvider>.fromJson({
+          ...raw,
+          'future': 1,
+        }, WorkloadIdentityProvider.fromJson).copyWith();
+    expect(providers.toJson()['future'], 1);
+    expect(() => providers.copyWith(lastId: null), throwsFormatException);
+    final AgentStorePage<AgentStore> stores =
+        AgentStorePage<AgentStore>.fromJson(const {
+          'object': 'page',
+          'data': <Object>[],
+          'has_more': true,
+          'next': 'a',
+        }, AgentStore.fromJson).copyWith();
+    expect(() => stores.copyWith(next: null), throwsFormatException);
+  });
+  test('copied requests detach buffers and collection literals', () {
+    final bytes = Uint8List.fromList([42]);
+    final part = AddUploadPartRequest(data: bytes).copyWith();
+    bytes[0] = 255;
+    expect(part.data.first, 42);
+    expect(() => part.data[0] = 1, throwsUnsupportedError);
+    final ids = ['one'];
+    final metadata = {'a': 'b'};
+    final completed = CompleteUploadRequest(partIds: ids).copyWith();
+    final vector = CreateVectorStoreRequest(
+      fileIds: ids,
+      metadata: metadata,
+    ).copyWith();
+    ids.clear();
+    metadata.clear();
+    expect(completed.partIds, ['one']);
+    expect(vector.metadata, {'a': 'b'});
+    expect(vector.fileIds, ['one']);
+    expect(vector.copyWith(fileIds: [], metadata: {}).metadata, isEmpty);
+    expect(AgentStoreRequest().copyWith(metadata: {}).metadata, isEmpty);
+    expect(
+      UpdateOrganizationTextWatermarkingRequest()
+          .copyWith(enabledModelIds: [])
+          .enabledModelIds,
+      isEmpty,
+    );
+    expect(() => vector.copyWith(fileIds: [1]), throwsArgumentError);
+    final variables = {
+      'v': [1],
+    };
+    final workflow = const ChatkitWorkflow(
+      id: 'w',
+    ).copyWith(stateVariables: variables);
+    final schema = const JsonSchemaFormat(
+      name: 'schema',
+      schema: {},
+    ).copyWith(schema: variables);
+    variables['v']!.clear();
+    expect(workflow.stateVariables!['v'], [1]);
+    expect(schema.schema['v'], [1]);
+    final frames = [const VideoFrame(timestampSeconds: 1)];
+    expect(
+      VideoMedia(
+        frames: frames,
+      ).copyWith(frames: frames.where((_) => true)).frames,
+      frames,
+    );
+  });
+  test(
+    'credential clears reject conflicts and webhook edits retain siblings',
+    () {
+      final settings = CreateProjectServiceAccountApiKeyRequest();
+      expect(
+        () => settings.copyWith(
+          expiresInSeconds: 120,
+          clearExpiresInSeconds: true,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => settings.copyWith(
+          spendLimit: ProjectKeySpendLimit(thresholdAmount: 100),
+          clearSpendLimit: true,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        settings
+            .copyWith(expiresInSeconds: 120)
+            .copyWith(clearExpiresInSeconds: true)
+            .toJson(),
+        {'expires_in_seconds': null},
+      );
+      final data = {
+        'webhook': {'enabled': false, 'future': 42},
+        'ext': 1,
+      };
+      expect(
+        HealthAlertNotifications.fromJson(
+          data,
+        ).copyWith(webhookEnabled: true).toJson(),
+        {
+          'webhook': {'enabled': true, 'future': 42},
+          'ext': 1,
+        },
+      );
+    },
+  );
+  test(
+    'assigning current enum fallback retains the original upload tokens',
+    () {
+      final data = {
+        'id': 'f',
+        'object': 'upload',
+        'filename': 'f.txt',
+        'bytes': 123,
+        'created_at': 1,
+        'purpose': 'future',
+        'status': 'future_complete',
+      };
+      final upload = Upload.fromJson(data);
+      expect(
+        upload
+            .copyWith(purpose: upload.purpose, status: upload.status)
+            .toJson(),
+        data,
+      );
+    },
+  );
+
   test(
     'generated images preserve descriptive metadata but validate payloads',
     () {

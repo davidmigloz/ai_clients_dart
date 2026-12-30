@@ -366,7 +366,7 @@ final class UpdateWorkloadIdentityFederationRuleRequest extends AdminJsonValue {
         : description as String?,
     attributeMatchers: identical(attributeMatchers, unsetCopyWithValue)
         ? this.attributeMatchers
-        : attributeMatchers as Map<String, Object>?,
+        : copyMapValue<Object>(attributeMatchers),
     permissions: identical(permissions, unsetCopyWithValue)
         ? this.permissions
         : permissions as WorkloadIdentityPermissions?,

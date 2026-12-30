@@ -58,9 +58,11 @@ other checks.
   allOf clause requires id. See live_replay_alignment_test.dart.
 
   The #820 model copy changes remove 123 missing method occurrences and
-  the ChatSessionStatus fallback finding. The 32 narrower reference findings
+  the ChatSessionStatus fallback finding. The 50 narrower copy reference findings
   concern fixed tags or units, nested webhook/email settings and flattened
-  ranking options (2,109 errors). See copy_alignment_test.dart and
+  ranking options. Two custom result deserializer references leave and
+  two serializer references enter as the projection delegates to _typedJson
+  (2,127 errors). See copy_alignment_test.dart and
   chatkit_contract_test.dart, including edits after null and nested replay.
 
 ## Manifest decisions

@@ -258,30 +258,37 @@ class VectorStoreList {
 
   /// Copies this value, retaining fields that are omitted.
   VectorStoreList copyWith({
-    String? object,
     List<VectorStore>? data,
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
     bool? hasMore,
-  }) => VectorStoreList(
-    object: object ?? this.object,
-    data: data ?? this.data,
-    firstId: identical(firstId, unsetCopyWithValue)
-        ? this.firstId
-        : firstId as String?,
-    lastId: identical(lastId, unsetCopyWithValue)
-        ? this.lastId
-        : lastId as String?,
-    hasMore: hasMore ?? this.hasMore,
-    rawJson: Map.unmodifiable({
-      for (final e in rawJson.entries)
-        if ((e.key != 'data' || data == null) &&
-            (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
-            (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
-            (e.key != 'has_more' || hasMore == null))
-          e.key: e.value,
-    }),
-  );
+  }) {
+    final copy = VectorStoreList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      rawJson: Map.unmodifiable({
+        for (final e in rawJson.entries)
+          if ((e.key != 'data' || data == null) &&
+              (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
+              (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
+              (e.key != 'has_more' || hasMore == null))
+            e.key: e.value,
+      }),
+    );
+    validateResponseCursor(
+      copy.hasMore,
+      copy.lastId,
+      'VectorStoreList.last_id',
+    );
+    return copy;
+  }
 }
 
 /// A request to create a vector store.
@@ -392,8 +399,10 @@ class CreateVectorStoreRequest {
     bool? sendNullMetadata,
   }) => CreateVectorStoreRequest(
     fileIds: identical(fileIds, unsetCopyWithValue)
-        ? this.fileIds
-        : fileIds as List<String>?,
+        ? this.fileIds == null
+              ? null
+              : List<String>.unmodifiable(this.fileIds!)
+        : copyListValue<String>(fileIds),
     name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
     description: identical(description, unsetCopyWithValue)
         ? this.description
@@ -408,8 +417,10 @@ class CreateVectorStoreRequest {
         sendNullMetadata == true && identical(metadata, unsetCopyWithValue)
         ? null
         : identical(metadata, unsetCopyWithValue)
-        ? this.metadata
-        : metadata as Map<String, String>?,
+        ? this.metadata == null
+              ? null
+              : Map<String, String>.unmodifiable(this.metadata!)
+        : copyMapValue<String>(metadata),
     sendNullMetadata:
         sendNullMetadata ??
         (identical(metadata, unsetCopyWithValue)
@@ -518,8 +529,10 @@ class ModifyVectorStoreRequest {
     metadata: clearMetadata == true && identical(metadata, unsetCopyWithValue)
         ? null
         : identical(metadata, unsetCopyWithValue)
-        ? this.metadata
-        : metadata as Map<String, String>?,
+        ? this.metadata == null
+              ? null
+              : Map<String, String>.unmodifiable(this.metadata!)
+        : copyMapValue<String>(metadata),
     clearName:
         clearName ??
         (identical(name, unsetCopyWithValue) ? this.clearName : name == null),
@@ -588,15 +601,12 @@ class DeleteVectorStoreResponse {
   String toString() => 'DeleteVectorStoreResponse(id: $id, deleted: $deleted)';
 
   /// Copies this value, retaining fields that are omitted.
-  DeleteVectorStoreResponse copyWith({
-    String? id,
-    String? object,
-    bool? deleted,
-  }) => DeleteVectorStoreResponse(
-    id: id ?? this.id,
-    object: object ?? this.object,
-    deleted: deleted ?? this.deleted,
-  );
+  DeleteVectorStoreResponse copyWith({String? id, bool? deleted}) =>
+      DeleteVectorStoreResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+      );
 }
 
 /// File counts by status in a vector store.

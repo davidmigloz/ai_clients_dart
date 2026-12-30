@@ -487,7 +487,7 @@ final class UpdateOrganizationTextWatermarkingRequest extends AdminJsonValue {
   }) => UpdateOrganizationTextWatermarkingRequest(
     enabledModelIds: identical(enabledModelIds, unsetCopyWithValue)
         ? this.enabledModelIds
-        : enabledModelIds as List<String>?,
+        : copyListValue<String>(enabledModelIds),
   );
 }
 
@@ -560,7 +560,7 @@ final class UpdateProjectTextWatermarkingRequest extends AdminJsonValue {
         : source as ProjectTextWatermarkingSource?,
     enabledModelIds: identical(enabledModelIds, unsetCopyWithValue)
         ? this.enabledModelIds
-        : enabledModelIds as List<String>?,
+        : copyListValue<String>(enabledModelIds),
   );
 }
 

@@ -115,6 +115,12 @@ final class CreateProjectServiceAccountApiKeyRequest extends AdminJsonValue {
 
   @override
   void validate() {
+    if ((clearExpiresInSeconds && expiresInSeconds != null) ||
+        (clearSpendLimit && spendLimit != null)) {
+      throw const FormatException(
+        'Cannot supply and clear the same key setting',
+      );
+    }
     final expiry = expiresInSeconds;
     if (!clearExpiresInSeconds &&
         expiry != null &&
@@ -149,7 +155,7 @@ final class CreateProjectServiceAccountApiKeyRequest extends AdminJsonValue {
     name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
     scopes: identical(scopes, unsetCopyWithValue)
         ? this.scopes
-        : scopes as List<String>?,
+        : copyListValue<String>(scopes),
     expiresInSeconds:
         clearExpiresInSeconds == true &&
             identical(expiresInSeconds, unsetCopyWithValue)

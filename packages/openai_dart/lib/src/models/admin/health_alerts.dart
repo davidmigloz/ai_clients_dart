@@ -320,7 +320,11 @@ final class HealthAlertNotifications extends _HealthValue {
     if (removeWebhookEnabled) {
       edited.remove('webhook');
     } else if (webhookEnabled != null) {
-      edited['webhook'] = {'enabled': webhookEnabled};
+      edited['webhook'] = {
+        if (rawJson['webhook'] case final Map<String, dynamic> original)
+          ...original,
+        'enabled': webhookEnabled,
+      };
     }
     if (removeEmail) {
       edited.remove('email');

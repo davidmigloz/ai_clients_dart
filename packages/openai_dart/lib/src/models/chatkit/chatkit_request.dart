@@ -155,9 +155,12 @@ class WorkflowParam {
     version: identical(version, unsetCopyWithValue)
         ? this.version
         : version as String?,
-    stateVariables: identical(stateVariables, unsetCopyWithValue)
+    stateVariables: switch (identical(stateVariables, unsetCopyWithValue)
         ? this.stateVariables
-        : stateVariables as Map<String, dynamic>?,
+        : copyMapValue<dynamic>(stateVariables)) {
+      null => null,
+      final v => freezeJsonObject(v),
+    },
     tracing: identical(tracing, unsetCopyWithValue)
         ? this.tracing
         : tracing as TracingParam?,

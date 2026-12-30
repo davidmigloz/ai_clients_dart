@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
+import '../../common/json_helpers.dart';
 import 'verbosity.dart';
 
 /// Configuration for text output.
@@ -182,7 +183,7 @@ class JsonSchemaFormat extends TextFormat {
     description: identical(description, unsetCopyWithValue)
         ? this.description
         : description as String?,
-    schema: schema ?? this.schema,
+    schema: freezeJsonObject(schema ?? this.schema),
     strict: identical(strict, unsetCopyWithValue)
         ? this.strict
         : strict as bool?,

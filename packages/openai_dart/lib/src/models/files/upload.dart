@@ -265,7 +265,6 @@ class Upload {
   /// Copies this value, retaining fields that are omitted.
   Upload copyWith({
     String? id,
-    String? object,
     int? bytes,
     int? createdAt,
     String? filename,
@@ -275,7 +274,7 @@ class Upload {
     Object? file = unsetCopyWithValue,
   }) => Upload(
     id: id ?? this.id,
-    object: object ?? this.object,
+    object: object,
     bytes: bytes ?? this.bytes,
     createdAt: createdAt ?? this.createdAt,
     filename: filename ?? this.filename,
@@ -291,8 +290,10 @@ class Upload {
             (e.key != 'bytes' || bytes == null) &&
             (e.key != 'created_at' || createdAt == null) &&
             (e.key != 'filename' || filename == null) &&
-            (e.key != 'purpose' || purpose == null) &&
-            (e.key != 'status' || status == null) &&
+            (e.key != 'purpose' ||
+                purpose == null ||
+                purpose == this.purpose) &&
+            (e.key != 'status' || status == null || status == this.status) &&
             (e.key != 'expires_at' ||
                 identical(expiresAt, unsetCopyWithValue)) &&
             (e.key != 'file' || identical(file, unsetCopyWithValue)))
@@ -326,8 +327,9 @@ class AddUploadPartRequest {
   String toString() => 'AddUploadPartRequest(${data.length} bytes)';
 
   /// Copies this value, retaining fields that are omitted.
-  AddUploadPartRequest copyWith({Uint8List? data}) =>
-      AddUploadPartRequest(data: data ?? this.data);
+  AddUploadPartRequest copyWith({Uint8List? data}) => AddUploadPartRequest(
+    data: Uint8List.fromList(data ?? this.data).asUnmodifiableView(),
+  );
 }
 
 /// An upload part.
@@ -386,17 +388,13 @@ class UploadPart {
   String toString() => 'UploadPart(id: $id)';
 
   /// Copies this value, retaining fields that are omitted.
-  UploadPart copyWith({
-    String? id,
-    String? object,
-    int? createdAt,
-    String? uploadId,
-  }) => UploadPart(
-    id: id ?? this.id,
-    object: object ?? this.object,
-    createdAt: createdAt ?? this.createdAt,
-    uploadId: uploadId ?? this.uploadId,
-  );
+  UploadPart copyWith({String? id, int? createdAt, String? uploadId}) =>
+      UploadPart(
+        id: id ?? this.id,
+        object: object,
+        createdAt: createdAt ?? this.createdAt,
+        uploadId: uploadId ?? this.uploadId,
+      );
 }
 
 /// A request to complete an upload.
@@ -444,7 +442,7 @@ class CompleteUploadRequest {
     List<String>? partIds,
     Object? md5 = unsetCopyWithValue,
   }) => CompleteUploadRequest(
-    partIds: partIds ?? this.partIds,
+    partIds: List.unmodifiable(partIds ?? this.partIds),
     md5: identical(md5, unsetCopyWithValue) ? this.md5 : md5 as String?,
   );
 }

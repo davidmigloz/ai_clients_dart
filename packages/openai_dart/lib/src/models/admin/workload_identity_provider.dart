@@ -259,7 +259,9 @@ final class CreateWorkloadIdentityProviderRequest extends AdminJsonValue {
     attributeTransformations:
         identical(attributeTransformations, unsetCopyWithValue)
         ? this.attributeTransformations
-        : attributeTransformations as List<WorkloadIdentityTransformation>?,
+        : copyListValue<WorkloadIdentityTransformation>(
+            attributeTransformations,
+          ),
     enabled: identical(enabled, unsetCopyWithValue)
         ? this.enabled
         : enabled as bool?,
@@ -410,7 +412,9 @@ final class UpdateWorkloadIdentityProviderRequest extends AdminJsonValue {
     attributeTransformations:
         identical(attributeTransformations, unsetCopyWithValue)
         ? this.attributeTransformations
-        : attributeTransformations as List<WorkloadIdentityTransformation>?,
+        : copyListValue<WorkloadIdentityTransformation>(
+            attributeTransformations,
+          ),
     enabled: identical(enabled, unsetCopyWithValue)
         ? this.enabled
         : enabled as bool?,

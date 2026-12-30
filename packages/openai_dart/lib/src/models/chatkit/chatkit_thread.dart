@@ -114,14 +114,13 @@ class ChatkitThread {
   /// Copies this value, retaining fields that are omitted.
   ChatkitThread copyWith({
     String? id,
-    String? object,
     int? createdAt,
     Object? title = unsetCopyWithValue,
     ChatkitThreadStatus? status,
     String? user,
   }) => ChatkitThread(
     id: id ?? this.id,
-    object: object ?? this.object,
+    object: object,
     createdAt: createdAt ?? this.createdAt,
     title: identical(title, unsetCopyWithValue) ? this.title : title as String?,
     status: status ?? this.status,
@@ -247,23 +246,30 @@ class ChatkitThreadList {
 
   /// Copies this value, retaining fields that are omitted.
   ChatkitThreadList copyWith({
-    String? object,
     List<ChatkitThread>? data,
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
     bool? hasMore,
-  }) => ChatkitThreadList(
-    object: object ?? this.object,
-    data: data ?? this.data,
-    firstId: identical(firstId, unsetCopyWithValue)
-        ? this.firstId
-        : firstId as String?,
-    lastId: identical(lastId, unsetCopyWithValue)
-        ? this.lastId
-        : lastId as String?,
-    hasMore: hasMore ?? this.hasMore,
-    additionalProperties: additionalProperties,
-  );
+  }) {
+    final copy = ChatkitThreadList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      additionalProperties: additionalProperties,
+    );
+    validateResponseCursor(
+      copy.hasMore,
+      copy.lastId,
+      'ChatkitThreadList.last_id',
+    );
+    return copy;
+  }
 }
 
 /// The response from deleting a ChatKit thread.
@@ -334,16 +340,13 @@ class DeleteChatkitThreadResponse {
       'DeleteChatkitThreadResponse(id: $id, deleted: $deleted)';
 
   /// Copies this value, retaining fields that are omitted.
-  DeleteChatkitThreadResponse copyWith({
-    String? id,
-    String? object,
-    bool? deleted,
-  }) => DeleteChatkitThreadResponse(
-    id: id ?? this.id,
-    object: object ?? this.object,
-    deleted: deleted ?? this.deleted,
-    additionalProperties: additionalProperties,
-  );
+  DeleteChatkitThreadResponse copyWith({String? id, bool? deleted}) =>
+      DeleteChatkitThreadResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+        additionalProperties: additionalProperties,
+      );
 }
 
 /// Thread status.

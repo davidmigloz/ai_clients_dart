@@ -133,7 +133,7 @@ final class ApplyPatchTool extends ResponseTool {
         ? null
         : identical(allowedCallers, unsetCopyWithValue)
         ? this.allowedCallers
-        : allowedCallers as List<CallableToolAllowedCaller>?,
+        : copyListValue<CallableToolAllowedCaller>(allowedCallers),
     sendNullAllowedCallers:
         sendNullAllowedCallers ??
         (identical(allowedCallers, unsetCopyWithValue)

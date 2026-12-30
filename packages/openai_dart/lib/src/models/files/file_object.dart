@@ -134,7 +134,6 @@ class FileObject {
   /// Copies this value, retaining fields that are omitted.
   FileObject copyWith({
     String? id,
-    String? object,
     Object? bytes = unsetCopyWithValue,
     int? createdAt,
     String? filename,
@@ -144,7 +143,7 @@ class FileObject {
     Object? expiresAt = unsetCopyWithValue,
   }) => FileObject(
     id: id ?? this.id,
-    object: object ?? this.object,
+    object: object,
     bytes: identical(bytes, unsetCopyWithValue) ? this.bytes : bytes as int?,
     createdAt: createdAt ?? this.createdAt,
     filename: filename ?? this.filename,
@@ -164,7 +163,9 @@ class FileObject {
             (e.key != 'bytes' || identical(bytes, unsetCopyWithValue)) &&
             (e.key != 'created_at' || createdAt == null) &&
             (e.key != 'filename' || filename == null) &&
-            (e.key != 'purpose' || purpose == null) &&
+            (e.key != 'purpose' ||
+                purpose == null ||
+                purpose == this.purpose) &&
             (e.key != 'status' || identical(status, unsetCopyWithValue)) &&
             (e.key != 'status_details' ||
                 identical(statusDetails, unsetCopyWithValue)) &&
@@ -262,32 +263,42 @@ class FileList {
 
   /// Copies this value, retaining fields that are omitted.
   FileList copyWith({
-    String? object,
     List<FileObject>? data,
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
     Object? hasMore = unsetCopyWithValue,
-  }) => FileList(
-    object: object ?? this.object,
-    data: data ?? this.data,
-    firstId: identical(firstId, unsetCopyWithValue)
-        ? this.firstId
-        : firstId as String?,
-    lastId: identical(lastId, unsetCopyWithValue)
-        ? this.lastId
-        : lastId as String?,
-    hasMore: identical(hasMore, unsetCopyWithValue)
-        ? this.hasMore
-        : hasMore as bool?,
-    rawJson: Map.unmodifiable({
-      for (final e in rawJson.entries)
-        if ((e.key != 'data' || data == null) &&
-            (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
-            (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
-            (e.key != 'has_more' || identical(hasMore, unsetCopyWithValue)))
-          e.key: e.value,
-    }),
-  );
+  }) {
+    final copy = FileList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: identical(hasMore, unsetCopyWithValue)
+          ? this.hasMore
+          : hasMore as bool?,
+      rawJson: Map.unmodifiable({
+        for (final e in rawJson.entries)
+          if ((e.key != 'data' || data == null) &&
+              (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
+              (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
+              (e.key != 'has_more' || identical(hasMore, unsetCopyWithValue)))
+            e.key: e.value,
+      }),
+    );
+    if (copy.hasMore == null &&
+        (copy.firstId != null ||
+            copy.lastId != null ||
+            copy.rawJson.containsKey('first_id') ||
+            copy.rawJson.containsKey('last_id'))) {
+      throw const FormatException('FileList.has_more is required with cursors');
+    }
+    validateResponseCursor(copy.hasMore, copy.lastId, 'FileList.last_id');
+    return copy;
+  }
 }
 
 /// The response from deleting a file.
@@ -340,10 +351,10 @@ class DeleteFileResponse {
   String toString() => 'DeleteFileResponse(id: $id, deleted: $deleted)';
 
   /// Copies this value, retaining fields that are omitted.
-  DeleteFileResponse copyWith({String? id, String? object, bool? deleted}) =>
+  DeleteFileResponse copyWith({String? id, bool? deleted}) =>
       DeleteFileResponse(
         id: id ?? this.id,
-        object: object ?? this.object,
+        object: object,
         deleted: deleted ?? this.deleted,
       );
 }

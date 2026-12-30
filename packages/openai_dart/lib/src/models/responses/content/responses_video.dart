@@ -514,7 +514,7 @@ final class VideoMedia extends ResponsesWireData with ResponsesWireValue {
   }) => VideoMedia(
     frames: identical(frames, unsetCopyWithValue)
         ? this.frames
-        : frames as List<VideoFrame>?,
+        : copyListValue<VideoFrame>(frames),
     audio: identical(audio, unsetCopyWithValue)
         ? this.audio
         : audio as VideoAudio?,

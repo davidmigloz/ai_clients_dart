@@ -111,7 +111,7 @@ final class LiveMCPToolFilter extends LiveMCPAllowedTools {
   }) => LiveMCPToolFilter(
     toolNames: identical(toolNames, liveUnset)
         ? this.toolNames
-        : toolNames as List<String>?,
+        : copyListValue<String>(toolNames),
     readOnly: identical(readOnly, liveUnset)
         ? this.readOnly
         : readOnly as bool?,

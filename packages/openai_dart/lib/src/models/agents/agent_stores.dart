@@ -69,7 +69,7 @@ final class AgentStoreRequest extends AgentJsonModel {
     name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
     metadata: identical(metadata, unsetCopyWithValue)
         ? this.metadata
-        : metadata as Map<String, String>?,
+        : copyMapValue<String>(metadata),
   );
 }
 
@@ -135,7 +135,7 @@ final class AgentStore extends AgentJsonModel {
     name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
     metadata: identical(metadata, unsetCopyWithValue)
         ? this.metadata
-        : metadata as Map<String, String>?,
+        : copyMapValue<String>(metadata),
     rawJson: Map.unmodifiable({
       for (final e in rawJson.entries)
         if ((e.key != 'id' || id == null) &&
@@ -155,7 +155,9 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
     required Iterable<T> data,
     required this.next,
     required this.hasMore,
-  }) : data = List.unmodifiable(data);
+  }) : data = List.unmodifiable(data) {
+    validateResponseCursor(hasMore, next, 'AgentStorePage.next');
+  }
 
   /// Original response fields, including provider extensions.
   final Map<String, dynamic> rawJson;
@@ -193,11 +195,11 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
   };
 
   /// Copies this value, retaining fields that are omitted.
-  AgentStorePage copyWith({
+  AgentStorePage<T> copyWith({
     List<T>? data,
     Object? next = unsetCopyWithValue,
     bool? hasMore,
-  }) => AgentStorePage(
+  }) => AgentStorePage<T>(
     data: data ?? this.data,
     next: identical(next, unsetCopyWithValue) ? this.next : next as String?,
     hasMore: hasMore ?? this.hasMore,

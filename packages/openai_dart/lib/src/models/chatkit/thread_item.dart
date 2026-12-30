@@ -226,23 +226,26 @@ class ThreadItemList {
 
   /// Copies this value, retaining fields that are omitted.
   ThreadItemList copyWith({
-    String? object,
     List<ThreadItem>? data,
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
     bool? hasMore,
-  }) => ThreadItemList(
-    object: object ?? this.object,
-    data: data ?? this.data,
-    firstId: identical(firstId, unsetCopyWithValue)
-        ? this.firstId
-        : firstId as String?,
-    lastId: identical(lastId, unsetCopyWithValue)
-        ? this.lastId
-        : lastId as String?,
-    hasMore: hasMore ?? this.hasMore,
-    additionalProperties: additionalProperties,
-  );
+  }) {
+    final copy = ThreadItemList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      additionalProperties: additionalProperties,
+    );
+    validateResponseCursor(copy.hasMore, copy.lastId, 'ThreadItemList.last_id');
+    return copy;
+  }
 }
 
 typedef _Json = Map<String, dynamic>;

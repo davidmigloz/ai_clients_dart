@@ -159,10 +159,15 @@ bool responseHasMore(
 }) {
   final more = requireJsonBool(json['has_more'], '$model.has_more');
   final token = optionalJsonString(json, cursor, model, nullable: true);
-  if (more && (token == null || token.trim().isEmpty)) {
-    throw FormatException('$model.$cursor: required when has_more is true');
-  }
+  validateResponseCursor(more, token, '$model.$cursor');
   return more;
+}
+
+/// Enforces the same forward continuation contract after local edits.
+void validateResponseCursor(bool? more, String? token, String field) {
+  if (more == true && (token == null || token.trim().isEmpty)) {
+    throw FormatException('$field: required when has_more is true');
+  }
 }
 
 /// Reads descriptive metadata without forcing a cast on later access.

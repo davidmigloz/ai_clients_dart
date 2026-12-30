@@ -177,7 +177,6 @@ class ChatSession {
   /// Copies this value, retaining fields that are omitted.
   ChatSession copyWith({
     String? id,
-    String? object,
     int? expiresAt,
     String? clientSecret,
     ChatkitWorkflow? workflow,
@@ -188,7 +187,7 @@ class ChatSession {
     ChatSessionChatkitConfiguration? chatkitConfiguration,
   }) => ChatSession(
     id: id ?? this.id,
-    object: object ?? this.object,
+    object: object,
     expiresAt: expiresAt ?? this.expiresAt,
     clientSecret: clientSecret ?? this.clientSecret,
     workflow: workflow ?? this.workflow,
@@ -289,9 +288,12 @@ class ChatkitWorkflow {
     version: identical(version, unsetCopyWithValue)
         ? this.version
         : version as String?,
-    stateVariables: identical(stateVariables, unsetCopyWithValue)
+    stateVariables: switch (identical(stateVariables, unsetCopyWithValue)
         ? this.stateVariables
-        : stateVariables as Map<String, dynamic>?,
+        : copyMapValue<dynamic>(stateVariables)) {
+      null => null,
+      final v => freezeJsonObject(v),
+    },
     tracing: identical(tracing, unsetCopyWithValue)
         ? this.tracing
         : tracing as ChatkitWorkflowTracing?,
