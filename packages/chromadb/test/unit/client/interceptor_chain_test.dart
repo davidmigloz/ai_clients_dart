@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 
 import 'package:chromadb/src/client/interceptor_chain.dart';
 import 'package:chromadb/src/interceptors/interceptor.dart';
@@ -88,7 +88,7 @@ void main() {
 
       test('passes abortTrigger to context', () async {
         RequestContext? capturedContext;
-        final abortTrigger = Future<void>.value();
+        final abortTrigger = Completer<void>().future;
 
         final chain = InterceptorChain(
           interceptors: [
