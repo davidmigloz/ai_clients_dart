@@ -73,10 +73,6 @@ void main() {
     });
 
     group('error handling', () {
-      // Note: On IO platforms, HttpDate.parse throws HttpException.
-      // On web platforms, our implementation throws FormatException.
-      // Both are Exceptions, so we test for that common base.
-
       test('throws exception for empty string', () {
         expect(() => parseHttpDate(''), throwsException);
       });

@@ -300,6 +300,34 @@ void main() {
         );
       });
 
+      test(
+        'interrupted 429 keeps the retry hint in the direct helper',
+        () async {
+          resource = createResource();
+          final request = http.Request(
+            'POST',
+            Uri.parse('https://example.test/api/chat'),
+          );
+          when(() => mockHttpClient.send(any())).thenAnswer(
+            (_) async => http.StreamedResponse(
+              Stream<List<int>>.error(http.ClientException('broken')),
+              429,
+              headers: {'retry-after': '30'},
+            ),
+          );
+          await expectLater(
+            resource.sendStreamingRequest(request, requestId: 'test-id'),
+            throwsA(
+              isA<RateLimitException>().having(
+                (e) => e.retryAfter,
+                'deadline',
+                isNotNull,
+              ),
+            ),
+          );
+        },
+      );
+
       test('throws RateLimitException for 429 status', () {
         resource = createResource();
         final request = http.Request(

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
 import '../auth/auth_provider.dart';
+import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
 import '../utils/http_diagnostics.dart';
 import '../utils/request_id.dart';
@@ -75,8 +76,30 @@ mixin StreamingResource on ResourceBase {
       streamedResponse = await httpClient.send(request);
 
       if (streamedResponse.statusCode >= 300) {
-        final response = await http.Response.fromStream(streamedResponse);
-        throw mapHttpError(response);
+        final fallback = rateLimitHeaders(streamedResponse);
+        if (fallback == null) {
+          throw mapHttpError(await http.Response.fromStream(streamedResponse));
+        }
+        final List<int> bytes;
+        try {
+          bytes = await http.ByteStream(
+            streamedResponse.stream.timeout(config.timeout),
+          ).toBytes();
+        } on http.RequestAbortedException {
+          rethrow;
+        } on AbortedException {
+          rethrow;
+        } catch (_) {
+          throw mapHttpError(fallback);
+        }
+        throw mapHttpError(
+          http.Response.bytes(
+            bytes,
+            streamedResponse.statusCode,
+            headers: streamedResponse.headers,
+            request: streamedResponse.request,
+          ),
+        );
       }
     } catch (e, trace) {
       _logStreamError(e, requestId);
@@ -172,6 +195,7 @@ mixin StreamingResource on ResourceBase {
     late StreamController<T> controller;
     var stopped = false;
     Timer? timer;
+    http.Response? rateLimit;
     final idle = Stopwatch();
     var requestId = generateRequestId();
 
@@ -193,6 +217,17 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void transportFailure(Object error, [StackTrace? trace]) {
+      final fallback = rateLimit;
+      if (fallback != null &&
+          error is! http.RequestAbortedException &&
+          error is! AbortedException) {
+        finish(mapHttpError(fallback), trace);
+      } else {
+        finish(error, trace);
+      }
+    }
+
     void resetTimeout() {
       timer?.cancel();
       if (stopped || controller.isPaused) return;
@@ -200,7 +235,7 @@ mixin StreamingResource on ResourceBase {
         ..reset()
         ..start();
       timer = Timer(config.timeout, () {
-        finish(
+        transportFailure(
           TimeoutException(
             message: 'Timed out waiting for stream data',
             timeout: config.timeout,
@@ -246,10 +281,11 @@ mixin StreamingResource on ResourceBase {
           return chunk;
         });
         if (response.statusCode >= 300) {
+          rateLimit = rateLimitHeaders(response);
           final errorBytes = <int>[];
           subscription = bytes.listen(
             errorBytes.addAll,
-            onError: finish,
+            onError: transportFailure,
             onDone: () {
               if (stopped) return;
               try {
@@ -289,7 +325,7 @@ mixin StreamingResource on ResourceBase {
       } catch (error, trace) {
         if (!stopped) {
           _logStreamError(error, requestId);
-          finish(error, trace);
+          transportFailure(error, trace);
         }
       }
     }
@@ -385,11 +421,12 @@ mixin StreamingResource on ResourceBase {
   /// Maps an HTTP error response to an [OllamaException].
   OllamaException mapHttpError(http.Response response) {
     final statusCode = response.statusCode;
+    final body = errorResponseBody(response);
     var message = 'HTTP $statusCode error';
     final details = <Object>[];
 
     try {
-      final errorDetails = jsonDecode(response.body);
+      final errorDetails = jsonDecode(body);
       if (errorDetails is Map<String, dynamic>) {
         final error = errorDetails['error'];
         if (error is Map<String, dynamic>) {
@@ -402,8 +439,8 @@ mixin StreamingResource on ResourceBase {
         };
       }
     } catch (_) {
-      if (response.body.isNotEmpty && response.body.length < 200) {
-        message = response.body;
+      if (body.isNotEmpty && body.length < 200) {
+        message = body;
       }
     }
 
@@ -411,25 +448,19 @@ mixin StreamingResource on ResourceBase {
       return AuthenticationException(
         message: message,
         details: details,
-        signinUrl: signInHint(response.body),
+        signinUrl: signInHint(body),
       );
     }
 
     if (statusCode == 429) {
-      DateTime? retryAfter;
-      final retryHeader = response.headers['retry-after'];
-      if (retryHeader != null) {
-        final seconds = int.tryParse(retryHeader);
-        if (seconds != null) {
-          retryAfter = DateTime.now().add(Duration(seconds: seconds));
-        }
-      }
-
       return RateLimitException(
         statusCode: statusCode,
         message: message,
         details: details,
-        retryAfter: retryAfter,
+        retryAfter: parseRetryAfter(
+          response.headers,
+          now: DateTime.now(),
+        ).deadline,
       );
     }
 

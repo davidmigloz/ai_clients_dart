@@ -35,7 +35,7 @@ checks HTTP errors starting at 400 and lacks these header deadlines.
 | 401 | `AuthenticationException`, 1 / 1 / 1 | Distinguish daemon sign-in from direct hosted credentials. |
 | 403 | `ApiException`, 1 / 1 / 1 | Check permissions and disabled cloud features. |
 | 404 | `ApiException`, 1 / 1 / 1 | Check host, duplicated `/api`, version and exact installed tag before considering a pull. |
-| 429 | `RateLimitException`, 4 / 4 / 1 | Reduce concurrency and check rate limits. |
+| 429 without a hint | `RateLimitException`, 4 / 4 / 1 | Reduce concurrency and check rate limits. |
 | 500 or 503 | `ApiException`, 1 / 4 / 1 | Check overload and queue capacity. Verify outcome before resubmitting. |
 | Header timeout | SDK `TimeoutException`, 1 / 4 / 1 | Separate cold starts from stalled transport. |
 | Malformed JSON on 200 | `FormatException` buffered, one attempt | Check encoding and proxy response type. |
@@ -44,7 +44,8 @@ checks HTTP errors starting at 400 and lacks these header deadlines.
 | Caller abort on supported methods | `AbortedException` | Stop and discard provisional output. |
 
 A returned HTTP 400 is distinct from the SDK's `ValidationException`.
-A valid JSON value of the wrong shape may cause a Dart type error.
+If an error body cannot be decoded, the newer client retains the HTTP
+status and omits the body details. A valid JSON value of the wrong shape may cause a Dart type error.
 NDJSON can skip malformed JSON or non-object lines. Chat and Generate
 require `done == true`. A `length` stop is a truncated answer. Pull and
 push terminate at success. Create must reach EOF after final success.
@@ -59,11 +60,24 @@ initial delay, exponential backoff, jitter and a 60-second `maxDelay`.
 Set `RetryPolicy(maxRetries: 0)` in `OllamaConfig` if a queue owns retries.
 Avoid stacking retry loops.
 
-The wrapper accepts `Retry-After` integer seconds or a supported HTTP
-date. It floors server waits at the initial delay and caps hints at twice
-`maxDelay`. The final exception's `retryAfter` is a nullable `DateTime`.
-Both paths parse integer seconds. Buffered error mapping additionally
-tries `DateTime.parse`, which can miss an HTTP date the wrapper understood.
+A cross-origin browser request can hide `Retry-After` unless a trusted
+server or proxy sends `Access-Control-Expose-Headers: Retry-After`.
+Without a visible header, expect a null deadline and normal backoff.
+Set `RetryPolicy(maxRetries: 0)` to avoid retrying without guidance.
+
+The wrapper accepts visible `Retry-After` integer seconds or a supported HTTP
+date. It floors waits at the initial delay and caps 5xx waits at twice
+`maxDelay`. In the newer client a 429 hint above that limit stops retries
+immediately (1 / 1 / 1 if present on the first attempt). Both buffered
+and streaming failures preserve the deadline as a nullable `DateTime`
+in `retryAfter`, including past dates. Reschedule at or after that time.
+HTTP waits over 2,147,483,647 ms also stop retries on all platforms.
+An interrupted or stalled 429 body retains the rate limit without partial
+details. Explicit caller cancellation takes precedence.
+An integer too large to represent safely stops retries with a null
+deadline. Check the limit before resubmitting.
+Older clients may lose HTTP dates. Buffered diagnostics also retain
+legacy ISO timestamps. Avoid relying on these for retry scheduling.
 Check [server errors](https://docs.ollama.com/api/errors) before retrying.
 
 In the newer client `OllamaConfig.timeout` defaults to five minutes.

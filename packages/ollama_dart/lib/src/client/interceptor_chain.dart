@@ -130,6 +130,7 @@ class InterceptorChain {
     final signal = Completer<void>();
     var stage = AbortionStage.beforeRequest;
     StreamSubscription<List<int>>? body;
+    http.Response? rateLimit;
     request.followRedirects = allowRedirects(
       request,
       config?.redactionList ?? const [],
@@ -137,7 +138,12 @@ class InterceptorChain {
 
     void fail(Object error, [StackTrace? trace]) {
       if (result.isCompleted) return;
-      result.completeError(transportError(error), trace);
+      final fallback = rateLimit;
+      if (fallback != null && error is! AbortedException) {
+        result.complete(fallback);
+      } else {
+        result.completeError(transportError(error), trace);
+      }
       signal.complete();
       body?.cancel().ignore();
     }
@@ -170,6 +176,7 @@ class InterceptorChain {
           return;
         }
         stage = AbortionStage.duringResponse;
+        rateLimit = rateLimitHeaders(response);
         final bytes = BytesBuilder(copy: false);
         body = response.stream.listen(
           bytes.add,

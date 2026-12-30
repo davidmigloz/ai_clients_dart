@@ -32,7 +32,12 @@ Future<void> main() async {
   } on AbortedException {
     print('Stopped waiting after 30 seconds.');
   } on RateLimitException catch (error) {
-    print('Rate limited — retry after: ${error.retryAfter}');
+    final wait = error.retryAfter?.difference(DateTime.now());
+    if (wait != null && wait > Duration.zero) {
+      print('Wait at least $wait before trying again.');
+    } else {
+      print('Rate limited. Check usage and reduce request frequency.');
+    }
   } on ApiException catch (error) {
     print('API error ${error.statusCode}');
   } on OllamaException catch (error) {
