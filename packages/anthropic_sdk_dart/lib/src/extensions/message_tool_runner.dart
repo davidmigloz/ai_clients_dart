@@ -716,9 +716,13 @@ MessageCreateRequest _compactionRequest(
   fallbacks: switch (request.fallbacks) {
     FallbacksList(:final fallbacks) => FallbacksParam.list([
       for (final fallback in fallbacks)
-        fallback.copyWith(
-          outputConfig: fallback.outputConfig?.copyWith(format: null),
-        ),
+        // Preserve whole resets. Strip format keys from objects only.
+        if (fallback.outputConfig == null)
+          fallback
+        else
+          fallback.copyWith(
+            outputConfig: fallback.outputConfig!.copyWith(format: null),
+          ),
     ]),
     final fallback => fallback,
   },
