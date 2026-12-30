@@ -224,43 +224,79 @@ void main() {
     }
   });
 
-  test('MCP request tokens do not enter error diagnostics', () async {
-    final request = _request();
-    for (final send in <Future<Object> Function()>[
-      () => client.messages.create(request, betas: _betas),
-      () => client.messages.countTokens(
-        TokenCountRequest.fromMessageCreateRequest(request),
-        betas: _betas,
-      ),
-      () => client.messages.batches.create(
-        MessageBatchCreateRequest(
-          requests: [BatchRequestItem(customId: 'item', params: request)],
-        ),
-        betas: const ['message-batches-2024-09-24', ..._betas],
-      ),
-      () => client.messages.createStream(request, betas: _betas).toList(),
-    ]) {
-      transport.queueJsonResponse({
-        'type': 'error',
-        'error': {
-          'type': 'invalid_request_error',
-          'message': 'invalid $_serverToken',
-          'details': {'error_code': 'bad_value', 'echo': _serverToken},
-        },
-      }, statusCode: 400);
-      await expectLater(
-        send(),
-        throwsA(
-          isA<ApiException>().having(
-            (e) => '$e ${e.errorDetails} ${e.responseMetadata?.bodyExcerpt}',
-            'diagnostic',
-            isNot(contains(_serverToken)),
-          ),
-        ),
-      );
-      expect(jsonEncode(_body(transport.lastRequest!)), contains(_serverToken));
-    }
+  const url = 'https://tools.example.invalid/mcp';
+  final definition = ToolDefinition.fromJson({
+    'type': 'mcp_20250819',
+    'name': 'mcp',
+    'authorization_token': _serverToken,
+    'server_definition': {'type': 'url', 'url': url},
   });
+  final addition = InputContentBlock.toolAddition(
+    tool: ToolChangeReference.definition(definition),
+  );
+  for (final (label, request) in [
+    ('connector', _request()),
+    for (final (label, message) in [
+      ('inline', InputMessage.systemBlocks([addition])),
+      (
+        'compaction',
+        InputMessage.assistantBlocks([
+          InputContentBlock.compaction(
+            content: 'ok',
+            toolChanges: [addition.toJson()],
+          ),
+        ]),
+      ),
+    ])
+      (
+        label,
+        MessageCreateRequest(
+          model: 'claude-sonnet-5-5',
+          maxTokens: 64,
+          messages: [message],
+        ),
+      ),
+  ]) {
+    test('MCP $label credentials stay out of HTTP errors', () async {
+      for (final send in <Future<Object> Function()>[
+        () => client.messages.create(request, betas: _betas),
+        () => client.messages.countTokens(
+          TokenCountRequest.fromMessageCreateRequest(request),
+          betas: _betas,
+        ),
+        () => client.messages.batches.create(
+          MessageBatchCreateRequest(
+            requests: [BatchRequestItem(customId: 'item', params: request)],
+          ),
+          betas: const ['message-batches-2024-09-24', ..._betas],
+        ),
+        () => client.messages.createStream(request, betas: _betas).toList(),
+      ]) {
+        transport.queueJsonResponse({
+          'type': 'error',
+          'error': {
+            'type': 'invalid_request_error',
+            'message': 'invalid $_serverToken $url',
+            'details': {'error_code': 'bad_value', 'echo': _serverToken},
+          },
+        }, statusCode: 400);
+        await expectLater(
+          send(),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => '$e ${e.errorDetails} ${e.responseMetadata?.bodyExcerpt}',
+              'diagnostic',
+              allOf(isNot(contains(_serverToken)), isNot(contains(url))),
+            ),
+          ),
+        );
+        expect(
+          jsonEncode(_body(transport.lastRequest!)),
+          allOf(contains(_serverToken), contains(url)),
+        );
+      }
+    });
+  }
 
   test(
     'current connector configuration reaches create and countTokens',
