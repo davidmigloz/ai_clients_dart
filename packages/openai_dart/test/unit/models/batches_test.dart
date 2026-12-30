@@ -243,8 +243,8 @@ void main() {
       expect(BatchStatus.completed.toJson(), 'completed');
     });
 
-    test('fromJson throws on unknown value', () {
-      expect(() => BatchStatus.fromJson('unknown'), throwsFormatException);
+    test('fromJson identifies unknown values', () {
+      expect(BatchStatus.fromJson('pending_review'), BatchStatus.unknown);
     });
   });
 

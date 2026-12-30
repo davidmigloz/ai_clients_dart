@@ -6,6 +6,28 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Batch and upload changes
+
+Add `BatchStatus.unknown` to exhaustive switches. Unrecognized statuses now
+decode to that value. Use `batch.statusValue` for the original spelling.
+The SDK keeps the existing const constructors. Update implementations and
+mocks for `UploadsResource.uploadFileChunked`, the Batch copy methods, and
+the new request and response fields. The new helper requires a byte stream
+and an exact positive byte count. The individual upload methods remain available.
+
+Decoded batch pages, error lists and metadata are unmodifiable. Copy them
+before editing. Request and error equality now includes all fields.
+Page equality includes pagination and ordered batch identities. Batch identity
+still uses the ID. A malformed required value now raises `FormatException`.
+
+```dart
+// Before
+page.data.removeWhere((job) => job.isFailed);
+
+// After
+final remaining = page.data.where((job) => !job.isFailed).toList();
+```
+
 ## Unreleased Realtime HTTP
 
 Handle nullable `RealtimeClientSecretCreateRequest.session` and

@@ -1157,6 +1157,13 @@ then check the returned status for failure or deletion. Pass a list page's
 `lastId` to `after` if `hasMore == true`. Files and completed uploads
 accept a creation-relative expiration from one hour to thirty days.
 
+For a byte stream, pass a `CreateUploadRequest` with the exact size to
+`client.uploads.uploadFileChunked(request, data: stream)`. The helper
+uploads up to 64 MiB per part in sequence. It attempts cancellation if
+the source or a part fails. Use a stream that starts on subscription.
+Apply a timeout to the source if it can stall. Use the individual
+create, addPart and complete methods when you need the pending upload ID.
+
 → [Full example](example/files_example.dart) · [Large uploads](example/uploads_example.dart)
 
 </details>
@@ -1165,7 +1172,16 @@ accept a creation-relative expiration from one hour to thirty days.
 <details>
 <summary><b>How do I use batch processing?</b></summary>
 
-Use `client.batches.create` to submit a JSONL input file for asynchronous processing. Retrieve the batch status and output file when it completes.
+Upload a JSONL file with `FilePurpose.batch`, then submit its ID to
+`client.batches.create`. Set `CreateBatchRequest.outputExpiresAfter` to
+`FileExpirationAfter(seconds: 86400)` to retain each output or error file
+for one day from its creation. This setting leaves the input file unchanged.
+
+Use `client.batches.retrieve(id)` to check `batch.statusValue` and the output
+file ID. When available, `batch.model` identifies the processing model.
+`batch.usage` includes input, cached, output, reasoning and total token counts.
+Older jobs can omit usage. Use `batch.additionalProperties` to inspect
+unrecognized fields from compatible providers.
 
 → [Full example](example/batches_example.dart)
 
@@ -2493,8 +2509,8 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [workload_exchange_example.dart](example/workload_exchange_example.dart) | **Offline.** Native service account authentication with a mock issuer |
 | [vector_stores_example.dart](example/vector_stores_example.dart) | **Offline.** Search files by attribute and read matches |
 | [files_example.dart](example/files_example.dart) | File upload and management |
-| [uploads_example.dart](example/uploads_example.dart) | Large file multipart uploads |
-| [batches_example.dart](example/batches_example.dart) | Batch processing for async jobs |
+| [uploads_example.dart](example/uploads_example.dart) | Sequential multipart uploads from a byte stream |
+| [batches_example.dart](example/batches_example.dart) | Batch expiry, model and token usage for async jobs |
 | [fine_tuning_example.dart](example/fine_tuning_example.dart) | Legacy fine-tuning job management |
 | [evals_example.dart](example/evals_example.dart) | Legacy Evals reference for compatible backends |
 | [models_example.dart](example/models_example.dart) | Model listing, retrieval and announced shutdown dates |

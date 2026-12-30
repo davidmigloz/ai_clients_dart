@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -47,6 +49,94 @@ class UploadsResource extends ResourceBase {
   });
 
   static const _endpoint = '/uploads';
+
+  /// Splits [data] into sequential parts and completes them in input order.
+  ///
+  /// Pass a cold byte stream such as File.openRead() on native platforms.
+  /// Supply the exact byte count in [request]. The default [partSize] is
+  /// 64 MiB. Keep source chunks small to limit peak memory. A source must
+  /// finish or signal an error. Apply a timeout to the source if needed.
+  ///
+  /// On input or part failure, attempts to cancel the pending upload before
+  /// rethrowing the original error. A failed completion can be ambiguous,
+  /// so this helper never cancels or repeats a completion itself.
+  Future<Upload> uploadFileChunked(
+    CreateUploadRequest request, {
+    required Stream<List<int>> data,
+    int partSize = 64 * 1024 * 1024,
+    String? md5,
+  }) async {
+    ensureNotClosed?.call();
+    RangeError.checkValueInInterval(partSize, 1, 64 * 1024 * 1024, 'partSize');
+    RangeError.checkValueInInterval(
+      request.bytes,
+      1,
+      8 * 1024 * 1024 * 1024,
+      'bytes',
+    );
+    if (!const {
+      FilePurpose.batch,
+      FilePurpose.assistants,
+      FilePurpose.fineTune,
+      FilePurpose.vision,
+    }.contains(request.purpose)) {
+      throw ArgumentError('Unsupported multipart upload purpose');
+    }
+    final upload = await create(request);
+    if (!upload.isPending || upload.id.isEmpty) {
+      throw const FormatException('Expected a pending upload with an ID');
+    }
+    final ids = <String>{};
+    try {
+      if (upload.bytes != request.bytes) {
+        throw const FormatException('Upload size differs from the request');
+      }
+      var remaining = request.bytes;
+      var buffer = Uint8List(min(partSize, remaining));
+      var offset = 0;
+      await for (final chunk in data) {
+        if (chunk.length > remaining) {
+          throw const FormatException('Upload exceeds declared size');
+        }
+        if (chunk is! Uint8List && chunk.any((v) => v < 0 || v > 255)) {
+          throw const FormatException('Upload data must contain bytes');
+        }
+        var start = 0;
+        while (start < chunk.length) {
+          final count = min(buffer.length - offset, chunk.length - start);
+          buffer.setRange(offset, offset + count, chunk, start);
+          start += count;
+          offset += count;
+          remaining -= count;
+          if (offset == buffer.length) {
+            final part = await addPart(upload.id, data: buffer);
+            if (part.uploadId != upload.id ||
+                part.id.isEmpty ||
+                !ids.add(part.id)) {
+              throw const FormatException('Invalid upload part identity');
+            }
+            offset = 0;
+            buffer = Uint8List(min(partSize, remaining));
+          }
+        }
+      }
+      if (remaining != 0) {
+        throw const FormatException('Upload ended before declared size');
+      }
+    } catch (_) {
+      try {
+        await cancel(upload.id);
+      } catch (_) {
+        // Cleanup is best effort. Preserve the initiating failure.
+      }
+      rethrow;
+    }
+    final result = await complete(upload.id, partIds: ids.toList(), md5: md5);
+    if (result.id != upload.id || !result.isCompleted) {
+      throw const FormatException('Expected the completed upload');
+    }
+    return result;
+  }
 
   /// Creates a new upload for a large file.
   ///
