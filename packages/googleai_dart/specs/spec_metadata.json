@@ -39,7 +39,7 @@
     },
     "main": {
       "current_version": "v1beta",
-      "last_fetched": "2026-11-27T23:09:48.423620Z",
+      "last_fetched": "2026-12-30T16:57:37.282272Z",
       "source_url": "https://generativelanguage.googleapis.com/$discovery/OPENAPI3_0?version=v1beta",
       "title": "Gemini API",
       "version_history": [
@@ -47,11 +47,39 @@
           "version": "v1beta",
           "fetched_at": "2026-08-02T06:00:05.536073Z",
           "source_url": "https://generativelanguage.googleapis.com/$discovery/OPENAPI3_0?version=v1beta"
+        },
+        {
+          "source_url": "https://generativelanguage.googleapis.com/$discovery/OPENAPI3_0?version=v1beta",
+          "title": "Gemini API",
+          "sha256": "0fd965903a2e57b27bc8da78dec2c47c748d3901ac6f6e2f7d7383926a03e1df",
+          "discovery_revision": "20261126",
+          "stable_discovery_sha256": "4743c8548012c47227f6d73c9dfd91cf9e5fe2b18582af2df020ecfaa9d8dcba",
+          "version": "v1beta",
+          "fetched_at": "2026-11-27T23:09:48.423620Z",
+          "alignment": {
+            "date": "2026-12-25",
+            "time_zone": "UTC",
+            "sdk_revisions": {
+              "googleapis/python-genai": {
+                "tag": "v3.12.0",
+                "commit": "fbf8b6b61fd370863164474307e48c71bcbc0962"
+              },
+              "googleapis/js-genai": {
+                "tag": "v3.12.0",
+                "commit": "07312814319c71ab8cdafabbd571242c280c2b04"
+              }
+            }
+          }
         }
       ],
-      "sha256": "0fd965903a2e57b27bc8da78dec2c47c748d3901ac6f6e2f7d7383926a03e1df",
-      "discovery_revision": "20261126",
-      "stable_discovery_sha256": "4743c8548012c47227f6d73c9dfd91cf9e5fe2b18582af2df020ecfaa9d8dcba"
+      "sha256": "1db3891a9767cb4f07cbe166e43d7643c97253a417b3d3e6e4f75d02dab89789",
+      "discovery_revision": "20261229",
+      "stable_discovery_sha256": "c542dff88b14da0a76fa738cf4e97eb98d9e70906b9d61c8452aad1f13bd07de",
+      "raw_sha256": "40ca4239c7e37b0d103d4af817262eb8dc9e0abea7f560a4dc6a402833df3bcb",
+      "stable_discovery_raw_sha256": "cd81f2b2ddbf4aba4d2318376bd92815d650ba44850a609e2f93553703c7803f",
+      "stable_discovery_revision": "20261229",
+      "stable_discovery_source_url": "https://generativelanguage.googleapis.com/$discovery/OPENAPI3_0?version=v1",
+      "stable_discovery_last_fetched": "2026-12-30T16:57:37.503029Z"
     },
     "live": {
       "current_version": "v1beta",
@@ -90,7 +118,7 @@
     }
   },
   "alignment": {
-    "date": "2026-12-25",
+    "date": "2026-12-30",
     "time_zone": "UTC",
     "sdk_revisions": {
       "googleapis/python-genai": {

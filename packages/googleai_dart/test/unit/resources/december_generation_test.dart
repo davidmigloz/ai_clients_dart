@@ -142,6 +142,35 @@ void main() {
     expect(count, 0);
   });
 
+  test('Developer v1 keeps JPEG and accepts the cache write opt-out', () async {
+    final stable = _client(developer.copyWith(apiVersion: ApiVersion.v1), (
+      r,
+    ) async {
+      expect(r.url.path, '/v1/models/m:generateContent');
+      final data = jsonDecode(r.body) as Map<String, dynamic>;
+      expect(data['cacheControl'], {'mode': 'OFF'});
+      expect(data['generationConfig'], {
+        'responseFormat': {
+          'image': {'mimeType': 'IMAGE_JPEG'},
+        },
+      });
+      return http.Response('{}', 200);
+    });
+    await stable.models.generateContent(
+      model: 'm',
+      request: request.copyWith(
+        cacheControl: RequestCacheControl.off,
+        generationConfig: const GenerationConfig(
+          responseFormat: ResponseFormatConfig(
+            image: ImageResponseFormat(
+              mimeType: ImageResponseFormatMimeType.imageJpeg,
+            ),
+          ),
+        ),
+      ),
+    );
+  });
+
   for (final stream in [false, true]) {
     test('Developer cache and media wire with stream=$stream', () async {
       const payload = {
@@ -171,6 +200,11 @@ void main() {
         cacheControl: RequestCacheControl.off,
         generationConfig: const GenerationConfig(
           imageConfig: ImageConfig(background: ImageBackground.transparent),
+          responseFormat: ResponseFormatConfig(
+            image: ImageResponseFormat(
+              mimeType: ImageResponseFormatMimeType.imagePng,
+            ),
+          ),
         ),
       );
       expect(
@@ -190,6 +224,9 @@ void main() {
         expect(data['cacheControl'], {'mode': 'OFF'});
         expect(data['generationConfig'], {
           'imageConfig': {'background': 'TRANSPARENT'},
+          'responseFormat': {
+            'image': {'mimeType': 'IMAGE_PNG'},
+          },
         });
         expect(data['contents'], [
           {

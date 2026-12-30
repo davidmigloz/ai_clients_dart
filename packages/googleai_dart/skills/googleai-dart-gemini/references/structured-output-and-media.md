@@ -47,6 +47,15 @@ or `responseSchema` for the supported alternative. Never send both.
 Reject blocked prompts or candidates without `FinishReason.stop` before
 decoding one selected candidate. Never decode a streaming prefix.
 
+## Request PNG output
+
+For GenerateContent on supported Developer v1beta models, set
+`GenerationConfig.responseFormat` to a `ResponseFormatConfig` whose
+`image` is `ImageResponseFormat(mimeType: ImageResponseFormatMimeType.imagePng)`.
+It serializes as `IMAGE_PNG`. For a transparent background, choose PNG or
+omit the MIME type. Stable v1 discovery lists JPEG only. Interactions uses
+`InteractionImageResponseFormatMimeType.imagePng`, serialized as `image/png`.
+
 ## Send image bytes
 
 Pass validated PNG file bytes, without a data URL or a second base64

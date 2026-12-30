@@ -241,9 +241,22 @@ Google schedules this policy to take effect on January 12, 2027.
 Omit it to use project defaults. Use `MediaProcessing.auto` on video parts
 for automatic processing. On supported image models, `ImageConfig` accepts
 `ImageTask.upscale`, `ImageTask.svgLayering` and `ImageBackground.transparent`.
-Pair a transparent background with PNG or omit the MIME type. Set
+For a transparent background, omit the MIME type or request PNG.
+On supported Developer `v1beta` models, use this GenerateContent configuration.
+Stable `v1` discovery lists only JPEG as an explicit image format.
+
+```dart
+const config = GenerationConfig(
+  imageConfig: ImageConfig(background: ImageBackground.transparent),
+  responseFormat: ResponseFormatConfig(
+    image: ImageResponseFormat(mimeType: ImageResponseFormatMimeType.imagePng),
+  ),
+);
+```
+
+For masked editing, set
 `ImageMetadata(referenceType: ImageReferenceType.mask)` on the mask part
-and `ImageReferenceType.baseImage` on the source image for masked editing.
+and `ImageReferenceType.baseImage` on the source image.
 
 [Image generation example](example/image_generation_example.dart) ·
 [GenerateContent example](example/generate_content.dart)

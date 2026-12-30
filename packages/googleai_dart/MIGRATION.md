@@ -35,6 +35,13 @@ Generic operation GETs now honor the configured API version, including
 `client.getOperation`. Pass the full name returned by the service. For
 Vertex Veo predictions keep using `models.fetchPredictOperation`.
 
+### GenerateContent image format
+
+Add `ImageResponseFormatMimeType.imagePng` to exhaustive switches. A stored
+`IMAGE_PNG` now decodes to that value instead of `unspecified`. Use it on
+supported Developer v1beta models. Interactions uses a separate enum and
+the MIME string `image/png`.
+
 ### Interaction steps and image formats
 
 Add `SystemInputStep` and `ImageAnnotationDelta` to exhaustive switches
