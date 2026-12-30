@@ -358,6 +358,9 @@ class ConversationMessageItem extends ConversationItem {
 /// A function call item in a conversation.
 @immutable
 class ConversationFunctionCallItem extends ConversationItem {
+  /// Unrecognized attribution retained for replay, including explicit null.
+  final Map<String, dynamic> additionalProperties;
+
   /// The fixed item discriminator.
   String get type => 'function_call';
 
@@ -393,6 +396,7 @@ class ConversationFunctionCallItem extends ConversationItem {
 
   /// Creates a [ConversationFunctionCallItem].
   const ConversationFunctionCallItem({
+    this.additionalProperties = const {},
     required this.id,
     required this.callId,
     required this.name,
@@ -433,16 +437,19 @@ class ConversationFunctionCallItem extends ConversationItem {
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
       async: optionalJsonBool(json, 'async', 'ConversationFunctionCallItem'),
-      createdBy: optionalJsonString(
-        json,
-        'created_by',
-        'ConversationFunctionCallItem',
-      ),
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties:
+          json.containsKey('created_by') && json['created_by'] is! String
+          ? freezeJsonObject({'created_by': json['created_by']})
+          : const {},
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'function_call',
     'id': id,
     'call_id': callId,
@@ -469,6 +476,9 @@ class ConversationFunctionCallItem extends ConversationItem {
     Object? async = unsetCopyWithValue,
     Object? createdBy = unsetCopyWithValue,
   }) => ConversationFunctionCallItem(
+    additionalProperties: identical(createdBy, unsetCopyWithValue)
+        ? additionalProperties
+        : const {},
     id: id ?? this.id,
     callId: callId ?? this.callId,
     name: name ?? this.name,
@@ -1711,7 +1721,10 @@ class ConversationComputerCallItem extends ConversationItem {
           : responseRows(
               json['pending_safety_checks'],
               'pending_safety_checks',
-              freezeJsonObject,
+              (row) {
+                requireJsonString(row['id'], 'id');
+                return freezeJsonObject(row);
+              },
             ),
       status: json['status'] != null
           ? ItemStatus.fromJson(
@@ -1798,7 +1811,11 @@ class ConversationComputerCallOutputItem extends ConversationItem {
     Map<String, dynamic> source,
   ) {
     final json = freezeJsonObject(source);
-    requireJsonObject(json['output'], 'computer_call_output.output');
+    requireJsonType(
+      requireJsonObject(json['output'], 'computer_call_output.output'),
+      'computer_screenshot',
+      'computer_call_output.output',
+    );
     return ConversationComputerCallOutputItem._(
       rawJson: json,
       status: optionalJsonString(
@@ -1818,7 +1835,10 @@ class ConversationComputerCallOutputItem extends ConversationItem {
           : responseRows(
               json['acknowledged_safety_checks'],
               'acknowledged_safety_checks',
-              freezeJsonObject,
+              (row) {
+                requireJsonString(row['id'], 'id');
+                return freezeJsonObject(row);
+              },
             ),
       id: requireJsonString(
         json['id'],
@@ -2273,6 +2293,9 @@ class ConversationCompactionItem extends ConversationItem {
 /// A custom tool call item in a conversation.
 @immutable
 class ConversationCustomToolCallItem extends ConversationItem {
+  /// Unrecognized attribution retained for replay, including explicit null.
+  final Map<String, dynamic> additionalProperties;
+
   /// The fixed item discriminator.
   String get type => 'custom_tool_call';
 
@@ -2308,6 +2331,7 @@ class ConversationCustomToolCallItem extends ConversationItem {
 
   /// Creates a [ConversationCustomToolCallItem].
   const ConversationCustomToolCallItem({
+    this.additionalProperties = const {},
     this.id,
     required this.callId,
     required this.name,
@@ -2348,16 +2372,19 @@ class ConversationCustomToolCallItem extends ConversationItem {
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
       async: optionalJsonBool(json, 'async', 'ConversationCustomToolCallItem'),
-      createdBy: optionalJsonString(
-        json,
-        'created_by',
-        'ConversationCustomToolCallItem',
-      ),
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties:
+          json.containsKey('created_by') && json['created_by'] is! String
+          ? freezeJsonObject({'created_by': json['created_by']})
+          : const {},
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'custom_tool_call',
     if (id != null) 'id': id,
     'call_id': callId,
@@ -2384,6 +2411,9 @@ class ConversationCustomToolCallItem extends ConversationItem {
     Object? async = unsetCopyWithValue,
     Object? createdBy = unsetCopyWithValue,
   }) => ConversationCustomToolCallItem(
+    additionalProperties: identical(createdBy, unsetCopyWithValue)
+        ? additionalProperties
+        : const {},
     id: id == unsetCopyWithValue ? this.id : id as String?,
     callId: callId ?? this.callId,
     name: name ?? this.name,

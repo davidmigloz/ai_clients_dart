@@ -5,6 +5,65 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('stored safety checks require IDs and a screenshot result', () {
+    final input = {
+      'type': 'computer_call',
+      'id': 'i',
+      'call_id': 'call',
+      'status': 'completed',
+      'pending_safety_checks': [<String, dynamic>{}],
+      'actions': [
+        {'type': 'wait'},
+      ],
+    };
+    final result = {
+      'type': 'computer_call_output',
+      'id': 'i',
+      'call_id': 'call',
+      'status': 'completed',
+      'output': {'type': 'other'},
+    };
+    for (final row in [
+      input,
+      result,
+      {
+        ...result,
+        'output': {'type': 'computer_screenshot'},
+        'acknowledged_safety_checks': [<String, dynamic>{}],
+      },
+    ]) {
+      for (final read in [ConversationItem.fromJson, Item.fromResourceJson]) {
+        expect(() => read(row), throwsFormatException);
+      }
+    }
+  });
+  test(
+    'unfamiliar attribution remains immutable and can be explicitly cleared',
+    () {
+      for (final t in ['function_call', 'custom_tool_call']) {
+        final actor = {'agent': 'x'};
+        final row = {
+          'type': t,
+          'id': 'i',
+          'call_id': 'call',
+          'name': 'f',
+          if (t == 'function_call') 'arguments': '{}' else 'input': 'x',
+          'status': 'completed',
+          'created_by': actor,
+        };
+        final item = Item.fromResourceJson(row);
+        final conversation = ConversationItem.fromJson(row);
+        actor.clear();
+        expect(item.toJson()['created_by'], {'agent': 'x'});
+        expect(conversation.toJson()['created_by'], {'agent': 'x'});
+        final cleared = item is FunctionCallItem
+            ? item.copyWith(createdBy: null)
+            : (item as CustomToolCallInputItem).copyWith(createdBy: null);
+        expect(cleared.toJson(), isNot(contains('created_by')));
+      }
+    },
+  );
+
   test('legacy definitions are bounded snapshots without tool-only strict', () {
     final p = {'type': 'object'};
     final req = ChatCompletionCreateRequest.fromJson({

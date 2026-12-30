@@ -552,21 +552,31 @@ class ComputerCallInputItem extends Item {
   factory ComputerCallInputItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'computer_call', 'ComputerCallInputItem');
     return ComputerCallInputItem(
-      id: json['id'] as String,
+      id: requireJsonString(json['id'], 'ComputerCallInputItem.id'),
       agent: json['agent'] == null
           ? null
           : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
-      callId: json['call_id'] as String,
+      callId: requireJsonString(
+        json['call_id'],
+        'ComputerCallInputItem.call_id',
+      ),
       action: json['action'] == null
           ? null
           : ComputerAction.fromJson(json['action'] as Map<String, dynamic>),
       actions: (json['actions'] as List?)
           ?.map((e) => ComputerAction.fromJson(e as Map<String, dynamic>))
           .toList(),
-      pendingSafetyChecks: (json['pending_safety_checks'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
-      status: ItemStatus.fromJson(json['status'] as String),
+      pendingSafetyChecks: responseRows(
+        json['pending_safety_checks'],
+        'ComputerCallInputItem.pending_safety_checks',
+        (row) {
+          requireJsonString(row['id'], 'id');
+          return freezeJsonObject(row);
+        },
+      ),
+      status: ItemStatus.fromJson(
+        requireJsonString(json['status'], 'ComputerCallInputItem.status'),
+      ),
     );
   }
 
@@ -662,7 +672,7 @@ class ComputerSafetyCheck {
   /// Parses a safety check.
   factory ComputerSafetyCheck.fromJson(Map<String, dynamic> json) =>
       ComputerSafetyCheck(
-        id: json['id'] as String,
+        id: requireJsonString(json['id'], 'ComputerSafetyCheck.id'),
         code: json['code'] as String?,
         message: json['message'] as String?,
       );
@@ -747,18 +757,30 @@ class ComputerCallOutputInputItem extends Item {
       'ComputerCallOutputInputItem.output',
     );
     return ComputerCallOutputInputItem(
-      callId: json['call_id'] as String,
+      callId: requireJsonString(
+        json['call_id'],
+        'ComputerCallOutputInputItem.call_id',
+      ),
       output: ComputerScreenshotContent.fromJson(output),
       agent: json['agent'] == null
           ? null
           : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
       id: json['id'] as String?,
-      acknowledgedSafetyChecks: (json['acknowledged_safety_checks'] as List?)
-          ?.map((e) => ComputerSafetyCheck.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      acknowledgedSafetyChecks: json['acknowledged_safety_checks'] == null
+          ? null
+          : responseRows(
+              json['acknowledged_safety_checks'],
+              'ComputerCallOutputInputItem.acknowledged_safety_checks',
+              ComputerSafetyCheck.fromJson,
+            ),
       status: json['status'] == null
           ? null
-          : ItemStatus.fromJson(json['status'] as String),
+          : ItemStatus.fromJson(
+              requireJsonString(
+                json['status'],
+                'ComputerCallOutputInputItem.status',
+              ),
+            ),
     );
   }
 
@@ -886,10 +908,19 @@ class ComputerCallOutputResourceItem extends Item {
       agent: json['agent'] == null
           ? null
           : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
-      status: ComputerCallOutputStatus.fromJson(json['status'] as String),
-      acknowledgedSafetyChecks: (json['acknowledged_safety_checks'] as List?)
-          ?.map((e) => ComputerSafetyCheck.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      status: ComputerCallOutputStatus.fromJson(
+        requireJsonString(
+          json['status'],
+          'ComputerCallOutputResourceItem.status',
+        ),
+      ),
+      acknowledgedSafetyChecks: json['acknowledged_safety_checks'] == null
+          ? null
+          : responseRows(
+              json['acknowledged_safety_checks'],
+              'ComputerCallOutputResourceItem.acknowledged_safety_checks',
+              ComputerSafetyCheck.fromJson,
+            ),
       createdBy: json['created_by'] as String?,
     );
   }
@@ -1592,6 +1623,9 @@ class MessageItem extends Item {
 /// A function call item.
 @immutable
 class FunctionCallItem extends Item {
+  /// Unrecognized attribution retained for replay, including explicit null.
+  final Map<String, dynamic> additionalProperties;
+
   /// The fixed discriminator for this call item.
   String get type => 'function_call';
 
@@ -1646,6 +1680,7 @@ class FunctionCallItem extends Item {
 
   /// Creates a [FunctionCallItem].
   const FunctionCallItem({
+    this.additionalProperties = const {},
     this.createdBy,
     this.id,
     this.agent,
@@ -1662,12 +1697,13 @@ class FunctionCallItem extends Item {
   factory FunctionCallItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'function_call', 'FunctionCallItem');
     return FunctionCallItem(
-      createdBy: optionalJsonString(
-        json,
-        'created_by',
-        'FunctionCallItem',
-        nullable: true,
-      ),
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties:
+          json.containsKey('created_by') && json['created_by'] is! String
+          ? freezeJsonObject({'created_by': json['created_by']})
+          : const {},
       async: optionalJsonBool(json, 'async', 'FunctionCallItem'),
       id: json['id'] as String?,
       agent: json['agent'] != null
@@ -1691,6 +1727,7 @@ class FunctionCallItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'function_call',
     'created_by': ?createdBy,
     if (id != null) 'id': id,
@@ -1719,6 +1756,9 @@ class FunctionCallItem extends Item {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => FunctionCallItem(
+    additionalProperties: identical(createdBy, unsetCopyWithValue)
+        ? additionalProperties
+        : const {},
     createdBy: createdBy == unsetCopyWithValue
         ? this.createdBy
         : createdBy as String?,
@@ -1779,6 +1819,9 @@ class FunctionCallItem extends Item {
 /// Output-only status and creator metadata do not belong to this input shape.
 @immutable
 class CustomToolCallInputItem extends Item {
+  /// Unrecognized attribution retained for replay, including explicit null.
+  final Map<String, dynamic> additionalProperties;
+
   /// The fixed discriminator for this call item.
   String get type => 'custom_tool_call';
 
@@ -1808,6 +1851,7 @@ class CustomToolCallInputItem extends Item {
 
   /// Creates a [CustomToolCallInputItem].
   const CustomToolCallInputItem({
+    this.additionalProperties = const {},
     this.createdBy,
     this.status,
     this.id,
@@ -1824,12 +1868,13 @@ class CustomToolCallInputItem extends Item {
   factory CustomToolCallInputItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'custom_tool_call', 'CustomToolCallInputItem');
     return CustomToolCallInputItem(
-      createdBy: optionalJsonString(
-        json,
-        'created_by',
-        'CustomToolCallInputItem',
-        nullable: true,
-      ),
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties:
+          json.containsKey('created_by') && json['created_by'] is! String
+          ? freezeJsonObject({'created_by': json['created_by']})
+          : const {},
       status: optionalJsonString(
         json,
         'status',
@@ -1867,6 +1912,7 @@ class CustomToolCallInputItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'custom_tool_call',
     'status': ?status,
     'created_by': ?createdBy,
@@ -1895,6 +1941,9 @@ class CustomToolCallInputItem extends Item {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => CustomToolCallInputItem(
+    additionalProperties: identical(createdBy, unsetCopyWithValue)
+        ? additionalProperties
+        : const {},
     createdBy: createdBy == unsetCopyWithValue
         ? this.createdBy
         : createdBy as String?,
