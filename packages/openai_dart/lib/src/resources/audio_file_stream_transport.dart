@@ -64,11 +64,13 @@ class _TranscriptionOperation {
       onListen: () => unawaited(_start()),
       onPause: () {
         _paused = true;
+        if (!_failedResponse) _bodyTimer?.cancel();
         _bodySubscription?.pause();
         _parserSubscription?.pause();
       },
       onResume: () {
         _paused = false;
+        if (!_failedResponse && _bodySubscription != null) _armBodyTimer();
         _parserSubscription?.resume();
         _bodySubscription?.resume();
       },
@@ -101,6 +103,23 @@ class _TranscriptionOperation {
   bool _sent = false;
   bool _paused = false;
   bool _completed = false;
+  bool _failedResponse = false;
+  Timer? _bodyTimer;
+
+  void _armBodyTimer() {
+    _bodyTimer?.cancel();
+    if (_settled || _cancelled || (_paused && !_failedResponse)) return;
+    _bodyTimer = Timer(timeout, () {
+      _fail(
+        RequestTimeoutException(
+          message: 'Transcription streaming response timed out',
+          timeout: timeout,
+        ),
+        StackTrace.current,
+      );
+    });
+  }
+
   bool _parserClosing = false;
   bool _controllerClosing = false;
 
@@ -219,9 +238,12 @@ class _TranscriptionOperation {
             );
       }
 
+      _failedResponse = failed;
+      _armBodyTimer();
       _bodySubscription = response.stream.listen(
         (bytes) {
           if (_settled || _cancelled) return;
+          if (!failed && bytes.isNotEmpty) _armBodyTimer();
           _receivedBytes.add(bytes);
           if (!failed) _parserBytes.add(List<int>.of(bytes));
         },
@@ -389,6 +411,7 @@ class _TranscriptionOperation {
   void _fail(Object error, StackTrace stackTrace) {
     if (_settled || _cancelled) return;
     _settled = true;
+    _bodyTimer?.cancel();
     _detachAbort();
     _signalCancellation();
     _closeClient();
@@ -409,6 +432,7 @@ class _TranscriptionOperation {
       return;
     }
     _settled = true;
+    _bodyTimer?.cancel();
     _detachAbort();
     _signalCancellation();
     _closeClient();
@@ -418,6 +442,7 @@ class _TranscriptionOperation {
 
   Future<void> _cancel() async {
     _cancelled = true;
+    _bodyTimer?.cancel();
     _detachAbort();
     _signalCancellation();
     _closeClient();

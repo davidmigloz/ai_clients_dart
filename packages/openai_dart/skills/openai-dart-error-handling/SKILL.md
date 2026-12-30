@@ -106,7 +106,8 @@ and `body`. The sealed `OpenAIException` family also covers
 can miss a raw HTTP client failure. The default HTTP client does not
 enforce `OpenAIConfig.connectTimeout`. The request `timeout` applies per
 buffered attempt. For SSE it covers the handshake and HTTP error body.
-Successful streams can outlive that deadline. Use `abortTrigger` to stop them.
+After successful headers, the idle timeout resets on each non-empty chunk,
+including SSE comments. Use `abortTrigger` to stop an active stream.
 
 ## Diagnose truncated output
 

@@ -543,8 +543,8 @@ class ResponsesResource extends ResourceBase with StreamingResource {
   ///
   /// Pass the full request in [body] without `stream`. The SDK sets it to true.
   /// HTTP errors throw [ApiException]. Invalid event JSON ends the stream with
-  /// a [FormatException]. The request timeout covers startup, not the time
-  /// between events after a successful response starts.
+  /// a [FormatException]. The request timeout covers startup and idle gaps
+  /// between response bytes, including the wait for the first chunk.
   Stream<Map<String, dynamic>> createStreamRaw(
     Map<String, Object?> body, {
     bool beta = false,

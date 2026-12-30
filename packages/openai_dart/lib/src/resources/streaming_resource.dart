@@ -319,6 +319,7 @@ mixin StreamingResource on ResourceBase {
     var ended = false;
 
     Timer? deadline;
+    var readingBody = false;
     void cleanup({required bool abort}) {
       deadline?.cancel();
       if (abort && !nativeAbort.isCompleted) nativeAbort.complete();
@@ -334,22 +335,28 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void armDeadline() {
+      deadline?.cancel();
+      if (ended || (readingBody && controller.isPaused)) return;
+      deadline = Timer(
+        config.timeout,
+        () => finish(
+          RequestTimeoutException(
+            message: readingBody
+                ? 'Stream idle timeout'
+                : 'Streaming request timed out',
+            timeout: config.timeout,
+          ),
+        ),
+      );
+    }
+
     Future<void> run() async {
       try {
         // Register cancellation before starting authentication/header building.
         await Future<void>.value();
         if (ended) return;
-        // Bound the handshake and HTTP error body together. Successful SSE
-        // sessions have their own lifetime and may stay open indefinitely.
-        deadline = Timer(
-          config.timeout,
-          () => finish(
-            RequestTimeoutException(
-              message: 'Streaming request timed out',
-              timeout: config.timeout,
-            ),
-          ),
-        );
+        armDeadline();
         final builtRequest = buildRequest();
         final response = await _sendStream(
           request: builtRequest,
@@ -427,9 +434,13 @@ mixin StreamingResource on ResourceBase {
                 ),
               );
         } else {
-          deadline?.cancel();
+          readingBody = true;
+          armDeadline();
           events = const SseParser().parse(
-            responseBytes,
+            responseBytes.map((chunk) {
+              if (chunk.isNotEmpty) armDeadline();
+              return chunk;
+            }),
             includeEventType: includeEventType,
             strictJson: strictJson,
           );
@@ -454,8 +465,14 @@ mixin StreamingResource on ResourceBase {
         );
         unawaited(run());
       },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
+      onPause: () {
+        if (readingBody) deadline?.cancel();
+        subscription?.pause();
+      },
+      onResume: () {
+        if (readingBody) armDeadline();
+        subscription?.resume();
+      },
       onCancel: () {
         final abort = !ended;
         ended = true;

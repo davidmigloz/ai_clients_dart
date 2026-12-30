@@ -319,23 +319,19 @@ void main() {
   }
 
   test(
-    'a successful SSE handshake ends the deadline before the first event',
+    'raw SSE times out waiting for the first byte after successful headers',
     () async {
+      final cancelled = Completer<void>();
+      final body = StreamController<List<int>>(onCancel: cancelled.complete);
       final client = _client(
-        _Transport((_) async {
-          final bytes = Stream.fromFuture(
-            Future.delayed(
-              const Duration(milliseconds: 120),
-              () => utf8.encode('data: {"ok":true}\n\n'),
-            ),
-          );
-          return http.StreamedResponse(bytes, 200);
-        }),
+        _Transport((_) async => http.StreamedResponse(body.stream, 200)),
         timeout: const Duration(milliseconds: 40),
       );
-      expect(await client.responses.createStreamRaw(_body).single, {
-        'ok': true,
-      });
+      await expectLater(
+        client.responses.createStreamRaw(_body).single,
+        throwsA(isA<RequestTimeoutException>()),
+      );
+      await cancelled.future.timeout(const Duration(seconds: 2));
     },
   );
 }
