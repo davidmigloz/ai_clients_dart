@@ -71,21 +71,35 @@ class ChatStreamEvent {
     final fields = ChatResponseMetadata(json, stream: true);
     return ChatStreamEvent._(
       additionalProperties: fields.additionalProperties,
-      id: json['id'] as String?,
-      object: json['object'] as String?,
+      id: optionalJsonString(json, 'id', 'ChatStreamEvent', nullable: true),
+      object: optionalJsonString(json, 'object', 'ChatStreamEvent'),
       created: fields.created,
-      model: json['model'] as String?,
-      choices: (json['choices'] as List<dynamic>?)
-          ?.map((e) => ChatStreamChoice.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      model: optionalJsonString(
+        json,
+        'model',
+        'ChatStreamEvent',
+        nullable: true,
+      ),
+      choices: json['choices'] == null
+          ? null
+          : responseRows(
+              json['choices'],
+              'ChatStreamEvent.choices',
+              ChatStreamChoice.fromJson,
+            ),
       usage: json['usage'] != null
-          ? Usage.fromJson(json['usage'] as Map<String, dynamic>)
+          ? Usage.fromJson(
+              requireJsonObject(json['usage'], 'ChatStreamEvent.usage'),
+            )
           : null,
       systemFingerprint: fields.systemFingerprint,
       serviceTier: fields.serviceTier,
       moderation: json['moderation'] != null
           ? ChatCompletionModeration.fromJson(
-              json['moderation'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['moderation'],
+                'ChatStreamEvent.moderation',
+              ),
             )
           : null,
       provider: fields.provider,
@@ -198,6 +212,11 @@ class ChatStreamEvent {
   }) => ChatStreamEvent._(
     additionalProperties: copyChatExtras(
       additionalProperties,
+      usage: usage,
+      moderation: moderation,
+      choices: choices,
+      model: model,
+      id: id,
       created: created,
       systemFingerprint: systemFingerprint,
       serviceTier: serviceTier,
@@ -299,9 +318,11 @@ class ChatStreamChoice {
   factory ChatStreamChoice.fromJson(Map<String, dynamic> json) {
     final rawDelta = json['delta'];
     return ChatStreamChoice._(
-      index: json['index'] as int?,
+      index: json['index'] == null
+          ? null
+          : requireJsonInt(json['index'], 'ChatStreamChoice.index'),
       // Some providers may return null or omit the delta field
-      delta: rawDelta is Map
+      delta: rawDelta != null
           ? ChatDelta.fromJson(
               requireJsonObject(rawDelta, 'ChatStreamChoice.delta'),
             )

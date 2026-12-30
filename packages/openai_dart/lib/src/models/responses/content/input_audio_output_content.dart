@@ -37,14 +37,9 @@ final class InputAudioOutputContent extends OutputContent {
         null => null,
         _ => throw const FormatException('Invalid echoed audio format'),
       },
-      promptCacheBreakpoint: switch (json['prompt_cache_breakpoint']) {
-        final Map<String, dynamic> config =>
-          PromptCacheBreakpointConfig.fromJson(config),
-        null => null,
-        _ => throw const FormatException(
-          'Invalid echoed audio cache breakpoint',
-        ),
-      },
+      promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
+        json['prompt_cache_breakpoint'],
+      ),
       wire: ResponsesWireSnapshot(json),
     );
   }

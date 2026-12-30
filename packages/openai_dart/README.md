@@ -280,6 +280,13 @@ Start with the Responses API for a model call and its output. Expand a topic for
 
 ### Responses API
 
+For stored file and image inputs, use `toResponseJson()` to inspect the
+received metadata and `toJson()` to build a typed request. A stored
+`FunctionResultOutputItem` exposes the result through `result`. Use
+`result.toInputJson()` for writable fields and keep `toJson()` for the
+received record. Avoid logging these records because they can contain file
+data and tool results.
+
 <a id="how-do-i-create-a-response"></a>
 <details>
 <summary><b>How do I create a response?</b></summary>

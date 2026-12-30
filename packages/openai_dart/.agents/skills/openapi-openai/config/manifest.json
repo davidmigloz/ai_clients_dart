@@ -946,10 +946,7 @@
       "file": "lib/src/models/chat/chat_message.dart",
       "schema": "ChatCompletionRequestAssistantMessage",
       "parent": "ChatMessage",
-      "excluded_properties": [
-        "function_call"
-      ],
-      "note": "Shared AssistantMessage with nullable typed audio. Actual request projection sends id-only references and retains old provider reasoning fields; separate response projection emits required-nullable content. Deprecated function_call remains outside typed request surface."
+      "note": "AssistantMessage uses id-only audio references on requests and full audio on responses. Both projections preserve historical function_call."
     },
     "ChatCompletionRequestToolMessage": {
       "spec": "main",
@@ -969,14 +966,11 @@
     },
     "ChatCompletionRequestFunctionMessage": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": null,
+      "kind": "sealed_variant",
+      "dart_class": "LegacyFunctionMessage",
       "file": "lib/src/models/chat/chat_message.dart",
       "schema": "ChatCompletionRequestFunctionMessage",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Deprecated in spec. The 'function' role is superseded by 'tool' messages. Not implemented in Dart."
+      "parent": "ChatMessage"
     },
     "ContentPart": {
       "spec": "main",
@@ -1466,14 +1460,10 @@
     },
     "ComputerCallOutputStatus": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": "ItemStatus",
-      "file": "lib/src/models/responses/config/item_status.dart",
-      "schema": "ComputerCallOutputStatus",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Spec enum maps to existing ItemStatus enum with same values."
+      "kind": "enum",
+      "dart_class": "ComputerCallOutputStatus",
+      "file": "lib/src/models/responses/config/computer_call_output_status.dart",
+      "schema": "ComputerCallOutputStatus"
     },
     "ComputerToolCallOutputResource": {
       "spec": "main",
@@ -1584,14 +1574,11 @@
     },
     "CustomToolCallOutputResource": {
       "spec": "main",
-      "kind": "skip",
+      "kind": "object",
       "dart_class": "CustomToolCallOutputItem",
       "file": "lib/src/models/responses/items/output_item.dart",
       "schema": "CustomToolCallOutputResource",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Spec resource maps to Dart CustomToolCallOutputItem."
+      "note": "SDK readers also accept historical results that omit status."
     },
     "CustomToolCallResource": {
       "spec": "main",
@@ -1624,36 +1611,25 @@
     },
     "FileDetailEnum": {
       "spec": "main",
-      "kind": "skip",
+      "kind": "enum",
       "dart_class": "FileInputDetail",
       "file": "lib/src/models/responses/content/input_content.dart",
-      "schema": "FileDetailEnum",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Identical to FileInputDetail; single Dart enum serves both schemas."
+      "schema": "FileDetailEnum"
     },
     "FileInputDetail": {
       "spec": "main",
-      "kind": "skip",
+      "kind": "enum",
       "dart_class": "FileInputDetail",
       "file": "lib/src/models/responses/content/input_content.dart",
-      "schema": "FileInputDetail",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Enum co-located in input_content.dart with InputFileContent. GPT-5.6 sync: auto value added."
+      "schema": "FileInputDetail"
     },
     "FunctionToolCallOutputResource": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": "FunctionCallOutputItemResponse",
+      "kind": "object",
+      "dart_class": "FunctionResultOutputItem",
       "file": "lib/src/models/responses/items/output_item.dart",
       "schema": "FunctionToolCallOutputResource",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Spec resource maps to existing Dart type. createdBy added."
+      "note": "Stored results use FunctionCallOutputItem through result. FunctionCallOutputItemResponse is the call itself."
     },
     "FunctionToolCallResource": {
       "spec": "main",
@@ -1671,25 +1647,18 @@
     },
     "InputFileContent": {
       "spec": "main",
-      "kind": "skip",
-      "dart_class": "InputFileContent",
-      "file": "lib/src/models/responses/content/input_content.dart",
+      "kind": "object",
+      "dart_class": "InputFileOutputContent",
+      "file": "lib/src/models/responses/content/output_content.dart",
       "schema": "InputFileContent",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "Manual class with detail property. Serves both InputFileContent and InputFileContentParam roles."
+      "note": "Echoed file data uses the output snapshot. Returned user messages also carry the full MessageItem snapshot."
     },
     "InputFileContentParam": {
       "spec": "main",
-      "kind": "skip",
+      "kind": "object",
       "dart_class": "InputFileContent",
       "file": "lib/src/models/responses/content/input_content.dart",
-      "schema": "InputFileContentParam",
-      "tags": [
-        "acknowledged"
-      ],
-      "note": "No separate Param class; InputFileContent serves both roles."
+      "schema": "InputFileContentParam"
     },
     "ItemResource": {
       "spec": "main",
@@ -2775,7 +2744,7 @@
       "dart_class": "AssistantMessage",
       "file": "lib/src/models/chat/chat_message.dart",
       "schema": "ChatCompletionResponseMessage",
-      "note": "Shared assistant model: strict complete audio on the ChatChoice response path; toResponseJson always emits required nullable content. Existing provider extensions remain. Full audio output and id-only request references are distinct typed variants. Existing annotations and deprecated function_call are remaining gaps. Parsers delegate to a shared helper, which the generic field-reference check does not follow; exact public fixtures verify modeled fields."
+      "note": "ChatChoice validates full assistant audio. The shared helper handles function_call. toResponseJson retains annotations and required nullable content."
     },
     "ChatCompletionStreamResponseDelta": {
       "spec": "main",
@@ -2783,7 +2752,7 @@
       "dart_class": "ChatDelta",
       "file": "lib/src/models/streaming/chat_stream_event.dart",
       "schema": "ChatCompletionStreamResponseDelta",
-      "note": "Partial audio plus existing text/refusal/tools/provider reasoning. Deprecated function_call and future outer keys are preserved opaquely for exact audio expiry finalization, without adding typed legacy call accumulation."
+      "note": "ChatDelta stores raw function_call fragments. The stream accumulator assembles the typed legacy call per choice."
     },
     "ChatAudio": {
       "spec": "main",
@@ -18216,6 +18185,80 @@
       "dart_class": "FileExpirationAfter",
       "file": "lib/src/models/files/upload.dart",
       "schema": "BatchFileExpirationAfter"
+    },
+    "FunctionCallOutputStatusEnum": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "FunctionCallOutputStatus",
+      "file": "lib/src/models/responses/config/function_call_output_status.dart",
+      "schema": "FunctionCallOutputStatusEnum"
+    },
+    "BetaComputerCallOutputStatus": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "ComputerCallOutputStatus",
+      "file": "lib/src/models/responses/config/computer_call_output_status.dart",
+      "schema": "BetaComputerCallOutputStatus"
+    },
+    "BetaFunctionCallOutputStatusEnum": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "FunctionCallOutputStatus",
+      "file": "lib/src/models/responses/config/function_call_output_status.dart",
+      "schema": "BetaFunctionCallOutputStatusEnum"
+    },
+    "BetaFileDetailEnum": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "FileInputDetail",
+      "file": "lib/src/models/responses/content/input_content.dart",
+      "schema": "BetaFileDetailEnum"
+    },
+    "BetaFileInputDetail": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "FileInputDetail",
+      "file": "lib/src/models/responses/content/input_content.dart",
+      "schema": "BetaFileInputDetail"
+    },
+    "BetaInputFileContent": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "InputFileOutputContent",
+      "file": "lib/src/models/responses/content/output_content.dart",
+      "schema": "BetaInputFileContent",
+      "note": "Echoed file data uses the output snapshot. Returned user messages also carry the full MessageItem snapshot."
+    },
+    "BetaInputFileContentParam": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "InputFileContent",
+      "file": "lib/src/models/responses/content/input_content.dart",
+      "schema": "BetaInputFileContentParam"
+    },
+    "BetaFunctionToolCallOutputResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "FunctionResultOutputItem",
+      "file": "lib/src/models/responses/items/output_item.dart",
+      "schema": "BetaFunctionToolCallOutputResource",
+      "note": "Stored results use FunctionCallOutputItem through result. FunctionCallOutputItemResponse is the call itself."
+    },
+    "BetaCustomToolCallOutputResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CustomToolCallOutputItem",
+      "file": "lib/src/models/responses/items/output_item.dart",
+      "schema": "BetaCustomToolCallOutputResource",
+      "note": "SDK readers also accept historical results that omit status."
+    },
+    "BetaComputerToolCallOutputResource": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ComputerCallOutputResourceItem",
+      "file": "lib/src/models/responses/items/item.dart",
+      "schema": "BetaComputerToolCallOutputResource",
+      "note": "The stored screenshot result is shared by Item.fromResourceJson and the ComputerResultOutputItem wrapper in Responses and Live."
     }
   }
 }

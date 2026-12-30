@@ -1,7 +1,6 @@
 /// The status of a function call output.
 ///
-/// This is distinct from [FunctionCallStatus] which has different values
-/// (`unknown`/`completed`/`failed`).
+/// Returned function results currently share the status strings used by calls.
 enum FunctionCallOutputStatus {
   /// Unknown status (fallback for unrecognized values).
   unknown('unknown'),

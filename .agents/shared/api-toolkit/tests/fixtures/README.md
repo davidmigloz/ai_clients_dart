@@ -65,6 +65,14 @@ other checks.
   (2,127 errors). See copy_alignment_test.dart and
   chatkit_contract_test.dart, including edits after null and nested replay.
 
+  The #820 schema bindings add 28 and remove five error occurrences
+  (2,150 errors). Stored function output delegates to the editable
+  FunctionCallOutputItem via result. Stored custom results accept missing
+  historical status. File and tool codecs serialize via helpers. Four
+  function input tag diagnostics give way to serializer references.
+  Assistant function_call now participates in verification. See
+  schema_carriers_test.dart and history_replay_test.dart.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
@@ -81,7 +89,7 @@ Acknowledgment alone does not demonstrate wire coverage.
 | Mistral | 287 | [December 30](../../../../../packages/mistralai_dart/specs/api-alignment-2026-12-30/verification.md) adds seven inline or shared codecs to the December 25 total of 280. Historical observability, campaign and Vespa contracts, nested MCP server cards and generic pages account for much of the change. PlatformResource is a transport mixin. The client, context and whoami routes belong to realtime, managed search and users respectively. |
 | Ollama | 3 | Unchanged. |
 | Open Responses | 15 | OutputItem variants and the composed WebSocket create body account for the four additions. |
-| OpenAI | 48 | Three Admin records and the stored computer result now have bindings. Shared item unions, request-only codecs and historical multipart operations remain. |
+| OpenAI | 39 | The stored computer result and eight more Chat and Responses skips now have bindings. Shared item unions, request-only codecs and historical multipart operations remain. |
 
 ## Updating expectations
 
