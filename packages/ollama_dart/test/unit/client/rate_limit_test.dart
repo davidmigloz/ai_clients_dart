@@ -22,6 +22,44 @@ void main() {
         c.audio.createTranscriptionStream(request: transcript).drain<void>(),
   };
   for (final entry in calls.entries) {
+    test('invalid HTTP error encodings keep status on ${entry.key}', () async {
+      var status = 429;
+      final client = OllamaClient(
+        config: const OllamaConfig(retryPolicy: RetryPolicy(maxRetries: 0)),
+        httpClient: MockClient(
+          (req) async => http.Response.bytes(
+            [0xff],
+            status,
+            headers: {
+              'content-type': status == 401 ? 'broken' : 'application/json',
+              'retry-after': '30',
+            },
+          ),
+        ),
+      );
+      addTearDown(client.close);
+      await expectLater(
+        entry.value(client),
+        throwsA(
+          isA<RateLimitException>().having(
+            (e) => e.retryAfter,
+            'deadline',
+            isNotNull,
+          ),
+        ),
+      );
+      status = 401;
+      await expectLater(
+        entry.value(client),
+        throwsA(isA<AuthenticationException>()),
+      );
+      status = 503;
+      await expectLater(
+        entry.value(client),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 503)),
+      );
+    });
+
     test('429 timing and error details on ${entry.key}', () async {
       String? hint;
       var attempts = 0;

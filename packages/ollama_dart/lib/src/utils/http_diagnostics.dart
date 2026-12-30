@@ -2,6 +2,17 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+/// Keep the HTTP status and headers when an error body cannot be decoded.
+///
+/// Do not infer sign-in links or other details from damaged text.
+String errorResponseBody(http.Response response) {
+  try {
+    return response.body;
+  } on FormatException {
+    return '';
+  }
+}
+
 const _sensitive = [
   'authorization',
   'token',

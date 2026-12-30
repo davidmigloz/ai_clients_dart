@@ -386,11 +386,12 @@ mixin StreamingResource on ResourceBase {
   /// Maps an HTTP error response to an [OllamaException].
   OllamaException mapHttpError(http.Response response) {
     final statusCode = response.statusCode;
+    final body = errorResponseBody(response);
     var message = 'HTTP $statusCode error';
     final details = <Object>[];
 
     try {
-      final errorDetails = jsonDecode(response.body);
+      final errorDetails = jsonDecode(body);
       if (errorDetails is Map<String, dynamic>) {
         final error = errorDetails['error'];
         if (error is Map<String, dynamic>) {
@@ -403,8 +404,8 @@ mixin StreamingResource on ResourceBase {
         };
       }
     } catch (_) {
-      if (response.body.isNotEmpty && response.body.length < 200) {
-        message = response.body;
+      if (body.isNotEmpty && body.length < 200) {
+        message = body;
       }
     }
 
@@ -412,7 +413,7 @@ mixin StreamingResource on ResourceBase {
       return AuthenticationException(
         message: message,
         details: details,
-        signinUrl: signInHint(response.body),
+        signinUrl: signInHint(body),
       );
     }
 

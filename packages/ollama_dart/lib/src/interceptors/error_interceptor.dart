@@ -49,18 +49,19 @@ class ErrorInterceptor implements Interceptor {
       timestamp: DateTime.now(),
     );
 
-    final hint = signInHint(response.body);
+    final body = errorResponseBody(response);
+    final hint = signInHint(body);
     final responseMetadata = ResponseMetadata(
       statusCode: response.statusCode,
       headers: diagnosticHeaders(response.headers, redactionList),
       bodyExcerpt: response.statusCode == 401 || hint != null
           ? '[REDACTED]'
-          : _truncateBody(response.body),
+          : _truncateBody(body),
       latency: latency,
     );
 
     // Parse error message from response body
-    final (message, details) = _parseErrorBody(response.body);
+    final (message, details) = _parseErrorBody(body);
 
     // Handle authentication errors
     if (response.statusCode == 401) {
