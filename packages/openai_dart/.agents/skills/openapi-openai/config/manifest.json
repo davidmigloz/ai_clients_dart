@@ -18076,6 +18076,48 @@
       "file": "lib/src/models/responses/tools/response_tool.dart",
       "schema": "BetaConfigurationToolDefinition",
       "note": "The configuration wrapper restricts the allowed ResponseTool definitions."
+    },
+    "Batch": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "Batch",
+      "file": "lib/src/models/batches/batch.dart",
+      "schema": "Batch"
+    },
+    "BatchError": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "BatchError",
+      "file": "lib/src/models/batches/batch.dart",
+      "schema": "BatchError"
+    },
+    "BatchRequestCounts": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "BatchRequestCounts",
+      "file": "lib/src/models/batches/batch.dart",
+      "schema": "BatchRequestCounts"
+    },
+    "ListBatchesResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "BatchList",
+      "file": "lib/src/models/batches/batch.dart",
+      "schema": "ListBatchesResponse"
+    },
+    "CreateBatchRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateBatchRequest",
+      "file": "lib/src/models/batches/batch.dart",
+      "schema": "CreateBatchRequest"
+    },
+    "BatchFileExpirationAfter": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "FileExpirationAfter",
+      "file": "lib/src/models/files/upload.dart",
+      "schema": "BatchFileExpirationAfter"
     }
   }
 }

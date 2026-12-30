@@ -2,8 +2,8 @@
   "specs": {
     "main": {
       "current_version": "2.3.0",
-      "last_fetched": "2026-12-25T22:04:08.684851Z",
-      "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4/openapi.json",
+      "last_fetched": "2026-12-30T13:49:29.678363Z",
+      "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/832ebbf92bf305bd6f508eb6d6a0ef6cb7165233/openapi.json",
       "title": "OpenAI API",
       "version_history": [
         {
@@ -171,12 +171,33 @@
           "note": "Frozen December 12 candidate promoted under #705 for the bounded #692 alignment. See the verification receipt for delivered coverage, compatibility and known remaining toolkit findings.",
           "fetched_at": "2026-12-12T22:28:39.933455Z",
           "version": "2.3.0"
+        },
+        {
+          "source_url": "https://raw.githubusercontent.com/openai/openai-openapi/62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4/openapi.json",
+          "source_commit": "62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4",
+          "cutoff_date": "2026-12-25",
+          "raw_source_sha256": "b615d725c7c9044243f884e3a50c02b34f724b9b956e7e84d447df5f403ea1a3",
+          "canonical_sha256": "89dafc5139c81d81d005587ed02dc061dc7fb41ed611c8991128efd76b91e745",
+          "verified_sdks": {
+            "python": {
+              "version": "3.76.1",
+              "commit": "81c165b9793f72bc6d5f1d55ba318b2adde8a27f"
+            },
+            "node": {
+              "version": "7.82.1",
+              "commit": "bad04b40315e0c387335a8749224e4f3243eeaa7"
+            }
+          },
+          "verification_receipt": "api-alignment-2026-12-25/verification.md",
+          "note": "December public API and SDK alignment under #762. See the receipt for platform, legacy service and verification limits.",
+          "fetched_at": "2026-12-25T22:04:08.684851Z",
+          "version": "2.3.0"
         }
       ],
-      "source_commit": "62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4",
-      "cutoff_date": "2026-12-25",
-      "raw_source_sha256": "b615d725c7c9044243f884e3a50c02b34f724b9b956e7e84d447df5f403ea1a3",
-      "canonical_sha256": "89dafc5139c81d81d005587ed02dc061dc7fb41ed611c8991128efd76b91e745",
+      "source_commit": "832ebbf92bf305bd6f508eb6d6a0ef6cb7165233",
+      "cutoff_date": "2026-12-30",
+      "raw_source_sha256": "606e0154893d2d00e8b153d418c6d79ff52b93af47ea6781f83df7944c4288b1",
+      "canonical_sha256": "e66677dec7bef38f71fd8007c99fa53e7434503a3f90bb5344ac8d720ee2de41",
       "verified_sdks": {
         "python": {
           "version": "3.76.1",
@@ -187,8 +208,8 @@
           "commit": "bad04b40315e0c387335a8749224e4f3243eeaa7"
         }
       },
-      "verification_receipt": "api-alignment-2026-12-25/verification.md",
-      "note": "December public API and SDK alignment under #762. See the receipt for platform, legacy service and verification limits."
+      "verification_receipt": "api-alignment-2026-12-30/verification.md",
+      "note": "Translation documentation clarification and Batch and streaming alignment under #851."
     }
   }
 }

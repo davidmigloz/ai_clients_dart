@@ -27,6 +27,12 @@ other checks.
   nullable so [compatible hosts can omit it](../../../../../packages/openai_dart/test/unit/resources/responses_raw_test.dart)
   without losing the generated output or inventing a creation time.
 
+  The [December 30 check](../../../../../packages/openai_dart/specs/api-alignment-2026-12-30/verification.md)
+  adds four findings from six newly tracked Batch schemas. The two object
+  tags are preserved by copy operations. BatchFileExpirationAfter shares
+  the fixed created_at anchor with FileExpirationAfter. Neither policy
+  lets a caller replace the anchor. Check batch_files_test.dart for the wire contract.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
