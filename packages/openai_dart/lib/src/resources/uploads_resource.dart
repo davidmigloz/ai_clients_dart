@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -54,7 +55,8 @@ class UploadsResource extends ResourceBase {
   ///
   /// Pass a cold byte stream such as File.openRead() on native platforms.
   /// Supply the exact byte count in [request]. The default [partSize] is
-  /// 64 MiB. Keep source chunks small to limit peak memory. A source must
+  /// 64 MiB. Each source chunk crossing a part boundary is copied before
+  /// sending. Keep source chunks small to limit peak memory. A source must
   /// finish or signal an error. Apply a timeout to the source if needed.
   ///
   /// On input or part failure, attempts to cancel the pending upload before
@@ -87,6 +89,7 @@ class UploadsResource extends ResourceBase {
       throw const FormatException('Expected a pending upload with an ID');
     }
     final ids = <String>{};
+    final chunks = StreamIterator(data);
     try {
       if (upload.bytes != request.bytes) {
         throw const FormatException('Upload size differs from the request');
@@ -94,16 +97,32 @@ class UploadsResource extends ResourceBase {
       var remaining = request.bytes;
       var buffer = Uint8List(min(partSize, remaining));
       var offset = 0;
-      await for (final chunk in data) {
-        if (chunk.length > remaining) {
+      while (await chunks.moveNext()) {
+        final source = chunks.current;
+        final length = source.length;
+        if (length > remaining) {
           throw const FormatException('Upload exceeds declared size');
         }
-        if (chunk is! Uint8List && chunk.any((v) => v < 0 || v > 255)) {
-          throw const FormatException('Upload data must contain bytes');
+        // The producer can reuse or grow a buffer while addPart awaits HTTP.
+        // Consume or own every byte before the first suspension.
+        final Uint8List chunk;
+        if (source is Uint8List) {
+          chunk = length > buffer.length - offset
+              ? Uint8List.fromList(source)
+              : source;
+        } else {
+          chunk = Uint8List(length);
+          for (var i = 0; i < length; i++) {
+            final value = source[i];
+            if (value < 0 || value > 255) {
+              throw const FormatException('Upload data must contain bytes');
+            }
+            chunk[i] = value;
+          }
         }
         var start = 0;
-        while (start < chunk.length) {
-          final count = min(buffer.length - offset, chunk.length - start);
+        while (start < length) {
+          final count = min(buffer.length - offset, length - start);
           buffer.setRange(offset, offset + count, chunk, start);
           start += count;
           offset += count;
@@ -124,6 +143,9 @@ class UploadsResource extends ResourceBase {
         throw const FormatException('Upload ended before declared size');
       }
     } catch (_) {
+      // A failing or stalled source cleanup must not mask a part failure
+      // or prevent cancellation of the remote upload.
+      Future<void>.sync(chunks.cancel).ignore();
       try {
         await cancel(upload.id);
       } catch (_) {

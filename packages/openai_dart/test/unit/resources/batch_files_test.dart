@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -298,63 +299,73 @@ void main() {
     expect(error.toString(), isNot(contains('private')));
   });
 
-  test('ordered parts span input chunks, with a final short part', () async {
-    final parts = <List<int>>[];
-    final paths = <String>[];
-    final api = _client((req) {
-      paths.add(req.url.path);
-      expect(req.method, 'POST');
-      if (req.url.path == '/v1/uploads') {
-        expect(jsonDecode(req.body), _upload.toJson());
-        return http.Response(jsonEncode(_uploaded('pending')), 200);
-      }
-      if (req.url.path.endsWith('/parts')) {
-        final boundary = req.headers['content-type']!.split('boundary=').last;
-        final body = latin1.decode(req.bodyBytes);
-        expect(body, contains('name="data"; filename="part"'));
-        parts.add(
-          latin1.encode(
-            body.split('\r\n\r\n').last.split('\r\n--$boundary').first,
-          ),
-        );
-        return http.Response(
-          jsonEncode({
-            'id': 'p${parts.length}',
-            'object': 'upload.part',
-            'created_at': 1,
-            'upload_id': 'u',
-          }),
-          200,
-        );
-      }
-      expect(jsonDecode(req.body), {
-        'part_ids': ['p1', 'p2', 'p3'],
-        'md5': 'checksum',
-      });
-      return http.Response(jsonEncode(_uploaded('completed')), 200);
-    }).uploads;
-    final result = await api.uploadFileChunked(
-      _upload,
-      partSize: 2,
-      md5: 'checksum',
-      data: Stream.fromIterable([
-        <int>[],
-        [0],
-        Uint8List.fromList([255, 2, 3, 128]),
-      ]),
-    );
-    expect(result.isCompleted, isTrue);
-    expect(parts, [
-      [0, 255],
-      [2, 3],
-      [128],
-    ]);
-    expect(paths, [
-      '/v1/uploads',
-      ...List.filled(3, '/v1/uploads/u/parts'),
-      '/v1/uploads/u/complete',
-    ]);
-  });
+  for (final typed in [false, true]) {
+    test('ordered parts own input across awaits (typed: $typed)', () async {
+      final source = typed
+          ? Uint8List.fromList([255, 2, 3, 128])
+          : [255, 2, 3, 128];
+      final parts = <List<int>>[];
+      final paths = <String>[];
+      final api = _client((req) {
+        paths.add(req.url.path);
+        expect(req.method, 'POST');
+        if (req.url.path == '/v1/uploads') {
+          expect(jsonDecode(req.body), _upload.toJson());
+          return http.Response(jsonEncode(_uploaded('pending')), 200);
+        }
+        if (req.url.path.endsWith('/parts')) {
+          if (parts.isEmpty) {
+            source[3] = typed ? 22 : 300;
+            if (!typed) source.add(42);
+          }
+          if (parts.length >= 3) fail('unexpected extra part');
+          final boundary = req.headers['content-type']!.split('boundary=').last;
+          final body = latin1.decode(req.bodyBytes);
+          expect(body, contains('name="data"; filename="part"'));
+          parts.add(
+            latin1.encode(
+              body.split('\r\n\r\n').last.split('\r\n--$boundary').first,
+            ),
+          );
+          return http.Response(
+            jsonEncode({
+              'id': 'p${parts.length}',
+              'object': 'upload.part',
+              'created_at': 1,
+              'upload_id': 'u',
+            }),
+            200,
+          );
+        }
+        expect(jsonDecode(req.body), {
+          'part_ids': ['p1', 'p2', 'p3'],
+          'md5': 'checksum',
+        });
+        return http.Response(jsonEncode(_uploaded('completed')), 200);
+      }).uploads;
+      final result = await api.uploadFileChunked(
+        _upload,
+        partSize: 2,
+        md5: 'checksum',
+        data: Stream.fromIterable([
+          <int>[],
+          [0],
+          source,
+        ]),
+      );
+      expect(result.isCompleted, isTrue);
+      expect(parts, [
+        [0, 255],
+        [2, 3],
+        [128],
+      ]);
+      expect(paths, [
+        '/v1/uploads',
+        ...List.filled(3, '/v1/uploads/u/parts'),
+        '/v1/uploads/u/complete',
+      ]);
+    });
+  }
 
   test(
     'input and part failures cancel without completing or masking the cause',
@@ -411,6 +422,45 @@ void main() {
           '/v1/uploads/u/cancel',
         ]);
       }
+    },
+  );
+
+  test(
+    'source cleanup cannot mask a rejected part or block remote cleanup',
+    () async {
+      var cancelled = false;
+      final source = StreamController<List<int>>(
+        onCancel: () {
+          cancelled = true;
+          return Future<void>.error(StateError('cleanup failed'));
+        },
+      )..add([1, 2]);
+      addTearDown(source.close);
+      final paths = <String>[];
+      final api = _client((req) {
+        paths.add(req.url.path);
+        if (req.url.path.endsWith('/parts')) {
+          return http.Response('part failed', 400);
+        }
+        return http.Response(
+          jsonEncode(
+            _uploaded(
+              req.url.path.endsWith('/cancel') ? 'cancelled' : 'pending',
+            ),
+          ),
+          200,
+        );
+      }).uploads;
+      await expectLater(
+        api.uploadFileChunked(_upload, data: source.stream, partSize: 2),
+        throwsA(isA<BadRequestException>()),
+      );
+      expect(cancelled, isTrue);
+      expect(paths, [
+        '/v1/uploads',
+        '/v1/uploads/u/parts',
+        '/v1/uploads/u/cancel',
+      ]);
     },
   );
 
