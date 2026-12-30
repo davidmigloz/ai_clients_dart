@@ -157,7 +157,7 @@ class FileObject {
     expiresAt: identical(expiresAt, unsetCopyWithValue)
         ? this.expiresAt
         : expiresAt as int?,
-    rawJson: Map.unmodifiable({
+    rawJson: freezeJsonObject({
       for (final e in rawJson.entries)
         if ((e.key != 'id' || id == null) &&
             (e.key != 'bytes' || identical(bytes, unsetCopyWithValue)) &&
@@ -280,7 +280,7 @@ class FileList {
       hasMore: identical(hasMore, unsetCopyWithValue)
           ? this.hasMore
           : hasMore as bool?,
-      rawJson: Map.unmodifiable({
+      rawJson: freezeJsonObject({
         for (final e in rawJson.entries)
           if ((e.key != 'data' || data == null) &&
               (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&

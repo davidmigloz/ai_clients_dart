@@ -217,7 +217,7 @@ class SvgUsage {
     int? totalTokens,
     int? reasoningTokens,
   }) => SvgUsage(
-    additionalProperties: additionalProperties,
+    additionalProperties: freezeJsonObject(additionalProperties),
     model: model ?? this.model,
     inputTokens: inputTokens ?? this.inputTokens,
     outputTokens: outputTokens ?? this.outputTokens,

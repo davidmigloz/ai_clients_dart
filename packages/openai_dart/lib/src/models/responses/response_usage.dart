@@ -410,7 +410,7 @@ class OutputTokensDetails {
     reasoningTokens: identical(reasoningTokens, unsetCopyWithValue)
         ? this.reasoningTokens
         : reasoningTokens as int?,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if (e.key != 'reasoning_tokens' ||
             identical(reasoningTokens, unsetCopyWithValue))

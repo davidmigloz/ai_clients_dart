@@ -156,6 +156,6 @@ class ResolvedImageOptions {
     ResolvedImageContextCompression? contextCompression,
   }) => ResolvedImageOptions(
     contextCompression: contextCompression ?? this.contextCompression,
-    additionalProperties: additionalProperties,
+    additionalProperties: freezeJsonObject(additionalProperties),
   );
 }

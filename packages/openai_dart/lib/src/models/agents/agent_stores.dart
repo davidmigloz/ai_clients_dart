@@ -136,7 +136,7 @@ final class AgentStore extends AgentJsonModel {
     metadata: identical(metadata, unsetCopyWithValue)
         ? this.metadata
         : copyMapValue<String>(metadata),
-    rawJson: Map.unmodifiable({
+    rawJson: freezeJsonObject({
       for (final e in rawJson.entries)
         if ((e.key != 'id' || id == null) &&
             (e.key != 'created_at' || createdAt == null) &&
@@ -203,7 +203,7 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
     data: data ?? this.data,
     next: identical(next, unsetCopyWithValue) ? this.next : next as String?,
     hasMore: hasMore ?? this.hasMore,
-    rawJson: Map.unmodifiable({
+    rawJson: freezeJsonObject({
       for (final e in rawJson.entries)
         if ((e.key != 'data' || data == null) &&
             (e.key != 'next' || identical(next, unsetCopyWithValue)) &&

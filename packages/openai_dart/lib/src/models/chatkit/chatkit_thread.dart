@@ -125,7 +125,7 @@ class ChatkitThread {
     title: identical(title, unsetCopyWithValue) ? this.title : title as String?,
     status: status ?? this.status,
     user: user ?? this.user,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if ((e.key != 'title' || identical(title, unsetCopyWithValue)) &&
             (e.key != 'status' || status == null))
@@ -261,7 +261,7 @@ class ChatkitThreadList {
           ? this.lastId
           : lastId as String?,
       hasMore: hasMore ?? this.hasMore,
-      additionalProperties: additionalProperties,
+      additionalProperties: freezeJsonObject(additionalProperties),
     );
     validateResponseCursor(
       copy.hasMore,
@@ -345,7 +345,7 @@ class DeleteChatkitThreadResponse {
         id: id ?? this.id,
         object: object,
         deleted: deleted ?? this.deleted,
-        additionalProperties: additionalProperties,
+        additionalProperties: freezeJsonObject(additionalProperties),
       );
 }
 
@@ -439,7 +439,7 @@ class ChatkitThreadStatus {
     reason: identical(reason, unsetCopyWithValue)
         ? this.reason
         : reason as String?,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if (e.key != 'reason' || identical(reason, unsetCopyWithValue))
           e.key: e.value,

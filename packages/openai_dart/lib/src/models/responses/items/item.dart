@@ -2586,7 +2586,7 @@ class CustomToolCallOutputInputItem extends Item {
     Object? status = unsetCopyWithValue,
     Object? caller = unsetCopyWithValue,
   }) => CustomToolCallOutputInputItem(
-    additionalProperties: Map.unmodifiable(
+    additionalProperties: freezeJsonObject(
       {...additionalProperties}..removeWhere(
         (key, _) => switch (key) {
           'id' => !identical(id, unsetCopyWithValue),

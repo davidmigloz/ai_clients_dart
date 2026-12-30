@@ -218,12 +218,13 @@ final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
 
   /// Captures an immutable page.
   WorkloadIdentityCursorPage({
-    this.additionalProperties = const {},
+    Map<String, dynamic> additionalProperties = const {},
     required Iterable<T> data,
     required this.firstId,
     required this.lastId,
     required this.hasMore,
-  }) : data = List.unmodifiable(data) {
+  }) : additionalProperties = freezeJsonObject(additionalProperties),
+       data = List.unmodifiable(data) {
     validateResponseCursor(
       hasMore,
       lastId,
@@ -253,8 +254,8 @@ final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
   ) {
     adminTag(json, 'object', 'list', 'WorkloadIdentityCursorPage');
     return WorkloadIdentityCursorPage(
-      additionalProperties: freezeJsonObject(
-        {...json}..removeWhere(
+      additionalProperties: {...json}
+        ..removeWhere(
           (k, _) => const {
             'object',
             'data',
@@ -263,7 +264,6 @@ final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
             'has_more',
           }.contains(k),
         ),
-      ),
       data: responseRows(
         json['data'],
         'WorkloadIdentityCursorPage.data',

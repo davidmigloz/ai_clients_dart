@@ -284,7 +284,7 @@ class Upload {
         ? this.expiresAt
         : expiresAt as int?,
     file: identical(file, unsetCopyWithValue) ? this.file : file as FileObject?,
-    rawJson: Map.unmodifiable({
+    rawJson: freezeJsonObject({
       for (final e in rawJson.entries)
         if ((e.key != 'id' || id == null) &&
             (e.key != 'bytes' || bytes == null) &&

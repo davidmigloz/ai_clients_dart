@@ -273,7 +273,7 @@ class VectorStoreList {
           ? this.lastId
           : lastId as String?,
       hasMore: hasMore ?? this.hasMore,
-      rawJson: Map.unmodifiable({
+      rawJson: freezeJsonObject({
         for (final e in rawJson.entries)
           if ((e.key != 'data' || data == null) &&
               (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&

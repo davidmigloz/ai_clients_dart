@@ -415,7 +415,7 @@ class GeneratedImage {
     Object? b64Json = unsetCopyWithValue,
     Object? revisedPrompt = unsetCopyWithValue,
   }) => GeneratedImage(
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if ((e.key != 'revised_prompt' ||
                 identical(revisedPrompt, unsetCopyWithValue)) &&

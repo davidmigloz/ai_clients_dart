@@ -4,6 +4,34 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'detached metadata remains stable on constructed pages and copied values',
+    () {
+      final values = ['future'];
+      final extras = {'extra': values};
+      final page = WorkloadIdentityCursorPage<WorkloadIdentityProvider>(
+        additionalProperties: extras,
+        data: const [],
+        firstId: null,
+        lastId: null,
+        hasMore: false,
+      );
+      final copy = page.copyWith();
+      final session = ChatSessionHistory(
+        enabled: true,
+        additionalProperties: extras,
+      ).copyWith();
+      final hash = page.hashCode;
+      values.clear();
+      extras.clear();
+      expect(page.hashCode, hash);
+      for (final data in [page.toJson(), copy.toJson(), session.toJson()]) {
+        expect(data['extra'], ['future']);
+        expect((data['extra'] as List).clear, throwsUnsupportedError);
+      }
+    },
+  );
+
   test('stored custom results keep provider fields out of requests', () {
     final data = {
       'type': 'custom_tool_call_output',

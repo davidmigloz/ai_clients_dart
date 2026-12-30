@@ -196,7 +196,7 @@ class ChatSession {
     maxRequestsPer1Minute: maxRequestsPer1Minute ?? this.maxRequestsPer1Minute,
     status: status ?? this.status,
     chatkitConfiguration: chatkitConfiguration ?? this.chatkitConfiguration,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if (e.key != 'status' || status == null) e.key: e.value,
     }),
@@ -297,7 +297,7 @@ class ChatkitWorkflow {
     tracing: identical(tracing, unsetCopyWithValue)
         ? this.tracing
         : tracing as ChatkitWorkflowTracing?,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if (e.key != 'version' || identical(version, unsetCopyWithValue))
           e.key: e.value,
@@ -346,7 +346,7 @@ class ChatkitWorkflowTracing {
   /// Copies this value, retaining fields that are omitted.
   ChatkitWorkflowTracing copyWith({bool? enabled}) => ChatkitWorkflowTracing(
     enabled: enabled ?? this.enabled,
-    additionalProperties: additionalProperties,
+    additionalProperties: freezeJsonObject(additionalProperties),
   );
 }
 
@@ -395,7 +395,7 @@ class ChatSessionRateLimits {
       ChatSessionRateLimits(
         maxRequestsPer1Minute:
             maxRequestsPer1Minute ?? this.maxRequestsPer1Minute,
-        additionalProperties: additionalProperties,
+        additionalProperties: freezeJsonObject(additionalProperties),
       );
 }
 
@@ -476,7 +476,7 @@ class ChatSessionChatkitConfiguration {
         automaticThreadTitling ?? this.automaticThreadTitling,
     fileUpload: fileUpload ?? this.fileUpload,
     history: history ?? this.history,
-    additionalProperties: additionalProperties,
+    additionalProperties: freezeJsonObject(additionalProperties),
   );
 }
 
@@ -524,7 +524,7 @@ class ChatSessionAutomaticThreadTitling {
   ChatSessionAutomaticThreadTitling copyWith({bool? enabled}) =>
       ChatSessionAutomaticThreadTitling(
         enabled: enabled ?? this.enabled,
-        additionalProperties: additionalProperties,
+        additionalProperties: freezeJsonObject(additionalProperties),
       );
 }
 
@@ -606,7 +606,7 @@ class ChatSessionFileUpload {
     maxFiles: identical(maxFiles, unsetCopyWithValue)
         ? this.maxFiles
         : maxFiles as int?,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if ((e.key != 'max_file_size' ||
                 identical(maxFileSize, unsetCopyWithValue)) &&
@@ -674,7 +674,7 @@ class ChatSessionHistory {
     recentThreads: identical(recentThreads, unsetCopyWithValue)
         ? this.recentThreads
         : recentThreads as int?,
-    additionalProperties: Map.unmodifiable({
+    additionalProperties: freezeJsonObject({
       for (final e in additionalProperties.entries)
         if (e.key != 'recent_threads' ||
             identical(recentThreads, unsetCopyWithValue))

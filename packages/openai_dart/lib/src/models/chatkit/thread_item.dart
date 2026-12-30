@@ -241,7 +241,7 @@ class ThreadItemList {
           ? this.lastId
           : lastId as String?,
       hasMore: hasMore ?? this.hasMore,
-      additionalProperties: additionalProperties,
+      additionalProperties: freezeJsonObject(additionalProperties),
     );
     validateResponseCursor(copy.hasMore, copy.lastId, 'ThreadItemList.last_id');
     return copy;
