@@ -50,6 +50,57 @@ OpenAIClient _client(
 }
 
 void main() {
+  test('only an exact completion record terminates raw responses', () async {
+    for (final suffix in [
+      ' ',
+      '\t',
+      '\ndata:',
+      '\ndata: {"private":true}',
+      '\ndata: [DONE]',
+    ]) {
+      for (final boundary in ['', '\n\n']) {
+        final api = _client(
+          MockClient(
+            (_) async => http.Response('data: [DONE]$suffix$boundary', 200),
+          ),
+        ).responses;
+        await expectLater(
+          api.createStreamRaw(_body).toList(),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.toString(),
+              'message',
+              isNot(contains('private')),
+            ),
+          ),
+        );
+      }
+    }
+  });
+
+  test(
+    'raw responses ignore event-only blocks but reject empty data',
+    () async {
+      for (final field in ['data:', 'data', 'data:  ']) {
+        final api = _client(
+          MockClient(
+            (_) async => http.Response(
+              'event: error\n\ndata: {"type":"ok"}\n\n$field',
+              200,
+            ),
+          ),
+        ).responses;
+        await expectLater(
+          api.createStreamRaw(_body),
+          emitsInOrder([
+            {'type': 'ok'},
+            emitsError(isA<FormatException>()),
+          ]),
+        );
+      }
+    },
+  );
+
   test(
     'typed HTTP and SSE keep missing fields absent through replay and edits',
     () async {
