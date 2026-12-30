@@ -1867,7 +1867,8 @@ class ResponseTextDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseTextDoneEvent] from JSON.
   factory ResponseTextDoneEvent.fromJson(Map<String, dynamic> json) {
-    if (json.containsKey('type') && json['type'] != 'response.output_text.done') {
+    if (json.containsKey('type') &&
+        json['type'] != 'response.output_text.done') {
       requireJsonType(json, 'response.text.done', 'ResponseTextDoneEvent');
     }
     return ResponseTextDoneEvent(
