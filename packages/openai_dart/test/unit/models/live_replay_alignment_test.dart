@@ -2,6 +2,49 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('unsupported screenshot cache extensions stay on the response', () {
+    for (final marker in <Object>[
+      123,
+      {'mode': 'explicit', 'ttl': '48h'},
+      {'mode': 'explicit', 'ttl': '12h'},
+      {'mode': 'future'},
+      {'mode': 'explicit', 'ttl': false},
+    ]) {
+      final item = {
+        'type': 'computer_call_output',
+        'id': 'cc',
+        'call_id': 'call',
+        'status': 'completed',
+        'output': {
+          'type': 'computer_screenshot',
+          'file_id': 'f',
+          'prompt_cache_breakpoint': marker,
+        },
+      };
+      final frame = {
+        'type': 'response.event',
+        'event_id': 'e',
+        'event': {
+          'type': 'response.output_item.done',
+          'output_index': 0,
+          'sequence_number': 1,
+          'item': item,
+        },
+      };
+      final result =
+          LiveResponsesEvent.fromJson(frame) as LiveResponsesGranularEvent;
+      final output = (result.granularEvent as OutputItemDoneEvent).item;
+      expect(output.toJson(), item);
+      final replay =
+          LiveInputItem.fromOutputItem(output).toJson()['output'] as Map;
+      if (marker is Map && marker['ttl'] == '12h') {
+        expect(replay['prompt_cache_breakpoint'], marker);
+      } else {
+        expect(replay.containsKey('prompt_cache_breakpoint'), isFalse);
+      }
+    }
+  });
+
   test(
     'Live receives SDK approval, sparse image results and future deadlines',
     () {

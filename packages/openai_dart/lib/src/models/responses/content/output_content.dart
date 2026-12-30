@@ -448,6 +448,17 @@ class ComputerScreenshotOutputContent extends OutputContent {
       source,
       'ComputerScreenshotOutputContent',
     );
+    // This extension is optional on returned screenshots. Only expose
+    // supported markers for replay. The full value stays in the snapshot.
+    PromptCacheBreakpointConfig? marker;
+    if (json['prompt_cache_breakpoint'] case final Map<String, dynamic> value) {
+      try {
+        final parsed = PromptCacheBreakpointConfig.fromJson(value);
+        if (parsed.ttl != PromptCacheBreakpointTtl.unknown) marker = parsed;
+      } on FormatException {
+        // A provider can use a different mode or lifetime representation.
+      }
+    }
     return ComputerScreenshotOutputContent(
       imageUrl: json['image_url'] is String
           ? json['image_url'] as String
@@ -456,11 +467,7 @@ class ComputerScreenshotOutputContent extends OutputContent {
       detail: ImageDetail.values
           .where((v) => v.value == json['detail'])
           .firstOrNull,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+      promptCacheBreakpoint: marker,
       wire: ResponsesWireSnapshot(json),
     );
   }
