@@ -160,9 +160,13 @@ void main() {
       expect(span.requestTopP, isNull);
       expect(span.responseFinishReasons, ['stop']);
       expect(span.resourceAttributes, {'k': 'v'});
-      // toJson omits the null optional tuning params.
+      // Required tuning keys remain present when null.
       final back = span.toJson();
-      expect(back.containsKey('request_top_p'), isFalse);
+      expect(back, containsPair('request_top_p', null));
+      expect(
+        span.copyWith(requestTemperature: null).toJson(),
+        containsPair('request_temperature', null),
+      );
       expect(back['request_temperature'], 0.7);
     });
 

@@ -848,8 +848,14 @@ if (page.data.isNotEmpty) {
 }
 ```
 
-Use `SpeechRequest.phonemeHints` for pronunciation and `conversationHistory`
-with eligible preset PVC voices for contextual delivery. Use
+For Voice Agent tools, authenticate through the Connectors API. Remove
+stored per-call authorization before replaying a configuration. Set
+`VoiceAgentCustomConnector.timeoutMs` to 5000–60000 for a per-tool timeout
+or omit it for the 30000 ms default.
+
+Use `SpeechRequest.phonemeHints` for pronunciation. Supply either
+`voiceId` or `refAudio`. Hosted synthesis no longer supports
+`conversationHistory`. Use
 `client.audio.speech.createStream()` to receive audio chunks.
 
 Pass the returned `nextPageToken` as `pageToken` with the same search filters
@@ -895,12 +901,18 @@ you open directly. Transcription consumes raw mono PCM. When speech uses
 `SpeechOutputFormat.pcm`, its base64 chunks decode to raw float32
 little-endian mono.
 
+Provide two to five distinct candidate language tags or a single language.
+For speaker identification, enable diarization and supply at most eight
+speaker references. Use separate sessions for diarization and turn detection.
+Audio tokens are reported in `promptTokensDetails.audioTokens` separately
+from prompt and cached token counts. Use the server's `totalTokens`.
+
 Native Dart clients use bearer credentials for both sockets. Browser
 transcription uses a short-lived, model-scoped credential. Use a server-side
-API key with `create_client_session` permission to call
+API key with `client_sessions.create` permission to call
 `backend.realtime.sessions.create()`, then pass only the secret value
 to the authenticated browser. Mistral documents the subprotocol handshake
-in its [realtime transcription client authentication guide](https://docs.mistral.ai/studio/audio/deprecated/speech_to_text/realtime_transcription/client_auth).
+in its [realtime transcription client authentication guide](https://docs.mistral.ai/studio/audio/deprecated/speech-to-text/realtime-transcription/client-auth).
 Mint the token for the exact model your browser connects to. Realtime speech
 uses the native bearer path.
 
@@ -1364,7 +1376,9 @@ The `progressSnapshot` on a run tracks completed, running and failed
 generations. Search records by `statuses` to isolate failed or waiting work.
 
 Use `client.observability.destinations` to list, create, read, replace and
-delete OTLP export destinations. Header values are write-only. Set
+delete OTLP export destinations. Supply at least one selector and a lowercase
+slug. Send at most 32 headers with nonempty printable ASCII values of up to
+4096 characters each. Header values are write-only. Set
 `clearHeaders: true` to remove them. Resend credentials when changing
 the transport protocol, endpoint or insecure flag. For ingestion,
 configure your OpenTelemetry exporter separately with the API base URL plus
@@ -1594,6 +1608,7 @@ listings by organization when needed.
 
 Use `client.serviceAccounts` to list and manage workspace principals and
 their roles. Access depends on the caller's workspace permissions.
+App and agent accounts reserve the `app-` and `agent-` name prefixes.
 
 ```dart
 final page = await client.serviceAccounts.list(
@@ -1617,6 +1632,11 @@ assignments. See the [Mistral service accounts guide](https://docs.mistral.ai/ad
 
 <details>
 <summary><b>Show example</b></summary>
+
+When `merged` is true on a billing or Admin seat budget, API and Vibe
+share one allowance. Display it once. Read `included` and `usagePercentage`
+on current budgets and windows. A missing `included` indicates historical data.
+Seat rows now describe each member's own usage for the month.
 
 The beta billing resource reads the budget and subscription for the
 authenticated dashboard customer. The client sends the configured public
@@ -1676,7 +1696,9 @@ of logs and obtain them at runtime from your backend's secret store.
 <details>
 <summary><b>Show example</b></summary>
 
-Inspect `Trigger.state` before reactivating a rule stopped after repeated
+Read `creatorType` on triggers and webhooks to distinguish users from
+service accounts. `TriggerState.deactivatedByMistral` records a provider
+action. Inspect `Trigger.state` before reactivating a rule stopped after repeated
 failures. `client.triggers.deactivate` and `activate` return the updated
 trigger. Webhooks also support GitLab, Google Pub/Sub and Rootly.
 
@@ -1766,8 +1788,10 @@ be null. Workspace keys can permanently revoke themselves through
 `client.apiKeys.selfRevoke()`. Avoid using that client after revocation.
 
 Use `admin.usage` to read monthly usage and pricing, query grouped usage, and
-manage spend limits. Use Admin audit logs to filter activity by actor, event,
-target, and time. Admin API keys can list, create, and delete workspace keys.
+manage spend limits. Admin audit logs support filtering with `actorServiceAccountId` and
+`actorApiKeyId`. The v1 audit endpoint is deprecated. Timestamp paging can
+repeat or omit simultaneous events. Use it for samples only. The v2 cursor
+contract has not been published. Admin API keys can list, create, and delete workspace keys.
 Treat the key returned on creation as a secret.
 
 ```dart
@@ -1794,7 +1818,11 @@ permissions apply.
 <details>
 <summary><b>Handle retries, validation failures, and request aborts</b></summary>
 
-`mistralai_dart` throws typed exceptions so retry logic and validation handling stay explicit. Catch `ApiException` and its subclasses first, then fall back to `MistralException` for other transport or parsing failures.
+`mistralai_dart` throws typed exceptions so retry logic and validation handling stay explicit. Catch specific subclasses first. For HTTP 422 responses on inference calls,
+`ApiException.validationError` exposes the first parameter and every invalid
+location, including on failed streaming requests. It is null for older or
+unrecognized errors. Keep server messages and raw details private. Transport
+and decoding exceptions can also reach the caller directly.
 
 ```dart
 import 'dart:io';
@@ -1814,9 +1842,10 @@ Future<void> main() async {
   } on RateLimitException catch (error) {
     stderr.writeln('Retry after: ${error.retryAfter}');
   } on ApiException catch (error) {
-    stderr.writeln('Mistral API error ${error.statusCode}: ${error.message}');
+    final fields = error.validationError?.detail.length;
+    stderr.writeln('HTTP ${error.statusCode}, invalid fields: ${fields ?? 'unknown'}');
   } on MistralException catch (error) {
-    stderr.writeln('Mistral client error: $error');
+    stderr.writeln('Mistral client error: ${error.runtimeType}');
   } finally {
     client.close();
   }

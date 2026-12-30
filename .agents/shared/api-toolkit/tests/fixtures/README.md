@@ -57,7 +57,7 @@ Acknowledgment alone does not demonstrate wire coverage.
 | ChromaDB | 5 | The two sparse index types are nested in the collection schema map. |
 | Google REST | 26 main, 82 Interactions | [Core](../../../../../packages/googleai_dart/specs/api-alignment-2026-11-28/core-delivery.md) and [Interactions](../../../../../packages/googleai_dart/specs/api-alignment-2026-11-28/interactions-delivery.md) cover shared environment shapes, internal media descriptors, replaced call content and event dispatch. |
 | Google Live | 15 | [Live](../../../../../packages/googleai_dart/specs/api-alignment-2026-11-28/live.md) covers the 14 promoted configs and enums. Context updates, usage metadata, response modality and voice activity use custom mappings. |
-| Mistral | 252 | Historical observability, campaign and Vespa contracts, nested MCP server cards and generic pages account for much of the change. PlatformResource is a transport mixin. The client, context and whoami routes belong to realtime, managed search and users respectively. |
+| Mistral | 287 | [December 30](../../../../../packages/mistralai_dart/specs/api-alignment-2026-12-30/verification.md) adds seven inline or shared codecs to the December 25 total of 280. Historical observability, campaign and Vespa contracts, nested MCP server cards and generic pages account for much of the change. PlatformResource is a transport mixin. The client, context and whoami routes belong to realtime, managed search and users respectively. |
 | Ollama | 3 | Unchanged. |
 | Open Responses | 15 | OutputItem variants and the composed WebSocket create body account for the four additions. |
 | OpenAI | 49 | Three Admin records now have bindings. Shared item unions, request-only codecs and historical multipart operations remain. |

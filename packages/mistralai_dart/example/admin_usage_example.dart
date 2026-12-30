@@ -23,6 +23,8 @@ Future<void> main(List<String> args) async {
   try {
     final monthly = await admin.usage.getMonthly();
     final limits = await admin.usage.getRateLimits();
+    // A small sample only. The v1 endpoint is deprecated and timestamp
+    // pagination can skip or repeat events with identical creation times.
     final auditLogs = await admin.auditLogs.list(limit: 5);
     final keyPage = await admin.apiKeys.list(limit: 5);
     stdout

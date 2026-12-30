@@ -211,6 +211,10 @@ void main() {
       for (final languages in [
         ['en'],
         ['en', 'hi'],
+        ['en', 'hi_IN'],
+        ['en', 'EN'],
+        ['en-GB', 'en_gb'],
+        ['en', 'invalid-tag'],
         ['en', 'fr', 'it', 'de', 'es', 'zh'],
       ]) {
         await expectLater(

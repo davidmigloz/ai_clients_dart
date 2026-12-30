@@ -66,6 +66,7 @@ export 'src/client/mistral_admin_client.dart';
 export 'src/client/mistral_client.dart';
 // --- Errors ---
 export 'src/errors/exceptions.dart';
+export 'src/errors/validation_response.dart';
 // --- Extensions ---
 export 'src/extensions/chat_completion_extensions.dart';
 export 'src/extensions/chat_stream_extensions.dart';

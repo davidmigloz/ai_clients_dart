@@ -5,6 +5,7 @@ import '../../models/audio_agents/audio_agent_config.dart';
 import '../../models/audio_agents/audio_agent_tools.dart';
 import '../../models/audio_agents/audio_session.dart';
 import '../../models/audio_agents/voice_agent_event.dart';
+import 'voice_tool_validation.dart';
 
 /// Participant credentials that a backend can return to its authenticated app.
 final class VoiceAgentRoomCredentials {
@@ -364,11 +365,13 @@ final class VoiceAgentConnection {
     Map<String, VoiceAgentFunctionHandler> functions = const {},
   }) async {
     if (isClosed) throw StateError('Voice room is closed.');
+    final payload = request.toJson();
+    validateVoiceTools(payload);
     final String raw;
     try {
       raw = await _transport.performAgentRpc(
         sessionUpdateMethod,
-        payload: jsonEncode(request.toJson()),
+        payload: jsonEncode(payload),
         timeout: const Duration(seconds: 5),
       );
     } catch (_) {

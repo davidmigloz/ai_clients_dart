@@ -331,6 +331,7 @@ class Webhook {
   const Webhook({
     required this.createdAt,
     required this.creatorId,
+    this.creatorType = 'user',
     this.description,
     this.eventIdPattern,
     this.eventTypePath,
@@ -363,6 +364,10 @@ class Webhook {
 
   /// The creator_id field.
   final String creatorId;
+
+  /// Kind of principal identified by [creatorId]. Defaults to `user` on
+  /// older responses. Preserves `service_account` and future values.
+  final String creatorType;
 
   /// The description field.
   final String? description;
@@ -507,6 +512,7 @@ class Webhook {
     return Webhook(
       createdAt: json['created_at'] as String,
       creatorId: json['creator_id'] as String,
+      creatorType: json['creator_type'] as String? ?? 'user',
       description: json['description'] == null
           ? null
           : json['description'] as String,
@@ -575,6 +581,7 @@ class Webhook {
   Map<String, dynamic> toJson() => {
     'created_at': createdAt,
     'creator_id': creatorId,
+    'creator_type': creatorType,
     'description': ?description,
     'event_id_pattern': ?eventIdPattern,
     'event_type_path': ?eventTypePath,
@@ -606,6 +613,7 @@ class Webhook {
   Webhook copyWith({
     String? createdAt,
     String? creatorId,
+    String? creatorType,
     Object? description = unsetCopyWithValue,
     Object? eventIdPattern = unsetCopyWithValue,
     Object? eventTypePath = unsetCopyWithValue,
@@ -634,6 +642,7 @@ class Webhook {
   }) => Webhook(
     createdAt: createdAt ?? this.createdAt,
     creatorId: creatorId ?? this.creatorId,
+    creatorType: creatorType ?? this.creatorType,
     description: description == unsetCopyWithValue
         ? this.description
         : description as String?,
@@ -700,6 +709,7 @@ class Webhook {
           runtimeType == other.runtimeType &&
           createdAt == other.createdAt &&
           creatorId == other.creatorId &&
+          creatorType == other.creatorType &&
           description == other.description &&
           eventIdPattern == other.eventIdPattern &&
           eventTypePath == other.eventTypePath &&
@@ -730,6 +740,7 @@ class Webhook {
   int get hashCode => Object.hashAll([
     createdAt,
     creatorId,
+    creatorType,
     description,
     eventIdPattern,
     eventTypePath,
@@ -762,6 +773,7 @@ class Webhook {
       'Webhook('
       'createdAt: $createdAt, '
       'creatorId: $creatorId, '
+      'creatorType: $creatorType, '
       'description: $description, '
       'eventIdPattern: $eventIdPattern, '
       'eventTypePath: $eventTypePath, '

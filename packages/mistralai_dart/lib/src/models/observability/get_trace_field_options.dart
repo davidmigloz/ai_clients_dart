@@ -19,7 +19,7 @@ class GetTraceFieldOptions {
       GetTraceFieldOptions(options: (json['options'] as List?)?.cast<String>());
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {if (options != null) 'options': options};
+  Map<String, dynamic> toJson() => {'options': options};
 
   /// Creates a copy with replaced values.
   GetTraceFieldOptions copyWith({Object? options = unsetCopyWithValue}) =>

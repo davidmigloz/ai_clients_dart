@@ -44,6 +44,31 @@ const Map<String, Object?> _trigger = {
 };
 
 void main() {
+  test('creator kinds, including service principals, survive nested reads', () {
+    final data = Map<String, dynamic>.of(_trigger)
+      ..addAll(const {
+        'creator_type': 'service_account',
+        'state': 'deactivated_by_mistral',
+        'event_source': {..._webhook, 'creator_type': 'future'},
+      });
+    final trigger = Trigger.fromJson(data);
+    expect(trigger.creatorType, 'service_account');
+    expect(trigger.state, TriggerState.deactivatedByMistral);
+    expect(trigger.copyWith().toJson()['creator_type'], 'service_account');
+    expect(trigger.copyWith(creatorType: 'user'), isNot(trigger));
+    expect(Trigger.fromJson(_trigger).creatorType, 'user');
+    expect(
+      trigger.copyWith().toJson()['event_source'],
+      containsPair('creator_type', 'future'),
+    );
+    final hook = Webhook.fromJson(const {
+      ..._webhook,
+      'creator_type': 'service_account',
+    });
+    expect(hook.copyWith().toJson()['creator_type'], 'service_account');
+    expect(hook.copyWith(creatorType: 'user'), isNot(hook));
+    expect(Webhook.fromJson(_webhook).creatorType, 'user');
+  });
   late MistralClient client;
   late List<http.Request> calls;
   Object? result;
@@ -449,7 +474,9 @@ void main() {
         'id': 'd',
         'name': 'trace',
         'slug': 'trace',
-        'selectors': <Object>[],
+        'selectors': [
+          {'source_kind': 'span'},
+        ],
         'sampling': null,
         'enabled': true,
         'insecure': false,
@@ -473,7 +500,9 @@ void main() {
       const create = CreateDestinationRequest(
         name: 'trace',
         slug: 'trace',
-        selectors: [],
+        selectors: [
+          PipelineConfigSelector(sourceKind: PipelineSourceKind.span),
+        ],
         protocol: 'grpc',
         endpoint: 'https://example.test',
         headers: {'x-secret': 'private'},
@@ -488,7 +517,9 @@ void main() {
       const settings = {
         'name': 'trace',
         'slug': 'trace',
-        'selectors': <Object>[],
+        'selectors': [
+          {'source_kind': 'span'},
+        ],
         'protocol': 'grpc',
         'endpoint': 'https://example.test',
       };
@@ -514,6 +545,24 @@ void main() {
         check('PUT', '/v1/observability/destinations/d');
         expect(jsonDecode(calls.last.body), body);
       }
+      expect(
+        () => create.copyWith(selectors: []).toJson(),
+        throwsArgumentError,
+      );
+      expect(
+        () => create.copyWith(slug: 'Bad slug').toJson(),
+        throwsArgumentError,
+      );
+      expect(
+        () => create.copyWith(headers: {'auth': 'invalid\nvalue'}).toJson(),
+        throwsArgumentError,
+      );
+      expect(
+        () => UpdateDestinationRequest.fromJson(
+          update,
+        ).copyWith(selectors: []).toJson(),
+        throwsArgumentError,
+      );
       final keep = UpdateDestinationRequest.fromJson(update);
       expect(keep.copyWith(headers: null), isNot(keep));
       expect(keep.copyWith(clearHeaders: true).toJson(), {

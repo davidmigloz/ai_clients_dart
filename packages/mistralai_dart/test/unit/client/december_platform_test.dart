@@ -72,9 +72,17 @@ void main() {
         'removed_seats_used': null,
         'resets_at': 'later',
         'unassigned_seats': null,
+        'merged': true,
         'vibe_amount': null,
       };
-      await spending.listSeatBudgets(userIds: ['a', 'b']);
+      final budgets = await spending.listSeatBudgets(userIds: ['a', 'b']);
+      expect(budgets.merged, isTrue);
+      expect(budgets.copyWith().toJson()['merged'], isTrue);
+      expect(budgets.copyWith(merged: false), isNot(budgets));
+      expect(
+        AdminSeatBudgets.fromJson(budgets.toJson()..remove('merged')).merged,
+        isFalse,
+      );
       expect(calls.last.url.queryParametersAll['user_id'], ['a', 'b']);
       response = {
         'limits': {

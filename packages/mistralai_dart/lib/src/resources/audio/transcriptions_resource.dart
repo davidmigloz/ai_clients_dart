@@ -122,6 +122,9 @@ class TranscriptionsResource extends ResourceBase with StreamingResource {
   }) {
     _validateAudioSource(request);
     validateTranscriptionLanguages(request.language, request.languages);
+    if ((request.speakerReferences?.length ?? 0) > 8) {
+      throw ArgumentError('At most eight speaker references are supported.');
+    }
     if (request.returnLanguage == true && request.language != null) {
       throw ArgumentError('returnLanguage cannot be combined with language.');
     }

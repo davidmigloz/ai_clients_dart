@@ -1450,6 +1450,7 @@ class AdminSpendingLimits {
 class AdminSeatBudgets {
   /// Creates a [AdminSeatBudgets].
   const AdminSeatBudgets({
+    this.merged = false,
     required this.apiAmount,
     required this.currency,
     required this.page,
@@ -1462,9 +1463,11 @@ class AdminSeatBudgets {
     required this.vibeAmount,
   });
 
-  /// What the API budget pays at most for each seat in its month, the same for
-  /// every seat, in the budget currency. Null when the plan gives no month per
-  /// seat on the API budget, or doesn't enforce it yet.
+  /// When true, the API and Vibe totals represent one shared budget.
+  /// Display it once to avoid double counting.
+  final bool merged;
+
+  /// API allowance per member for this month, if enforced.
   final double? apiAmount;
 
   /// ISO 4217 currency code of the amounts.
@@ -1473,37 +1476,25 @@ class AdminSeatBudgets {
   /// The page returned.
   final int page;
 
-  /// The most seats on a page.
+  /// Maximum members per page.
   final int pageSize;
 
-  /// What seats removed since used of their months this period, in no row: the
-  /// rows and this add up to the organization's seat use (a seat two users hold
-  /// counts in each of their rows). Before Dashboard sends the organization's
-  /// seats, also what seats no one holds used, as those aren't rows then. Null
-  /// when no month per seat applies.
+  /// Usage by former seat holders during the period, when applicable.
   final SeatsUse? removedSeatsUsed;
 
-  /// When every seat's month resets: the end of the organization's billing
-  /// period.
+  /// End of the organization's billing period.
   final String resetsAt;
 
-  /// This page of the organization's seats, $0 used included: held ones with
-  /// their holder (a seat two users hold has a row for each), empty ones with a
-  /// null `user_id` and what they used before their holder left; largest use
-  /// first, in the budget currency on both budgets.
+  /// Members holding seats, ordered by usage, including zero usage.
   final List<SeatBudget> seats;
 
-  /// How many seats there are to list, the `user_id` filter applied.
+  /// Matching members across all pages.
   final int total;
 
-  /// How many of the organization's seats are empty: the rows with a null
-  /// `user_id`, all pages and no filter. Before Dashboard sends the
-  /// organization's seats, the seats less the held ones, with no row of their
-  /// own. Null when no month per seat applies.
+  /// Unoccupied seats across all pages. These have no member rows.
   final int? unassignedSeats;
 
-  /// What the Vibe budget pays at most for each seat in its month, as
-  /// `api_amount` for the API budget.
+  /// Vibe allowance per member for this month, if enforced.
   final double? vibeAmount;
 
   /// Decodes a complete API payload.
@@ -1541,6 +1532,7 @@ class AdminSeatBudgets {
       throw const FormatException('AdminSeatBudgets: missing vibe_amount');
     }
     return AdminSeatBudgets(
+      merged: json['merged'] as bool? ?? false,
       apiAmount: json['api_amount'] == null
           ? null
           : (json['api_amount'] as num).toDouble(),
@@ -1569,6 +1561,7 @@ class AdminSeatBudgets {
   /// Encodes this value for the wire.
   Map<String, dynamic> toJson() {
     return {
+      'merged': merged,
       'api_amount': apiAmount,
       'currency': currency,
       'page': page,
@@ -1584,6 +1577,7 @@ class AdminSeatBudgets {
 
   /// Creates a copy with the supplied values.
   AdminSeatBudgets copyWith({
+    bool? merged,
     Object? apiAmount = unsetCopyWithValue,
     String? currency,
     int? page,
@@ -1595,6 +1589,7 @@ class AdminSeatBudgets {
     Object? unassignedSeats = unsetCopyWithValue,
     Object? vibeAmount = unsetCopyWithValue,
   }) => AdminSeatBudgets(
+    merged: merged ?? this.merged,
     apiAmount: apiAmount == unsetCopyWithValue
         ? this.apiAmount
         : (apiAmount as num?)?.toDouble(),
@@ -1618,6 +1613,7 @@ class AdminSeatBudgets {
   @override
   bool operator ==(Object other) =>
       other is AdminSeatBudgets &&
+      merged == other.merged &&
       apiAmount == other.apiAmount &&
       currency == other.currency &&
       page == other.page &&
@@ -1631,6 +1627,7 @@ class AdminSeatBudgets {
 
   @override
   int get hashCode => Object.hashAll([
+    merged,
     apiAmount,
     currency,
     page,
@@ -1645,7 +1642,7 @@ class AdminSeatBudgets {
 
   @override
   String toString() =>
-      'AdminSeatBudgets('
+      'AdminSeatBudgets(merged: $merged, '
       'apiAmount: $apiAmount, '
       'currency: $currency, '
       'page: $page, '
@@ -2077,20 +2074,16 @@ class SeatBudget {
     required this.vibe,
   });
 
-  /// The seat's month on the budget, the organization's billing period: `name`
-  /// is `seat_month`, `counts_for` is `seat`. It counts the usage of whoever
-  /// holds the seat. Null when the plan gives no month per seat on this budget.
+  /// Member's own usage for the billing period (member_month, member).
   final BillingBudgetWindow? api;
 
   /// The seat.
   final String seatUuid;
 
-  /// The user who holds the seat now. Null for an empty seat.
+  /// Member holding the seat. Historical unoccupied rows can have no ID.
   final String? userId;
 
-  /// The seat's month on the budget, the organization's billing period: `name`
-  /// is `seat_month`, `counts_for` is `seat`. It counts the usage of whoever
-  /// holds the seat. Null when the plan gives no month per seat on this budget.
+  /// Member's own usage for the billing period (member_month, member).
   final BillingBudgetWindow? vibe;
 
   /// Decodes a complete API payload.

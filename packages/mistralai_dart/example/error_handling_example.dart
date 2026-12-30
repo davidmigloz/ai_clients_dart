@@ -42,7 +42,6 @@ Future<void> handleApiErrors(MistralClient client) async {
       ),
     );
   } on ApiException catch (e) {
-    print('API Error: ${e.message}');
     print('Status code: ${e.statusCode}');
     print('');
   }
@@ -56,7 +55,12 @@ Future<void> handleApiErrors(MistralClient client) async {
       ),
     );
   } on ApiException catch (e) {
-    print('Validation Error: ${e.message}');
+    final errors = e.validationError?.detail;
+    if (errors == null) {
+      print('HTTP ${e.statusCode}');
+    } else {
+      print('Invalid fields: ${errors.length}');
+    }
     print('');
   }
 }
@@ -90,7 +94,7 @@ Future<void> retryWithBackoff(MistralClient client) async {
       final isRetryable = code == 429 || (code >= 500 && code < 600);
 
       if (!isRetryable || retryCount >= maxRetries) {
-        print('Non-retryable error or max retries reached: ${e.message}');
+        print('Non-retryable error or max retries reached: ${e.statusCode}');
         rethrow;
       }
 
@@ -130,7 +134,7 @@ Future<void> gracefulDegradation(MistralClient client) async {
       print('Response: ${response.text}\n');
       return;
     } on ApiException catch (e) {
-      print('Model $model failed: ${e.message}');
+      print('Model $model failed: ${e.statusCode}');
 
       if (model == models.last) {
         print('All models failed');

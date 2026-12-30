@@ -27,7 +27,7 @@ class SpeechRequest {
   /// The model to use for speech synthesis.
   final String? model;
 
-  /// The preset or custom voice to use.
+  /// Preset or custom voice. Cannot be combined with [refAudio].
   final String? voiceId;
 
   /// Base64-encoded audio reference for zero-shot voice cloning.

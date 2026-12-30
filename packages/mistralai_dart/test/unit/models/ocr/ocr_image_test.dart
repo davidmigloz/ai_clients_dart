@@ -48,7 +48,14 @@ void main() {
         final json = image.toJson();
 
         expect(json['id'], 'img-minimal');
-        expect(json.containsKey('top_left_x'), isFalse);
+        for (final key in [
+          'top_left_x',
+          'top_left_y',
+          'bottom_right_x',
+          'bottom_right_y',
+        ]) {
+          expect(json, containsPair(key, null));
+        }
         expect(json.containsKey('image_base64'), isFalse);
         expect(json.containsKey('image_annotation'), isFalse);
       });
