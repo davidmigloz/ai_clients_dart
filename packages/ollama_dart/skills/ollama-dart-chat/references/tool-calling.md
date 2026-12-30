@@ -71,8 +71,9 @@ Future<String> calculate(OllamaClient client, String tag,
       }
       inputs.add(n);
     }
-    history.add(ChatMessage.assistant(
-      text, thinking: m.thinking, toolCalls: calls,
+    history.add(ChatMessage(
+      role: MessageRole.assistant, content: text, thinking: m.thinking,
+      images: m.images, toolCalls: calls,
     ));
     for (var i = 0; i < calls.length; i++) {
       history.add(ChatMessage.tool(

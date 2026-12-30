@@ -29,6 +29,11 @@ wrappers unless asked to migrate. These examples use native `/api` routes.
 - For prompt completion or an explicit upgrade, see
   [Generate and migration](references/generate-and-migration.md).
 
+Newer revisions accept `abortTrigger` on buffered chat and generation too.
+When importing history, validate roles first. Known mixed-case names now
+decode to their native roles. Unknown request roles still become user.
+Preserve the complete assistant message, including any returned images.
+
 ## Select a model before sending input
 
 Use `client.models.list()` and `client.models.show(request: ...)` on the
@@ -64,7 +69,7 @@ Future<List<ChatMessage>> twoTurns(OllamaClient client, String tag) async {
     final text = message?.content;
     if (reply.done != true || reply.doneReason != DoneReason.stop ||
         message == null || message.role != MessageRole.assistant ||
-        message.toolCalls?.isNotEmpty == true ||
+        message.images?.isNotEmpty == true || message.toolCalls?.isNotEmpty == true ||
         text == null || text.trim().isEmpty) {
       throw StateError('Expected a complete text answer');
     }

@@ -124,8 +124,10 @@ Authentication and rate limit failures extend `ApiException`. The SDK
 timeout differs from `async.TimeoutException`. Transport exceptions can
 escape the hierarchy. Check the actual platform and injected client.
 
-Pass `abortTrigger` only where exposed. Buffered `chat.create` and
-`models.list` lack it. With newer `AbortionStage` diagnostics, buffered
+The newer client accepts `abortTrigger` on buffered calls including
+`chat.create` and `models.list`. Published 5.0.0 lacks these parameters.
+Completing the future stops waiting locally. Check the server state before
+retrying any mutation. With newer `AbortionStage` diagnostics, buffered
 cancellation can report `beforeRequest` during credential lookup or backoff,
 `duringRequest` waiting for headers or `duringResponse` reading the body.
 Streams report `duringStream` even while waiting for headers.

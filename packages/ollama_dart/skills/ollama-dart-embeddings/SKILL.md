@@ -14,6 +14,8 @@ metadata:
 Use `client.embeddings.create` for native `/api/embed`. The nullable
 `embeddings` result is a list of vectors even for a single string.
 Avoid the legacy singular endpoint and OpenAI response shapes.
+On newer revisions, pass `abortTrigger` to `embeddings.create` to
+cancel an obsolete batch. Discard its results on `AbortedException`.
 
 ## Establish compatibility first
 

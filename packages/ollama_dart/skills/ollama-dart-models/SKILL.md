@@ -14,6 +14,9 @@ metadata:
 Start with read-only checks. Never automatically pull a missing model,
 overwrite a tag, publish, unload a shared model or delete files as a fix.
 A reachable server can be the wrong server.
+Newer revisions accept `abortTrigger` on buffered model operations and
+version checks. Cancellation cannot guarantee rollback. Inspect state
+before retrying a change.
 
 1. Check `pubspec.lock`, resolved exports and matching release docs.
    Compare `client.config.baseUrl` privately with the intended destination,
