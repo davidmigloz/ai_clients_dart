@@ -272,7 +272,7 @@ class ToolUseBlock extends ContentBlock {
     return ToolUseBlock(
       id: json['id'] as String,
       name: json['name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
       caller: json['caller'] != null
           ? ToolCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -318,17 +318,17 @@ class ToolUseBlock extends ContentBlock {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
-          mapsEqual(input, other.input) &&
+          mapsDeepEqual(input, other.input) &&
           caller == other.caller &&
           toolsetName == other.toolsetName;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, mapHash(input), caller, toolsetName);
+      Object.hash(id, name, mapDeepHashCode(input), caller, toolsetName);
 
   @override
   String toString() =>
-      'ToolUseBlock(id: $id, name: $name, input: $input, caller: $caller, '
+      'ToolUseBlock(id: $id, name: $name, input: ${input.length} fields, caller: $caller, '
       'toolsetName: $toolsetName)';
 }
 
@@ -360,7 +360,7 @@ class ServerToolUseBlock extends ContentBlock {
     return ServerToolUseBlock(
       id: json['id'] as String,
       name: json['name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
       caller: json['caller'] != null
           ? ToolCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -400,15 +400,15 @@ class ServerToolUseBlock extends ContentBlock {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
-          mapsEqual(input, other.input) &&
+          mapsDeepEqual(input, other.input) &&
           caller == other.caller;
 
   @override
-  int get hashCode => Object.hash(id, name, mapHash(input), caller);
+  int get hashCode => Object.hash(id, name, mapDeepHashCode(input), caller);
 
   @override
   String toString() =>
-      'ServerToolUseBlock(id: $id, name: $name, input: $input, '
+      'ServerToolUseBlock(id: $id, name: $name, input: ${input.length} fields, '
       'caller: $caller)';
 }
 
@@ -596,7 +596,7 @@ class WebFetchToolResultBlock extends ContentBlock {
   factory WebFetchToolResultBlock.fromJson(Map<String, dynamic> json) {
     return WebFetchToolResultBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
       caller: json['caller'] != null
           ? ToolCaller.fromJson(json['caller'] as Map<String, dynamic>)
           : null,
@@ -632,15 +632,15 @@ class WebFetchToolResultBlock extends ContentBlock {
       other is WebFetchToolResultBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content) &&
+          mapsDeepEqual(content, other.content) &&
           caller == other.caller;
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content), caller);
+  int get hashCode => Object.hash(toolUseId, mapDeepHashCode(content), caller);
 
   @override
   String toString() =>
-      'WebFetchToolResultBlock(toolUseId: $toolUseId, content: $content, '
+      'WebFetchToolResultBlock(toolUseId: $toolUseId, content: ${content.length} fields, '
       'caller: $caller)';
 }
 
@@ -663,7 +663,7 @@ class CodeExecutionToolResultBlock extends ContentBlock {
   factory CodeExecutionToolResultBlock.fromJson(Map<String, dynamic> json) {
     return CodeExecutionToolResultBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
     );
   }
 
@@ -691,14 +691,14 @@ class CodeExecutionToolResultBlock extends ContentBlock {
       other is CodeExecutionToolResultBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content);
+          mapsDeepEqual(content, other.content);
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content));
+  int get hashCode => Object.hash(toolUseId, mapDeepHashCode(content));
 
   @override
   String toString() =>
-      'CodeExecutionToolResultBlock(toolUseId: $toolUseId, content: $content)';
+      'CodeExecutionToolResultBlock(toolUseId: $toolUseId, content: ${content.length} fields)';
 }
 
 /// Bash code execution tool result block.
@@ -720,7 +720,7 @@ class BashCodeExecutionToolResultBlock extends ContentBlock {
   factory BashCodeExecutionToolResultBlock.fromJson(Map<String, dynamic> json) {
     return BashCodeExecutionToolResultBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
     );
   }
 
@@ -748,15 +748,15 @@ class BashCodeExecutionToolResultBlock extends ContentBlock {
       other is BashCodeExecutionToolResultBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content);
+          mapsDeepEqual(content, other.content);
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content));
+  int get hashCode => Object.hash(toolUseId, mapDeepHashCode(content));
 
   @override
   String toString() =>
       'BashCodeExecutionToolResultBlock(toolUseId: $toolUseId, '
-      'content: $content)';
+      'content: ${content.length} fields)';
 }
 
 /// Text editor code execution tool result block.
@@ -780,7 +780,7 @@ class TextEditorCodeExecutionToolResultBlock extends ContentBlock {
   ) {
     return TextEditorCodeExecutionToolResultBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
     );
   }
 
@@ -808,15 +808,15 @@ class TextEditorCodeExecutionToolResultBlock extends ContentBlock {
       other is TextEditorCodeExecutionToolResultBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content);
+          mapsDeepEqual(content, other.content);
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content));
+  int get hashCode => Object.hash(toolUseId, mapDeepHashCode(content));
 
   @override
   String toString() =>
       'TextEditorCodeExecutionToolResultBlock(toolUseId: $toolUseId, '
-      'content: $content)';
+      'content: ${content.length} fields)';
 }
 
 /// Tool search tool result block.
@@ -838,7 +838,7 @@ class ToolSearchToolResultBlock extends ContentBlock {
   factory ToolSearchToolResultBlock.fromJson(Map<String, dynamic> json) {
     return ToolSearchToolResultBlock(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as Map).cast<String, dynamic>(),
+      content: copyJsonObject(json['content']),
     );
   }
 
@@ -866,14 +866,14 @@ class ToolSearchToolResultBlock extends ContentBlock {
       other is ToolSearchToolResultBlock &&
           runtimeType == other.runtimeType &&
           toolUseId == other.toolUseId &&
-          mapsEqual(content, other.content);
+          mapsDeepEqual(content, other.content);
 
   @override
-  int get hashCode => Object.hash(toolUseId, mapHash(content));
+  int get hashCode => Object.hash(toolUseId, mapDeepHashCode(content));
 
   @override
   String toString() =>
-      'ToolSearchToolResultBlock(toolUseId: $toolUseId, content: $content)';
+      'ToolSearchToolResultBlock(toolUseId: $toolUseId, content: ${content.length} fields)';
 }
 
 /// Container upload content block.
@@ -1260,7 +1260,7 @@ sealed class Citation {
         json,
       ),
       'search_result_location' => SearchResultLocationCitation.fromJson(json),
-      _ => UnknownCitation(rawJson: json),
+      _ => UnknownCitation(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -1850,7 +1850,7 @@ class UnknownCitation extends Citation {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownCitation(rawJson: $rawJson)';
+  String toString() => 'UnknownCitation(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -1888,7 +1888,7 @@ class MCPToolUseBlock extends ContentBlock {
       id: json['id'] as String,
       name: json['name'] as String,
       serverName: json['server_name'] as String,
-      input: json['input'] as Map<String, dynamic>,
+      input: copyJsonObject(json['input']),
     );
   }
 
@@ -1924,15 +1924,15 @@ class MCPToolUseBlock extends ContentBlock {
           id == other.id &&
           name == other.name &&
           serverName == other.serverName &&
-          mapsEqual(input, other.input);
+          mapsDeepEqual(input, other.input);
 
   @override
-  int get hashCode => Object.hash(id, name, serverName, mapHash(input));
+  int get hashCode => Object.hash(id, name, serverName, mapDeepHashCode(input));
 
   @override
   String toString() =>
       'MCPToolUseBlock(id: $id, name: $name, '
-      'serverName: $serverName, input: $input)';
+      'serverName: $serverName, input: ${input.length} fields)';
 }
 
 /// The MCP tool list captured for a named server in a conversation.
@@ -2251,7 +2251,7 @@ class UnknownContentBlock extends ContentBlock {
 
   /// Creates an [UnknownContentBlock] from JSON.
   factory UnknownContentBlock.fromJson(Map<String, dynamic> json) {
-    return UnknownContentBlock(raw: json);
+    return UnknownContentBlock(raw: copyJsonObject(json));
   }
 
   @override
@@ -2565,7 +2565,7 @@ class AdvisorToolResultUnknown extends AdvisorToolResultContent {
 
   /// Creates an [AdvisorToolResultUnknown] from JSON.
   factory AdvisorToolResultUnknown.fromJson(Map<String, dynamic> json) {
-    return AdvisorToolResultUnknown(raw: json);
+    return AdvisorToolResultUnknown(raw: copyJsonObject(json));
   }
 
   @override
