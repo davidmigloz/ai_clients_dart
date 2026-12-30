@@ -88,7 +88,7 @@ class ContainerFile {
     'object': object,
     'container_id': containerId,
     'created_at': createdAt,
-    if (bytes != null) 'bytes': bytes,
+    'bytes': bytes,
     'path': path,
     if (source != null) 'source': source,
   };

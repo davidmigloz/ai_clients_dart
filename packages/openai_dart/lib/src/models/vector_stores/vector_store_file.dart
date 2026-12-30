@@ -40,6 +40,25 @@ class VectorStoreFile {
             json['chunking_strategy'],
             'VectorStoreFile.chunking_strategy',
           );
+    if (chunk != null) {
+      final type = requireJsonString(
+        chunk['type'],
+        'VectorStoreFile.chunking_strategy.type',
+      );
+      if (type.trim().isEmpty) {
+        throw const FormatException(
+          'Empty VectorStoreFile.chunking_strategy.type',
+        );
+      }
+      if (type == 'static') {
+        const field = 'VectorStoreFile.chunking_strategy.static';
+        final settings = requireJsonObject(chunk['static'], field);
+        for (final key in ['max_chunk_size_tokens', 'chunk_overlap_tokens']) {
+          requireJsonInt(settings[key], '$field.$key');
+        }
+        chunk['static'] = settings;
+      }
+    }
     return VectorStoreFile(
       rawJson: freezeJsonObject(json),
       id: requireJsonString(json['id'], 'VectorStoreFile.id'),
@@ -128,11 +147,11 @@ class VectorStoreFile {
     'status': status == VectorStoreFileStatus.unknown
         ? rawJson['status'] ?? 'unknown'
         : status.toJson(),
-    if (rawJson.isEmpty || lastError != null) 'last_error': lastError?.toJson(),
+    if (rawJson.isEmpty) 'last_error': lastError?.toJson(),
     if (sendNullAttributes || attributes != null) 'attributes': attributes,
     if (hasOtherChunking && rawJson.isEmpty)
       'chunking_strategy': {'type': 'other'}
-    else if (chunkingStrategy != null)
+    else if (chunkingStrategy != null && rawJson.isEmpty)
       'chunking_strategy': chunkingStrategy!.toJson(),
   };
 
@@ -388,8 +407,11 @@ class VectorStoreFileError {
   /// Creates a [VectorStoreFileError] from JSON.
   factory VectorStoreFileError.fromJson(Map<String, dynamic> json) {
     return VectorStoreFileError(
-      code: json['code'] as String,
-      message: json['message'] as String,
+      code: requireJsonString(json['code'], 'VectorStoreFile.last_error.code'),
+      message: requireJsonString(
+        json['message'],
+        'VectorStoreFile.last_error.message',
+      ),
     );
   }
 

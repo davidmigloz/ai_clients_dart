@@ -6,6 +6,71 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'vector store file discriminators, extensions and explicit container size',
+    () {
+      final row = <String, dynamic>{
+        'object': 'vector_store.file',
+        'id': 'f',
+        'usage_bytes': 0,
+        'created_at': 1,
+        'vector_store_id': 'vs',
+        'status': 'future',
+        'last_error': {
+          'code': 'invalid_file',
+          'message': 'invalid',
+          'trace': {'provider': 'test'},
+        },
+      };
+      for (final chunk in <Map<String, dynamic>>[
+        {},
+        {'type': 7},
+        {'type': ' '},
+        {
+          'type': 'static',
+          'static': {'max_chunk_size_tokens': 1024},
+        },
+      ]) {
+        expect(
+          () => VectorStoreFile.fromJson({...row, 'chunking_strategy': chunk}),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => VectorStoreFile.fromJson({
+          ...row,
+          'last_error': const <String, dynamic>{},
+        }),
+        throwsFormatException,
+      );
+      for (final chunk in [
+        {'type': 'future', 'future': 1},
+        {
+          'type': 'static',
+          'static': {
+            'max_chunk_size_tokens': 1024,
+            'chunk_overlap_tokens': 128,
+            'future': 42,
+          },
+          'future': 1,
+        },
+      ]) {
+        final input = {...row, 'chunking_strategy': chunk};
+        final file = VectorStoreFile.fromJson(input);
+        expect(file.status, VectorStoreFileStatus.unknown);
+        expect(file.toJson(), input);
+      }
+      const file = ContainerFile(
+        object: 'container.file',
+        id: 'f',
+        containerId: 'c',
+        createdAt: 1,
+        path: 'file',
+      );
+      expect(ContainerFile.fromJson(file.toJson()).bytes, isNull);
+    },
+  );
+
   test('partial usage costs keep sparse values distinct from billing', () {
     const json = {
       'object': 'organization.costs.result',
