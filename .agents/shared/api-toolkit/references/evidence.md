@@ -97,3 +97,31 @@ Missing resources are listed separately from gaps within matched resources.
 Inspect extraction warnings, including ambiguous classes. The Python adapter
 understands literal lazy module/class pairs and one direct sibling import for
 generated base classes. Dynamic members and deeper inheritance require review.
+
+## Value adapters and internal files
+
+The OpenAI manifest opts into two narrow forms of Live input validation.
+Use `value_branches` for a sealed variant whose value represents a union arm.
+The relative path starts at its manifest schema and ends in a oneOf or
+anyOf index. Use `scalar_enums` for named string wrappers validated through
+the same library's literal `_inputSchemas` map. Successful checks appear
+in `implementation.value_codecs` with the full pointer. They replace the
+inapplicable flat object or local enum check for that declaration. Missing
+or stale evidence fails verification.
+
+These checks look for the snapshot constructor, validation call, getter,
+raw serializer and revalidating copy in one declaration. Branch checks
+also look for parent factory references and compare the inline validator
+with the selected schema. Annotations are omitted and a constant may
+appear as a singleton enum. They cannot establish actual dispatch order,
+getter semantics, referenced schema equivalence or validator behavior.
+Exercise those in the offline Live input and alias suites. Avoid adding
+rules for delegated validation or registry spreads.
+
+Use `package.json`'s `internal_models` to require specific model files to
+stay internal. Map exact package-relative paths to the expected capitalized
+type names, including an empty list for function-only libraries. The export
+check rejects missing files, changed type inventories, manifest use and
+any transitive export of those files, even with show/hide restrictions.
+This is a file boundary. It does not inventory individual functions or
+establish public visibility of every symbol in exported files.

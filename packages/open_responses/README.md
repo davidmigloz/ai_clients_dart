@@ -187,6 +187,13 @@ Future<void> main() async {
 
 Streaming works through a runner helper or manual event iteration. That makes it easy to bind partial text updates to a CLI, server-sent event bridge, or Flutter state notifier.
 
+For reasoning summaries, match `ReasoningSummaryDeltaEvent` and
+`ReasoningSummaryDoneEvent` by class. New events use
+`response.reasoning_summary_text.delta` and `response.reasoning_summary_text.done`.
+Decoded events preserve the original spelling, including provider aliases
+without `_text`, through `copyWith` and `toJson`. If a provider requires
+the shorter spelling for a new event, pass `useLegacyType: true`.
+
 ```dart
 import 'dart:io';
 

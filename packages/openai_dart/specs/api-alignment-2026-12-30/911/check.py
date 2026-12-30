@@ -1,0 +1,53 @@
+"""Reconcile each current occurrence against the immutable #820 explanations."""
+import csv
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+
+def main(report):
+    results = json.loads(Path(report).read_text())["results"]
+    implementation = results["implementation"]
+    if implementation["scope"] != "all" or len(implementation["value_codecs"]) != 161:
+        raise SystemExit("Expected full verification with 161 value codecs")
+    actual = Counter(
+        (check, issue["level"], issue["name"], issue.get("file", ""), issue["message"])
+        for check in ("implementation", "consistency", "docs", "readme", "exports")
+        for issue in results[check]["issues"]
+    )
+    expected, bases = Counter(), Counter()
+    ledger = Path(__file__).resolve().parents[1] / "820/diagnostics.tsv"
+    with ledger.open() as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            if not row["stages"].endswith("1"):
+                continue
+            check, level, name, file, message, basis = (
+                row[k] for k in ("check", "level", "name", "file", "message", "basis")
+            )
+            if basis in {"split", "internal", "agent-dispatch"}:
+                continue
+            if check == "consistency" and name == "AgentToolResource" and "'transport'" in message:
+                continue
+            if check == "implementation":
+                if name == "BetaWebSearchPreviewTool" and "List<BetaSearchContentType>" in message:
+                    continue
+                if name in implementation["value_codecs"]:
+                    continue
+                if name == "LiveInputToolBranch9":
+                    message = message.replace("'Tool'", "'ReplayTool'")
+                if "List<ReplayTool>" in message:
+                    if name == "LiveInputAdditionalToolsItemParam":
+                        continue
+                    message = message.replace("List<ReplayTool>", "List<LiveInputTool>")
+            expected[check, level, name, file, message] += 1
+            bases[basis] += 1
+    if actual != expected or actual.total() != 2745:
+        raise SystemExit(f"New {actual - expected}\nRemoved {expected - actual}")
+    if results["exports"]["missing_exports"] or len(results["exports"]["internal_models"]) != 12:
+        raise SystemExit("Internal model boundary changed")
+    print(actual.total(), bases.most_common())
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

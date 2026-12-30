@@ -14,5 +14,26 @@
   ],
   "internal_barrel_files": [],
   "pr_title_prefix": "feat(openai_dart)",
-  "changelog_title": "OpenAI API Changelog"
+  "changelog_title": "OpenAI API Changelog",
+  "internal_models": {
+    "lib/src/models/admin/admin_json.dart": ["AdminJsonValue"],
+    "lib/src/models/audio/audio_json_helpers.dart": [],
+    "lib/src/models/audio/audio_upload_helpers.dart": [],
+    "lib/src/models/audio/file_audio_json_helpers.dart": [],
+    "lib/src/models/chat/chat_response_metadata.dart": [
+      "ChatResponseMetadata"
+    ],
+    "lib/src/models/containers/container_json_helpers.dart": [],
+    "lib/src/models/decisions/decision_helpers.dart": [],
+    "lib/src/models/images/image_json_helpers.dart": [],
+    "lib/src/models/responses/items/shell_call_helpers.dart": [],
+    "lib/src/models/responses/items/tool_search_item_helpers.dart": [],
+    "lib/src/models/responses/responses_wire_data.dart": [
+      "ResponsesWireData",
+      "ResponsesWireSnapshot",
+      "ResponsesWireValue",
+      "UnsupportedResponsesDiscriminator"
+    ],
+    "lib/src/models/responses/websocket/websocket_json_helpers.dart": []
+  }
 }
