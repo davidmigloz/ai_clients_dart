@@ -283,9 +283,9 @@ class VectorStoreList {
       }),
     );
     validateResponseCursor(
-      copy.hasMore,
       copy.lastId,
       'VectorStoreList.last_id',
+      more: copy.hasMore,
     );
     return copy;
   }

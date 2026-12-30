@@ -156,7 +156,7 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
     required this.next,
     required this.hasMore,
   }) : data = List.unmodifiable(data) {
-    validateResponseCursor(hasMore, next, 'AgentStorePage.next');
+    validateResponseCursor(next, 'AgentStorePage.next', more: hasMore);
   }
 
   /// Original response fields, including provider extensions.

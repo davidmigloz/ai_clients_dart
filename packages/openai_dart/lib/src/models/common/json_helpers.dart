@@ -159,12 +159,16 @@ bool responseHasMore(
 }) {
   final more = requireJsonBool(json['has_more'], '$model.has_more');
   final token = optionalJsonString(json, cursor, model, nullable: true);
-  validateResponseCursor(more, token, '$model.$cursor');
+  validateResponseCursor(token, '$model.$cursor', more: more);
   return more;
 }
 
 /// Enforces the same forward continuation contract after local edits.
-void validateResponseCursor(bool? more, String? token, String field) {
+void validateResponseCursor(
+  String? token,
+  String field, {
+  required bool? more,
+}) {
   if (more == true && (token == null || token.trim().isEmpty)) {
     throw FormatException('$field: required when has_more is true');
   }

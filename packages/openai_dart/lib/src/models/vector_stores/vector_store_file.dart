@@ -309,9 +309,9 @@ class VectorStoreFileList {
       }),
     );
     validateResponseCursor(
-      copy.hasMore,
       copy.lastId,
       'VectorStoreFileList.last_id',
+      more: copy.hasMore,
     );
     return copy;
   }

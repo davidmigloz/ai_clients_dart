@@ -264,9 +264,9 @@ class ChatkitThreadList {
       additionalProperties: freezeJsonObject(additionalProperties),
     );
     validateResponseCursor(
-      copy.hasMore,
       copy.lastId,
       'ChatkitThreadList.last_id',
+      more: copy.hasMore,
     );
     return copy;
   }

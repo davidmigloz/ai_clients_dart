@@ -296,7 +296,7 @@ class FileList {
             copy.rawJson.containsKey('last_id'))) {
       throw const FormatException('FileList.has_more is required with cursors');
     }
-    validateResponseCursor(copy.hasMore, copy.lastId, 'FileList.last_id');
+    validateResponseCursor(copy.lastId, 'FileList.last_id', more: copy.hasMore);
     return copy;
   }
 }

@@ -243,7 +243,11 @@ class ThreadItemList {
       hasMore: hasMore ?? this.hasMore,
       additionalProperties: freezeJsonObject(additionalProperties),
     );
-    validateResponseCursor(copy.hasMore, copy.lastId, 'ThreadItemList.last_id');
+    validateResponseCursor(
+      copy.lastId,
+      'ThreadItemList.last_id',
+      more: copy.hasMore,
+    );
     return copy;
   }
 }

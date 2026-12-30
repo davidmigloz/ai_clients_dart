@@ -226,9 +226,9 @@ final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
   }) : additionalProperties = freezeJsonObject(additionalProperties),
        data = List.unmodifiable(data) {
     validateResponseCursor(
-      hasMore,
       lastId,
       'WorkloadIdentityCursorPage.last_id',
+      more: hasMore,
     );
   }
 
