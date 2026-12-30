@@ -18,6 +18,72 @@ const _input = {'model': 'test', 'input': 'hello'};
 
 void main() {
   test(
+    'open allowed entries retain partial MCP definitions without forcing them',
+    () {
+      for (final value in [
+        {'type': 'mcp'},
+        {'type': 'mcp', 'name': 'read'},
+        {'type': 'mcp', 'server_label': 'docs', 'name': 42},
+      ]) {
+        final allowed = {
+          'type': 'allowed_tools',
+          'mode': 'auto',
+          'tools': [value],
+        };
+        final choice =
+            ResponseToolChoice.fromJson(allowed)
+                as ResponseToolChoiceAllowedTools;
+        expect(choice.tools.single, isA<SpecificToolDefinition>());
+        expect(choice.toJson(), allowed);
+        expect(() => ResponseToolChoice.fromJson(value), throwsFormatException);
+        final returned = Response.fromJson({..._minimal, 'tool_choice': value});
+        expect(returned.toolChoice, isNull);
+        expect(returned.rawJson['tool_choice'], value);
+        expect(returned.copyWith(model: 'test').toJson()['tool_choice'], value);
+      }
+    },
+  );
+  test(
+    'malformed successful bodies never attach tool data to JSON errors',
+    () async {
+      final records = _record();
+      final client = _client(
+        (_) async => http.Response(
+          '{"tools":[{"type":"mcp","authorization":"secret-token"',
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      final failure = throwsA(
+        isA<FormatException>()
+            .having((e) => e.source, 'source', isNull)
+            .having(
+              (e) => e.toString(),
+              'diagnostics',
+              isNot(contains('secret-token')),
+            ),
+      );
+      await expectLater(client.responses.create(_request), failure);
+      await expectLater(client.responses.retrieve('r'), failure);
+      await expectLater(client.responses.list(), failure);
+      await expectLater(client.responses.cancel('r'), failure);
+      await expectLater(client.responses.inputItems.list('r'), failure);
+      await expectLater(
+        client.responses.inputTokens.count(tools: _request.tools),
+        failure,
+      );
+      await expectLater(
+        client.responses.compact(
+          CompactResponseRequest(model: 'test', tools: _request.tools),
+        ),
+        failure,
+      );
+      await expectLater(client.conversations.retrieve('c'), failure);
+      await expectLater(client.conversations.items.list('c'), failure);
+      expect(records.join(), isNot(contains('secret-token')));
+    },
+  );
+  test(
     'forced MCP and hosted choices round-trip alone and in allowed lists',
     () {
       for (final raw in [

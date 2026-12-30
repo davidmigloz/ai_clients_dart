@@ -436,16 +436,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    } on FormatException {
-      throw const FormatException('Responses API: expected UTF-8 JSON');
-    }
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Responses API: expected a JSON object');
-    }
-    return decoded;
+    return decodeResponsesBody(response, forceUtf8: true);
   }
 
   /// Compacts response conversation state.
@@ -483,9 +474,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return ResponseCompaction.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ResponseCompaction.fromJson(decodeResponsesBody(response));
   }
 
   /// Creates a streaming response.
@@ -708,7 +697,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return Response.fromJson(decodeResponsesBody(response));
   }
 
   /// Reads a stored Responses event stream. Start the original response with
@@ -799,9 +788,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return ResponseList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ResponseList.fromJson(decodeResponsesBody(response));
   }
 
   /// Deletes a response.
@@ -842,9 +829,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return DeleteResponseResult.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return DeleteResponseResult.fromJson(decodeResponsesBody(response));
   }
 
   /// Cancels a background response.
@@ -900,7 +885,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return Response.fromJson(decodeResponsesBody(response));
   }
 }
 
@@ -977,9 +962,7 @@ class ResponseInputItemsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return InputItemList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return InputItemList.fromJson(decodeResponsesBody(response));
   }
 }
 

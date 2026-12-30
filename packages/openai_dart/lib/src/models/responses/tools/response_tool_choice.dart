@@ -47,6 +47,8 @@ sealed class SpecificToolChoice {
       return SpecificFunctionChoice.fromJson(json);
     }
     if (json['type'] == 'mcp' &&
+        json['server_label'] is String &&
+        (json['name'] == null || json['name'] is String) &&
         json.keys.every(const {'type', 'server_label', 'name'}.contains)) {
       return ResponseToolChoiceMcp.fromJson(json);
     }

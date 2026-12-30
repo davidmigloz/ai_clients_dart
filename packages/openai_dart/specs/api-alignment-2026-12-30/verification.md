@@ -147,10 +147,18 @@ credentials and server descriptions, and filtered selection and approval.
   counterpart use ResponseToolChoiceAllowedTools with a complete object
   fallback for open definitions. Check required mode, explicit null
   names, extended entries, nested lists and both sealed switch migrations.
+  Node 7.82.1 responses.ts lines 15407–15432 includes a bare mcp in its
+  stable ToolChoiceTypes. The pinned OpenAPI GA and beta schemas, Python
+  tool_choice_types_param.py and Node beta omit that literal. Require a
+  server label for typed forced MCP selection, matching ToolChoiceMCP
+  across those sources. A returned bare selector remains in Response.rawJson.
+  Inside allowed_tools all three sources allow open dictionaries, including
+  bare MCP entries. Preserve these as SpecificToolDefinition.
 - Built-in HTTP diagnostics use the serialized MCP discriminator, including
   tools in nested input, token counting, conversation writes and compaction.
   Responses and Conversations reads and writes hide returned bodies,
-  including stored tools and nested extension data. Streaming bypasses
+  including stored tools and nested extension data. HTTP JSON decoding
+  discards malformed response bodies from exception text. Streaming bypasses
   interceptors and protects request errors separately.
   Raw events, error payloads and transport hooks remain application data.
 

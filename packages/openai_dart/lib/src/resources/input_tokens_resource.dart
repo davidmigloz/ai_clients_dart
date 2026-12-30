@@ -181,8 +181,6 @@ class InputTokensResource extends ResourceBase {
       redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return InputTokenCountResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return InputTokenCountResponse.fromJson(decodeResponsesBody(response));
   }
 }
