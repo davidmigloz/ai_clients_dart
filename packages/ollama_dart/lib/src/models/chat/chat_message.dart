@@ -19,31 +19,23 @@ enum MessageRole {
   tool,
 }
 
-/// Converts string to [MessageRole] enum.
+/// Decodes known roles case-insensitively like the native message decoder.
 ///
 /// Returns [MessageRole.user] for unknown or null values.
-MessageRole messageRoleFromString(String? value) {
-  return switch (value) {
-    'system' => MessageRole.system,
-    'user' => MessageRole.user,
-    'assistant' => MessageRole.assistant,
-    'tool' => MessageRole.tool,
-    _ => MessageRole.user,
-  };
-}
+MessageRole messageRoleFromString(String? value) =>
+    messageRoleFromNullableString(value) ?? MessageRole.user;
 
-/// Converts string to [MessageRole] enum.
+/// Decodes a role in a response or partial event without inventing a sender.
 ///
 /// Returns `null` for unknown or null values.
-MessageRole? messageRoleFromNullableString(String? value) {
-  return switch (value) {
-    'system' => MessageRole.system,
-    'user' => MessageRole.user,
-    'assistant' => MessageRole.assistant,
-    'tool' => MessageRole.tool,
-    _ => null,
-  };
-}
+MessageRole? messageRoleFromNullableString(String? value) =>
+    switch (value?.toLowerCase()) {
+      'system' => MessageRole.system,
+      'user' => MessageRole.user,
+      'assistant' => MessageRole.assistant,
+      'tool' => MessageRole.tool,
+      _ => null,
+    };
 
 /// Converts [MessageRole] enum to string.
 String messageRoleToString(MessageRole value) {
