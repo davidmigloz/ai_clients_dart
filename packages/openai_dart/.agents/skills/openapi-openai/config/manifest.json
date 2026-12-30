@@ -3252,6 +3252,54 @@
       "schema": null,
       "note": "Guide-only closed default/unlimited parameter; no automatic enabling or model allowlist."
     },
+    "ToolChoiceMCP": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseToolChoiceMcp",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "ToolChoiceMCP",
+      "note": "Forced selection or allowed entry, retaining omitted, null and named forms."
+    },
+    "ToolChoiceTypes": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseToolChoiceHosted",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "ToolChoiceTypes",
+      "note": "The six non-web hosted values. ResponseToolChoiceWebSearch handles both previews and the documented GA form."
+    },
+    "ToolChoiceAllowed": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseToolChoiceAllowedTools",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "ToolChoiceAllowed",
+      "note": "Required mode and open tool definitions with named selectors and a complete JSON fallback."
+    },
+    "BetaToolChoiceMCP": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseToolChoiceMcp",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "BetaToolChoiceMCP",
+      "note": "Forced selection or allowed entry, retaining omitted, null and named forms."
+    },
+    "BetaToolChoiceTypes": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseToolChoiceHosted",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "BetaToolChoiceTypes",
+      "note": "The six non-web hosted values. ResponseToolChoiceWebSearch handles both previews and the documented GA form."
+    },
+    "BetaToolChoiceAllowed": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ResponseToolChoiceAllowedTools",
+      "file": "lib/src/models/responses/tools/response_tool_choice.dart",
+      "schema": "BetaToolChoiceAllowed",
+      "note": "Required mode and open tool definitions with named selectors and a complete JSON fallback."
+    },
     "ResponseToolChoiceWebSearch": {
       "spec": "main",
       "kind": "extension",

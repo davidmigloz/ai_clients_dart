@@ -6,9 +6,9 @@ For this package version, run `dart run skills@ get` to install `openai-dart-err
 
 ## Docs
 
-- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/README.md) (~27.5k tokens): Primary package documentation with installation, configuration, and usage examples.
+- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/README.md) (~27.6k tokens): Primary package documentation with installation, configuration, and usage examples.
 - [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/CHANGELOG.md) (~32.7k tokens): Release history and version-by-version changes.
-- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/MIGRATION.md) (~36.4k tokens): Upgrade notes and breaking-change guidance.
+- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/MIGRATION.md) (~36.5k tokens): Upgrade notes and breaking-change guidance.
 
 ## Examples
 
@@ -16,7 +16,7 @@ For this package version, run `dart run skills@ get` to install `openai-dart-err
 - [workload_exchange_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/workload_exchange_example.dart) (~292 tokens): **Offline.** Native service account authentication with a mock issuer.
 - [vertex_responses_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/vertex_responses_example.dart) (~709 tokens): **Offline.** injected Google tokens, exact Vertex root and all six Responses lifecycle paths.
 - [responses_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/responses_example.dart) (~885 tokens): Responses API with built-in tools.
-- [responses_conversation_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/responses_conversation_example.dart) (~565 tokens): **Offline.** count input tokens, continue a conversation and filter MCP tools and approvals.
+- [responses_conversation_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/responses_conversation_example.dart) (~604 tokens): **Offline.** count input tokens, continue a conversation and filter MCP tools and approvals.
 - [responses_audio_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/responses_audio_example.dart) (~223 tokens): Responses API.
 - [responses_video_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/responses_video_example.dart) (~237 tokens): Responses API.
 - [resume_stream_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/resume_stream_example.dart) (~257 tokens): **Offline.** Resume from an event sequence number.

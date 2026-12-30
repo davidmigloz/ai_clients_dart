@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:logging/logging.dart';
@@ -16,6 +17,178 @@ const Map<String, Object> _tool = {
 const _input = {'model': 'test', 'input': 'hello'};
 
 void main() {
+  test(
+    'forced MCP and hosted choices round-trip alone and in allowed lists',
+    () {
+      for (final raw in [
+        {'type': 'mcp', 'server_label': 'docs'},
+        {'type': 'mcp', 'server_label': 'docs', 'name': null},
+        {'type': 'mcp', 'server_label': 'docs', 'name': 'lookup'},
+      ]) {
+        final choice =
+            ResponseToolChoice.fromJson(raw) as ResponseToolChoiceMcp;
+        expect(choice.copyWith().toJson(), raw);
+        expect(choice.hashCode, choice.copyWith().hashCode);
+        expect(
+          choice.copyWith(name: null),
+          ResponseToolChoice.mcp(serverLabel: 'docs'),
+        );
+        final body = {..._input, 'tool_choice': raw};
+        expect(CreateResponseRequest.fromJson(body).toJson(), body);
+        expect(
+          Response.fromJson({..._minimal, 'tool_choice': raw}).toolChoice,
+          choice,
+        );
+      }
+      for (final type in [
+        'file_search',
+        'computer',
+        'computer_use',
+        'computer_use_preview',
+        'image_generation',
+        'code_interpreter',
+      ]) {
+        final choice = ResponseToolChoice.hosted(type);
+        expect(ResponseToolChoice.fromJson(choice.toJson()), choice);
+        expect(choice.copyWith().hashCode, choice.hashCode);
+      }
+      const allowed = {
+        'type': 'allowed_tools',
+        'tools': [
+          {'type': 'mcp', 'server_label': 'docs'},
+          {'type': 'image_generation'},
+          {'type': 'function', 'name': 'lookup'},
+          {
+            'type': 'hosted_future',
+            'options': [1, 2],
+          },
+        ],
+        'mode': 'required',
+      };
+      final parsed =
+          ResponseToolChoice.fromJson(allowed)
+              as ResponseToolChoiceAllowedTools;
+      expect(parsed.tools[0], isA<ResponseToolChoiceMcp>());
+      expect(parsed.tools[1], isA<ResponseToolChoiceHosted>());
+      expect(parsed.tools[2], isA<SpecificFunctionChoice>());
+      expect(parsed.tools[3], isA<SpecificToolDefinition>());
+      expect(parsed.copyWith().toJson(), allowed);
+      expect(parsed, ResponseToolChoice.fromJson(parsed.toJson()));
+      expect(
+        () => parsed.copyWith(mode: ToolChoiceMode.none).toJson(),
+        throwsArgumentError,
+      );
+      expect(
+        () => ResponseToolChoice.fromJson({...allowed, 'mode': null}),
+        throwsFormatException,
+      );
+      expect(
+        () => ResponseToolChoice.fromJson({'type': 'mcp'}),
+        throwsFormatException,
+      );
+      expect(
+        () => ResponseToolChoiceMcp.fromJson(const {
+          'type': 'custom',
+          'server_label': 'docs',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ResponseToolChoice.hosted('mcp').toJson(),
+        throwsArgumentError,
+      );
+    },
+  );
+  test('MCP direct parsing validates tool type and closed policies', () {
+    for (final value in [
+      {..._tool, 'type': 'function'},
+      {..._tool, 'type': null},
+      {..._tool, 'require_approval': 'sometimes'},
+    ]) {
+      expect(() => McpTool.fromJson(value), throwsFormatException);
+    }
+    expect(
+      () =>
+          McpTool.fromJson(_tool).copyWith(requireApproval: 'future').toJson(),
+      throwsArgumentError,
+    );
+    final raw = {
+      ..._minimal,
+      'tools': [
+        {..._tool, 'require_approval': 'future'},
+      ],
+    };
+    final parsed = Response.fromJson(raw);
+    expect(parsed.tools, isNull);
+    expect(parsed.toJson(), raw);
+  });
+  test(
+    'MCP credentials and permissions are captured before stream subscription',
+    () async {
+      final names = ['read'];
+      final headers = {'X-Key': 'initial'};
+      final tool = McpTool(
+        serverLabel: 'docs',
+        tunnelId: 'test',
+        headers: headers,
+        allowedTools: names,
+        approvalFilter: McpApprovalFilter(
+          never: McpToolFilter(toolNames: names),
+        ),
+      );
+      final client = _client((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['tools'], [
+          {
+            'type': 'mcp',
+            'server_label': 'docs',
+            'tunnel_id': 'test',
+            'headers': {'X-Key': 'initial'},
+            'allowed_tools': ['read'],
+            'require_approval': {
+              'never': {
+                'tool_names': ['read'],
+              },
+            },
+          },
+        ]);
+        return http.Response('data: [DONE]\n\n', 200);
+      });
+      final stream = client.responses.createStream(
+        _request.copyWith(tools: [tool]),
+      );
+      final exported = tool.toJson();
+      (exported['headers'] as Map<String, String>).clear();
+      (exported['allowed_tools'] as List<String>).clear();
+      expect(headers, isNotEmpty);
+      expect(names, isNotEmpty);
+      names.add('delete');
+      headers['X-Key'] = 'other';
+      await stream.drain<void>();
+    },
+  );
+  test(
+    'retrieved and inherited MCP credentials are private in verbose logs',
+    () async {
+      final records = _record();
+      final client = _client((request) async {
+        final body = const JsonEncoder.withIndent(' ').convert({
+          ..._minimal,
+          'tools': [_tool],
+        });
+        return http.Response(body, 200);
+      });
+      final retrieved = await client.responses.retrieve('resp');
+      expect(
+        (retrieved.tools!.single as McpTool).authorization,
+        'secret-token',
+      );
+      await client.responses.create(_request.copyWith(tools: null));
+      expect(records, isNotEmpty);
+      expect(records.join(), isNot(contains('secret-token')));
+      expect(records.join(), isNot(contains('secret-header')));
+    },
+  );
   test(
     'returned settings expose only complete projections and support edits',
     () {

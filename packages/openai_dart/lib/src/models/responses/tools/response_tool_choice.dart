@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../common/copy_with_sentinel.dart';
 import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
 
@@ -38,11 +39,21 @@ sealed class SpecificToolChoice {
 
   /// Creates a [SpecificToolChoice] from JSON.
   factory SpecificToolChoice.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
-    return switch (type) {
-      'function' => SpecificFunctionChoice.fromJson(json),
-      _ => throw FormatException('Unknown SpecificToolChoice type: $type'),
-    };
+    // Allowed entries are open objects. Preserve extension keys instead
+    // of projecting them onto a narrower named choice.
+    if (json['type'] == 'function' &&
+        json.length == 2 &&
+        json['name'] is String) {
+      return SpecificFunctionChoice.fromJson(json);
+    }
+    if (json['type'] == 'mcp' &&
+        json.keys.every(const {'type', 'server_label', 'name'}.contains)) {
+      return ResponseToolChoiceMcp.fromJson(json);
+    }
+    if (json.length == 1 && _hostedTypes.contains(json['type'])) {
+      return ResponseToolChoiceHosted.fromJson(json);
+    }
+    return SpecificToolDefinition.fromJson(json);
   }
 
   /// Converts to JSON.
@@ -85,7 +96,7 @@ class SpecificFunctionChoice extends SpecificToolChoice {
 /// Controls how the model selects which tools to use.
 /// Variants are [ResponseToolChoiceNone], [ResponseToolChoiceAuto],
 /// [ResponseToolChoiceRequired], [ResponseToolChoiceFunction],
-/// [ResponseToolChoiceCustom],
+/// [ResponseToolChoiceCustom], [ResponseToolChoiceMcp], [ResponseToolChoiceHosted],
 /// [ResponseToolChoiceAllowedTools], [ResponseToolChoiceWebSearch],
 /// [ResponseToolChoiceApplyPatch], [ResponseToolChoiceShell], and [ResponseToolChoiceProgrammatic]. Web search
 /// selects GA or an explicit preview.
@@ -108,6 +119,10 @@ sealed class ResponseToolChoice {
       final type = requireJsonString(json['type'], 'ResponseToolChoice.type');
       return switch (type) {
         'function' => ResponseToolChoiceFunction.fromJson(json),
+        'mcp' => ResponseToolChoiceMcp.fromJson(json),
+        _ when _hostedTypes.contains(type) => ResponseToolChoiceHosted.fromJson(
+          json,
+        ),
         'custom' => ResponseToolChoiceCustom.fromJson(json),
         'allowed_tools' => ResponseToolChoiceAllowedTools.fromJson(json),
         'apply_patch' => ResponseToolChoiceApplyPatch.fromJson(json),
@@ -144,6 +159,16 @@ sealed class ResponseToolChoice {
   /// Forces the model to call the named custom tool.
   static ResponseToolChoiceCustom custom({required String name}) =>
       ResponseToolChoiceCustom(name: name);
+
+  /// Selects an MCP server, optionally restricting the call to one tool.
+  static ResponseToolChoiceMcp mcp({
+    required String serverLabel,
+    String? name,
+  }) => ResponseToolChoiceMcp(serverLabel: serverLabel, name: name);
+
+  /// Selects a hosted tool other than web search.
+  static ResponseToolChoiceHosted hosted(String type) =>
+      ResponseToolChoiceHosted(type: type);
 
   /// Selects GA web search, or an explicitly requested preview type.
   static ResponseToolChoiceWebSearch webSearch({String type = 'web_search'}) =>
@@ -443,7 +468,7 @@ class ResponseToolChoiceCustom extends ResponseToolChoice {
 
 /// Model can only call the specified tools.
 ///
-/// This allows specifying a list of allowed tools (1-128) and an optional mode.
+/// Supply an auto or required mode with the list of allowed tools.
 @immutable
 class ResponseToolChoiceAllowedTools extends ResponseToolChoice {
   /// The list of allowed tools.
@@ -457,22 +482,48 @@ class ResponseToolChoiceAllowedTools extends ResponseToolChoice {
 
   /// Creates a [ResponseToolChoiceAllowedTools] from JSON.
   factory ResponseToolChoiceAllowedTools.fromJson(Map<String, dynamic> json) {
+    requireJsonType(json, 'allowed_tools', 'ResponseToolChoiceAllowedTools');
+    final tools = json['tools'];
+    if (tools is! List) {
+      throw const FormatException('Expected an allowed tool list');
+    }
     return ResponseToolChoiceAllowedTools(
-      tools: (json['tools'] as List)
-          .map((e) => SpecificToolChoice.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      mode: json['mode'] != null
-          ? ToolChoiceMode.fromJson(json['mode'] as String)
-          : null,
+      tools: List.unmodifiable(
+        tools.map(
+          (e) =>
+              SpecificToolChoice.fromJson(requireJsonObject(e, 'allowed tool')),
+        ),
+      ),
+      mode: switch (json['mode']) {
+        'auto' => ToolChoiceMode.auto,
+        'required' => ToolChoiceMode.required,
+        _ => throw const FormatException(
+          'Expected auto or required for allowed tools',
+        ),
+      },
     );
   }
 
   @override
-  Object toJson() => {
-    'type': 'allowed_tools',
-    'tools': tools.map((e) => e.toJson()).toList(),
-    if (mode != null) 'mode': mode!.toJson(),
-  };
+  Object toJson() {
+    if (mode != ToolChoiceMode.auto && mode != ToolChoiceMode.required) {
+      throw ArgumentError('Expected auto or required for allowed tools');
+    }
+    return {
+      'type': 'allowed_tools',
+      'tools': tools.map((e) => e.toJson()).toList(),
+      'mode': mode!.toJson(),
+    };
+  }
+
+  /// Copies the allowed list or its mode.
+  ResponseToolChoiceAllowedTools copyWith({
+    List<SpecificToolChoice>? tools,
+    ToolChoiceMode? mode,
+  }) => ResponseToolChoiceAllowedTools(
+    tools: tools ?? this.tools,
+    mode: mode ?? this.mode,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -518,4 +569,156 @@ class ResponseToolChoiceProgrammatic extends ResponseToolChoice {
 
   @override
   String toString() => 'ResponseToolChoiceProgrammatic()';
+}
+
+/// A complete allowed-tool definition, including provider-specific keys.
+@immutable
+final class SpecificToolDefinition extends SpecificToolChoice {
+  /// Owns the complete, finite JSON object.
+  SpecificToolDefinition.fromJson(Map<String, dynamic> json)
+    : _definition = freezeFiniteJsonObject(json, 'SpecificToolDefinition');
+
+  final Map<String, dynamic> _definition;
+  @override
+  Map<String, dynamic> toJson() => {..._definition};
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpecificToolDefinition &&
+      mapsDeepEqual(_definition, other._definition);
+
+  @override
+  int get hashCode => mapDeepHashCode(_definition);
+
+  @override
+  String toString() => 'SpecificToolDefinition([REDACTED])';
+}
+
+/// Requires a call to a remote MCP server or one of its named tools.
+@immutable
+final class ResponseToolChoiceMcp extends ResponseToolChoice
+    implements SpecificToolChoice {
+  /// Selects the configured MCP server.
+  const ResponseToolChoiceMcp({required this.serverLabel, this.name})
+    : _explicitNull = false;
+  const ResponseToolChoiceMcp._(
+    this.serverLabel,
+    this.name,
+    this._explicitNull,
+  );
+
+  /// The server label from the MCP configuration.
+  final String serverLabel;
+
+  /// Optional tool to call.
+  final String? name;
+  final bool _explicitNull;
+
+  /// The fixed tool type.
+  String get type => 'mcp';
+
+  /// Parses the selector, preserving an explicit null name.
+  factory ResponseToolChoiceMcp.fromJson(Map<String, dynamic> json) {
+    requireJsonType(json, 'mcp', 'ResponseToolChoiceMcp');
+    final name = optionalJsonString(
+      json,
+      'name',
+      'ResponseToolChoiceMcp',
+      nullable: true,
+    );
+    return ResponseToolChoiceMcp._(
+      requireJsonString(
+        json['server_label'],
+        'ResponseToolChoiceMcp.server_label',
+      ),
+      name,
+      name == null && json.containsKey('name'),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'server_label': serverLabel,
+    if (name != null || _explicitNull) 'name': name,
+  };
+
+  /// Copies the selection. Pass null to omit the name.
+  ResponseToolChoiceMcp copyWith({
+    String? serverLabel,
+    Object? name = unsetCopyWithValue,
+  }) => ResponseToolChoiceMcp._(
+    serverLabel ?? this.serverLabel,
+    identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    identical(name, unsetCopyWithValue) && _explicitNull,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ResponseToolChoiceMcp &&
+      serverLabel == other.serverLabel &&
+      name == other.name &&
+      _explicitNull == other._explicitNull;
+
+  @override
+  int get hashCode => Object.hash(serverLabel, name, _explicitNull);
+
+  @override
+  String toString() => 'ResponseToolChoiceMcp([REDACTED])';
+}
+
+const _hostedTypes = {
+  'file_search',
+  'computer',
+  'computer_use_preview',
+  'computer_use',
+  'image_generation',
+  'code_interpreter',
+};
+
+/// A hosted tool selected by type. Web search uses [ResponseToolChoiceWebSearch].
+@immutable
+final class ResponseToolChoiceHosted extends ResponseToolChoice
+    implements SpecificToolChoice {
+  /// Selects a supported hosted tool by wire name.
+  const ResponseToolChoiceHosted({required this.type});
+
+  /// One of `file_search`, `computer`, `computer_use`, `computer_use_preview`,
+  /// `image_generation` or `code_interpreter`.
+  final String type;
+
+  /// Parses a hosted tool choice.
+  factory ResponseToolChoiceHosted.fromJson(Map<String, dynamic> json) {
+    final type = requireJsonString(
+      json['type'],
+      'ResponseToolChoiceHosted.type',
+    );
+    if (!_hostedTypes.contains(type)) {
+      throw const FormatException('Unsupported hosted tool choice');
+    }
+    return ResponseToolChoiceHosted(type: type);
+  }
+
+  @override
+  Map<String, dynamic> toJson() {
+    if (!_hostedTypes.contains(type)) {
+      throw ArgumentError('Unsupported hosted tool choice');
+    }
+    return {'type': type};
+  }
+
+  /// Copies this choice with an optional replacement.
+  ResponseToolChoiceHosted copyWith({String? type}) =>
+      ResponseToolChoiceHosted(type: type ?? this.type);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ResponseToolChoiceHosted && type == other.type;
+
+  @override
+  int get hashCode => type.hashCode;
+
+  @override
+  String toString() =>
+      'ResponseToolChoiceHosted(type: ${_hostedTypes.contains(type) ? type : "invalid"})';
 }

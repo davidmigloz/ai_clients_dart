@@ -35,8 +35,9 @@ other checks.
 
   The Responses supplement in that check removes the MCPTool skip,
   tracks both stable and beta reference and policy objects, and reconciles
-  inherited continuation and output fields. The new total is 2,208 errors.
-  The six MCP type checks refer to a fixed discriminator.
+  inherited continuation and output fields. The new total is 2,216 errors.
+  Twelve checks cover fixed MCP and allowed-list discriminators. Two
+  flag the nullable allowed-list mode, checked at the wire boundary.
 
 ## Manifest decisions
 

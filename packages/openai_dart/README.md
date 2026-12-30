@@ -335,10 +335,18 @@ final turn = CreateResponseRequest(
 final reply = await client.responses.create(turn);
 ```
 
-Replace the example URL with a trusted server. Send `authorization` or
+Replace the example URL with a trusted server. For models released after
+September 1, 2026, `connectorId` is deprecated. Use `serverUrl` or `tunnelId`.
+Send `authorization` or
 `headers` only from a secure backend. Never log the JSON. Access and tool
 support depend on the model and account. A read-only annotation is a server
-hint. Review calls before allowing them to run. Inspect `reply.conversation`
+hint. Review calls before allowing them to run.
+To require a remote call, set `toolChoice` to
+`ResponseToolChoice.mcp(serverLabel: 'docs', name: 'lookup')`. For a hosted
+tool use a supported type such as `ResponseToolChoice.hosted('file_search')`
+with a configured file search tool. For mixed lists, set
+`ResponseToolChoiceAllowedTools.mode` to `ToolChoiceMode.auto` or
+`ToolChoiceMode.required`. Inspect `reply.conversation`
 and `reply.completedAt` on completion. If a returned tool list, selection
 or text configuration cannot be represented completely, its typed property
 is null and the original remains in `reply.rawJson`.

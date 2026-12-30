@@ -40,6 +40,7 @@ Future<void> main() async {
         'completed_at': 1.5,
         'conversation': {'id': conversation.id},
         'tools': body['tools'],
+        'tool_choice': body['tool_choice'],
         'output': <Object>[],
       }),
       200,
@@ -54,6 +55,7 @@ Future<void> main() async {
       model: 'gpt-6.2-sol',
       conversation: conversation,
       tools: [docs],
+      toolChoice: ResponseToolChoiceMcp(serverLabel: 'docs', name: 'lookup'),
       input: ResponseInput.text('Which manuals did we discuss?'),
     );
     final count = await client.responses.inputTokens.count(
@@ -64,6 +66,7 @@ Future<void> main() async {
     );
     final response = await client.responses.create(turn);
     if (response.conversation?.id != conversation.id ||
+        response.toolChoice != turn.toolChoice ||
         response.tools?.single != docs) {
       throw StateError('Unexpected reply');
     }

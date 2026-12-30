@@ -17,7 +17,14 @@ RAW = '606e0154893d2d00e8b153d418c6d79ff52b93af47ea6781f83df7944c4288b1'
 BATCH = 'lib/src/models/batches/batch.dart'
 CONVERSATION = 'lib/src/models/responses/response_conversation.dart'
 TOOLS = 'lib/src/models/responses/tools/response_tool.dart'
+CHOICE = 'lib/src/models/responses/tools/response_tool_choice.dart'
 BINDINGS = {
+    'ToolChoiceMCP': ('ResponseToolChoiceMcp', CHOICE),
+    'ToolChoiceTypes': ('ResponseToolChoiceHosted', CHOICE),
+    'ToolChoiceAllowed': ('ResponseToolChoiceAllowedTools', CHOICE),
+    'BetaToolChoiceMCP': ('ResponseToolChoiceMcp', CHOICE),
+    'BetaToolChoiceTypes': ('ResponseToolChoiceHosted', CHOICE),
+    'BetaToolChoiceAllowed': ('ResponseToolChoiceAllowedTools', CHOICE),
     'ConversationParam-2': ('ResponseConversation', CONVERSATION),
     'ResponseConversation': ('ResponseConversation', CONVERSATION),
     'BetaConversationParam-2': ('ResponseConversation', CONVERSATION),
@@ -34,7 +41,7 @@ BINDINGS = {
     'BatchFileExpirationAfter': ('FileExpirationAfter', 'lib/src/models/files/upload.dart'),
 }
 FIXTURES = {
-    'test/unit/resources/responses_continuation_test.dart': '9ace88f123004b9a750b8854cbb2da288b1a252195ffc224d497303b93bedb7f',
+    'test/unit/resources/responses_continuation_test.dart': '95b9ff93468fb60c6113635e4bad5107863090e737d075fd6c9c40d1320923cc',
     'test/unit/resources/batch_files_test.dart': 'c29fb3d15465d428127dd155e9c4f70155fd6035fd81a9b1f810b383312f6a8c',
     'test/unit/models/batches_test.dart': '85a94d5c9411c9658c47da3fb14aef8ef6054ecfa3c86dd33a37b582679f3bf2',
     'test/unit/resources/responses_raw_test.dart': '599dc41dd71ee27299e77f834a10c7e6539dcbb4f2addd16fee5f23217ccbd2f',

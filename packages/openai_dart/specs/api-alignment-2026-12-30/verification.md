@@ -113,8 +113,9 @@ Use the same OpenAPI digest and release commits as the original inventory.
 Python src/openai/types/responses/{response_create_params,input_token_count_params,response,tool_param}.py
 and Node src/resources/responses/{responses,input-tokens}.ts distinguish
 request references from returned conversation objects. These contracts
-predate the translation update. The first three cases in
-test/unit/resources/responses_continuation_test.dart failed at the #862 tree.
+predate the translation update. Three tests in test/unit/resources/responses_continuation_test.dart
+failed at the #862 tree. They check both conversation forms, explicit MCP
+credentials and server descriptions, and filtered selection and approval.
 
 - ConversationParam and BetaConversationParam use ConversationParam.id
   or .reference and delegate object decoding to ResponseConversation.
@@ -138,18 +139,28 @@ test/unit/resources/responses_continuation_test.dart failed at the #862 tree.
   Do not auto-authorize retrieved servers or replay arbitrary tool credentials.
   Use server_url or tunnel_id for new models. The connector_id deprecation
   applies to models released after September 1, 2026.
+- ToolChoiceMCP and BetaToolChoiceMCP select a server and optionally
+  a named operation. See Python tool_choice_mcp_param.py and Node
+  responses.ts. ToolChoiceTypes and its beta counterpart use
+  ResponseToolChoiceHosted for six hosted selections. Both web previews
+  retain the existing WebSearch branch. ToolChoiceAllowed and its beta
+  counterpart use ResponseToolChoiceAllowedTools with a complete object
+  fallback for open definitions. Check required mode, explicit null
+  names, extended entries, nested lists and both sealed switch migrations.
 - Built-in HTTP diagnostics use the serialized MCP discriminator, including
   tools in nested input, token counting, conversation writes and compaction.
-  Streaming bypasses interceptors and protects request errors separately.
+  Responses and Conversations reads and writes hide returned bodies,
+  including stored tools and nested extension data. Streaming bypasses
+  interceptors and protects request errors separately.
   Raw events, error payloads and transport hooks remain application data.
 
-The audit with exclusions now reports 1,017 warnings. The ledger contains
-783 objects, 671 nested names, 45 skips and 369 unmapped names. The other
-categories are unchanged. The full verifier selects 2,058 entries and exits
-1 with 2,208 implementation errors, 389 warnings, 536 infos, 136 consistency
+The audit with exclusions now reports 1,013 warnings. The ledger contains
+789 objects, 665 nested names, 45 skips and 369 unmapped names. The other
+categories are unchanged. The full verifier selects 2,064 entries and exits
+1 with 2,216 implementation errors, 397 warnings, 538 infos, 136 consistency
 warnings and 12 export errors. Changed scope retains the same 12 export
 errors. Compare with #862 by diagnostic identity and occurrence. There are
-38 additions and 28 removals.
+56 additions and 28 removals.
 
 - Fourteen errors disappear for missing response fields and two for missing
   request conversation references. Eight errors and four warnings about
@@ -159,6 +170,12 @@ errors. Compare with #862 by diagnostic identity and occurrence. There are
   is selected by ResponseTool and emitted on every write. Six warnings cover
   redacted tool and conversation strings. The ten informational findings
   reflect shared stable and beta models and numeric Unix time.
+- The six selector bindings add eight errors, eight warnings and two
+  infos. Two warnings concern private MCP selector strings. Six errors
+  and six warnings cover fixed allowed_tools tags. Both mode errors
+  reflect the existing nullable constructor parameter. Preserve its
+  signature and validate the mandatory value at decode and dispatch.
+  The two infos reflect typed mode values. No new skip was added.
 - The shared suite pins the exact errors and removes MCPTool from the
   acknowledged skip fixture. No verifier code or thresholds changed.
   See #820 for inherited codec debt and #722 and #724 for verifier limitations.

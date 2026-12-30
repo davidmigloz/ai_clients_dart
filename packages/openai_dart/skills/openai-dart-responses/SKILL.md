@@ -94,10 +94,14 @@ Use `conversationParam` to count its input tokens. Omit `previousResponseId`
 when using either form. Check `response.conversation?.id` and `response.completedAt`.
 Inspect `rawJson` when a future tool, choice or text setting has no typed value.
 
-For a trusted remote MCP server use `McpTool.allowedToolsFilter` to restrict
+Use `serverUrl` or `tunnelId`. Connectors via `connectorId` are deprecated for
+models released after September 1, 2026. For a trusted remote MCP server use `McpTool.allowedToolsFilter` to restrict
 names or read-only hints. Use `approvalFilter` with `McpApprovalFilter` for
 per-tool policies or keep global approval enabled. Never treat server hints
-as permission. Supply fresh credentials from the backend, review destinations
+as permission. Use `ResponseToolChoice.mcp` to require an MCP call,
+`ResponseToolChoice.hosted` for hosted tools such as file search, and
+`ResponseToolChoice.webSearch` for web search. Allowed lists require an
+auto or required mode. Supply fresh credentials from the backend, review destinations
 before replay, and keep tool JSON, history and raw errors private.
 
 ## Stream previews, then commit a verified answer
