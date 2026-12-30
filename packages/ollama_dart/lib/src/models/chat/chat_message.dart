@@ -17,6 +17,11 @@ enum MessageRole {
 
   /// Tool result message.
   tool,
+
+  /// Application instructions for renderers supporting the developer role.
+  ///
+  /// The server may handle these separately, map them to system or ignore them.
+  developer,
 }
 
 /// Decodes known roles case-insensitively like the native message decoder.
@@ -34,6 +39,7 @@ MessageRole? messageRoleFromNullableString(String? value) =>
       'user' => MessageRole.user,
       'assistant' => MessageRole.assistant,
       'tool' => MessageRole.tool,
+      'developer' => MessageRole.developer,
       _ => null,
     };
 
@@ -44,6 +50,7 @@ String messageRoleToString(MessageRole value) {
     MessageRole.user => 'user',
     MessageRole.assistant => 'assistant',
     MessageRole.tool => 'tool',
+    MessageRole.developer => 'developer',
   };
 }
 
@@ -91,6 +98,12 @@ class ChatMessage {
   /// Creates a system message.
   const ChatMessage.system(String content)
     : this(role: MessageRole.system, content: content);
+
+  /// Creates a trusted application instruction for a compatible renderer.
+  ///
+  /// Sent as `developer` without rewriting it to `system`.
+  const ChatMessage.developer(String content)
+    : this(role: MessageRole.developer, content: content);
 
   /// Creates an assistant message.
   const ChatMessage.assistant(

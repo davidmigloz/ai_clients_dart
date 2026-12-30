@@ -18,6 +18,8 @@ void main() async {
     );
     print('Assistant: ${response.message?.content}\n');
 
+    // For trusted app instructions on compatible renderers such as Flint,
+    // use const ChatMessage.developer('Answer briefly.').
     // Multi-turn conversation
     print('--- Multi-turn Conversation ---');
     final conversation = await client.chat.create(

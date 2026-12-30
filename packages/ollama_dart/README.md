@@ -201,7 +201,9 @@ final response = await client.chat.create(
 );
 ```
 
-Known roles in stored chat history decode case-insensitively and serialize in lowercase. Check untrusted roles before decoding. Unknown roles in request history still fall back to user.
+For trusted application instructions, use `const ChatMessage.developer('Answer briefly.')` with a compatible renderer. Ollama v0.40.26 handles this role separately on Flint and maps it to system for Inkling2 and NemoChonk. Other renderers may ignore it. Check support before relying on it, including in the cloud.
+
+Known roles in stored chat history decode case-insensitively and serialize in lowercase. Validate roles against your own allowlist before decoding. Use `ChatMessage.user` for untrusted input. Unknown roles in request history still fall back to user.
 
 → [Full example](example/chat_example.dart)
 

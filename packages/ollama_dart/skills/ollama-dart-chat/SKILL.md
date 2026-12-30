@@ -30,6 +30,10 @@ wrappers unless asked to migrate. These examples use native `/api` routes.
   [Generate and migration](references/generate-and-migration.md).
 
 Newer revisions accept `abortTrigger` on buffered chat and generation too.
+Use `ChatMessage.user` for user input. Newer clients expose
+`ChatMessage.developer` for trusted application instructions. Verify the
+renderer first. Flint keeps this role distinct, Inkling2 maps it to
+system and other models may ignore it. Update exhaustive role switches.
 When importing history, validate roles first. Known mixed-case names now
 decode to their native roles. Unknown request roles still become user.
 Preserve the complete assistant message, including any returned images.

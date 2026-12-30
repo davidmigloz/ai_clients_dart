@@ -25,6 +25,19 @@ Future<VersionResponse> get({Future<void>? abortTrigger}) =>
     inner.get(abortTrigger: abortTrigger);
 ```
 
+Add a `MessageRole.developer` branch to exhaustive switches. The new value
+is appended so previous indices stay stable. Preserve the role when
+replaying instructions. Only use it with a compatible model and trusted input.
+
+```dart
+// Before, when only system instructions were recognized
+bool isInstruction(MessageRole role) => role == MessageRole.system;
+
+// After, when both roles are supported
+bool isInstruction(MessageRole role) =>
+    role == MessageRole.system || role == MessageRole.developer;
+```
+
 Both `messageRoleFromString` and `messageRoleFromNullableString` now
 recognize mixed-case names. For strict lowercase input, check the original
 string against `MessageRole.values` names before decoding.

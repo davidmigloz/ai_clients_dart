@@ -12,6 +12,7 @@ void main() {
       ('USER', MessageRole.user),
       ('ASSISTANT', MessageRole.assistant),
       ('TOOl', MessageRole.tool),
+      ('DeVeLoPeR', MessageRole.developer),
     ]) {
       final json = {'role': raw, 'content': 'text'};
       final message = ChatMessage.fromJson(json);
@@ -21,6 +22,9 @@ void main() {
       expect(message.toJson()['role'], raw.toLowerCase());
       expect(reply.toJson(), message.toJson());
       expect(message.copyWith(), message);
+      expect(message, ChatMessage.fromJson(message.toJson()));
+      expect(reply, ChatResponseMessage.fromJson(reply.toJson()));
+      expect(message.copyWith().hashCode, message.hashCode);
       expect(reply.copyWith().hashCode, reply.hashCode);
     }
     for (final raw in [null, 'new-role', ' assistant ']) {
@@ -34,6 +38,7 @@ void main() {
     () async {
       const history = [
         {'role': 'System', 'content': 'setup'},
+        {'role': 'Developer', 'content': 'policy'},
         {'role': 'Assistant', 'content': 'reply'},
       ];
       final paths = <String>[];
@@ -58,6 +63,7 @@ void main() {
           }
           expect(body['messages'], [
             {'role': 'system', 'content': 'setup'},
+            {'role': 'developer', 'content': 'policy'},
             {'role': 'assistant', 'content': 'reply'},
           ]);
           return http.Response('{"status":"success"}', 200);
@@ -117,6 +123,10 @@ void main() {
             final body = jsonDecode(req.body) as Map<String, dynamic>;
             if (++calls == 1) {
               expect(body['stream'], stream);
+              expect(body['messages'], [
+                {'role': 'developer', 'content': 'policy'},
+                {'role': 'user', 'content': 'ask'},
+              ]);
               return http.Response(
                 jsonEncode({
                   'model': 'm',
@@ -129,6 +139,8 @@ void main() {
               );
             }
             expect(body['messages'], [
+              {'role': 'developer', 'content': 'policy'},
+              {'role': 'user', 'content': 'ask'},
               {...assistant, 'role': 'assistant'},
               {...result, 'role': 'tool'},
             ]);
@@ -142,7 +154,7 @@ void main() {
         addTearDown(client.close);
         const request = ChatRequest(
           model: 'm',
-          messages: [ChatMessage.user('ask')],
+          messages: [ChatMessage.developer('policy'), ChatMessage.user('ask')],
         );
         final reply = stream
             ? (await client.chat.createStream(request: request).single).message!
@@ -150,7 +162,11 @@ void main() {
         expect(reply.role, MessageRole.assistant);
         final replay = ChatRequest.fromJson({
           'model': 'm',
-          'messages': [reply.toJson(), result],
+          'messages': [
+            ...request.messages.map((m) => m.toJson()),
+            reply.toJson(),
+            result,
+          ],
         });
         expect(
           (await client.chat.create(request: replay)).message?.content,
