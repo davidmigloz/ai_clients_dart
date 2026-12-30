@@ -177,7 +177,7 @@
               "file": "test/unit/models/connectors/connectors_models_test.dart",
               "anchor": "server_card"
             },
-            "sha256": "ce551d72500f164fb26d2af6c090de1d50b964c2c5ef709ee420f8364d8dd193"
+            "sha256": "322c27367e9e24db13d3948943e685fd7d06874393473b927429d6eff7bc67a5"
           },
           "ToolExecutionConfiguration": {
             "category": "inline",
@@ -195,10 +195,10 @@
               "skip_confirmation"
             ],
             "fixture": {
-              "file": "test/unit/models/connectors/connectors_models_test.dart",
-              "anchor": "requires_confirmation"
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "skip_confirmation"
             },
-            "sha256": "65523a2077f751b1aa96c71619bd09b07bed8f462fa4d32b920db3b104432915"
+            "sha256": "e95efe605af1c4678c9e003f15e861c9ed0cd4c7ce0eded9c13e4bae30dbd362"
           },
           "McpConnectorTool": {
             "category": "opaque",
@@ -216,7 +216,25 @@
               "file": "test/unit/resources/connectors/connectors_alignment_test.dart",
               "anchor": "_meta"
             },
-            "sha256": "cd6a81d8fe12ef2e1f63a9eb9a7e53e5d8b1da677bd48cb65ac1d7634c794f12"
+            "sha256": "d1fe07df01d95a4bad5a06bff4fc1b7d06d9c9d8699fdf89327476275f0e8078"
+          },
+          "CredentialsStatus": {
+            "category": "inline",
+            "file": "lib/src/models/connectors/credentials_status.dart",
+            "schemas": [
+              "HTTPStatus"
+            ],
+            "read": [
+              "error_http_code"
+            ],
+            "write": [
+              "error_http_code"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "error_http_code"
+            },
+            "sha256": "533450bf57a45a52ae99ed3f80c4d5fac8fb522b39341df489f72dd9142953f5"
           },
           "FeedResult": {
             "category": "generic",
@@ -238,8 +256,11 @@
               "next",
               "results"
             ],
-            "exception": "Only the common page envelope is checked here. Each resource supplies its own item codec. No single fixture exercises all type arguments.",
-            "sha256": "c0b282fc8363b9cf9a9f567304d9a92b2dcce60d1a121ae58066dc41a6c0479c"
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "FeedResult<int>.fromJson"
+            },
+            "sha256": "bb6ed842afccca1ab5235ada4c2ec242e79bfb348768ec529fe4569a5d7b349a"
           },
           "PaginatedResult": {
             "category": "generic",
@@ -270,8 +291,11 @@
               "next",
               "results"
             ],
-            "exception": "Only the common page envelope is checked here. Each resource supplies its own item codec. No single fixture exercises all type arguments.",
-            "sha256": "467500581180122bff66e615e304555c45dbcc776df0724e20f746e89aa4ce6d"
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "PaginatedResult<int>.fromJson"
+            },
+            "sha256": "7003d25d4599d53f2225bd6c1a98092bd0614e01471150a133baa449e72779b2"
           },
           "BillingBudgetWindow": {
             "category": "shared",
@@ -301,7 +325,7 @@
               "file": "test/unit/client/contract_refresh_test.dart",
               "anchor": "SeatBudget.fromJson(seat).toJson()"
             },
-            "sha256": "6aa2312551ea9ea3b45fbd15acd1c3b22238604e07b17509a12927e8e81312e6"
+            "sha256": "dfb33c5ccfcc0010b251aff19d0653ceaf91e87443be61f98f4c7523b5c7700f"
           },
           "CreateAdminLimitRequest": {
             "category": "inline",
@@ -325,7 +349,7 @@
               "file": "test/unit/client/december_platform_test.dart",
               "anchor": "anchor"
             },
-            "sha256": "e7f87b57d37536eafff5d4233996f66b15fc8aa8f7f9b438469538853b15f1c8"
+            "sha256": "c868487b3a1cda3afffebf4728d1a212492188421df0045767884286d99092e1"
           },
           "AdminSpendingLimit": {
             "category": "inline",
@@ -346,7 +370,7 @@
               "file": "test/unit/client/december_platform_test.dart",
               "anchor": "currency"
             },
-            "sha256": "589ceec185872296ba7edcfd787fa899cde91b4f5a4b944b6bc6784242df85d7"
+            "sha256": "6df802cbf54143478ed02e10dee51dbad15b671a0ba097bfb7897382ed5988c8"
           },
           "SpendingExemptionTarget": {
             "category": "inline",
@@ -364,7 +388,7 @@
               "file": "test/unit/client/december_platform_test.dart",
               "anchor": "spending.createExemption"
             },
-            "sha256": "b9ee8456b186a960c0a0d437b35b3045d63d9a9fa284a824ba05319228f60611"
+            "sha256": "47a4c5934da059edd585a7cb43bf738e2f36008cd85bab7a78ec542e8c25967b"
           },
           "SpendingLimitTarget": {
             "category": "inline",
@@ -382,13 +406,14 @@
               "type"
             ],
             "fixture": {
-              "file": "test/unit/client/december_platform_test.dart",
+              "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "group_kind"
             },
-            "sha256": "4caa9641a8503dcf0e034e7dc3696b0c65c1a4638cbbba6ab79ce73d8df39f8b"
+            "sha256": "526649cf74e268d8df59291296e79c4ddd8b2d19c5e98a48fc47251524ac3928"
           }
         },
         "resources": {"admin": []},
+        "dispatch": {"admin": ["_transport.json", "_transport.empty", "_transport.list"]},
         "operations": {
           "DELETE /v1/admin/api-keys/{key_id}": "MistralAdminClient.apiKeys.delete",
           "DELETE /v1/admin/spending-limits/exemptions/{exemption_id}": "MistralAdminClient.spending.deleteExemption",

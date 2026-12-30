@@ -5,6 +5,7 @@ These checks recognize a small subset of Dart. They never run package code.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 import re
 from hashlib import sha256
 from collections import defaultdict
@@ -22,7 +23,7 @@ def settings(config, spec):
         raise ToolkitError("coverage.evidence must be keyed by configured spec")
     result = scopes.get(spec, {})
     if not isinstance(result, dict) or set(result) - {
-        "resources", "operations", "alternatives", "fields", "global_methods",
+        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch",
     }:
         raise ToolkitError("Unknown coverage.evidence section")
     return result
@@ -143,7 +144,7 @@ class ClientPaths:
             self.classes[name] = found[0] if len(found) == 1 else None
         return self.classes[name]
 
-    def resolve(self, target, *, routes=False):
+    def resolve(self, target, *, routes=False, dispatch=()):
         if not isinstance(target, str) or not re.fullmatch(r"[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)+", target):
             raise ToolkitError(f"Expected a public client method path, got {target!r}")
         root, *parts, method = target.split(".")
@@ -158,7 +159,7 @@ class ClientPaths:
                 return ""
             current = self._class(child)
         body = current.method(method) if current else ""
-        return set(_routes(body, current)) if routes else body
+        return set(_routes(body, current, dispatch)) if routes else body
 
 
 def _uri(expression, declaration, constants):
@@ -167,6 +168,8 @@ def _uri(expression, declaration, constants):
         return constants[expression]
     if expression[:1] in ("'", '"'):
         path = expression[1:-1]
+        if "{" in re.sub(r"\$\{[^}]+\}", "", path):
+            return ""
     else:
         path = "${" + expression + "}"
 
@@ -181,12 +184,15 @@ def _uri(expression, declaration, constants):
         helper = re.fullmatch(r"(\w+)\((\w+)\)", value)
         if helper:
             body = declaration.method(helper[1])
-            code, _ = _dart_code_and_literals(body)
+            code, _ = _dart_code_and_literals(body, mark_strings=True)
             returns = list(re.finditer(r"\breturn\s+", code))
             if len(returns) == 1:
                 literal = body[returns[0].start() + len("return"):].strip()
                 template = re.fullmatch(r"""['"]\$(\w+)/\$\{Uri\.encodeComponent\(\w+\)\}['"];\s*\}""", literal)
-                if template and template[1] in constants:
+                parameter = re.search(rf"\b{re.escape(helper[1])}\s*\(\s*String\s+(\w+)\s*\)", declaration.code)
+                if (template and parameter and template[1] in constants
+                        and f"Uri.encodeComponent({parameter[1]})" in literal
+                        and not re.search(rf"\b{template[1]}\s*=", code)):
                     return constants[template[1]] + "/{" + snake_case(helper[2]) + "}"
         if re.fullmatch(r"[a-zA-Z]\w*", value):
             return "{" + snake_case(value) + "}"
@@ -196,7 +202,7 @@ def _uri(expression, declaration, constants):
     return rendered if rendered.startswith("/") and _decode_dart_literal(rendered, False) == rendered else ""
 
 
-def _routes(body, declaration):
+def _routes(body, declaration, dispatch):
     """Read adjacent verb and URI arguments of the same call."""
     if not body:
         return
@@ -205,9 +211,16 @@ def _routes(body, declaration):
         value = declaration.source[match.end():].split(";", 1)[0].strip()
         if re.fullmatch(r"""['"]/[^'"$]+['"]""", value):
             constants[match[1]] = value[1:-1]
-    code, literals = _dart_code_and_literals(body)
+    code, literals = _dart_code_and_literals(body, mark_strings=True)
     for position, verb in literals:
-        if not re.search(r"\w+\s*\(\s*$", code[:position]):
+        prefix = code[:position]
+        call = re.search(r"(?:^=>|\breturn(?:\s+await)?|=\s*await)\s+([\w.]+)\s*\(\s*$", prefix)
+        if not call or (dispatch and call[1] not in dispatch):
+            continue
+        depth = prefix.count("{") - prefix.count("}")
+        if depth != int(body.startswith("{")) and not (
+            depth == 2 and re.search(r"\btry\s*\{\s*$", prefix[:call.start()])
+        ):
             continue
         _, end = _dart_string_end(body, position, False)
         comma = re.compile(r"\s*,\s*").match(body, end)
@@ -223,7 +236,11 @@ def _routes(body, declaration):
         if not re.match(r"\s*[,)]", body[finish:]):
             continue
         expression = body[start:finish]
-        for local in re.finditer(rf"\bfinal\s+{re.escape(expression)}\s*=", code[:position]):
+        locals_found = list(re.finditer(rf"\b(?:final|const|var|String)\s+{re.escape(expression)}\s*=", prefix))
+        if len(locals_found) > 1:
+            continue
+        if locals_found:
+            local, = locals_found
             expression = body[local.end():code.find(";", local.end())].strip()
         path = _uri(expression, declaration, constants)
         if path:
@@ -234,6 +251,10 @@ def operation_checks(config, spec_name, endpoints, resource_filter):
     rules = settings(config, spec_name)
     resources = mapping(rules, "resources")
     overrides = mapping(rules, "operations")
+    dispatch = mapping(rules, "dispatch")
+    for resource, calls in dispatch.items():
+        if resource not in resources or not names(calls, resource):
+            raise ToolkitError(f"Expected dispatch targets for a mapped resource: {resource}")
     if not resources and not overrides:
         return {}, []
     if resource_filter == set():
@@ -258,9 +279,10 @@ def operation_checks(config, spec_name, endpoints, resource_filter):
         for target in targets:
             if not isinstance(target, str):
                 raise ToolkitError(f"Invalid operation target for {operation}")
-            if target not in bodies:
-                bodies[target] = paths.resolve(target, routes=True)
-            if operation in bodies[target]:
+            identity = (resource, target)
+            if identity not in bodies:
+                bodies[identity] = paths.resolve(target, routes=True, dispatch=dispatch.get(resource, []))
+            if operation in bodies[identity]:
                 matches.append(target)
         results[operation] = matches
         if len(matches) != 1:
@@ -310,7 +332,7 @@ def codec_keys(declaration, direction):
     """Literal map entries and json['key'] lookups, never plain identifiers."""
     read = direction == "read"
     body = declaration.method("fromJson" if read else "toJson", factory=read)
-    code, literals = _dart_code_and_literals(body)
+    code, literals = _dart_code_and_literals(body, mark_strings=True)
     result = set()
     for pos, value in literals:
         prefix = code[:pos].rstrip()
@@ -322,14 +344,18 @@ def codec_keys(declaration, direction):
         elif suffix.startswith(":") and prefix.endswith(("{", ",", ")")):
             # A similarly named key inside a nested or discarded map is not
             # evidence that the serializer emits a top-level property.
-            for opening in re.finditer(r"(?:=>|\breturn)\s*(?:<[^;{}]+>\s*)?\{", prefix):
+            for opening in re.finditer(r"(?:^=>|\breturn)\s*(?:<[^;{}]+>\s*)?\{", prefix):
+                before = prefix[:opening.start()]
+                if before.count("{") - before.count("}") != int(body.startswith("{")):
+                    continue
+                end_map = _end(code, opening.end() - 1)
                 tail = prefix[opening.end():]
-                if tail.count("{") == tail.count("}") and ";" not in tail:
+                if end_map and pos < end_map and tail.count("{") == tail.count("}"):
                     result.add(value)
     return result
 
 
-def field_checks(config, spec, entries, full):
+def field_checks(config, spec, entries, full, schema_names):
     coverage = config.manifest.coverage
     expected = mapping(coverage, "expected_properties")
     excluded = mapping(coverage, "excluded_properties")
@@ -337,6 +363,11 @@ def field_checks(config, spec, entries, full):
     selected = {entry.key: entry for entry in entries}
     issues = []
     checked, unsupported = {}, {}
+    # A name alias for the primary declaration inherits its owner's
+    # exclusions. An embedded class in that file has a separate inventory.
+    aliases = {rule["owner"]: name for name, rule in rules.items()
+               if isinstance(rule, dict) and isinstance(rule.get("owner"), str)
+               and "symbol" not in rule and rule["owner"] != name}
     keys = set(expected) | set(excluded) | set(rules)
     keys.update(e.key for e in entries if e.excluded_properties)
     if "global" in excluded:
@@ -344,6 +375,8 @@ def field_checks(config, spec, entries, full):
         if excluded["global"]:
             keys.update(selected)
     for name in sorted(keys):
+        if name in aliases and name not in rules:
+            continue
         rule = rules.get(name)
         if isinstance(rule, str):
             rule = {"direction": rule}
@@ -363,8 +396,11 @@ def field_checks(config, spec, entries, full):
         requested = set(names(expected.get(name, []), name))
         requested.update(names(excluded.get(name, []), name))
         requested.update(names(excluded.get("global", []), "global"))
-        if entry and owner == name:
+        if entry and options.get("symbol", entry.dart_class) == entry.dart_class:
             requested.update(entry.excluded_properties)
+            if owner != name:
+                requested.update(names(expected.get(owner, []), owner))
+                requested.update(names(excluded.get(owner, []), owner))
         if rule is None:
             if requested:
                 unsupported[name] = sorted(requested)
@@ -404,7 +440,7 @@ def field_checks(config, spec, entries, full):
     return {
         "field_count": sum(len(item["fields"]) for item in checked.values()),
         "checked": checked, "unsupported_properties": unsupported,
-        "unchecked_schema_less": sorted(e.key for e in entries if not e.schema and e.key not in checked),
+        "unchecked_schema_less": sorted(e.key for e in entries if e.schema_name not in schema_names and e.key not in checked),
         "wire_tests_executed": False,
     }, issues
 
@@ -414,8 +450,7 @@ def alternative_digest(symbol, rule, entries, schemas):
     inventory = []
     for key in rule["schemas"]:
         entry = entries[key]
-        inventory.append([key, entry.schema_name, entry.dart_class, entry.file,
-                          entry.note, schemas.get(entry.schema_name)])
+        inventory.append([asdict(entry), schemas[entry.schema_name]])
     data = [symbol, {k: v for k, v in rule.items() if k != "sha256"}, inventory]
     return sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
@@ -427,6 +462,7 @@ def alternative_checks(config, spec, payload, entries, full):
     skipped = {k: e for k, e in config.manifest.types.items() if e.spec == spec and e.kind == "skip"}
     schemas = payload.get("components", {}).get("schemas", {})
     claimed, passed, errors = set(), {}, []
+    fixtures = set()
     for symbol, rule in rules.items():
         if not isinstance(rule, dict) or set(rule) - {
             "category", "file", "schemas", "read", "write", "fixture", "exception", "sha256",
@@ -448,6 +484,9 @@ def alternative_checks(config, spec, payload, entries, full):
             continue
         if not all(isinstance(rule.get(k), str) and rule[k].strip() for k in ("category", "file")):
             raise ToolkitError(f"Missing evidence category or file for {symbol}")
+        if any(skipped[k].schema_name not in schemas for k in keys):
+            fail("Missing schema for alternative evidence")
+            continue
         before = len(errors)
         file = config.resolve_package_path(rule["file"])
         declaration = Declaration(file.read_text() if file.is_file() else "", symbol)
@@ -470,6 +509,10 @@ def alternative_checks(config, spec, payload, entries, full):
             path = config.resolve_package_path(fixture["file"])
             if not path.is_relative_to(config.package_root / "test/unit") or not path.name.endswith("_test.dart"):
                 raise ToolkitError(f"Expected unit fixture for {symbol}")
+            identity = (path, fixture["anchor"])
+            if identity in fixtures:
+                raise ToolkitError(f"Reused fixture anchor for {symbol}")
+            fixtures.add(identity)
             source = path.read_text() if path.is_file() else ""
             code, literals = _dart_code_and_literals(source)
             if not re.search(r"\bexpect(?:Later)?\s*\(", code) or not fixture["anchor"] or (

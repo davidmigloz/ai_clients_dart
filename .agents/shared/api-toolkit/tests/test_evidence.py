@@ -66,16 +66,16 @@ class EvidenceTests(unittest.TestCase):
         entry = config.manifest.types["EmbedRequest"]
         rule = evidence.settings(config, "main")["fields"]
         rule["EmbedRequest"] = "read"
-        result, errors = evidence.field_checks(config, "main", [entry], False)
+        result, errors = evidence.field_checks(config, "main", [entry], False, set())
         self.assertFalse(errors)
         self.assertNotIn("write", result["checked"][entry.key]["fields"]["runner"])
         self.assertFalse(result["wire_tests_executed"])
         del rule[entry.key]
-        result, _ = evidence.field_checks(config, "main", [entry], False)
+        result, _ = evidence.field_checks(config, "main", [entry], False, set())
         self.assertIn("runner", result["unsupported_properties"][entry.key])
         rule[entry.key] = "typo"
         with self.assertRaises(ToolkitError):
-            evidence.field_checks(config, "main", [entry], False)
+            evidence.field_checks(config, "main", [entry], False, set())
 
     def test_codec_boundary(self):
         declaration = evidence.Declaration("""
@@ -124,7 +124,7 @@ class EvidenceTests(unittest.TestCase):
         file.write_text(source)
         rule = evidence.settings(config, "main")
         shared = ["Client.nested.api.one", "Client.nested.api.two"]
-        rule.update(resources={"one": shared, "two": shared}, operations={"POST /one": "Client.nested.api.other"})
+        rule.update(dispatch={}, resources={"one": shared, "two": shared}, operations={"POST /one": "Client.nested.api.other"})
         spec = {"paths": {"/one": {"get": {}, "post": {}}, "/two": {"post": {}}}}
         gaps, result = operations._coverage_gaps(config, spec, "main")
         self.assertFalse(gaps)
@@ -149,8 +149,8 @@ class EvidenceTests(unittest.TestCase):
 
         result, errors = check()
         self.assertFalse(errors)
-        self.assertEqual(result["alternative_count"], 72)
-        self.assertEqual(len(result["unverified_skips"]), 215)
+        self.assertEqual(result["alternative_count"], 73)
+        self.assertEqual(len(result["unverified_skips"]), 214)
         self.assertEqual(result["alternatives"]["FeedResultGetLog"]["replacement"], "FeedResult")
         self.assertEqual(result["alternatives"]["FeedResultGetSpan"]["replacement"], "FeedResult")
         rule = rules["FeedResult"]
@@ -279,3 +279,77 @@ class EvidenceTests(unittest.TestCase):
                 root, options, operations._python_class_index(root))
             self.assertFalse(errors)
             self.assertEqual(methods, {"api": {"create", "get"}})
+
+    def test_fragmented_keys_and_nested_callbacks_do_not_supply_evidence(self):
+        declaration = evidence.Declaration("""
+        class A {
+          factory A.fromJson(Map json) => A(json['voice' /* gap */ '_wrong']);
+          Map toJson() {
+            Map unused() { return {'voice': 1}; }
+            final staged = () => {'voice': 1};
+            return {
+              'voice' '_wrong': 'bad',
+              'other': [1].map((e) => {'voice': e}).toList()
+            };
+          }
+        }
+        """, "A")
+        self.assertEqual(evidence.codec_keys(declaration, "read"), set())
+        self.assertEqual(evidence.codec_keys(declaration, "write"), {"other"})
+        self.assertFalse(list(evidence._routes("=> send('BAD' 'GET', '/one');", declaration, [])))
+
+    def test_decoy_calls_and_wrong_segment_helpers(self):
+        source = """
+          class Api {
+            static const root = '/items';
+            String segment(String id) { return '$root/${Uri.encodeComponent(id)}'; }
+            Future load(String itemId) async {
+              final path = segment(itemId);
+              final result = await send('GET', path);
+              return result;
+            }
+          }
+        """
+        def routes(code):
+            declaration = evidence.Declaration(code, "Api")
+            return set(evidence._routes(declaration.method("load"), declaration, ["send"]))
+
+        self.assertEqual(routes(source), {"GET /items/{item_id}"})
+        wrong = source.replace("'GET'", "'DELETE'")
+        for bad in [
+            source.replace("encodeComponent(id)", "encodeComponent(root)"),
+            source.replace("segment(itemId)", "'/items/{item_id}'"),
+            wrong.replace("final result", "Future log() => send('GET', path); final result"),
+            wrong.replace("final result", "await debugCall('GET', path); final result"),
+            source.replace("final path = segment(itemId);", "const root = '/wrong';")
+                  .replace("send('GET', path)", "send('GET', root)"),
+        ]:
+            self.assertNotIn("GET /items/{item_id}", routes(bad))
+
+    def test_owner_alias_inherits_exclusions_without_contradictory_reports(self):
+        config = package("openai_dart", "openapi-openai")
+        entries = [config.manifest.types[name] for name in ("CreateEmbeddingResponse", "ChatModel")]
+        report, errors = evidence.field_checks(config, "main", entries, False, {"CreateEmbeddingResponse"})
+        self.assertFalse(errors)
+        self.assertTrue(report["checked"]["EmbeddingResponse"]["fields"]["usage"]["read"])
+        self.assertNotIn("CreateEmbeddingResponse", report["unsupported_properties"])
+        self.assertIn("ChatModel", report["unchecked_schema_less"])
+
+    def test_alternative_rejects_reuse_and_removed_schema(self):
+        config = mistral()
+        entries = list(config.manifest.types.values())
+        spec = json.loads(config.canonical_spec_path("main").read_text())
+        rules = evidence.settings(config, "main")["alternatives"]
+        rule = rules["ToolExecutionConfiguration"]
+        rule["fixture"] = rules["Connector"]["fixture"]
+        rule["sha256"] = evidence.alternative_digest(
+            "ToolExecutionConfiguration", rule, config.manifest.types, spec["components"]["schemas"])
+        with self.assertRaisesRegex(ToolkitError, "Reused fixture"):
+            evidence.alternative_checks(config, "main", spec, entries, True)
+        entry = config.manifest.types["MCPServerCard"]
+        entry.parent = "wrong"
+        _, issues = evidence.alternative_checks(config, "main", spec, [entry], False)
+        self.assertIn("Stale", issues[0]["message"])
+        del spec["components"]["schemas"]["MCPServerCard"]
+        _, issues = evidence.alternative_checks(config, "main", spec, [entry], False)
+        self.assertIn("Missing schema", issues[0]["message"])

@@ -38,6 +38,7 @@ manifests for working examples.
     "widgets": ["Client.admin.widgets.list", "Client.archive.remove"],
     "jobs": []
   },
+  "dispatch": {"jobs": ["_http.send"]},
   "operations": {"GET /jobs": "Client.admin.jobs.list"},
   "fields": {
     "Options": "both",
@@ -53,7 +54,9 @@ manifests for working examples.
 
 **Resources.** A normalized resource can have several candidate methods.
 Methods may serve several resources. Exact uppercase verb and spec path
-overrides win. An empty candidate list requires overrides for every
+overrides win. Use `dispatch` to restrict the recognized request calls for a
+resource. The Mistral and OpenAI mappings require the exact dispatch names.
+An empty candidate list requires overrides for every
 non-excluded operation in that group. Stale mappings fail full verification.
 Use the exported root class and concrete, typed public fields or getters.
 The lexical check recognizes consecutive positional verb and path arguments,
@@ -78,7 +81,8 @@ users of one serializer together in `schemas` using manifest keys. Supply
 `category`, package-relative `file`, and `read` and `write` key lists.
 One side may be empty. Explain compatibility and limits in every skip note.
 Provide `fixture` with a unit test `file` and code or literal `anchor`, or a
-specific `exception`. The test must contain an assertion. This checks links,
+specific `exception`. Each file and anchor pair belongs to a single serializer.
+The test file must contain an assertion. This checks links,
 not assertion semantics. The association digest covers the symbol, rules,
 schema content and manifest bindings including notes. Start with an empty
 `sha256`. Review the reported change, codec and fixture before accepting

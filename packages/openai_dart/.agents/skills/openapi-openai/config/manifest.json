@@ -181,6 +181,7 @@
     "evidence": {
       "main": {
         "resources": {"projects": [], "webhook_endpoints": []},
+        "dispatch": {"projects": ["_http.json"], "webhook_endpoints": ["_execute"]},
         "operations": {
           "GET /projects/{project_id}/groups/{group_id}/roles": "OpenAIAdminClient.organization.projects.groupRoles.list",
           "POST /projects/{project_id}/groups/{group_id}/roles": "OpenAIAdminClient.organization.projects.groupRoles.assign",

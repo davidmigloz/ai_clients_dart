@@ -1928,8 +1928,12 @@ def _verify_implementation(
                 f"Strict implementation verification is partial because {coverage_summary['unacknowledged_skip_count']} manifest entries are marked as kind='skip' (unacknowledged); {coverage_summary['acknowledged_skip_count']} additional skips are acknowledged",
             )
         )
+    if config.manifest.surface == "openapi":
+        schema_names = set(spec_payload.get("components", {}).get("schemas", {}))
+    else:
+        schema_names = {name for group in _extract_ws_types(spec_payload).values() for name in group}
     field_evidence, field_issues = evidence.field_checks(
-        config, spec_name, entries_for_spec if scope == "all" else selected, scope == "all",
+        config, spec_name, entries_for_spec if scope == "all" else selected, scope == "all", schema_names,
     )
     issues.extend(field_issues)
     parents = _sealed_parents_to_verify(selected, entries_for_spec)
