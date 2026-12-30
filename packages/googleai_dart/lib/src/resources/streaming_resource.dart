@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:async' hide TimeoutException;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -99,9 +99,13 @@ mixin StreamingResource on ResourceBase {
     var stopped = false;
     var requestId = generateRequestId();
 
+    Timer? deadline;
+    var readingBody = false;
+
     void stop({bool abort = true}) {
       if (stopped) return;
       stopped = true;
+      deadline?.cancel();
       if (abort && !requestAbort.isCompleted) requestAbort.complete();
       // Parser cancellation can wait for an incomplete SSE event. Cancel its
       // byte source separately and unblock it, without delaying local closure.
@@ -122,7 +126,25 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void armDeadline() {
+      deadline?.cancel();
+      if (stopped || (readingBody && controller.isPaused)) return;
+      deadline = Timer(
+        config.timeout,
+        () => finish(
+          TimeoutException(
+            message: readingBody
+                ? 'Stream idle timeout'
+                : 'Streaming request timed out',
+            timeout: config.timeout,
+            elapsed: config.timeout,
+          ),
+        ),
+      );
+    }
+
     Future<void> run() async {
+      armDeadline();
       try {
         ensureNotClosed?.call();
         final request = createRequest();
@@ -176,10 +198,13 @@ mixin StreamingResource on ResourceBase {
           if (controller.isPaused) bodySubscription?.pause();
           return;
         }
+        readingBody = true;
+        armDeadline();
         final bytes = StreamController<List<int>>(
           onListen: () {
             bodySubscription = response.stream.listen(
               (chunk) {
+                if (chunk.isNotEmpty) armDeadline();
                 if (!stopped) bytesController!.add(chunk);
               },
               // Deliver bytes already received before the connection error so
@@ -243,10 +268,12 @@ mixin StreamingResource on ResourceBase {
         unawaited(run());
       },
       onPause: () {
+        if (readingBody) deadline?.cancel();
         eventSubscription?.pause();
         bodySubscription?.pause();
       },
       onResume: () {
+        if (readingBody) armDeadline();
         eventSubscription?.resume();
         bodySubscription?.resume();
       },

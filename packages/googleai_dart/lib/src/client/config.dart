@@ -109,7 +109,12 @@ class GoogleAIConfig {
   /// Default query parameters to include in all requests.
   final Map<String, String> defaultQueryParams;
 
-  /// Request timeout.
+  /// Timeout for each HTTP attempt, including buffered response bodies.
+  ///
+  /// Streams have a startup deadline and a fresh idle timeout after successful
+  /// headers and each non-empty body chunk. Pausing suspends the idle timer.
+  /// Automatic continuation also enforces one overall deadline across hops.
+  /// Native cancellation requires an HTTP client supporting `http.Abortable`.
   final Duration timeout;
 
   /// Retry policy.
