@@ -83,7 +83,7 @@ class RealtimeTool {
     const invalid = FormatException(
       'Invalid Realtime MCP server configuration',
     );
-    if (name.trim().isEmpty ||
+    if ((name?.trim().isEmpty ?? true) ||
         fields.containsKey('name') ||
         const [
               'server_url',
@@ -165,7 +165,7 @@ class RealtimeTool {
   Map<String, dynamic> toRequestJson() {
     if (_mcp != null) {
       _validateServer();
-    } else if (type != 'function') {
+    } else if (type != 'function' || (name?.trim().isEmpty ?? true)) {
       throw const FormatException('Expected a function or an MCP server');
     }
     return toJson();
@@ -185,18 +185,22 @@ class RealtimeTool {
       );
     }
     return RealtimeTool(
-      type: json['type'] as String,
-      name: json['name'] as String,
+      type: optionalJsonString(json, 'type', 'RealtimeTool'),
+      name: optionalJsonString(json, 'name', 'RealtimeTool'),
       description: json['description'] as String?,
-      parameters: json['parameters'] as Map<String, dynamic>?,
+      parameters: json['parameters'] == null
+          ? null
+          : freezeJsonObject(
+              requireJsonObject(json['parameters'], 'RealtimeTool.parameters'),
+            ),
     );
   }
 
   /// The tool type, function or mcp.
-  final String type;
+  final String? type;
 
   /// The function name or MCP server label.
-  final String name;
+  final String? name;
 
   /// The function description.
   final String? description;
@@ -207,8 +211,8 @@ class RealtimeTool {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => _mcp == null
       ? {
-          'type': type,
-          'name': name,
+          'type': ?type,
+          'name': ?name,
           if (description != null) 'description': description,
           if (parameters != null) 'parameters': parameters,
         }
@@ -289,8 +293,13 @@ class RealtimeTool {
 // has a Dart model.
 @immutable
 class RealtimeSession {
+  /// Original received session, including historical settings and partial
+  /// tools. Use the GA projection in [toJson] when sending updates.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeSession].
   const RealtimeSession({
+    this.rawJson = const {},
     this.id,
     this.object,
     this.type,
@@ -315,8 +324,17 @@ class RealtimeSession {
   /// the relevant subset for the session shape (realtime vs.
   /// transcription) and partial frames omit metadata that hasn't been
   /// resolved yet.
-  factory RealtimeSession.fromJson(Map<String, dynamic> json) {
+  factory RealtimeSession.fromJson(Map<String, dynamic> source) {
+    final json = freezeJsonObject(source);
+    final tools = json['tools'] == null
+        ? null
+        : responseRows(
+            json['tools'],
+            'RealtimeSession.tools',
+            freezeJsonObject,
+          );
     return RealtimeSession(
+      rawJson: json,
       id: json['id'] as String?,
       object: json['object'] as String?,
       type: json['type'] as String?,
@@ -328,9 +346,9 @@ class RealtimeSession {
       outputModalities: (json['output_modalities'] as List<dynamic>?)
           ?.cast<String>(),
       instructions: json['instructions'] as String?,
-      tools: (json['tools'] as List<dynamic>?)
-          ?.map((e) => RealtimeTool.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      tools: tools == null
+          ? null
+          : List.unmodifiable(tools.map(RealtimeTool.fromJson)),
       toolChoice: json['tool_choice'] != null
           ? RealtimeToolChoice.fromJson(json['tool_choice'] as Object)
           : null,
@@ -447,50 +465,77 @@ class RealtimeSession {
     Object? tracing = unsetCopyWithValue,
     Object? truncation = unsetCopyWithValue,
     Object? include = unsetCopyWithValue,
-  }) => RealtimeSession(
-    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
-    object: identical(object, unsetCopyWithValue)
-        ? this.object
-        : object as String?,
-    type: identical(type, unsetCopyWithValue) ? this.type : type as String?,
-    model: identical(model, unsetCopyWithValue) ? this.model : model as String?,
-    expiresAt: identical(expiresAt, unsetCopyWithValue)
-        ? this.expiresAt
-        : expiresAt as int?,
-    audio: identical(audio, unsetCopyWithValue)
-        ? this.audio
-        : audio as RealtimeAudioConfig?,
-    outputModalities: identical(outputModalities, unsetCopyWithValue)
-        ? this.outputModalities
-        : outputModalities as List<String>?,
-    instructions: identical(instructions, unsetCopyWithValue)
-        ? this.instructions
-        : instructions as String?,
-    tools: identical(tools, unsetCopyWithValue)
-        ? this.tools
-        : tools as List<RealtimeTool>?,
-    toolChoice: identical(toolChoice, unsetCopyWithValue)
-        ? this.toolChoice
-        : toolChoice as RealtimeToolChoice?,
-    maxOutputTokens: identical(maxOutputTokens, unsetCopyWithValue)
-        ? this.maxOutputTokens
-        : maxOutputTokens as InfOrInt?,
-    parallelToolCalls: identical(parallelToolCalls, unsetCopyWithValue)
-        ? this.parallelToolCalls
-        : parallelToolCalls as bool?,
-    reasoning: identical(reasoning, unsetCopyWithValue)
-        ? this.reasoning
-        : reasoning as RealtimeReasoning?,
-    tracing: identical(tracing, unsetCopyWithValue)
-        ? this.tracing
-        : tracing as RealtimeTracingConfig?,
-    truncation: identical(truncation, unsetCopyWithValue)
-        ? this.truncation
-        : truncation as RealtimeTruncation?,
-    include: identical(include, unsetCopyWithValue)
-        ? this.include
-        : include as List<String>?,
-  );
+  }) {
+    final changed = <String>{
+      if (!identical(id, unsetCopyWithValue)) 'id',
+      if (!identical(object, unsetCopyWithValue)) 'object',
+      if (!identical(type, unsetCopyWithValue)) 'type',
+      if (!identical(model, unsetCopyWithValue)) 'model',
+      if (!identical(expiresAt, unsetCopyWithValue)) 'expires_at',
+      if (!identical(audio, unsetCopyWithValue)) 'audio',
+      if (!identical(outputModalities, unsetCopyWithValue)) 'output_modalities',
+      if (!identical(instructions, unsetCopyWithValue)) 'instructions',
+      if (!identical(tools, unsetCopyWithValue)) 'tools',
+      if (!identical(toolChoice, unsetCopyWithValue)) 'tool_choice',
+      if (!identical(maxOutputTokens, unsetCopyWithValue)) 'max_output_tokens',
+      if (!identical(parallelToolCalls, unsetCopyWithValue))
+        'parallel_tool_calls',
+      if (!identical(reasoning, unsetCopyWithValue)) 'reasoning',
+      if (!identical(tracing, unsetCopyWithValue)) 'tracing',
+      if (!identical(truncation, unsetCopyWithValue)) 'truncation',
+      if (!identical(include, unsetCopyWithValue)) 'include',
+    };
+    return RealtimeSession(
+      rawJson: Map.unmodifiable({
+        for (final e in rawJson.entries)
+          if (!changed.contains(e.key)) e.key: e.value,
+      }),
+      id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
+      object: identical(object, unsetCopyWithValue)
+          ? this.object
+          : object as String?,
+      type: identical(type, unsetCopyWithValue) ? this.type : type as String?,
+      model: identical(model, unsetCopyWithValue)
+          ? this.model
+          : model as String?,
+      expiresAt: identical(expiresAt, unsetCopyWithValue)
+          ? this.expiresAt
+          : expiresAt as int?,
+      audio: identical(audio, unsetCopyWithValue)
+          ? this.audio
+          : audio as RealtimeAudioConfig?,
+      outputModalities: identical(outputModalities, unsetCopyWithValue)
+          ? this.outputModalities
+          : outputModalities as List<String>?,
+      instructions: identical(instructions, unsetCopyWithValue)
+          ? this.instructions
+          : instructions as String?,
+      tools: identical(tools, unsetCopyWithValue)
+          ? this.tools
+          : tools as List<RealtimeTool>?,
+      toolChoice: identical(toolChoice, unsetCopyWithValue)
+          ? this.toolChoice
+          : toolChoice as RealtimeToolChoice?,
+      maxOutputTokens: identical(maxOutputTokens, unsetCopyWithValue)
+          ? this.maxOutputTokens
+          : maxOutputTokens as InfOrInt?,
+      parallelToolCalls: identical(parallelToolCalls, unsetCopyWithValue)
+          ? this.parallelToolCalls
+          : parallelToolCalls as bool?,
+      reasoning: identical(reasoning, unsetCopyWithValue)
+          ? this.reasoning
+          : reasoning as RealtimeReasoning?,
+      tracing: identical(tracing, unsetCopyWithValue)
+          ? this.tracing
+          : tracing as RealtimeTracingConfig?,
+      truncation: identical(truncation, unsetCopyWithValue)
+          ? this.truncation
+          : truncation as RealtimeTruncation?,
+      include: identical(include, unsetCopyWithValue)
+          ? this.include
+          : include as List<String>?,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

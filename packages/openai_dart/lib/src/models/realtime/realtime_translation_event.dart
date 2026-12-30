@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import 'realtime_translation_session.dart';
 
 // =============================================================================
@@ -22,16 +23,24 @@ sealed class RealtimeTranslationClientEvent {
 
   /// Creates from JSON.
   factory RealtimeTranslationClientEvent.fromJson(Map<String, dynamic> json) {
-    final type = json['type'];
-    return switch (type) {
-      'session.update' => RealtimeTranslationSessionUpdateEvent.fromJson(json),
-      'session.input_audio_buffer.append' =>
-        RealtimeTranslationInputAudioBufferAppendEvent.fromJson(json),
-      'session.close' => RealtimeTranslationSessionCloseEvent.fromJson(json),
-      _ => UnknownRealtimeTranslationClientEvent(
-        Map<String, dynamic>.from(json),
-      ),
-    };
+    final type = requireJsonString(json['type'], 'translation.type');
+    if (type.trim().isEmpty) {
+      throw const FormatException('Missing translation event type');
+    }
+    _translationClientId(json);
+    try {
+      return switch (type) {
+        'session.update' => RealtimeTranslationSessionUpdateEvent.fromJson(
+          json,
+        ),
+        'session.input_audio_buffer.append' =>
+          RealtimeTranslationInputAudioBufferAppendEvent.fromJson(json),
+        'session.close' => RealtimeTranslationSessionCloseEvent.fromJson(json),
+        _ => UnknownRealtimeTranslationClientEvent(freezeJsonObject(json)),
+      };
+    } on TypeError {
+      throw FormatException('Invalid $type event payload');
+    }
   }
 
   /// The discriminator value.
@@ -74,7 +83,7 @@ class RealtimeTranslationSessionUpdateEvent
       session: RealtimeTranslationSessionUpdateRequest.fromJson(
         json['session'] as Map<String, dynamic>,
       ),
-      eventId: json['event_id'] as String?,
+      eventId: _translationClientId(json),
     );
   }
 
@@ -92,7 +101,7 @@ class RealtimeTranslationSessionUpdateEvent
   Map<String, dynamic> toJson() => {
     'type': type,
     'session': session.toJson(),
-    if (eventId != null) 'event_id': eventId,
+    if (eventId != null) 'event_id': _checkedTranslationId(eventId!),
   };
 
   @override
@@ -144,7 +153,7 @@ class RealtimeTranslationInputAudioBufferAppendEvent
     }
     return RealtimeTranslationInputAudioBufferAppendEvent(
       audio: json['audio'] as String,
-      eventId: json['event_id'] as String?,
+      eventId: _translationClientId(json),
     );
   }
 
@@ -161,7 +170,7 @@ class RealtimeTranslationInputAudioBufferAppendEvent
   Map<String, dynamic> toJson() => {
     'type': type,
     'audio': audio,
-    if (eventId != null) 'event_id': eventId,
+    if (eventId != null) 'event_id': _checkedTranslationId(eventId!),
   };
 
   @override
@@ -199,7 +208,7 @@ class RealtimeTranslationSessionCloseEvent
       );
     }
     return RealtimeTranslationSessionCloseEvent(
-      eventId: json['event_id'] as String?,
+      eventId: _translationClientId(json),
     );
   }
 
@@ -212,7 +221,7 @@ class RealtimeTranslationSessionCloseEvent
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    if (eventId != null) 'event_id': eventId,
+    if (eventId != null) 'event_id': _checkedTranslationId(eventId!),
   };
 
   @override
@@ -247,7 +256,7 @@ class UnknownRealtimeTranslationClientEvent
   String? get eventId => json['event_id'] as String?;
 
   @override
-  Map<String, dynamic> toJson() => Map<String, dynamic>.from(json);
+  Map<String, dynamic> toJson() => freezeJsonObject(json);
 
   @override
   bool operator ==(Object other) =>
@@ -290,26 +299,34 @@ sealed class RealtimeTranslationServerEvent {
 
   /// Creates from JSON.
   factory RealtimeTranslationServerEvent.fromJson(Map<String, dynamic> json) {
-    final type = json['type'];
-    return switch (type) {
-      'error' => RealtimeTranslationErrorEvent.fromJson(json),
-      'session.created' => RealtimeTranslationSessionCreatedEvent.fromJson(
-        json,
-      ),
-      'session.updated' => RealtimeTranslationSessionUpdatedEvent.fromJson(
-        json,
-      ),
-      'session.closed' => RealtimeTranslationSessionClosedEvent.fromJson(json),
-      'session.input_transcript.delta' =>
-        RealtimeTranslationInputTranscriptDeltaEvent.fromJson(json),
-      'session.output_transcript.delta' =>
-        RealtimeTranslationOutputTranscriptDeltaEvent.fromJson(json),
-      'session.output_audio.delta' =>
-        RealtimeTranslationOutputAudioDeltaEvent.fromJson(json),
-      _ => UnknownRealtimeTranslationServerEvent(
-        Map<String, dynamic>.from(json),
-      ),
-    };
+    final type = requireJsonString(json['type'], 'translation.type');
+    if (type.trim().isEmpty) {
+      throw const FormatException('Missing translation event type');
+    }
+    optionalJsonString(json, 'event_id', 'translation');
+    try {
+      return switch (type) {
+        'error' => RealtimeTranslationErrorEvent.fromJson(json),
+        'session.created' => RealtimeTranslationSessionCreatedEvent.fromJson(
+          json,
+        ),
+        'session.updated' => RealtimeTranslationSessionUpdatedEvent.fromJson(
+          json,
+        ),
+        'session.closed' => RealtimeTranslationSessionClosedEvent.fromJson(
+          json,
+        ),
+        'session.input_transcript.delta' =>
+          RealtimeTranslationInputTranscriptDeltaEvent.fromJson(json),
+        'session.output_transcript.delta' =>
+          RealtimeTranslationOutputTranscriptDeltaEvent.fromJson(json),
+        'session.output_audio.delta' =>
+          RealtimeTranslationOutputAudioDeltaEvent.fromJson(json),
+        _ => UnknownRealtimeTranslationServerEvent(freezeJsonObject(json)),
+      };
+    } on TypeError {
+      throw FormatException('Invalid $type event payload');
+    }
   }
 
   /// The discriminator value.
@@ -410,7 +427,7 @@ class RealtimeTranslationErrorEvent extends RealtimeTranslationServerEvent {
       );
     }
     return RealtimeTranslationErrorEvent(
-      eventId: json['event_id'] as String,
+      eventId: requireJsonString(json['event_id'], 'translation.event_id'),
       error: RealtimeTranslationError.fromJson(
         json['error'] as Map<String, dynamic>,
       ),
@@ -457,8 +474,12 @@ class RealtimeTranslationErrorEvent extends RealtimeTranslationServerEvent {
 @immutable
 class RealtimeTranslationSessionCreatedEvent
     extends RealtimeTranslationServerEvent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationSessionCreatedEvent].
   const RealtimeTranslationSessionCreatedEvent({
+    this.rawJson = const {},
     required this.eventId,
     required this.session,
   });
@@ -474,7 +495,8 @@ class RealtimeTranslationSessionCreatedEvent
       );
     }
     return RealtimeTranslationSessionCreatedEvent(
-      eventId: json['event_id'] as String,
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(json['event_id'], 'translation.event_id'),
       session: RealtimeTranslationSession.fromJson(
         json['session'] as Map<String, dynamic>,
       ),
@@ -492,6 +514,7 @@ class RealtimeTranslationSessionCreatedEvent
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'session': session.toJson(),
@@ -517,8 +540,12 @@ class RealtimeTranslationSessionCreatedEvent
 @immutable
 class RealtimeTranslationSessionUpdatedEvent
     extends RealtimeTranslationServerEvent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationSessionUpdatedEvent].
   const RealtimeTranslationSessionUpdatedEvent({
+    this.rawJson = const {},
     required this.eventId,
     required this.session,
   });
@@ -534,7 +561,8 @@ class RealtimeTranslationSessionUpdatedEvent
       );
     }
     return RealtimeTranslationSessionUpdatedEvent(
-      eventId: json['event_id'] as String,
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(json['event_id'], 'translation.event_id'),
       session: RealtimeTranslationSession.fromJson(
         json['session'] as Map<String, dynamic>,
       ),
@@ -552,6 +580,7 @@ class RealtimeTranslationSessionUpdatedEvent
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'session': session.toJson(),
@@ -591,7 +620,7 @@ class RealtimeTranslationSessionClosedEvent
       );
     }
     return RealtimeTranslationSessionClosedEvent(
-      eventId: json['event_id'] as String,
+      eventId: requireJsonString(json['event_id'], 'translation.event_id'),
     );
   }
 
@@ -627,8 +656,12 @@ class RealtimeTranslationSessionClosedEvent
 @immutable
 class RealtimeTranslationInputTranscriptDeltaEvent
     extends RealtimeTranslationServerEvent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationInputTranscriptDeltaEvent].
   const RealtimeTranslationInputTranscriptDeltaEvent({
+    this.rawJson = const {},
     required this.eventId,
     required this.delta,
     this.elapsedMs,
@@ -645,8 +678,15 @@ class RealtimeTranslationInputTranscriptDeltaEvent
       );
     }
     return RealtimeTranslationInputTranscriptDeltaEvent(
-      eventId: json['event_id'] as String,
-      delta: json['delta'] as String,
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'RealtimeTranslationInputTranscriptDeltaEvent.event_id',
+      ),
+      delta: requireJsonString(
+        json['delta'],
+        'RealtimeTranslationInputTranscriptDeltaEvent.delta',
+      ),
       elapsedMs: json['elapsed_ms'] as int?,
     );
   }
@@ -665,6 +705,7 @@ class RealtimeTranslationInputTranscriptDeltaEvent
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'delta': delta,
@@ -686,15 +727,19 @@ class RealtimeTranslationInputTranscriptDeltaEvent
   @override
   String toString() =>
       'RealtimeTranslationInputTranscriptDeltaEvent(eventId: $eventId, '
-      'delta: $delta, elapsedMs: $elapsedMs)';
+      'delta: [redacted], elapsedMs: $elapsedMs)';
 }
 
 /// Translated transcript delta.
 @immutable
 class RealtimeTranslationOutputTranscriptDeltaEvent
     extends RealtimeTranslationServerEvent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationOutputTranscriptDeltaEvent].
   const RealtimeTranslationOutputTranscriptDeltaEvent({
+    this.rawJson = const {},
     required this.eventId,
     required this.delta,
     this.elapsedMs,
@@ -711,8 +756,15 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
       );
     }
     return RealtimeTranslationOutputTranscriptDeltaEvent(
-      eventId: json['event_id'] as String,
-      delta: json['delta'] as String,
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'RealtimeTranslationOutputTranscriptDeltaEvent.event_id',
+      ),
+      delta: requireJsonString(
+        json['delta'],
+        'RealtimeTranslationOutputTranscriptDeltaEvent.delta',
+      ),
       elapsedMs: json['elapsed_ms'] as int?,
     );
   }
@@ -731,6 +783,7 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'delta': delta,
@@ -752,7 +805,7 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
   @override
   String toString() =>
       'RealtimeTranslationOutputTranscriptDeltaEvent(eventId: $eventId, '
-      'delta: $delta, elapsedMs: $elapsedMs)';
+      'delta: [redacted], elapsedMs: $elapsedMs)';
 }
 
 /// Translated output-audio delta (200 ms PCM16 frames).
@@ -763,8 +816,12 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
 @immutable
 class RealtimeTranslationOutputAudioDeltaEvent
     extends RealtimeTranslationServerEvent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationOutputAudioDeltaEvent].
   const RealtimeTranslationOutputAudioDeltaEvent({
+    this.rawJson = const {},
     required this.eventId,
     required this.delta,
     this.format,
@@ -784,8 +841,15 @@ class RealtimeTranslationOutputAudioDeltaEvent
       );
     }
     return RealtimeTranslationOutputAudioDeltaEvent(
-      eventId: json['event_id'] as String,
-      delta: json['delta'] as String,
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'RealtimeTranslationOutputAudioDeltaEvent.event_id',
+      ),
+      delta: requireJsonString(
+        json['delta'],
+        'RealtimeTranslationOutputAudioDeltaEvent.delta',
+      ),
       format: json['format'] as String?,
       sampleRate: json['sample_rate'] as int?,
       channels: json['channels'] as int?,
@@ -816,6 +880,7 @@ class RealtimeTranslationOutputAudioDeltaEvent
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'delta': delta,
@@ -864,7 +929,7 @@ class UnknownRealtimeTranslationServerEvent
   String get eventId => (json['event_id'] as String?) ?? '';
 
   @override
-  Map<String, dynamic> toJson() => Map<String, dynamic>.from(json);
+  Map<String, dynamic> toJson() => freezeJsonObject(json);
 
   @override
   bool operator ==(Object other) =>
@@ -878,4 +943,16 @@ class UnknownRealtimeTranslationServerEvent
 
   @override
   String toString() => 'UnknownRealtimeTranslationServerEvent(type: $type)';
+}
+
+String _checkedTranslationId(String value) {
+  if (value.runes.length > 512) {
+    throw const FormatException('event_id exceeds 512 characters');
+  }
+  return value;
+}
+
+String? _translationClientId(Map<String, dynamic> json) {
+  final id = optionalJsonString(json, 'event_id', 'translation');
+  return id == null ? null : _checkedTranslationId(id);
 }

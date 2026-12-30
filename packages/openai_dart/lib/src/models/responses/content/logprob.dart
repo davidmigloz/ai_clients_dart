@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../common/json_helpers.dart';
 import '../responses_wire_data.dart';
 import '../websocket/websocket_json_helpers.dart';
 
@@ -28,15 +29,21 @@ class LogProb extends ResponsesWireData with ResponsesWireValue {
   });
 
   /// Creates a [LogProb] from JSON.
-  factory LogProb.fromJson(Map<String, dynamic> source) {
+  factory LogProb.fromJson(
+    Map<String, dynamic> source, {
+    bool streaming = false,
+  }) {
     final json = snapshotResponsesJson(source, 'LogProb');
     return LogProb(
-      token: json['token'] as String,
-      logprob: (json['logprob'] as num).toDouble(),
-      bytes: (json['bytes'] as List?)?.cast<int>(),
+      token: requireJsonString(json['token'], 'LogProb.token'),
+      logprob: _score(json['logprob']),
+      bytes: _bytes(json['bytes']),
       topLogprobs: snapshotNullableResponsesList(
         (json['top_logprobs'] as List?)?.map(
-          (e) => TopLogProb.fromJson(e as Map<String, dynamic>),
+          (e) => TopLogProb.fromJson(
+            e as Map<String, dynamic>,
+            streaming: streaming,
+          ),
         ),
       ),
       wire: ResponsesWireSnapshot(json),
@@ -56,18 +63,17 @@ class LogProb extends ResponsesWireData with ResponsesWireValue {
   };
 
   @override
-  String toString() =>
-      'LogProb(token: $token, logprob: $logprob, bytes: $bytes, topLogprobs: $topLogprobs)';
+  String toString() => 'LogProb(logprob: $logprob)';
 }
 
 /// Alternative token with its log probability.
 @immutable
 class TopLogProb extends ResponsesWireData with ResponsesWireValue {
   /// The token string.
-  final String token;
+  final String? token;
 
   /// The log probability of the token.
-  final double logprob;
+  final double? logprob;
 
   /// Optional byte offsets for the token.
   final List<int>? bytes;
@@ -81,12 +87,19 @@ class TopLogProb extends ResponsesWireData with ResponsesWireValue {
   });
 
   /// Creates a [TopLogProb] from JSON.
-  factory TopLogProb.fromJson(Map<String, dynamic> source) {
+  factory TopLogProb.fromJson(
+    Map<String, dynamic> source, {
+    bool streaming = false,
+  }) {
     final json = snapshotResponsesJson(source, 'TopLogProb');
     return TopLogProb(
-      token: json['token'] as String,
-      logprob: (json['logprob'] as num).toDouble(),
-      bytes: (json['bytes'] as List?)?.cast<int>(),
+      token: streaming
+          ? optionalJsonString(json, 'token', 'TopLogProb')
+          : requireJsonString(json['token'], 'TopLogProb.token'),
+      logprob: streaming && !json.containsKey('logprob')
+          ? null
+          : _score(json['logprob']),
+      bytes: _bytes(json['bytes']),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -96,12 +109,29 @@ class TopLogProb extends ResponsesWireData with ResponsesWireValue {
   Map<String, dynamic> toJson() => responsesWireJson(this, _typedJson);
 
   Map<String, dynamic> _typedJson() => {
-    'token': token,
-    'logprob': logprob,
+    'token': ?token,
+    'logprob': ?logprob,
     if (bytes != null) 'bytes': bytes,
   };
 
   @override
-  String toString() =>
-      'TopLogProb(token: $token, logprob: $logprob, bytes: $bytes)';
+  String toString() => 'TopLogProb(logprob: $logprob)';
+}
+
+double _score(Object? value) {
+  if (value is! num) {
+    throw const FormatException('TopLogProb.logprob expected a number');
+  }
+  return value.toDouble();
+}
+
+List<int>? _bytes(Object? value) {
+  if (value == null) return null;
+  if (value is! List) {
+    throw const FormatException('LogProb.bytes: expected a list');
+  }
+  return List.unmodifiable([
+    for (final (i, byte) in value.indexed)
+      requireJsonInt(byte, 'LogProb.bytes[$i]'),
+  ]);
 }

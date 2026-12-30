@@ -1174,6 +1174,11 @@ abstract class _RealtimeConnection<T> {
   /// Disconnected retention is disabled unless maxQueueBytes is positive.
   void send(Map<String, dynamic> event) {
     if (_closed) throw StateError('Realtime connection is closed.');
+    final id = event['event_id'];
+    if (event.containsKey('event_id') &&
+        (id is! String || id.runes.length > 512)) {
+      throw const FormatException('Invalid event_id');
+    }
     final String text;
     try {
       text = jsonEncode(event);
