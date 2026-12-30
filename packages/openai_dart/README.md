@@ -1581,6 +1581,11 @@ Use beta multi-agent injection to return tool results to the owning agent. Track
 <details>
 <summary><b>How do I use the Realtime API?</b></summary>
 
+To replay received events, use `event.toJson()`. It preserves the received
+audio and text event names. Check optional rate-limit counters, partial
+function names and transcription error details for null. A tool needs its
+full definition before it can be used in a request.
+
 For transcription, open `client.realtime.connect(intent: 'transcription')`.
 Use `connection.updateTranscriptionSession` with a
 `RealtimeTranscriptionSessionCreateRequest`. The current WebSocket API

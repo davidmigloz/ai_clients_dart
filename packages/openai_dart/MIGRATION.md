@@ -6,6 +6,25 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Realtime and streaming changes
+
+Handle sparse returned tools and rate limits before using them. For example,
+change `String name = tool.name` to `final name = tool.name` and check for
+null. Both `RealtimeTool.type` and `name`, all four `RateLimit` fields and
+`RealtimeError.type` and `message` are nullable. Use `toRequestJson()`
+to validate a tool before sending it. A partial received function definition
+can lack a name. Normal Realtime errors still require a type and message.
+
+Streamed `TopLogProb.token` and `logprob` can arrive separately.
+Guard both before displaying an alternative. Completed alternatives require
+both fields. Known Responses events reject an explicit null sequence number except
+for historical annotation-added frames. Those retain the distinction
+between omission and null. Unknown event payloads remain opaque.
+
+Use `event.toJson()['type']` for the received Realtime spelling. The typed
+event still exposes the historical name. Session updates retain extensions
+on event replay. Use the request models when sending a new configuration.
+
 ## Unreleased history changes
 
 Add cases to exhaustive switches for `LegacyFunctionMessage` in Chat,
