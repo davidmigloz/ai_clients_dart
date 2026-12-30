@@ -93,6 +93,7 @@ void main() async {
     var eventCount = 0;
     try {
       await for (final event in stream) {
+        if (event is ErrorEvent) throw MessageStreamFailure(event);
         eventCount++;
         if (event case ContentBlockDeltaEvent(:final delta)) {
           if (delta is TextDelta) {

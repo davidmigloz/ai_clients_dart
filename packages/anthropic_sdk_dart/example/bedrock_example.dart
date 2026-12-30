@@ -42,6 +42,7 @@ Future<void> main(List<String> arguments) async {
       request,
       userProfileId: Platform.environment['ANTHROPIC_USER_PROFILE_ID'],
     )) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event case ContentBlockDeltaEvent(delta: TextDelta(:final text))) {
         stdout.write(text);
       }

@@ -21,6 +21,38 @@ const Map<String, Object> _knownError = {
 };
 
 void main() {
+  test('only completed streams report final cumulative usage', () async {
+    // The streaming guide's web search updates both counts after message_start.
+    final events = MockResponses.streamingEvents(inputTokens: 2679);
+    events.firstWhere((e) => e['type'] == 'message_delta')['usage'] = {
+      'input_tokens': 10682,
+      'output_tokens': 510,
+      'server_tool_use': {'web_search_requests': 1},
+    };
+    final transport = MockHttpClient()
+      ..queueStreamingResponse(events)
+      ..queueStreamingResponse(events.sublist(0, events.length - 1));
+    addTearDown(transport.close);
+    final client = AnthropicClient(httpClient: transport);
+    addTearDown(client.close);
+
+    final stream = client.messages.createStream(_request);
+    final usage = (await stream.finalMessage()).usage;
+    expect(usage.inputTokens, 10682);
+    expect(usage.outputTokens, 510);
+    expect(usage.serverToolUse?.webSearchRequests, 1);
+    await expectLater(
+      client.messages.createStream(_request).finalMessage(),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('message_stop'),
+        ),
+      ),
+    );
+  });
+
   test('legacy flat generic error remains decodable from JSONL', () async {
     const legacy = BatchError(type: 'error', message: 'Legacy failure');
     final transport = MockHttpClient()

@@ -76,6 +76,7 @@ void main() async {
 
     var currentBlockType = '';
     await for (final event in thinkingStream) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       switch (event) {
         case ContentBlockStartEvent(:final contentBlock):
           if (contentBlock is ThinkingBlock) {

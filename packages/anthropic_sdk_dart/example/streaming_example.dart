@@ -54,8 +54,8 @@ void main() async {
         case PingEvent():
           // Heartbeat, ignore
           break;
-        case ErrorEvent(:final errorType, :final message):
-          print('[Error] $errorType: $message');
+        case ErrorEvent():
+          throw MessageStreamFailure(event);
         case UnknownMessageStreamEvent(:final type):
           print('Unknown stream event: $type');
       }
@@ -75,13 +75,14 @@ void main() async {
     );
 
     await for (final event in accStream) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event case ContentBlockDeltaEvent(:final delta)) {
         if (delta is TextDelta) {
           textBuffer.write(delta.text);
         }
       }
     }
-    print('Complete response: $textBuffer');
+    print('Streamed text: $textBuffer');
 
     // Example 3: Multi-turn streaming conversation
     print('\n=== Multi-turn Streaming ===');
@@ -99,6 +100,7 @@ void main() async {
 
     print('Joke: ');
     await for (final event in conversationStream) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event case ContentBlockDeltaEvent(:final delta)) {
         if (delta is TextDelta) {
           print(delta.text);
@@ -108,8 +110,6 @@ void main() async {
 
     // Example 4: Streaming with usage tracking
     print('\n=== Streaming with Usage Tracking ===');
-    int? inputTokens;
-    int? outputTokens;
 
     final usageStream = client.messages.createStream(
       MessageCreateRequest(
@@ -119,23 +119,18 @@ void main() async {
       ),
     );
 
-    await for (final event in usageStream) {
-      switch (event) {
-        case MessageStartEvent(:final message):
-          inputTokens = message.usage.inputTokens;
-        case MessageDeltaEvent(:final usage):
-          outputTokens = usage.outputTokens;
-        default:
-          break;
-      }
-    }
-
-    print('Token usage - Input: $inputTokens, Output: $outputTokens');
+    // Server tools can increase input tokens after message_start.
+    // Wait for a complete message before reporting cumulative usage.
+    final usage = (await usageStream.finalMessage()).usage;
+    print(
+      'Token usage - Input: ${usage.inputTokens}, Output: ${usage.outputTokens}',
+    );
 
     // Example 5: Using stream extensions
     print('\n=== Stream Extensions ===');
 
-    // collectText() - simplest way to get full text
+    // collectText() can return partial text on early EOF. Use finalMessage()
+    // when you need to verify that the stream completed.
     final fullText = await client.messages
         .createStream(
           MessageCreateRequest(
@@ -145,7 +140,7 @@ void main() async {
           ),
         )
         .collectText();
-    print('Full response: $fullText');
+    print('Collected text: $fullText');
 
     // textDeltas() - stream individual text chunks
     print('Streaming deltas: ');
@@ -174,7 +169,7 @@ void main() async {
     await accumulatorStream.forEach(accumulator.add);
 
     // Build a complete Message from accumulated stream data
-    final message = accumulator.toMessage();
+    final message = accumulator.toFinalMessage();
     print('Model: ${message.model}');
     print('Text: ${message.text}');
     print('Stop reason: ${message.stopReason}');

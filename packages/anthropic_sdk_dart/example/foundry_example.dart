@@ -29,6 +29,7 @@ Future<void> main(List<String> arguments) async {
         ],
       ),
     )) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event case ContentBlockDeltaEvent(delta: TextDelta(:final text))) {
         stdout.write(text);
       }

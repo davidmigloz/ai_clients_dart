@@ -70,6 +70,7 @@ void main() async {
     );
 
     await for (final event in stream) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event is ContentBlockDeltaEvent) {
         final delta = event.delta;
         if (delta is TextDelta) {
