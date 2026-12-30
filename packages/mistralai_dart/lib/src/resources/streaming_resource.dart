@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:async' hide TimeoutException;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -127,8 +127,12 @@ mixin StreamingResource on ResourceBase {
     var correlationId = generateRequestId();
     late StreamController<T> controller;
 
+    Timer? deadline;
+    var readingBody = false;
+
     Future<void> cancel({bool abortTransport = true}) {
       finished = true;
+      deadline?.cancel();
       if (abortTransport && !nativeAbort.isCompleted) nativeAbort.complete();
       return cancellation ??= Future<void>.sync(() => subscription?.cancel());
     }
@@ -145,7 +149,25 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void armDeadline() {
+      deadline?.cancel();
+      if (finished || (readingBody && controller.isPaused)) return;
+      deadline = Timer(
+        config.timeout,
+        () => finish(
+          TimeoutException(
+            message: readingBody
+                ? 'Stream idle timeout'
+                : 'Streaming request timed out',
+            timeout: config.timeout,
+            elapsed: config.timeout,
+          ),
+        ),
+      );
+    }
+
     Future<void> run() async {
+      armDeadline();
       try {
         ensureNotClosed?.call();
         final request = createRequest();
@@ -191,7 +213,13 @@ mixin StreamingResource on ResourceBase {
             },
           );
         } else {
-          subscription = parseEvents(response.stream).listen(
+          readingBody = true;
+          armDeadline();
+          final bytes = response.stream.map((chunk) {
+            if (chunk.isNotEmpty) armDeadline();
+            return chunk;
+          });
+          subscription = parseEvents(bytes).listen(
             (event) {
               if (finished) return;
               try {
@@ -238,8 +266,14 @@ mixin StreamingResource on ResourceBase {
         );
         unawaited(run());
       },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
+      onPause: () {
+        if (readingBody) deadline?.cancel();
+        subscription?.pause();
+      },
+      onResume: () {
+        if (readingBody) armDeadline();
+        subscription?.resume();
+      },
       onCancel: () {
         // Local cancellation must not wait for a supplied client's cleanup.
         cancel(abortTransport: !finished).ignore();
