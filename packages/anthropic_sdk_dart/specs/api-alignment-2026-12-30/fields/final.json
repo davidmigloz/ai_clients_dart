@@ -1,0 +1,41 @@
+{
+  "directions": {
+    "error": 311,
+    "error,response": 20,
+    "parameter": 47,
+    "parameter,request,response": 4,
+    "parameter,response": 20,
+    "request": 627,
+    "request,response": 236,
+    "response": 1337,
+    "standalone": 270,
+    "webhook": 53
+  },
+  "findings": {
+    "consistency.warning": 7,
+    "implementation.info": 563,
+    "implementation.warning": 23,
+    "reference.warning": 147,
+    "schema.warning": 860
+  },
+  "findings_hashes": {
+    "consistency": "f40b3dea15ebaaf3c79d5234fb7e6c0670d533d5095bfe2d620197b0cd36868a",
+    "implementation": "e4976d987d62600cbb3d90c8f5832eafc0ea69823c743313ebbb71b22f334fe1",
+    "reference": "904156693e10eed1830e8fd2e6ee4af1cfc97e8dc2502f77927124b069fe7489",
+    "schema": "1e6c34562baaba3abc33420bcc262ea99e74018cc804aa1c8d0cf3f907fc7000"
+  },
+  "paths_hash": "33a21d378728bfcf6a045fd81e967cd1ddd1d9cb7181c20ad1b49068480ccb79",
+  "properties": 8484,
+  "schemas": {
+    "enum": 26,
+    "extension": 943,
+    "nested": 277,
+    "object": 245,
+    "sealed_parent": 57,
+    "sealed_variant": 363,
+    "skip": 936,
+    "unmapped": 78
+  },
+  "skips": 957,
+  "skips_hash": "dd1266a41dc2c2d9b608f77c788dc171b4ace406ccdec27bf8971b54fdc068db"
+}
