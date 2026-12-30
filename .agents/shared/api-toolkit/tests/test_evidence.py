@@ -318,6 +318,9 @@ class EvidenceTests(unittest.TestCase):
         wrong = source.replace("'GET'", "'DELETE'")
         for bad in [
             source.replace("encodeComponent(id)", "encodeComponent(root)"),
+            source.replace("final path = segment(itemId);", "var path = segment(itemId); path = '/wrong';"),
+            source.replace("root = '/items'", "root = '/items/{item_id}'")
+                  .replace("final path = segment(itemId);", "").replace("send('GET', path)", "send('GET', root)"),
             source.replace("segment(itemId)", "'/items/{item_id}'"),
             wrong.replace("final result", "Future log() => send('GET', path); final result"),
             wrong.replace("final result", "await debugCall('GET', path); final result"),

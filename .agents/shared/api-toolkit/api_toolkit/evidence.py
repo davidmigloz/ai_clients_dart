@@ -192,7 +192,7 @@ def _uri(expression, declaration, constants):
                 parameter = re.search(rf"\b{re.escape(helper[1])}\s*\(\s*String\s+(\w+)\s*\)", declaration.code)
                 if (template and parameter and template[1] in constants
                         and f"Uri.encodeComponent({parameter[1]})" in literal
-                        and not re.search(rf"\b{template[1]}\s*=", code)):
+                        and not re.search(rf"\b(?:{template[1]}|{parameter[1]})\s*=(?!=|>)", code)):
                     return constants[template[1]] + "/{" + snake_case(helper[2]) + "}"
         if re.fullmatch(r"[a-zA-Z]\w*", value):
             return "{" + snake_case(value) + "}"
@@ -209,7 +209,7 @@ def _routes(body, declaration, dispatch):
     constants = {}
     for match in declaration._members(r"\bconst\s+(?:String\s+)?(\w+)\s*="):
         value = declaration.source[match.end():].split(";", 1)[0].strip()
-        if re.fullmatch(r"""['"]/[^'"$]+['"]""", value):
+        if re.fullmatch(r"""['"]/[^'"${}\\]+['"]""", value):
             constants[match[1]] = value[1:-1]
     code, literals = _dart_code_and_literals(body, mark_strings=True)
     for position, verb in literals:
@@ -236,12 +236,21 @@ def _routes(body, declaration, dispatch):
         if not re.match(r"\s*[,)]", body[finish:]):
             continue
         expression = body[start:finish]
-        locals_found = list(re.finditer(rf"\b(?:final|const|var|String)\s+{re.escape(expression)}\s*=", prefix))
-        if len(locals_found) > 1:
+        # Only immutable, unambiguous method-local bindings are safe to
+        # substitute. A shadowed class constant must not supply a route.
+        if expression.isidentifier():
+            assignments = list(re.finditer(rf"\b{re.escape(expression)}\s*=(?!=|>)", prefix))
+            if assignments:
+                if len(assignments) != 1:
+                    continue
+                local, = assignments
+                if not re.search(r"\b(?:final|const)\s+(?:String\s+)?$", prefix[:local.start()]):
+                    continue
+                if prefix[:local.start()].count("{") - prefix[:local.start()].count("}") != 1:
+                    continue
+                expression = body[local.end():code.find(";", local.end())].strip()
+        if any(re.search(rf"\b{key}\s*=(?!=|>)", prefix) for key in constants):
             continue
-        if locals_found:
-            local, = locals_found
-            expression = body[local.end():code.find(";", local.end())].strip()
         path = _uri(expression, declaration, constants)
         if path:
             yield f"{verb} {path}"
