@@ -1,3 +1,4 @@
+import 'dart:async' as async;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -26,6 +27,10 @@ class ErrorInterceptor implements Interceptor {
       const message = 'Sensitive Mistral request failed.';
       if (error is StateError) throw StateError(message);
       throw switch (error) {
+        async.TimeoutException() => async.TimeoutException(
+          message,
+          error.duration,
+        ),
         TimeoutException() => TimeoutException(
           message: message,
           timeout: error.timeout,

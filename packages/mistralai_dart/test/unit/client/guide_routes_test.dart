@@ -1,3 +1,4 @@
+import 'dart:async' as async;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -271,4 +272,37 @@ void main() {
       isNot(contains('synthetic-secret')),
     );
   });
+  test(
+    'sensitive requests preserve transport timeout type and duration',
+    () async {
+      const duration = Duration(seconds: 9);
+      final mock = MockClient((req) {
+        throw async.TimeoutException(req.body, duration);
+      });
+      final sensitive = MistralClient(
+        config: const MistralConfig(
+          authProvider: ApiKeyProvider('offline'),
+          retryPolicy: RetryPolicy(maxRetries: 0),
+        ),
+        httpClient: mock,
+      );
+      addTearDown(sensitive.close);
+      await expectLater(
+        sensitive.workspaceSecrets.put(
+          workspaceId: 'demo',
+          name: 'registry',
+          value: 'synthetic-secret',
+        ),
+        throwsA(
+          isA<async.TimeoutException>()
+              .having((e) => e.duration, 'duration', duration)
+              .having(
+                (e) => e.toString(),
+                'description',
+                isNot(contains('synthetic-secret')),
+              ),
+        ),
+      );
+    },
+  );
 }
