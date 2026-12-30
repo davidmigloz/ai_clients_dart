@@ -1758,7 +1758,10 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent
         '$context.annotation_index',
       ),
       annotation: annotation,
-      sequenceNumber: optionalJsonInt(json, 'sequence_number', context),
+      // Older annotation frames can explicitly clear the sequence.
+      sequenceNumber: json['sequence_number'] == null
+          ? null
+          : requireJsonInt(json['sequence_number'], '$context.sequence_number'),
       agent: agent,
       wire: ResponsesWireSnapshot(
         json,

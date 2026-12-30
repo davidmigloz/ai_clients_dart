@@ -17,8 +17,9 @@ can lack a name. Normal Realtime errors still require a type and message.
 
 Streamed `TopLogProb.token` and `logprob` can arrive separately.
 Guard both before displaying an alternative. Completed alternatives require
-both fields. For known Responses events, omit an unavailable sequence number
-instead of sending an explicit null. Unknown event payloads remain opaque.
+both fields. Known Responses events reject an explicit null sequence number except
+for historical annotation-added frames. Those retain the distinction
+between omission and null. Unknown event payloads remain opaque.
 
 Use `event.toJson()['type']` for the received Realtime spelling. The typed
 event still exposes the historical name. Session updates retain extensions

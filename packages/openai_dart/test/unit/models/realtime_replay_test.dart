@@ -112,8 +112,8 @@ void main() {
         'content_index': 0,
         'sequence_number': null,
       };
-      expect(() => oa.ResponseStreamEvent.fromJson(a), throwsFormatException);
-      expect(() => oa.ResponsesServerEvent.fromJson(a), throwsFormatException);
+      expect(oa.ResponseStreamEvent.fromJson(a).toJson(), a);
+      expect(oa.ResponsesServerEvent.fromJson(a).toJson(), a);
     },
   );
   test(
