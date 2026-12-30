@@ -30,6 +30,7 @@ import '../websocket/websocket_json_helpers.dart';
 import 'output_item.dart'
     show
         ImageGenerationCallOutputItem,
+        OutputItem,
         ReasoningSummaryContent,
         ShellCallAction,
         ShellCallOutcome,
@@ -84,8 +85,18 @@ sealed class Item {
 
   /// Creates an [Item] from JSON.
   factory Item.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    if (!json.containsKey('type') && json.containsKey('role')) {
+      return MessageItem.fromJson(json);
+    }
+    final type = requireJsonString(json['type'], 'Item.type');
     return switch (type) {
+      'file_search_call' ||
+      'compaction' ||
+      'code_interpreter_call' ||
+      'mcp_list_tools' ||
+      'mcp_call' ||
+      'mcp_approval_request' ||
+      'mcp_approval_response' => ToolHistoryItem.fromJson(json),
       'computer_call' => ComputerCallInputItem.fromJson(json),
       'computer_call_output' => ComputerCallOutputInputItem.fromJson(json),
       'message' => MessageItem.fromJson(json),
@@ -133,27 +144,34 @@ sealed class Item {
   /// Shell calls/results, tool search and stored configuration updates use
   /// distinct returned contracts. Use conversion helpers for writable items or
   /// raw output replay for arbitrary returned search arguments.
-  factory Item.fromResourceJson(Map<String, dynamic> json) =>
-      switch (json['type']) {
-        'apply_patch_call' || 'apply_patch_call_output' =>
-          ApplyPatchItem.fromJson(json, returned: true),
-        'message' => MessageItem._decode(json, returned: true),
-        'video_metadata_call' ||
-        'video_metadata_call_output' ||
-        'video_read_call' ||
-        'video_read_call_output' => ReturnedVideoToolItem(
-          VideoToolItem.fromJson(json, returned: true),
-        ),
-        'computer_call_output' => ComputerCallOutputResourceItem.fromJson(json),
-        'configuration_update' => ConfigurationUpdateItemResponse.fromJson(
-          json,
-        ),
-        'shell_call' => ShellCallResourceItem.fromJson(json),
-        'shell_call_output' => ShellCallOutputResourceItem.fromJson(json),
-        'tool_search_call' => ToolSearchCallResourceItem.fromJson(json),
-        'tool_search_output' => ToolSearchOutputResourceItem.fromJson(json),
-        _ => Item.fromJson(json),
-      };
+  factory Item.fromResourceJson(
+    Map<String, dynamic> json,
+  ) => switch (json['type']) {
+    'apply_patch_call' ||
+    'apply_patch_call_output' => ApplyPatchItem.fromJson(json, returned: true),
+    'file_search_call' ||
+    'compaction' ||
+    'code_interpreter_call' ||
+    'mcp_list_tools' ||
+    'mcp_call' ||
+    'mcp_approval_request' ||
+    'mcp_approval_response' => ToolHistoryItem.fromJson(json, returned: true),
+    'message' => MessageItem._decode(json, returned: true),
+    null => throw const FormatException('Response item.type is required'),
+    'video_metadata_call' ||
+    'video_metadata_call_output' ||
+    'video_read_call' ||
+    'video_read_call_output' => ReturnedVideoToolItem(
+      VideoToolItem.fromJson(json, returned: true),
+    ),
+    'computer_call_output' => ComputerCallOutputResourceItem.fromJson(json),
+    'configuration_update' => ConfigurationUpdateItemResponse.fromJson(json),
+    'shell_call' => ShellCallResourceItem.fromJson(json),
+    'shell_call_output' => ShellCallOutputResourceItem.fromJson(json),
+    'tool_search_call' => ToolSearchCallResourceItem.fromJson(json),
+    'tool_search_output' => ToolSearchOutputResourceItem.fromJson(json),
+    _ => Item.fromJson(json),
+  };
 
   /// Converts to JSON.
   Map<String, dynamic> toJson();
@@ -534,21 +552,31 @@ class ComputerCallInputItem extends Item {
   factory ComputerCallInputItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'computer_call', 'ComputerCallInputItem');
     return ComputerCallInputItem(
-      id: json['id'] as String,
+      id: requireJsonString(json['id'], 'ComputerCallInputItem.id'),
       agent: json['agent'] == null
           ? null
           : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
-      callId: json['call_id'] as String,
+      callId: requireJsonString(
+        json['call_id'],
+        'ComputerCallInputItem.call_id',
+      ),
       action: json['action'] == null
           ? null
           : ComputerAction.fromJson(json['action'] as Map<String, dynamic>),
       actions: (json['actions'] as List?)
           ?.map((e) => ComputerAction.fromJson(e as Map<String, dynamic>))
           .toList(),
-      pendingSafetyChecks: (json['pending_safety_checks'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
-      status: ItemStatus.fromJson(json['status'] as String),
+      pendingSafetyChecks: responseRows(
+        json['pending_safety_checks'],
+        'ComputerCallInputItem.pending_safety_checks',
+        (row) {
+          requireJsonString(row['id'], 'id');
+          return freezeJsonObject(row);
+        },
+      ),
+      status: ItemStatus.fromJson(
+        requireJsonString(json['status'], 'ComputerCallInputItem.status'),
+      ),
     );
   }
 
@@ -629,6 +657,9 @@ ComputerAction _snapshotComputerAction(ComputerAction action) {
 /// A safety check acknowledged by the developer.
 @immutable
 class ComputerSafetyCheck {
+  /// Unmodeled attributes and nullable descriptions retained on replay.
+  final Map<String, dynamic> additionalProperties;
+
   /// The ID of the safety check.
   final String id;
 
@@ -639,18 +670,31 @@ class ComputerSafetyCheck {
   final String? message;
 
   /// Creates a safety check.
-  const ComputerSafetyCheck({required this.id, this.code, this.message});
+  const ComputerSafetyCheck({
+    this.additionalProperties = const {},
+    required this.id,
+    this.code,
+    this.message,
+  });
 
   /// Parses a safety check.
   factory ComputerSafetyCheck.fromJson(Map<String, dynamic> json) =>
       ComputerSafetyCheck(
-        id: json['id'] as String,
-        code: json['code'] as String?,
-        message: json['message'] as String?,
+        additionalProperties: freezeJsonObject({
+          for (final e in json.entries)
+            if (e.key != 'id' &&
+                (!(e.key == 'message' || e.key == 'code') ||
+                    e.value is! String))
+              e.key: e.value,
+        }),
+        id: requireJsonString(json['id'], 'ComputerSafetyCheck.id'),
+        code: json['code'] is String ? json['code'] as String : null,
+        message: json['message'] is String ? json['message'] as String : null,
       );
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() => {...additionalProperties, ..._toInputJson()};
+  Map<String, dynamic> _toInputJson() => {
     'id': id,
     if (code != null) 'code': code,
     if (message != null) 'message': message,
@@ -662,6 +706,12 @@ class ComputerSafetyCheck {
     Object? code = unsetCopyWithValue,
     Object? message = unsetCopyWithValue,
   }) => ComputerSafetyCheck(
+    additionalProperties: Map.unmodifiable({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'code' || identical(code, unsetCopyWithValue)) &&
+            (e.key != 'message' || identical(message, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
     id: id ?? this.id,
     code: identical(code, unsetCopyWithValue) ? this.code : code as String?,
     message: identical(message, unsetCopyWithValue)
@@ -729,18 +779,30 @@ class ComputerCallOutputInputItem extends Item {
       'ComputerCallOutputInputItem.output',
     );
     return ComputerCallOutputInputItem(
-      callId: json['call_id'] as String,
+      callId: requireJsonString(
+        json['call_id'],
+        'ComputerCallOutputInputItem.call_id',
+      ),
       output: ComputerScreenshotContent.fromJson(output),
       agent: json['agent'] == null
           ? null
           : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
       id: json['id'] as String?,
-      acknowledgedSafetyChecks: (json['acknowledged_safety_checks'] as List?)
-          ?.map((e) => ComputerSafetyCheck.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      acknowledgedSafetyChecks: json['acknowledged_safety_checks'] == null
+          ? null
+          : responseRows(
+              json['acknowledged_safety_checks'],
+              'ComputerCallOutputInputItem.acknowledged_safety_checks',
+              ComputerSafetyCheck.fromJson,
+            ),
       status: json['status'] == null
           ? null
-          : ItemStatus.fromJson(json['status'] as String),
+          : ItemStatus.fromJson(
+              requireJsonString(
+                json['status'],
+                'ComputerCallOutputInputItem.status',
+              ),
+            ),
     );
   }
 
@@ -753,7 +815,7 @@ class ComputerCallOutputInputItem extends Item {
     if (id != null) 'id': id,
     if (acknowledgedSafetyChecks != null)
       'acknowledged_safety_checks': acknowledgedSafetyChecks!
-          .map((e) => e.toJson())
+          .map((e) => e._toInputJson())
           .toList(),
     if (status != null) 'status': status!.toJson(),
   };
@@ -808,6 +870,9 @@ class ComputerCallOutputInputItem extends Item {
 /// A computer call output returned by the input-items resource.
 @immutable
 class ComputerCallOutputResourceItem extends Item {
+  /// Unmodeled fields retained on the returned record only.
+  final Map<String, dynamic> additionalProperties;
+
   /// Agent metadata on the beta multi-agent protocol.
   final AgentTag? agent;
 
@@ -831,6 +896,7 @@ class ComputerCallOutputResourceItem extends Item {
 
   /// Creates a stored result, snapshotting acknowledged safety checks.
   ComputerCallOutputResourceItem({
+    this.additionalProperties = const {},
     required this.id,
     required this.callId,
     required this.output,
@@ -849,24 +915,58 @@ class ComputerCallOutputResourceItem extends Item {
       'computer_call_output',
       'ComputerCallOutputResourceItem',
     );
-    final output = json['output'] as Map<String, dynamic>;
+    final output = requireJsonObject(
+      json['output'],
+      'ComputerCallOutputResourceItem.output',
+    );
     requireJsonType(
       output,
       'computer_screenshot',
       'ComputerCallOutputResourceItem.output',
     );
     return ComputerCallOutputResourceItem(
-      id: json['id'] as String,
-      callId: json['call_id'] as String,
+      id: requireJsonString(json['id'], 'ComputerCallOutputResourceItem.id'),
+      callId: requireJsonString(
+        json['call_id'],
+        'ComputerCallOutputResourceItem.call_id',
+      ),
       output: ComputerScreenshotOutputContent.fromJson(output),
       agent: json['agent'] == null
           ? null
           : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
-      status: ComputerCallOutputStatus.fromJson(json['status'] as String),
-      acknowledgedSafetyChecks: (json['acknowledged_safety_checks'] as List?)
-          ?.map((e) => ComputerSafetyCheck.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      createdBy: json['created_by'] as String?,
+      status: ComputerCallOutputStatus.fromJson(
+        requireJsonString(
+          json['status'],
+          'ComputerCallOutputResourceItem.status',
+        ),
+      ),
+      acknowledgedSafetyChecks: json['acknowledged_safety_checks'] == null
+          ? null
+          : responseRows(
+              json['acknowledged_safety_checks'],
+              'ComputerCallOutputResourceItem.acknowledged_safety_checks',
+              ComputerSafetyCheck.fromJson,
+            ),
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+                'type',
+                'id',
+                'call_id',
+                'output',
+                'status',
+                'agent',
+                'created_by',
+                'acknowledged_safety_checks',
+              }.contains(e.key) ||
+              (e.key == 'created_by' && e.value is! String) ||
+              ((e.key == 'acknowledged_safety_checks' || e.key == 'agent') &&
+                  e.value == null))
+            e.key: e.value,
+      }),
     );
   }
 
@@ -905,6 +1005,7 @@ class ComputerCallOutputResourceItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'computer_call_output',
     'id': id,
     'call_id': callId,
@@ -928,6 +1029,15 @@ class ComputerCallOutputResourceItem extends Item {
     Object? acknowledgedSafetyChecks = unsetCopyWithValue,
     Object? createdBy = unsetCopyWithValue,
   }) => ComputerCallOutputResourceItem(
+    additionalProperties: Map.unmodifiable({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'agent' || identical(agent, unsetCopyWithValue)) &&
+            (e.key != 'created_by' ||
+                identical(createdBy, unsetCopyWithValue)) &&
+            (e.key != 'acknowledged_safety_checks' ||
+                identical(acknowledgedSafetyChecks, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
     id: id ?? this.id,
     callId: callId ?? this.callId,
     output: output ?? this.output,
@@ -1375,6 +1485,9 @@ class ConfigurationUpdateItemResponse extends Item {
 /// A message item in a conversation.
 @immutable
 class MessageItem extends Item {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Unique identifier.
   final String? id;
 
@@ -1396,8 +1509,21 @@ class MessageItem extends Item {
   /// The phase of the message.
   final MessagePhase? phase;
 
+  /// Whether this message explicitly cleared its phase.
+  final bool phaseWasNull;
+
+  /// Original scalar representation of an easy input message.
+  final String? stringContent;
+
+  /// Whether the original easy message omitted its type.
+  final bool omitType;
+
   /// Creates a [MessageItem].
   const MessageItem({
+    this.rawJson = const {},
+    this.phaseWasNull = false,
+    this.stringContent,
+    this.omitType = false,
     this.id,
     this.agent,
     required this.role,
@@ -1453,44 +1579,80 @@ class MessageItem extends Item {
     Map<String, dynamic> json, {
     required bool returned,
   }) {
+    if (returned) {
+      requireJsonString(json['id'], 'MessageItem.id');
+      if (json['content'] is! List) {
+        throw const FormatException('MessageItem.content must be a list');
+      }
+    }
+    final text = json['content'] is String ? json['content'] as String : null;
+    final role = MessageRole.fromJson(
+      requireJsonString(json['role'], 'MessageItem.role'),
+    );
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'message', 'MessageItem');
+    }
     return MessageItem(
+      rawJson: freezeJsonObject(json),
+      phaseWasNull: json.containsKey('phase') && json['phase'] == null,
+      stringContent: text,
+      omitType: !json.containsKey('type'),
       id: json['id'] as String?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
-      role: MessageRole.fromJson(json['role'] as String),
-      content: (json['content'] as List)
-          .cast<Map<String, dynamic>>()
-          .map(
-            (e) => switch (e['type']) {
-              'input_audio' when returned => ReturnedInputAudioContent(
-                InputAudioOutputContent.fromJson(e),
-              ),
-              'input_video_reference' when returned =>
-                InputVideoReferenceContent.fromJson(e, returned: true),
-              _ => InputContent.fromJson(e),
-            },
-          )
-          .toList(),
+      role: role,
+      content: text != null
+          ? List.unmodifiable([
+              if (role == MessageRole.assistant)
+                InputContent.assistantText(text)
+              else
+                InputContent.text(text),
+            ])
+          : responseRows(
+              json['content'],
+              'MessageItem.content',
+              (e) => switch (e['type']) {
+                'input_audio' when returned => ReturnedInputAudioContent(
+                  InputAudioOutputContent.fromJson(e),
+                ),
+                'input_video_reference' when returned =>
+                  InputVideoReferenceContent.fromJson(e, returned: true),
+                'refusal' when role != MessageRole.assistant =>
+                  throw const FormatException(
+                    'Only assistant history can contain refusals',
+                  ),
+                'refusal' => AssistantRefusalContent(
+                  requireJsonString(e['refusal'], 'refusal.refusal'),
+                ),
+                _ => InputContent.fromJson(e),
+              },
+            ),
       status: json['status'] != null
-          ? ItemStatus.fromJson(json['status'] as String)
+          ? ItemStatus.fromJson(
+              requireJsonString(json['status'], 'MessageItem.status'),
+            )
           : null,
       phase: json['phase'] != null
-          ? MessagePhase.fromJson(json['phase'] as String)
+          ? MessagePhase.fromJson(
+              requireJsonString(json['phase'], 'MessageItem.phase'),
+            )
           : null,
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'message',
-    if (id != null) 'id': id,
-    if (agent != null) 'agent': agent!.toJson(),
-    'role': role.toJson(),
-    'content': content.map((e) => e.toJson()).toList(),
-    if (status != null) 'status': status!.toJson(),
-    if (phase != null) 'phase': phase!.toJson(),
-  };
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          if (!omitType) 'type': 'message',
+          if (id != null) 'id': id,
+          if (agent != null) 'agent': agent!.toJson(),
+          'role': role.toJson(),
+          'content': stringContent ?? content.map((e) => e.toJson()).toList(),
+          if (status != null) 'status': status!.toJson(),
+          if (phase != null || phaseWasNull) 'phase': phase?.toJson(),
+        };
 
   @override
   bool operator ==(Object other) =>
@@ -1516,6 +1678,9 @@ class MessageItem extends Item {
 /// A function call item.
 @immutable
 class FunctionCallItem extends Item {
+  /// Unrecognized attribution retained for replay, including explicit null.
+  final Map<String, dynamic> additionalProperties;
+
   /// The fixed discriminator for this call item.
   String get type => 'function_call';
 
@@ -1530,6 +1695,9 @@ class FunctionCallItem extends Item {
 
   /// The call ID for this function call.
   final String callId;
+
+  /// Actor that created a returned function call.
+  final String? createdBy;
 
   /// The function name.
   final String name;
@@ -1567,6 +1735,8 @@ class FunctionCallItem extends Item {
 
   /// Creates a [FunctionCallItem].
   const FunctionCallItem({
+    this.additionalProperties = const {},
+    this.createdBy,
     this.id,
     this.agent,
     required this.callId,
@@ -1582,6 +1752,13 @@ class FunctionCallItem extends Item {
   factory FunctionCallItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'function_call', 'FunctionCallItem');
     return FunctionCallItem(
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties:
+          json.containsKey('created_by') && json['created_by'] is! String
+          ? freezeJsonObject({'created_by': json['created_by']})
+          : const {},
       async: optionalJsonBool(json, 'async', 'FunctionCallItem'),
       id: json['id'] as String?,
       agent: json['agent'] != null
@@ -1605,7 +1782,9 @@ class FunctionCallItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'function_call',
+    'created_by': ?createdBy,
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -1621,6 +1800,7 @@ class FunctionCallItem extends Item {
   ///
   /// Nullable fields can be explicitly set to `null` to clear them.
   FunctionCallItem copyWith({
+    Object? createdBy = unsetCopyWithValue,
     Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
     String? callId,
@@ -1631,6 +1811,12 @@ class FunctionCallItem extends Item {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => FunctionCallItem(
+    additionalProperties: identical(createdBy, unsetCopyWithValue)
+        ? additionalProperties
+        : const {},
+    createdBy: createdBy == unsetCopyWithValue
+        ? this.createdBy
+        : createdBy as String?,
     id: id == unsetCopyWithValue ? this.id : id as String?,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     callId: callId ?? this.callId,
@@ -1650,6 +1836,7 @@ class FunctionCallItem extends Item {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is FunctionCallItem &&
+          createdBy == other.createdBy &&
           runtimeType == other.runtimeType &&
           id == other.id &&
           agent == other.agent &&
@@ -1663,6 +1850,7 @@ class FunctionCallItem extends Item {
 
   @override
   int get hashCode => Object.hash(
+    createdBy,
     id,
     agent,
     callId,
@@ -1686,6 +1874,9 @@ class FunctionCallItem extends Item {
 /// Output-only status and creator metadata do not belong to this input shape.
 @immutable
 class CustomToolCallInputItem extends Item {
+  /// Unrecognized attribution retained for replay, including explicit null.
+  final Map<String, dynamic> additionalProperties;
+
   /// The fixed discriminator for this call item.
   String get type => 'custom_tool_call';
 
@@ -1715,6 +1906,9 @@ class CustomToolCallInputItem extends Item {
 
   /// Creates a [CustomToolCallInputItem].
   const CustomToolCallInputItem({
+    this.additionalProperties = const {},
+    this.createdBy,
+    this.status,
     this.id,
     this.agent,
     required this.callId,
@@ -1729,6 +1923,19 @@ class CustomToolCallInputItem extends Item {
   factory CustomToolCallInputItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'custom_tool_call', 'CustomToolCallInputItem');
     return CustomToolCallInputItem(
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
+      additionalProperties:
+          json.containsKey('created_by') && json['created_by'] is! String
+          ? freezeJsonObject({'created_by': json['created_by']})
+          : const {},
+      status: optionalJsonString(
+        json,
+        'status',
+        'CustomToolCallInputItem',
+        nullable: true,
+      ),
       id: optionalJsonString(json, 'id', 'CustomToolCallInputItem'),
       agent: json['agent'] != null
           ? AgentTag.fromJson(
@@ -1760,7 +1967,10 @@ class CustomToolCallInputItem extends Item {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'custom_tool_call',
+    'status': ?status,
+    'created_by': ?createdBy,
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -1775,6 +1985,8 @@ class CustomToolCallInputItem extends Item {
   ///
   /// Nullable fields can be explicitly set to `null` to clear them.
   CustomToolCallInputItem copyWith({
+    Object? createdBy = unsetCopyWithValue,
+    Object? status = unsetCopyWithValue,
     Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
     String? callId,
@@ -1784,6 +1996,13 @@ class CustomToolCallInputItem extends Item {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => CustomToolCallInputItem(
+    additionalProperties: identical(createdBy, unsetCopyWithValue)
+        ? additionalProperties
+        : const {},
+    createdBy: createdBy == unsetCopyWithValue
+        ? this.createdBy
+        : createdBy as String?,
+    status: status == unsetCopyWithValue ? this.status : status as String?,
     id: id == unsetCopyWithValue ? this.id : id as String?,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     callId: callId ?? this.callId,
@@ -1802,6 +2021,8 @@ class CustomToolCallInputItem extends Item {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CustomToolCallInputItem &&
+          createdBy == other.createdBy &&
+          status == other.status &&
           runtimeType == other.runtimeType &&
           id == other.id &&
           agent == other.agent &&
@@ -1813,14 +2034,30 @@ class CustomToolCallInputItem extends Item {
           async == other.async;
 
   @override
-  int get hashCode =>
-      Object.hash(id, agent, callId, name, input, namespace, caller, async);
+  int get hashCode => Object.hash(
+    createdBy,
+    status,
+    id,
+    agent,
+    callId,
+    name,
+    input,
+    namespace,
+    caller,
+    async,
+  );
 
   @override
   String toString() =>
       'CustomToolCallInputItem(id: $id, agent: $agent, callId: $callId, '
       'name: $name, input: <redacted>, namespace: $namespace, '
       'caller: $caller, async: $async)';
+
+  /// Actor recorded in returned history.
+  final String? createdBy;
+
+  /// Original status of a stored custom call.
+  final String? status;
 }
 
 /// The output of a function call.
@@ -1894,7 +2131,12 @@ class FunctionCallOutputContent extends FunctionCallOutput {
   const FunctionCallOutputContent(this.content);
 
   @override
-  Object toJson() => content.map((e) => e.toJson()).toList();
+  Object toJson() {
+    if (content.any((e) => e is AssistantRefusalContent)) {
+      throw const FormatException('Invalid refusal in function output');
+    }
+    return content.map((e) => e.toJson()).toList();
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -4140,14 +4382,142 @@ extension WritableResponseItem on Item {
     if (this case final ConfigurationUpdateItemResponse stored) {
       return stored.toConfigurationUpdateItem().toJson();
     }
+    switch (this) {
+      case final ComputerCallOutputResourceItem r:
+        return r.toInputItem().toJson();
+      case final ReturnedVideoToolItem r:
+        return r.toInputItem().toJson();
+      case final ToolSearchCallResourceItem r:
+        return r.toToolSearchCallItemParam().toJson();
+      case final ToolSearchOutputResourceItem r:
+        return r.toToolSearchOutputItemParam().toJson();
+      case final ShellCallResourceItem r:
+        return r.toShellCallInputItem().toJson();
+      case final ShellCallOutputResourceItem r:
+        return r.toShellCallOutputInputItem().toJson();
+      case final MessageItem m:
+        if (m.role != MessageRole.assistant &&
+            m.content.any((e) => e is AssistantRefusalContent)) {
+          throw const FormatException(
+            'Only assistant history can contain refusals',
+          );
+        }
+      default:
+        break;
+    }
     final json = toJson();
+    if (this is CustomToolCallInputItem) {
+      return {...json}
+        ..remove('created_by')
+        ..remove('status');
+    }
     if (this is ApplyPatchItem) {
       return ApplyPatchItem.fromJson({...json}..remove('created_by')).toJson();
     }
-    if (this is FunctionCallOutputItem ||
+    if (this is FunctionCallItem ||
+        this is ToolHistoryItem ||
+        this is FunctionCallOutputItem ||
         this is CustomToolCallOutputInputItem) {
       return {...json}..remove('created_by');
     }
     return json;
   }
+}
+
+/// File search, compaction, code interpreter and MCP history shared with
+/// Responses outputs. An unassigned approval or compaction can omit its ID.
+@immutable
+final class ToolHistoryItem extends Item {
+  const ToolHistoryItem._(this.rawJson, this.output);
+
+  /// Validates a history entry. Returned resources require an ID.
+  factory ToolHistoryItem.fromJson(
+    Map<String, dynamic> source, {
+    bool returned = false,
+  }) {
+    final json = freezeFiniteJsonObject(source, 'ToolHistoryItem');
+    final type = requireJsonString(json['type'], 'ToolHistoryItem.type');
+    final id = optionalJsonString(json, 'id', type, nullable: !returned);
+    if (id == null &&
+        (returned || type != 'compaction' && type != 'mcp_approval_response')) {
+      throw FormatException('$type.id is required');
+    }
+    switch (type) {
+      case 'compaction':
+        requireJsonString(
+          json['encrypted_content'],
+          'compaction.encrypted_content',
+        );
+      case 'mcp_approval_response':
+        requireJsonString(
+          json['approval_request_id'],
+          '$type.approval_request_id',
+        );
+        requireJsonBool(json['approve'], '$type.approve');
+        optionalJsonString(json, 'reason', type, nullable: true);
+      case 'file_search_call':
+        requireJsonString(json['status'], '$type.status');
+        final queries = json['queries'];
+        if (queries is! List || queries.any((e) => e is! String)) {
+          throw FormatException('$type.queries must be strings');
+        }
+      case 'code_interpreter_call':
+        requireJsonString(json['container_id'], '$type.container_id');
+        requireJsonString(json['status'], '$type.status');
+        for (final field in ['code', 'outputs']) {
+          if (!json.containsKey(field)) {
+            throw FormatException('$type.$field is required');
+          }
+        }
+      case 'mcp_list_tools' || 'mcp_call' || 'mcp_approval_request':
+        break;
+      default:
+        throw const FormatException('Unsupported tool history type');
+    }
+    try {
+      return ToolHistoryItem._(
+        json,
+        id == null ? null : OutputItem.fromJson(json),
+      );
+    } on TypeError {
+      throw FormatException('Invalid $type history payload');
+    }
+  }
+
+  /// Immutable server or request fields, including nullable results.
+  final Map<String, dynamic> rawJson;
+
+  /// Fully typed output when the entry has an ID.
+  final OutputItem? output;
+
+  /// Wire item kind.
+  String get type => rawJson['type'] as String;
+
+  /// Server ID if assigned.
+  String? get id => rawJson['id'] as String?;
+
+  /// Encrypted compaction payload.
+  String? get encryptedContent =>
+      type == 'compaction' ? rawJson['encrypted_content'] as String? : null;
+
+  /// Approval request being answered.
+  String? get approvalRequestId => type == 'mcp_approval_response'
+      ? rawJson['approval_request_id'] as String?
+      : null;
+
+  /// Explicit approval or denial.
+  bool? get approve =>
+      type == 'mcp_approval_response' ? rawJson['approve'] as bool? : null;
+
+  /// Optional explanation for the decision.
+  String? get reason =>
+      type == 'mcp_approval_response' ? rawJson['reason'] as String? : null;
+
+  @override
+  Map<String, dynamic> toJson() => rawJson;
+  @override
+  bool operator ==(Object other) =>
+      other is ToolHistoryItem && mapsDeepEqual(rawJson, other.rawJson);
+  @override
+  int get hashCode => mapDeepHashCode(rawJson);
 }

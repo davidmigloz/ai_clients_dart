@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
+import '../errors/error_body.dart';
 import '../utils/request_id.dart';
 import 'interceptor.dart';
 
@@ -126,7 +127,7 @@ class LoggingInterceptor implements Interceptor {
   /// Logs error details.
   void _logError(Object error, String requestId, Duration duration) {
     _logger.warning(
-      '[$requestId] <-- ERROR (${duration.inMilliseconds}ms): $error',
+      '[$requestId] <-- ERROR (${duration.inMilliseconds}ms): ${errorSummary(error)}',
     );
   }
 

@@ -29,6 +29,7 @@ class Trigger {
     this.description,
     required this.action,
     required this.creatorId,
+    this.creatorType = 'user',
     required this.customerId,
     required this.eventSource,
     required this.filters,
@@ -45,6 +46,10 @@ class Trigger {
 
   /// The creator_id field.
   final String creatorId;
+
+  /// Kind of principal identified by [creatorId]. Defaults to `user` on
+  /// older responses. Preserves `service_account` and future values.
+  final String creatorType;
 
   /// The customer_id field.
   final String customerId;
@@ -117,6 +122,9 @@ class Trigger {
       description: json['description'] as String?,
       action: TriggerAction.fromJson(json['action'] as Map<String, dynamic>),
       creatorId: json['creator_id'] as String,
+      creatorType: json.containsKey('creator_type')
+          ? json['creator_type'] as String
+          : 'user',
       customerId: json['customer_id'] as String,
       eventSource: Webhook.fromJson(
         json['event_source'] as Map<String, dynamic>,
@@ -139,6 +147,7 @@ class Trigger {
     'description': ?description,
     'action': action.toJson(),
     'creator_id': creatorId,
+    'creator_type': creatorType,
     'customer_id': customerId,
     'event_source': eventSource.toJson(),
     'filters': filters,
@@ -158,6 +167,7 @@ class Trigger {
     Object? description = unsetCopyWithValue,
     TriggerAction? action,
     String? creatorId,
+    String? creatorType,
     String? customerId,
     Webhook? eventSource,
     Object? filters = unsetCopyWithValue,
@@ -180,6 +190,7 @@ class Trigger {
         : description as String?,
     action: action ?? this.action,
     creatorId: creatorId ?? this.creatorId,
+    creatorType: creatorType ?? this.creatorType,
     customerId: customerId ?? this.customerId,
     eventSource: eventSource ?? this.eventSource,
     filters: filters == unsetCopyWithValue ? this.filters : filters as String?,
@@ -202,6 +213,7 @@ class Trigger {
           runtimeType == other.runtimeType &&
           action == other.action &&
           creatorId == other.creatorId &&
+          creatorType == other.creatorType &&
           customerId == other.customerId &&
           eventSource == other.eventSource &&
           filters == other.filters &&
@@ -220,6 +232,7 @@ class Trigger {
     description,
     action,
     creatorId,
+    creatorType,
     customerId,
     eventSource,
     filters,
@@ -236,6 +249,7 @@ class Trigger {
       'Trigger('
       'action: $action, '
       'creatorId: $creatorId, '
+      'creatorType: $creatorType, '
       'customerId: $customerId, '
       'eventSource: $eventSource, '
       'filters: $filters, '
@@ -768,6 +782,9 @@ enum TriggerState {
 
   /// Stopped by a user.
   deactivatedByUser('deactivated_by_user'),
+
+  /// Deactivated by Mistral.
+  deactivatedByMistral('deactivated_by_mistral'),
 
   /// Stopped after repeated failures.
   deactivatedAfterRepeatedFailures('deactivated_after_repeated_failures'),

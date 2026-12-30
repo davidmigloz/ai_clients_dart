@@ -18,7 +18,7 @@ class ServiceAccount {
   /// Type of the owning principal.
   final String? ownerType;
 
-  /// Service or agent account kind.
+  /// Account kind, including app, agent and service accounts.
   final String? kind;
 
   /// Creates a [ServiceAccount].
@@ -318,7 +318,8 @@ class CreateServiceAccountRequest {
   /// The description field.
   final String? description;
 
-  /// The name field.
+  /// Immutable workspace slug. Use 2–63 lowercase letters, digits or hyphens,
+  /// starting with a letter. The agent- and app- prefixes are reserved.
   final String name;
 
   /// Workspace role UUIDs to assign. Omitted or empty lists default to member, which grants no role permissions. Workspace-wide sharing may still grant access.

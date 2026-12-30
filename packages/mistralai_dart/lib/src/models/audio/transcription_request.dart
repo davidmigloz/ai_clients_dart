@@ -88,7 +88,9 @@ class TranscriptionRequest {
 
   /// Base64-encoded reference clips mapped by speaker name.
   ///
-  /// Requires [diarize] to be `true`.
+  /// Requires [diarize] to be `true`. For hosted Voxtral, use up to eight
+  /// clips of 3–15 seconds each and set [timestampGranularityOptions] to
+  /// `[TranscriptionTimestampGranularity.segment]`.
   final Map<String, String>? speakerReferences;
 
   /// Creates a [TranscriptionRequest].

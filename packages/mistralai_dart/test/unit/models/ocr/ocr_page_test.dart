@@ -101,8 +101,8 @@ void main() {
 
         expect(json['index'], 0);
         expect(json['markdown'], '# Title');
-        expect(json.containsKey('images'), isFalse);
-        expect(json.containsKey('dimensions'), isFalse);
+        expect(json['images'], isEmpty);
+        expect(json, containsPair('dimensions', null));
         expect(json.containsKey('tables'), isFalse);
         expect(json.containsKey('header'), isFalse);
         expect(json.containsKey('footer'), isFalse);

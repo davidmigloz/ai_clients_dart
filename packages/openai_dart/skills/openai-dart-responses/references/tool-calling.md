@@ -128,3 +128,9 @@ unknown functions. For real data, check the signed-in user's access to
 the requested object. Before any side effect, require the application's
 authorization, confirmation and duplicate protection. Never execute arbitrary
 commands, URLs or code supplied by the model.
+
+## Stored tool history
+
+Use `ToolHistoryItem.output` for returned tool records with IDs. New
+approvals and compaction inputs may lack an ID. Check `approve` for an
+explicit denial, and keep `reason` with that decision during replay.

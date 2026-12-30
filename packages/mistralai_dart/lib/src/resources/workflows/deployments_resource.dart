@@ -39,7 +39,9 @@ class DeploymentsResource extends ResourceBase with StreamingResource {
   /// - [createdBy] and [owner] filter by principal.
   /// - [locationTypes] filters by local, Kubernetes, or managed deployments.
   /// - [search] filters by name or ID prefix.
-  /// - [orderBy] and [order] control sorting by creation or update time.
+  /// - Default or updated_at groups active and managed deployments first.
+  ///   Use created_at for a single group. [order] sorts by creation time
+  ///   within each group (descending by default).
   /// - [repositoryUrl] and [dockerfilePath] filter managed builds.
   /// - [limit] is the maximum number of deployments to return.
   /// - [cursor] is the pagination cursor from a previous response.

@@ -8,13 +8,13 @@ import 'prompt_tokens_details.dart';
 /// Token usage information for a completion.
 @immutable
 class UsageInfo {
-  /// Number of tokens in the prompt.
+  /// Input tokens excluding audio, which is counted separately.
   final int promptTokens;
 
   /// Number of tokens in the completion.
   final int completionTokens;
 
-  /// Total number of tokens (prompt + completion).
+  /// Total request tokens reported by the server, including audio.
   final int totalTokens;
 
   /// Number of audio seconds in the prompt.

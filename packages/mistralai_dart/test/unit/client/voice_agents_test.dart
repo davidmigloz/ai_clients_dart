@@ -469,6 +469,19 @@ void main() {
           ),
         ),
       );
+      await expectLater(
+        connection.update(
+          request: const VoiceAgentRoomUpdate(
+            tools: [
+              VoiceAgentCustomConnector(
+                connectorId: 'c',
+                authorization: ApiKeyAuth(value: 'private'),
+              ),
+            ],
+          ),
+        ),
+        throwsArgumentError,
+      );
       final ack = await connection.update(
         request: const VoiceAgentRoomUpdate(
           instructions: 'New instructions',

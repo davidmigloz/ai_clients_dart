@@ -146,15 +146,10 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
         body: fields,
       );
     } on ApiException catch (error, stack) {
-      if (error.statusCode != 404 || error.details.isNotEmpty) rethrow;
+      if (error.statusCode != 404) rethrow;
       // A missing index has a detail message. A missing document carries
       // its ID in a top-level object retained by the interceptor.
-      Object? body;
-      try {
-        body = jsonDecode(error.message);
-      } on FormatException {
-        body = null;
-      }
+      final body = error.details.firstOrNull;
       if (body case {
         'type': 'document_not_found',
         'document_id': final String id,
@@ -307,11 +302,10 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
     } on ApiException catch (error, stack) {
       if (!queryErrors ||
           error.statusCode != 400 ||
-          error.responseMetadata == null ||
-          error.details.isNotEmpty) {
+          error.responseMetadata == null) {
         rethrow;
       }
-      final errors = _queryErrors(error.message);
+      final errors = _queryErrors(error.details.firstOrNull);
       if (errors == null) rethrow;
       Error.throwWithStackTrace(
         ManagedSearchQueryException._(error, errors),
@@ -342,11 +336,9 @@ class ManagedSearchIndexesResource extends ResourceBase with StreamingResource {
   }
 }
 
-List<ManagedSearchQueryError>? _queryErrors(String message) {
-  // The shared interceptor retains top-level JSON arrays as the complete
-  // error message. ResponseMetadata.bodyExcerpt can be truncated.
+List<ManagedSearchQueryError>? _queryErrors(Object? decoded) {
+  // Use the entire top-level array. Body excerpts can be truncated.
   try {
-    final decoded = jsonDecode(message);
     if (decoded is! List<Object?>) return null;
     final errors = <ManagedSearchQueryError>[];
     for (final entry in decoded) {

@@ -28,10 +28,10 @@ class VoiceResponse {
   /// The voice gender.
   final String? gender;
 
-  /// The voice age.
+  /// Historical voice age. Omit on current hosted writes.
   final int? age;
 
-  /// The voice color/theme.
+  /// Historical voice color/theme. Omit on current hosted writes.
   final String? color;
 
   /// Languages supported by this voice.

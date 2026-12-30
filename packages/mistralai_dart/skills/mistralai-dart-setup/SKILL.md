@@ -101,9 +101,9 @@ before importing it.
 
 ## Set operational limits
 
-`MistralConfig.timeout` defaults to five minutes. The Chat and Responses
-paths here do not enforce it. Set transport deadlines and an overall
-budget. A future timeout alone leaves underlying work running. Pass
+`MistralConfig.timeout` defaults to five minutes per HTTP attempt.
+It covers buffered body reads and streaming startup. On a stream it resets
+on nonempty chunks and pauses with the subscription. Set an overall budget. A future timeout alone leaves underlying work running. Pass
 `abortTrigger` to streams and signal it on timeout or disconnect.
 
 Budget buffered retries once. Default Chat POSTs can make four attempts

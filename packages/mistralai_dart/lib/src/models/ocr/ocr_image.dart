@@ -51,10 +51,10 @@ class OcrImage {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'id': id,
-    if (topLeftX != null) 'top_left_x': topLeftX,
-    if (topLeftY != null) 'top_left_y': topLeftY,
-    if (bottomRightX != null) 'bottom_right_x': bottomRightX,
-    if (bottomRightY != null) 'bottom_right_y': bottomRightY,
+    'top_left_x': topLeftX,
+    'top_left_y': topLeftY,
+    'bottom_right_x': bottomRightX,
+    'bottom_right_y': bottomRightY,
     if (imageBase64 != null) 'image_base64': imageBase64,
     if (imageAnnotation != null) 'image_annotation': imageAnnotation,
   };

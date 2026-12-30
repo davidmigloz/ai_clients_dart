@@ -2,7 +2,7 @@
   "specs": {
     "main": {
       "current_version": "1.0.0",
-      "last_fetched": "2026-12-25T22:02:41Z",
+      "last_fetched": "2026-12-30T16:59:41Z",
       "source_url": "https://docs.mistral.ai/openapi.yaml",
       "title": "Mistral AI API",
       "version_history": [
@@ -39,11 +39,31 @@
               "supplemental_main_sha": "3e87497eea3ae73f482cd683b043469e72f12389"
             }
           }
+        },
+        {
+          "version": "1.0.0",
+          "fetched_at": "2026-12-25T22:02:41Z",
+          "source_url": "https://docs.mistral.ai/openapi.yaml",
+          "title": "Mistral AI API",
+          "cutoff_date": "2026-12-25",
+          "raw_sha256": "f9927e4a9ea7b6de550c6650ecd0ece20dc1fbe2553cf8e360c54cbe20ce8bc4",
+          "normalized_sha256": "40eff44fd2db6a66bad868ca0274e3f2a20fc639d8c843f6d42e6c5ae446953b",
+          "normalization": "YAML 1.2 via yq, followed by ASCII-escaped, sorted JSON using two-space indentation and a final newline",
+          "sdk_references": {
+            "python": {
+              "tag": "v3.14.0",
+              "sha": "b53a00c8156b802392f86d12474ba4d1b4a78f38"
+            },
+            "typescript": {
+              "tag": "v4.3.0",
+              "sha": "a650fd1da77d34997799f725f46a153603fa33cd"
+            }
+          }
         }
       ],
-      "cutoff_date": "2026-12-25",
-      "raw_sha256": "f9927e4a9ea7b6de550c6650ecd0ece20dc1fbe2553cf8e360c54cbe20ce8bc4",
-      "normalized_sha256": "40eff44fd2db6a66bad868ca0274e3f2a20fc639d8c843f6d42e6c5ae446953b",
+      "cutoff_date": "2026-12-30",
+      "raw_sha256": "a26f1b889078a2a8d8c769ad34ea5fe4822476bb93b136fb80e5f34bee00fc14",
+      "normalized_sha256": "49a010003da0a7c7d34b607e92ff1694bf4044aac0f4420a03b9443acb5d9bf0",
       "normalization": "YAML 1.2 via yq, followed by ASCII-escaped, sorted JSON using two-space indentation and a final newline",
       "sdk_references": {
         "python": {

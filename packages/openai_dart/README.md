@@ -314,6 +314,12 @@ Future<void> main() async {
 <details>
 <summary><b>How do I continue a conversation and limit an MCP server's tools?</b></summary>
 
+When reading input history, inspect `ToolHistoryItem.output` for typed
+file search, code interpreter, compaction and MCP records. New approval
+responses can omit their ID. Check `approve` explicitly so a denial remains
+distinct from a missing decision. Use `ResponseInput.items` for resubmission
+so server-only attribution stays out of function calls.
+
 Use an existing conversation ID to load its history and append a completed
 turn. Pass the same reference to token counting as `conversationParam`.
 Use `previousResponseId` on its own for a chain of responses.
