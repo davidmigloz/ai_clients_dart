@@ -8,11 +8,11 @@ import 'spending_limits.dart';
 @immutable
 class BillingBudget {
   /// Whether the budgets share a spending pool.
-  final bool? merged;
+  final bool merged;
 
   /// Creates a [BillingBudget].
   const BillingBudget({
-    this.merged,
+    this.merged = false,
     required this.apiBudget,
     required this.vibeBudget,
   });
@@ -32,7 +32,7 @@ class BillingBudget {
       throw const FormatException('BillingBudget: missing vibe_budget');
     }
     return BillingBudget(
-      merged: json['merged'] as bool?,
+      merged: json.containsKey('merged') && json['merged'] as bool,
       apiBudget: BillingBudgetDetail.fromJson(
         json['api_budget'] as Map<String, dynamic>,
       ),
@@ -44,18 +44,18 @@ class BillingBudget {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
-    'merged': ?merged,
+    'merged': merged,
     'api_budget': apiBudget.toJson(),
     'vibe_budget': vibeBudget.toJson(),
   };
 
   /// Creates a copy with the given fields replaced.
   BillingBudget copyWith({
-    Object? merged = unsetCopyWithValue,
+    bool? merged,
     BillingBudgetDetail? apiBudget,
     BillingBudgetDetail? vibeBudget,
   }) => BillingBudget(
-    merged: merged == unsetCopyWithValue ? this.merged : merged as bool?,
+    merged: merged ?? this.merged,
     apiBudget: apiBudget ?? this.apiBudget,
     vibeBudget: vibeBudget ?? this.vibeBudget,
   );
@@ -86,6 +86,7 @@ class BillingBudgetDetail {
   final List<BillingBudgetWindow>? windows;
 
   /// Whether the budget is included in the subscription.
+  /// Absent on historical replies. False denotes no allowance.
   final bool? included;
 
   /// Creates a [BillingBudgetDetail].
@@ -93,6 +94,7 @@ class BillingBudgetDetail {
     this.windows,
     this.included,
     this.currency,
+    @Deprecated('Use included and usagePercentage instead.')
     required this.initialBudget,
     this.paygEnabled,
     required this.resetAt,
@@ -103,6 +105,7 @@ class BillingBudgetDetail {
   final String? currency;
 
   /// Initial budget allocated for the billing period, expressed in the budget currency.
+  @Deprecated('Use included and usagePercentage instead.')
   final double initialBudget;
 
   /// Whether pay-as-you-go overage is enabled for this budget type. Only meaningful for the Vibe budget.
@@ -133,7 +136,7 @@ class BillingBudgetDetail {
       windows: (json['windows'] as List?)
           ?.map((e) => BillingBudgetWindow.fromJson(e as Map<String, dynamic>))
           .toList(),
-      included: json['included'] as bool?,
+      included: json.containsKey('included') ? json['included'] as bool : null,
       currency: json['currency'] == null ? null : json['currency'] as String,
       initialBudget: (json['initial_budget'] as num).toDouble(),
       paygEnabled: json['payg_enabled'] == null

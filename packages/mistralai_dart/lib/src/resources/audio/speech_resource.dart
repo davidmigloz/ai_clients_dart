@@ -45,6 +45,17 @@ class SpeechResource extends ResourceBase with StreamingResource {
     super.ensureNotClosed,
   });
 
+  static Map<String, dynamic> _body(
+    SpeechRequest request, {
+    required bool stream,
+  }) {
+    final data = request.toJson()..['stream'] = stream;
+    if (data['voice_id'] != null && data['ref_audio'] != null) {
+      throw ArgumentError('Choose either voiceId or refAudio.');
+    }
+    return data;
+  }
+
   /// Creates speech from text.
   ///
   /// The [request] contains the input text, model, and options.
@@ -62,12 +73,9 @@ class SpeechResource extends ResourceBase with StreamingResource {
       },
     );
 
-    // Ensure stream is false for non-streaming
-    final requestData = request.copyWith(stream: false);
-
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
-      ..body = jsonEncode(requestData.toJson());
+      ..body = jsonEncode(_body(request, stream: false));
 
     final response = await interceptorChain.execute(httpRequest);
 
@@ -96,15 +104,9 @@ class SpeechResource extends ResourceBase with StreamingResource {
         },
       );
 
-      // Add stream: true to the request
-      final requestData = <String, dynamic>{
-        ...request.toJson(),
-        'stream': true,
-      };
-
       final httpRequest = http.Request('POST', url)
         ..headers.addAll(headers)
-        ..body = jsonEncode(requestData);
+        ..body = jsonEncode(_body(request, stream: true));
       return httpRequest;
     },
     (event) => SpeechStreamEvent.fromJson({

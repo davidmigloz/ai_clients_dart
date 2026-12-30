@@ -990,6 +990,9 @@ enum AdminApiZone {
   /// Represents eu.
   eu('eu'),
 
+  /// Represents eu_mistral.
+  euMistral('eu_mistral'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 

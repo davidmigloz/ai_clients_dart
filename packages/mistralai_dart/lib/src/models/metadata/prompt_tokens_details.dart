@@ -5,7 +5,7 @@ import '../common/copy_with_sentinel.dart';
 /// Token usage details for the prompt.
 @immutable
 class PromptTokensDetails {
-  /// Number of cached tokens used in the prompt.
+  /// Cached prompt tokens excluding cached audio.
   final int cachedTokens;
 
   /// Number of input audio tokens, when reported.

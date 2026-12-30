@@ -18,7 +18,7 @@ class ServiceAccountsResource extends ResourceBase with PlatformResource {
 
   String _account(String id) => '$_path/${Uri.encodeComponent(id)}';
 
-  /// Lists service or agent accounts. Defaults to offset 0 and limit 100.
+  /// Lists service, agent or app accounts. Defaults to offset 0 and limit 100.
   Future<ServiceAccountList> list({
     String? workspaceId,
     bool? includeDeleted,

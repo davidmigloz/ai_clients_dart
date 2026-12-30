@@ -104,3 +104,6 @@ application's schema before using them.
 On a failed request, distinguish a missing page from a transport or API
 error. Count buffered SDK retries before adding any application attempts.
 Never blindly repeat an upload or billable extraction.
+
+When storing `OcrPage.toJson()`, preserve empty image lists, nullable
+dimensions and null coordinates. Do not treat unknown positions as zero.

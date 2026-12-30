@@ -5882,7 +5882,11 @@
       "dart_class": "AdminUserGroup",
       "file": "lib/src/models/admin/admin_groups.dart",
       "schema": "AdminUserGroupOut",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "description"
+      ],
+      "note": "The prior contract required a nullable description. Preserve historical null alongside the current empty string. See admin_directory_wire_test and contract_refresh_test."
     },
     "AdminUpdateUserGroupIn": {
       "spec": "main",
@@ -8713,7 +8717,11 @@
       "dart_class": "BillingBudgetDetail",
       "file": "lib/src/models/billing/billing.dart",
       "schema": "BudgetDetail",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "included"
+      ],
+      "note": "Current replies require included. Older billing responses omit it, so preserve absence separately from false. Check current, historical and invalid values in client/contract_refresh_test.dart."
     },
     "GetSubscriptionResponse": {
       "spec": "main",
@@ -10632,7 +10640,11 @@
       "dart_class": "BillingBudgetWindow",
       "file": "lib/src/models/billing/spending_limits.dart",
       "schema": "BudgetWindow",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "included"
+      ],
+      "note": "Current replies require included. Older billing responses omit it, so preserve absence separately from false. Check current, historical and invalid values in client/contract_refresh_test.dart."
     },
     "Contains": {
       "spec": "main",
@@ -10956,7 +10968,11 @@
       "dart_class": "SeatBudget",
       "file": "lib/src/models/admin/admin_spending.dart",
       "schema": "SeatBudgetJSON",
-      "tags": []
+      "tags": [],
+      "excluded_properties": [
+        "user_id"
+      ],
+      "note": "The prior contract required a nullable user_id on empty seats. Current rows have a member ID. Preserve both in contract_refresh_test."
     },
     "SeatsUseJSON": {
       "spec": "main",
@@ -11089,6 +11105,148 @@
       "file": "lib/src/models/libraries/sharing_list.dart",
       "schema": "ListSharingResponse",
       "tags": []
+    },
+    "ActiveRecordProgress": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ActiveRecordProgress",
+      "file": "lib/src/models/observability/evaluation_results.dart",
+      "schema": "ActiveRecordProgress",
+      "tags": []
+    },
+    "RunProgressSnapshot": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "RunProgressSnapshot",
+      "file": "lib/src/models/observability/evaluation_results.dart",
+      "schema": "RunProgressSnapshot",
+      "tags": []
+    },
+    "CreateDestinationRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "CreateDestinationRequest",
+      "file": "lib/src/models/observability/destinations.dart",
+      "schema": "CreateDestinationRequest",
+      "tags": []
+    },
+    "UpdateDestinationRequest": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "UpdateDestinationRequest",
+      "file": "lib/src/models/observability/destinations.dart",
+      "schema": "UpdateDestinationRequest",
+      "tags": []
+    },
+    "Destination": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ObservabilityDestination",
+      "file": "lib/src/models/observability/destinations.dart",
+      "schema": "Destination",
+      "tags": []
+    },
+    "PaginatedResultDestination": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DestinationPage",
+      "file": "lib/src/models/observability/destinations.dart",
+      "schema": "PaginatedResultDestination",
+      "tags": []
+    },
+    "DestinationsResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "DestinationsResponse",
+      "file": "lib/src/models/observability/destinations.dart",
+      "schema": "DestinationsResponse",
+      "tags": []
+    },
+    "ValidationErrorDetail": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "ValidationErrorDetail",
+      "file": "lib/src/errors/validation_response.dart",
+      "schema": "ValidationErrorDetail",
+      "tags": []
+    },
+    "RequestValidationErrorResponse": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "RequestValidationErrorResponse",
+      "file": "lib/src/errors/validation_response.dart",
+      "schema": "RequestValidationErrorResponse",
+      "tags": []
+    },
+    "BudgetWindowJSON": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "BudgetWindowJSON",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Same keys and requiredness as BudgetWindow. SeatBudget.api and vibe use the verified BillingBudgetWindow codec, including member amounts. See contract_refresh_test."
+    },
+    "CreatorType": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "CreatorType",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Trigger.creatorType and Webhook.creatorType retain open strings including future principals, with user as the default. See december_applications_test."
+    },
+    "DocumentProcessErrorCode": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "DocumentProcessErrorCode",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "LibraryDocument and ProcessingStatusOut retain billing_refused and future strings in processErrorCode. See december_compatibility_test."
+    },
+    "LimitTargetType": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "LimitTargetType",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "SpendingLimitTarget.type carries the lowercase wire value independently from Admin audit targets. See december_platform_test."
+    },
+    "ModerationContentChunk": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "ModerationContentChunk",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "ModerationRequest dispatches the closed text and image input subset through ContentPart. See december_inference_test and contract_refresh_test."
+    },
+    "ModerationContentChunks": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "ModerationContentChunks",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "ModerationRequest uses lists of ContentPart for chunks and chunkBatch. See december_inference_test and contract_refresh_test."
+    },
+    "RecordExecutionStatus": {
+      "spec": "main",
+      "kind": "skip",
+      "schema": "RecordExecutionStatus",
+      "file": "",
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "EvaluationRunRecordFilterInput.statuses preserves wire strings through the filter codec. See december_applications_test."
     }
   }
 }

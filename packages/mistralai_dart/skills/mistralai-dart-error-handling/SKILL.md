@@ -66,8 +66,16 @@ replay visible output. Complete `abortTrigger` normally to stop local
 iteration. An error on that future is ignored. Transport cancellation
 depends on the HTTP client. Do not assume remote work stopped.
 The buffered Chat and Responses create methods have no such parameter.
-These paths do not enforce `MistralConfig.timeout`. Use a transport with
-deadlines. Timing out a future alone does not abort the request.
+`MistralConfig.timeout` covers each HTTP attempt including buffered reads.
+Streams use a startup timeout and a byte inactivity timeout that pauses
+with the subscription. The SDK signals cancellation to abortable clients.
+A separate caller timeout on a future alone does not abort the request.
+
+On an inference 422, inspect `ApiException.validationError` privately.
+Check `param` and each `detail` location. Historical and malformed errors
+may have only raw details. Never log the full response or request.
+Sensitive platform requests redact transport exceptions, retaining timeout
+type and duration.
 
 ## Catch specific exceptions first
 

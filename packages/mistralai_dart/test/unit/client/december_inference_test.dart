@@ -205,12 +205,58 @@ void main() {
     },
   );
   test(
+    'fine-tuned cards distinguish empty from unknown reasoning efforts',
+    () async {
+      const card = {
+        'id': 'ft-example',
+        'type': 'fine-tuned',
+        'job': 'j',
+        'root': 'base',
+        'capabilities': <String, bool>{},
+        'max_images': 3,
+      };
+      final client = _client((req) async {
+        expect(req.method, 'GET');
+        if (req.url.path == '/v1/models') {
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {...card, 'reasoning_efforts': <String>[]},
+                {...card, 'reasoning_efforts': null},
+              ],
+            }),
+            200,
+          );
+        }
+        expect(req.url.path, '/v1/models/ft-example');
+        return http.Response(jsonEncode(card), 200);
+      });
+      final cards = (await client.models.list()).data;
+      expect(cards.first.reasoningEfforts, isEmpty);
+      expect(cards.first.copyWith().toJson()['reasoning_efforts'], isEmpty);
+      expect(cards.last.reasoningEfforts, isNull);
+      final fetched = await client.models.get('ft-example');
+      expect(fetched.reasoningEfforts, isNull);
+      for (final model in [...cards, fetched]) {
+        expect(model.type, 'fine-tuned');
+        expect(model.job, 'j');
+        expect(model.root, 'base');
+        expect(model.maxImages, 3);
+        expect(Model.fromJson(model.toJson()), model);
+      }
+    },
+  );
+  test(
     'language candidates reject incompatible combinations before sending',
     () async {
       final client = _client((_) async => fail('unexpected transport'));
       for (final languages in [
         ['en'],
         ['en', 'hi'],
+        ['en', 'hi_IN'],
+        ['en', 'EN'],
+        ['en-GB', 'en_gb'],
+        ['en', 'invalid-tag'],
         ['en', 'fr', 'it', 'de', 'es', 'zh'],
       ]) {
         await expectLater(

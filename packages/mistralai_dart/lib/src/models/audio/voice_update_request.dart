@@ -44,7 +44,7 @@ class VoiceUpdateRequest {
   /// The voice gender.
   final String? gender;
 
-  /// The voice age.
+  /// Historical voice age. Omit on current hosted writes.
   final int? age;
 
   /// Languages supported by this voice.
