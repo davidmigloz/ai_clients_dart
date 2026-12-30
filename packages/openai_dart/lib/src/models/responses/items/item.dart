@@ -2171,6 +2171,9 @@ class FunctionCallOutputContent extends FunctionCallOutput {
 /// A function call output item.
 @immutable
 class FunctionCallOutputItem extends Item {
+  /// Historical fields and original subtrees for lossless response replay.
+  final Map<String, dynamic> additionalProperties;
+
   /// Unique identifier.
   final String? id;
 
@@ -2206,6 +2209,7 @@ class FunctionCallOutputItem extends Item {
 
   /// Creates a [FunctionCallOutputItem].
   const FunctionCallOutputItem({
+    this.additionalProperties = const {},
     this.id,
     this.agent,
     this.callId,
@@ -2242,28 +2246,46 @@ class FunctionCallOutputItem extends Item {
 
   /// Creates a [FunctionCallOutputItem] from JSON.
   factory FunctionCallOutputItem.fromJson(Map<String, dynamic> json) {
+    const context = 'FunctionCallOutputItem';
+    requireJsonType(json, 'function_call_output', context);
+    final raw = freezeFiniteJsonObject(json, context);
+    final output = raw['output'];
+    if (output == null) {
+      throw const FormatException('FunctionCallOutputItem.output is required');
+    }
+    final agent = raw['agent'];
     return FunctionCallOutputItem(
-      createdBy: json['created_by'] as String?,
-      id: json['id'] as String?,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
+      additionalProperties: Map.unmodifiable({...raw}..remove('type')),
+      createdBy: raw['created_by'] is String
+          ? raw['created_by'] as String
           : null,
-      callId: json['call_id'] as String?,
-      name: json['name'] as String?,
-      output: FunctionCallOutput.fromJson(json['output']),
-      namespace: json['namespace'] as String?,
-      status: json['status'] != null
-          ? FunctionCallStatus.fromJson(json['status'] as String)
+      id: optionalJsonString(raw, 'id', context, nullable: true),
+      agent: agent is Map<String, dynamic> && agent['agent_name'] is String
+          ? AgentTag.fromJson(agent)
           : null,
-      caller: json['caller'] != null
-          ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
+      callId: optionalJsonString(raw, 'call_id', context, nullable: true),
+      name: raw['name'] is String ? raw['name'] as String : null,
+      namespace: raw['namespace'] is String ? raw['namespace'] as String : null,
+      output: FunctionCallOutput.fromJson(output),
+      status: raw['status'] is String
+          ? FunctionCallStatus.fromJson(raw['status'] as String)
           : null,
+      caller: raw['caller'] == null
+          ? null
+          : ToolCallCaller.fromJson(
+              requireJsonObject(raw['caller'], '$context.caller'),
+            ),
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ..._typedJson(),
     'created_by': ?createdBy,
+    ...additionalProperties,
+  };
+
+  Map<String, dynamic> _typedJson() => {
     'type': 'function_call_output',
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
@@ -2290,6 +2312,22 @@ class FunctionCallOutputItem extends Item {
     Object? caller = unsetCopyWithValue,
   }) {
     return FunctionCallOutputItem(
+      additionalProperties: freezeJsonObject(
+        {...additionalProperties}..removeWhere(
+          (key, _) => switch (key) {
+            'id' => !identical(id, unsetCopyWithValue),
+            'call_id' => !identical(callId, unsetCopyWithValue),
+            'agent' => !identical(agent, unsetCopyWithValue),
+            'name' => !identical(name, unsetCopyWithValue),
+            'namespace' => !identical(namespace, unsetCopyWithValue),
+            'output' => output != null,
+            'status' => !identical(status, unsetCopyWithValue),
+            'created_by' => !identical(createdBy, unsetCopyWithValue),
+            'caller' => !identical(caller, unsetCopyWithValue),
+            _ => false,
+          },
+        ),
+      ),
       createdBy: createdBy == unsetCopyWithValue
           ? this.createdBy
           : createdBy as String?,
@@ -4468,8 +4506,18 @@ extension WritableResponseItem on Item {
       return stored.toConfigurationUpdateItem().toJson();
     }
     switch (this) {
+      case final FunctionCallOutputItem r:
+        final typed = r.additionalProperties.isEmpty
+            ? ({...r.toJson()}..remove('created_by'))
+            : r._typedJson();
+        if (r.status == FunctionCallStatus.unknown) {
+          typed.remove('status');
+        }
+        return typed;
       case final CustomToolCallOutputInputItem r:
-        final input = r._typedJson();
+        final input = r.additionalProperties.isEmpty
+            ? ({...r.toJson()}..remove('created_by'))
+            : r._typedJson();
         if (r.status == FunctionCallStatus.unknown) input.remove('status');
         return input;
       case final ComputerCallOutputResourceItem r:
@@ -4503,9 +4551,7 @@ extension WritableResponseItem on Item {
     if (this is ApplyPatchItem) {
       return ApplyPatchItem.fromJson({...json}..remove('created_by')).toJson();
     }
-    if (this is FunctionCallItem ||
-        this is ToolHistoryItem ||
-        this is FunctionCallOutputItem) {
+    if (this is FunctionCallItem || this is ToolHistoryItem) {
       return {...json}..remove('created_by');
     }
     return json;

@@ -852,14 +852,28 @@ class ToolMessage extends ChatMessage {
 /// A historical function result. Prefer a tool message for new requests.
 final class LegacyFunctionMessage extends ChatMessage {
   /// Creates a legacy function result.
-  const LegacyFunctionMessage({required this.name, required this.content});
+  const LegacyFunctionMessage({
+    this.additionalProperties = const {},
+    required this.name,
+    required this.content,
+  });
 
   /// Reads a stored function message.
   factory LegacyFunctionMessage.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('role') && json['role'] != 'function') {
+      throw const FormatException(
+        'LegacyFunctionMessage.role must be function',
+      );
+    }
     if (!json.containsKey('content')) {
       throw const FormatException('LegacyFunctionMessage.content is required');
     }
     return LegacyFunctionMessage(
+      additionalProperties: freezeJsonObject(
+        {
+          ...json,
+        }..removeWhere((k, _) => const {'role', 'name', 'content'}.contains(k)),
+      ),
       name: requireJsonString(json['name'], 'LegacyFunctionMessage.name'),
       content: optionalJsonString(
         json,
@@ -890,6 +904,27 @@ final class LegacyFunctionMessage extends ChatMessage {
       content == other.content;
   @override
   int get hashCode => Object.hash(name, content);
+
+  /// Stored fields excluded from the request projection.
+  final Map<String, dynamic> additionalProperties;
+
+  /// Replays the complete historical message.
+  Map<String, dynamic> toResponseJson() => {
+    ...additionalProperties,
+    ...toJson(),
+  };
+
+  /// Explicit null keeps the required content key with a null result.
+  LegacyFunctionMessage copyWith({
+    String? name,
+    Object? content = unsetCopyWithValue,
+  }) => LegacyFunctionMessage(
+    name: name ?? this.name,
+    content: identical(content, unsetCopyWithValue)
+        ? this.content
+        : content as String?,
+    additionalProperties: freezeJsonObject(additionalProperties),
+  );
 }
 
 FunctionCall _legacyCall(Object? value) {

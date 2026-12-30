@@ -177,11 +177,23 @@ void main() {
     );
     expect(
       () => ChatCompletion.fromJson(const {'usage': false}),
-      throwsA(isA<TypeError>()),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'field',
+          contains('ChatCompletion.usage'),
+        ),
+      ),
     );
     expect(
       () => ChatStreamEvent.fromJson(const {'moderation': false}),
-      throwsA(isA<TypeError>()),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'field',
+          contains('ChatStreamEvent.moderation'),
+        ),
+      ),
     );
   });
 

@@ -65,6 +65,18 @@ class PromptCacheBreakpointConfig {
     );
   }
 
+  /// Reads a replayable marker from optional received metadata. The parent
+  /// retains unsupported representations in its response snapshot.
+  static PromptCacheBreakpointConfig? fromResponse(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    try {
+      final marker = PromptCacheBreakpointConfig.fromJson(value);
+      return marker.ttl == PromptCacheBreakpointTtl.unknown ? null : marker;
+    } on FormatException {
+      return null;
+    }
+  }
+
   /// Converts to JSON, omitting an inherited TTL.
   Map<String, dynamic> toJson() => {
     'mode': mode,

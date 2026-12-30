@@ -42,6 +42,7 @@ final class ChatResponseMetadata {
   /// Reads the typed fields and keeps all other values as immutable JSON.
   ChatResponseMetadata(Map<String, dynamic> json, {required bool stream}) {
     final extra = {
+      if (json.containsKey('id') && json['id'] == null) 'id': null,
       for (final entry in json.entries)
         if (!_commonKeys.contains(entry.key) &&
             !(stream && entry.key == 'obfuscation'))
@@ -50,7 +51,7 @@ final class ChatResponseMetadata {
 
     T? take<T extends Object>(String key) {
       final value = extra[key];
-      if (value is! T?) return null;
+      if (value is! T) return null;
       extra.remove(key);
       return value;
     }
@@ -65,7 +66,6 @@ final class ChatResponseMetadata {
       extra.remove('metadata');
     } else {
       metadata = null;
-      if (!stream && raw == null) extra.remove('metadata');
     }
     additionalProperties = extra.isEmpty
         ? const {}
@@ -103,6 +103,7 @@ final class ChatResponseMetadata {
 /// Explicit edits, including clears, supersede the wire value.
 Map<String, dynamic> copyChatExtras(
   Map<String, dynamic> extras, {
+  required Object? id,
   required Object? created,
   required Object? systemFingerprint,
   required Object? serviceTier,
@@ -111,6 +112,7 @@ Map<String, dynamic> copyChatExtras(
 }) {
   if (extras.isEmpty) return extras;
   final copy = Map.of(extras);
+  if (!identical(id, unsetCopyWithValue)) copy.remove('id');
   if (!identical(created, unsetCopyWithValue)) copy.remove('created');
   if (!identical(systemFingerprint, unsetCopyWithValue)) {
     copy.remove('system_fingerprint');

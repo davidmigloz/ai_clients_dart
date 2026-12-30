@@ -66,26 +66,37 @@ class ChatCompletion {
     final fields = ChatResponseMetadata(json, stream: false);
     return ChatCompletion._(
       additionalProperties: fields.additionalProperties,
-      id: json['id'] as String?,
+      id: optionalJsonString(json, 'id', 'ChatCompletion', nullable: true),
       // FastChat omits this; GPT4All historically returned "text_completion"
-      object: json['object'] as String? ?? 'chat.completion',
+      object:
+          optionalJsonString(json, 'object', 'ChatCompletion') ??
+          'chat.completion',
       created: fields.created,
       // FastChat may omit this field
-      model: json['model'] as String? ?? '',
+      model:
+          optionalJsonString(json, 'model', 'ChatCompletion', nullable: true) ??
+          '',
       // Custom Bedrock proxies may return error responses without choices
-      choices:
-          (json['choices'] as List<dynamic>?)
-              ?.map((e) => ChatChoice.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      choices: json['choices'] == null
+          ? const []
+          : responseRows(
+              json['choices'],
+              'ChatCompletion.choices',
+              ChatChoice.fromJson,
+            ),
       usage: json['usage'] != null
-          ? Usage.fromJson(json['usage'] as Map<String, dynamic>)
+          ? Usage.fromJson(
+              requireJsonObject(json['usage'], 'ChatCompletion.usage'),
+            )
           : null,
       systemFingerprint: fields.systemFingerprint,
       serviceTier: fields.serviceTier,
       moderation: json['moderation'] != null
           ? ChatCompletionModeration.fromJson(
-              json['moderation'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['moderation'],
+                'ChatCompletion.moderation',
+              ),
             )
           : null,
       provider: fields.provider,
@@ -204,6 +215,7 @@ class ChatCompletion {
   }) => ChatCompletion._(
     additionalProperties: copyChatExtras(
       additionalProperties,
+      id: id,
       created: created,
       systemFingerprint: systemFingerprint,
       serviceTier: serviceTier,
@@ -293,9 +305,11 @@ class ChatChoice {
   /// Creates a [ChatChoice] from JSON.
   factory ChatChoice.fromJson(Map<String, dynamic> json) {
     return ChatChoice(
-      index: json['index'] as int?,
+      index: json['index'] == null
+          ? null
+          : requireJsonInt(json['index'], 'ChatChoice.index'),
       message: AssistantMessage.fromResponseJson(
-        json['message'] as Map<String, dynamic>,
+        requireJsonObject(json['message'], 'ChatChoice.message'),
       ),
       finishReasonValue: json['finish_reason'] as String?,
       hasLogprobs: json.containsKey('logprobs'),

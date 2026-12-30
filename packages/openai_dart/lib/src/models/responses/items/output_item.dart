@@ -3732,6 +3732,9 @@ class CustomToolCallItem extends OutputItem {
 /// A custom tool call output item.
 @immutable
 class CustomToolCallOutputItem extends OutputItem {
+  /// Fixed content or item discriminator.
+  String get type => 'custom_tool_call_output';
+
   /// Unique identifier.
   final String id;
 
@@ -3778,16 +3781,21 @@ class CustomToolCallOutputItem extends OutputItem {
         'CustomToolCallOutputItem.output: expected a string or array',
       );
     }
+    const context = 'CustomToolCallOutputItem';
+    requireJsonType(json, 'custom_tool_call_output', context);
+    final agent = json['agent'];
     return CustomToolCallOutputItem(
-      id: json['id'] as String,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
+      id: requireJsonString(json['id'], '$context.id'),
+      agent: agent is Map<String, dynamic> && agent['agent_name'] is String
+          ? AgentTag.fromJson(agent)
           : null,
-      callId: json['call_id'] as String,
-      status: json['status'] != null
+      callId: requireJsonString(json['call_id'], '$context.call_id'),
+      status: json['status'] is String
           ? FunctionCallOutputStatus.fromJson(json['status'] as String)
           : null,
-      createdBy: json['created_by'] as String?,
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
       caller: _decodeCaller(json['caller'], output),
       output: FunctionCallOutput.fromJson(output),
       wire: ResponsesWireSnapshot(json),
@@ -3797,7 +3805,9 @@ class CustomToolCallOutputItem extends OutputItem {
   static ToolCallCaller? _decodeCaller(Object? caller, Object output) {
     if (caller == null) return null;
     try {
-      return ToolCallCaller.fromJson(caller as Map<String, dynamic>);
+      return ToolCallCaller.fromJson(
+        requireJsonObject(caller, 'CustomToolCallOutputItem.caller'),
+      );
     } on UnsupportedResponsesDiscriminator {
       // Validate the required sibling before allowing an opaque item.
       FunctionCallOutput.fromJson(output);
@@ -3822,6 +3832,42 @@ class CustomToolCallOutputItem extends OutputItem {
   @override
   String toString() =>
       'CustomToolCallOutputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], status: $status, createdBy: $createdBy, caller: $caller)';
+
+  /// Replaces selected fields and preserves unedited response metadata.
+  CustomToolCallOutputItem copyWith({
+    String? id,
+    Object? agent = unsetCopyWithValue,
+    String? callId,
+    FunctionCallOutput? output,
+    Object? status = unsetCopyWithValue,
+    Object? createdBy = unsetCopyWithValue,
+    Object? caller = unsetCopyWithValue,
+  }) => CustomToolCallOutputItem(
+    id: id ?? this.id,
+    agent: identical(agent, unsetCopyWithValue)
+        ? this.agent
+        : agent as AgentTag?,
+    callId: callId ?? this.callId,
+    output: output ?? this.output,
+    status: identical(status, unsetCopyWithValue)
+        ? this.status
+        : status as FunctionCallOutputStatus?,
+    createdBy: identical(createdBy, unsetCopyWithValue)
+        ? this.createdBy
+        : createdBy as String?,
+    caller: identical(caller, unsetCopyWithValue)
+        ? this.caller
+        : caller as ToolCallCaller?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (callId != null) 'call_id',
+      if (output != null) 'output',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+      if (!identical(caller, unsetCopyWithValue)) 'caller',
+    }),
+  );
 }
 
 /// An additional tools output item.
@@ -4325,6 +4371,9 @@ final class ConfigurationUpdateOutputItem extends OutputItem {
 /// A function result in response output, separate from a model function call.
 @immutable
 final class FunctionResultOutputItem extends OutputItem {
+  /// Fixed content or item discriminator.
+  String get type => 'function_call_output';
+
   const FunctionResultOutputItem._(
     this.result,
     this.id,
@@ -4361,7 +4410,7 @@ final class FunctionResultOutputItem extends OutputItem {
       FunctionCallOutputItem.fromJson(json),
       id,
       status,
-      optionalJsonString(json, 'created_by', context),
+      json['created_by'] is String ? json['created_by'] as String : null,
       wire: ResponsesWireSnapshot(json),
     );
   }
