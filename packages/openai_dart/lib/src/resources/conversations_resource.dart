@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/conversations/conversations.dart';
 import '../models/responses/content/input_content.dart'
     show validateResponsesMediaInput;
+import '../utils/responses_privacy.dart';
 import 'base_resource.dart';
 
 /// Resource for conversations operations.
@@ -88,6 +89,7 @@ class ConversationsResource extends ResourceBase {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
     return Conversation.fromJson(
@@ -184,6 +186,7 @@ class ConversationItemsResource extends ResourceBase {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
     return ConversationItemList.fromJson(

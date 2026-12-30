@@ -16,6 +16,7 @@ import '../models/responses/content/input_content.dart'
 import '../models/responses/responses.dart';
 import '../utils/file_segment.dart';
 import '../utils/private_beta_headers.dart';
+import '../utils/responses_privacy.dart';
 import 'base_resource.dart';
 import 'input_tokens_resource.dart';
 import 'responses/responses_connection.dart';
@@ -432,6 +433,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
     final Object? decoded;
@@ -478,6 +480,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
     return ResponseCompaction.fromJson(
@@ -591,7 +594,11 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     if (extraBody?.containsKey('stream') ?? false) {
       throw ArgumentError('extraBody cannot contain the stream key.');
     }
-    return _validateCreateBody({...request.toJson(), ...?extraBody});
+    final body = {...request.toJson(), ...?extraBody};
+    if (body['conversation'] != null && body['previous_response_id'] != null) {
+      throw ArgumentError('Choose conversation or previous_response_id');
+    }
+    return _validateCreateBody(body);
   }
 
   Map<String, dynamic> _validateCreateBody(Map<String, dynamic> body) {

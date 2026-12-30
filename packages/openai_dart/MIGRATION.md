@@ -6,6 +6,38 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Responses changes
+
+Replace a conversation override with a typed reference. Sending both a
+conversation and a previous response ID now fails before a typed request
+is sent. The API accepts only one history source.
+
+```dart
+// Before
+await client.responses.create(request, extraBody: {'conversation': id});
+
+// After
+await client.responses.create(request.copyWith(
+  previousResponseId: null,
+  conversation: ConversationParam.id(id),
+));
+```
+
+Keep existing `inputTokens.count(conversation: {'id': id})` calls or use
+`conversationParam: ConversationParam.id(id)`. Update mocks and implementations
+of `InputTokensResource`, `Response`, `CreateResponseRequest` and `McpTool` for
+the new parameters, fields and copy methods. List-based MCP allowlists and
+global approval strings still work. Clear the old form when switching to
+`allowedToolsFilter` or `approvalFilter`. Unsupported caller lists and unknown
+filter predicates fail closed to avoid widening access.
+
+MCP tool JSON now retains credentials and custom headers. Remove secrets
+before storing or sharing serialized configurations. Treat a restored
+configuration as untrusted. Check its destination and supply fresh credentials
+for each call. Built-in request logging hides MCP bodies. Application-defined
+interceptors, transport traces, raw payloads and explicit error fields may
+still expose them.
+
 ## Unreleased Batch and upload changes
 
 Add `BatchStatus.unknown` to exhaustive switches. Unrecognized statuses now

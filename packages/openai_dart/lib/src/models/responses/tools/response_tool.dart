@@ -386,6 +386,12 @@ sealed class ResponseTool {
     String? tunnelId,
     List<String>? allowedTools,
     String? requireApproval,
+    String? authorization,
+    Map<String, String>? headers,
+    String? serverDescription,
+    McpToolFilter? allowedToolsFilter,
+    McpApprovalFilter? approvalFilter,
+    List<CallableToolAllowedCaller>? allowedCallers,
     bool? deferLoading,
   }) {
     if (serverUrl == null && connectorId == null && tunnelId == null) {
@@ -400,6 +406,12 @@ sealed class ResponseTool {
       tunnelId: tunnelId,
       allowedTools: allowedTools,
       requireApproval: requireApproval,
+      authorization: authorization,
+      headers: headers,
+      serverDescription: serverDescription,
+      allowedToolsFilter: allowedToolsFilter,
+      approvalFilter: approvalFilter,
+      allowedCallers: allowedCallers,
       deferLoading: deferLoading,
     );
   }
@@ -1577,6 +1589,21 @@ class McpTool extends ResponseTool {
   /// Approval requirement for tool execution.
   final String? requireApproval;
 
+  /// An OAuth access token supplied by your application. Treat JSON as sensitive.
+  final String? authorization;
+
+  /// HTTP headers sent to the MCP server, separate from OpenAI headers.
+  final Map<String, String>? headers;
+
+  /// Description of the server for the model.
+  final String? serverDescription;
+
+  /// Filter alternative to [allowedTools].
+  final McpToolFilter? allowedToolsFilter;
+
+  /// Per-tool alternative to [requireApproval].
+  final McpApprovalFilter? approvalFilter;
+
   /// Whether to defer loading this tool until needed.
   final bool? deferLoading;
 
@@ -1593,6 +1620,11 @@ class McpTool extends ResponseTool {
     this.tunnelId,
     this.allowedTools,
     this.requireApproval,
+    this.authorization,
+    this.headers,
+    this.serverDescription,
+    this.allowedToolsFilter,
+    this.approvalFilter,
     this.deferLoading,
     this.allowedCallers,
   }) : assert(
@@ -1606,41 +1638,172 @@ class McpTool extends ResponseTool {
   /// `tunnel_id` is present, since such a tool has no address and would
   /// re-serialize as an invalid request.
   factory McpTool.fromJson(Map<String, dynamic> json) {
-    final serverUrl = json['server_url'] as String?;
-    final connectorId = json['connector_id'] as String?;
-    final tunnelId = json['tunnel_id'] as String?;
+    final serverUrl = optionalJsonString(
+      json,
+      'server_url',
+      'McpTool',
+      nullable: true,
+    );
+    final connectorId = optionalJsonString(
+      json,
+      'connector_id',
+      'McpTool',
+      nullable: true,
+    );
+    final tunnelId = optionalJsonString(
+      json,
+      'tunnel_id',
+      'McpTool',
+      nullable: true,
+    );
     if (serverUrl == null && connectorId == null && tunnelId == null) {
       throw const FormatException(
         'McpTool requires one of server_url, connector_id, or tunnel_id',
       );
     }
+    final allowed = json['allowed_tools'];
+    final approval = json['require_approval'];
+    final headers = json['headers'];
+    final callers = _mcpStrings(
+      json['allowed_callers'],
+      'allowed_callers',
+    )?.map(CallableToolAllowedCaller.fromJson).toList(growable: false);
+    if (callers != null &&
+        (callers.isEmpty ||
+            callers.contains(CallableToolAllowedCaller.unknown))) {
+      throw const UnsupportedResponsesDiscriminator('McpTool.allowed_callers');
+    }
     return McpTool(
-      serverLabel: json['server_label'] as String,
+      serverLabel: requireJsonString(
+        json['server_label'],
+        'McpTool.server_label',
+      ),
       serverUrl: serverUrl,
       connectorId: connectorId,
       tunnelId: tunnelId,
-      allowedTools: (json['allowed_tools'] as List?)?.cast<String>(),
-      requireApproval: json['require_approval'] as String?,
-      deferLoading: json['defer_loading'] as bool?,
-      allowedCallers: (json['allowed_callers'] as List?)
-          ?.map((e) => CallableToolAllowedCaller.fromJson(e as String))
-          .toList(),
+      authorization: optionalJsonString(json, 'authorization', 'McpTool'),
+      serverDescription: optionalJsonString(
+        json,
+        'server_description',
+        'McpTool',
+      ),
+      headers: headers == null
+          ? null
+          : Map.unmodifiable({
+              for (final e in requireJsonObject(
+                headers,
+                'McpTool.headers',
+              ).entries)
+                e.key: requireJsonString(e.value, 'McpTool.headers value'),
+            }),
+      allowedTools: allowed is Map
+          ? null
+          : _mcpStrings(allowed, 'allowed_tools'),
+      allowedToolsFilter: allowed is Map
+          ? McpToolFilter.fromJson(
+              requireJsonObject(allowed, 'McpTool.allowed_tools'),
+            )
+          : null,
+      requireApproval: approval is String ? approval : null,
+      approvalFilter: approval == null || approval is String
+          ? null
+          : McpApprovalFilter.fromJson(
+              requireJsonObject(approval, 'McpTool.require_approval'),
+            ),
+      deferLoading: json['defer_loading'] == null
+          ? null
+          : optionalJsonBool(json, 'defer_loading', 'McpTool'),
+      allowedCallers: callers == null ? null : List.unmodifiable(callers),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'mcp',
-    'server_label': serverLabel,
-    if (serverUrl != null) 'server_url': serverUrl,
-    if (connectorId != null) 'connector_id': connectorId,
-    if (tunnelId != null) 'tunnel_id': tunnelId,
-    if (allowedTools != null) 'allowed_tools': allowedTools,
-    if (requireApproval != null) 'require_approval': requireApproval,
-    if (deferLoading != null) 'defer_loading': deferLoading,
-    if (allowedCallers != null)
-      'allowed_callers': allowedCallers!.map((e) => e.toJson()).toList(),
-  };
+  Map<String, dynamic> toJson() {
+    if (serverUrl == null && connectorId == null && tunnelId == null) {
+      throw ArgumentError('Provide an MCP server address');
+    }
+    if ((allowedTools != null && allowedToolsFilter != null) ||
+        (requireApproval != null && approvalFilter != null)) {
+      throw ArgumentError(
+        'Choose one form for each MCP selection and approval policy',
+      );
+    }
+    if (allowedCallers != null &&
+        (allowedCallers!.isEmpty ||
+            allowedCallers!.contains(CallableToolAllowedCaller.unknown))) {
+      throw ArgumentError('Invalid MCP callers');
+    }
+    return {
+      'type': 'mcp',
+      'server_label': serverLabel,
+      'server_url': ?serverUrl,
+      'connector_id': ?connectorId,
+      'tunnel_id': ?tunnelId,
+      'authorization': ?authorization,
+      'headers': ?headers,
+      'server_description': ?serverDescription,
+      'allowed_tools': ?(allowedTools ?? allowedToolsFilter?.toJson()),
+      'require_approval': ?(requireApproval ?? approvalFilter?.toJson()),
+      'defer_loading': ?deferLoading,
+      if (allowedCallers != null)
+        'allowed_callers': allowedCallers!.map((e) => e.toJson()).toList(),
+    };
+  }
+
+  /// Copies the tool. Clear the old form when switching policy shapes.
+  McpTool copyWith({
+    String? serverLabel,
+    Object? serverUrl = unsetCopyWithValue,
+    Object? connectorId = unsetCopyWithValue,
+    Object? tunnelId = unsetCopyWithValue,
+    Object? allowedTools = unsetCopyWithValue,
+    Object? requireApproval = unsetCopyWithValue,
+    Object? deferLoading = unsetCopyWithValue,
+    Object? allowedCallers = unsetCopyWithValue,
+    Object? authorization = unsetCopyWithValue,
+    Object? headers = unsetCopyWithValue,
+    Object? serverDescription = unsetCopyWithValue,
+    Object? allowedToolsFilter = unsetCopyWithValue,
+    Object? approvalFilter = unsetCopyWithValue,
+  }) => McpTool(
+    serverLabel: serverLabel ?? this.serverLabel,
+    serverUrl: identical(serverUrl, unsetCopyWithValue)
+        ? this.serverUrl
+        : serverUrl as String?,
+    connectorId: identical(connectorId, unsetCopyWithValue)
+        ? this.connectorId
+        : connectorId as String?,
+    tunnelId: identical(tunnelId, unsetCopyWithValue)
+        ? this.tunnelId
+        : tunnelId as String?,
+    allowedTools: identical(allowedTools, unsetCopyWithValue)
+        ? this.allowedTools
+        : allowedTools as List<String>?,
+    requireApproval: identical(requireApproval, unsetCopyWithValue)
+        ? this.requireApproval
+        : requireApproval as String?,
+    deferLoading: identical(deferLoading, unsetCopyWithValue)
+        ? this.deferLoading
+        : deferLoading as bool?,
+    allowedCallers: identical(allowedCallers, unsetCopyWithValue)
+        ? this.allowedCallers
+        : allowedCallers as List<CallableToolAllowedCaller>?,
+    authorization: identical(authorization, unsetCopyWithValue)
+        ? this.authorization
+        : authorization as String?,
+    headers: identical(headers, unsetCopyWithValue)
+        ? this.headers
+        : headers as Map<String, String>?,
+    serverDescription: identical(serverDescription, unsetCopyWithValue)
+        ? this.serverDescription
+        : serverDescription as String?,
+    allowedToolsFilter: identical(allowedToolsFilter, unsetCopyWithValue)
+        ? this.allowedToolsFilter
+        : allowedToolsFilter as McpToolFilter?,
+    approvalFilter: identical(approvalFilter, unsetCopyWithValue)
+        ? this.approvalFilter
+        : approvalFilter as McpApprovalFilter?,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -1651,6 +1814,11 @@ class McpTool extends ResponseTool {
           serverUrl == other.serverUrl &&
           connectorId == other.connectorId &&
           tunnelId == other.tunnelId &&
+          authorization == other.authorization &&
+          mapsEqual(headers, other.headers) &&
+          serverDescription == other.serverDescription &&
+          allowedToolsFilter == other.allowedToolsFilter &&
+          approvalFilter == other.approvalFilter &&
           listsEqual(allowedTools, other.allowedTools) &&
           requireApproval == other.requireApproval &&
           deferLoading == other.deferLoading &&
@@ -1662,15 +1830,132 @@ class McpTool extends ResponseTool {
     serverUrl,
     connectorId,
     tunnelId,
-    allowedTools != null ? Object.hashAll(allowedTools!) : null,
+    authorization,
+    mapHash(headers),
+    serverDescription,
+    allowedToolsFilter,
+    approvalFilter,
+    listHash(allowedTools),
     requireApproval,
     deferLoading,
     listHash(allowedCallers),
   );
 
   @override
-  String toString() =>
-      'McpTool(serverLabel: $serverLabel, serverUrl: $serverUrl, connectorId: $connectorId, tunnelId: $tunnelId, allowedTools: $allowedTools, requireApproval: $requireApproval, deferLoading: $deferLoading, allowedCallers: $allowedCallers)';
+  String toString() => 'McpTool([REDACTED])';
+}
+
+List<String>? _mcpStrings(Object? value, String field) {
+  if (value == null) return null;
+  if (value is! List) throw FormatException('McpTool.$field: expected a list');
+  return List.unmodifiable(
+    value.map((item) => requireJsonString(item, 'McpTool.$field item')),
+  );
+}
+
+/// Matches tools by name and the server's read-only annotation.
+@immutable
+final class McpToolFilter {
+  /// Creates a filter. A read-only annotation is a hint from the server.
+  const McpToolFilter({this.readOnly, this.toolNames});
+
+  /// Matches tools by their read-only hint.
+  final bool? readOnly;
+
+  /// Names to match.
+  final List<String>? toolNames;
+
+  /// Rejects unrecognized predicates to avoid broadening a filter.
+  factory McpToolFilter.fromJson(Map<String, dynamic> json) {
+    if (json.keys.any((key) => key != 'read_only' && key != 'tool_names') ||
+        (json.containsKey('tool_names') && json['tool_names'] == null)) {
+      throw const UnsupportedResponsesDiscriminator('McpToolFilter');
+    }
+    return McpToolFilter(
+      readOnly: optionalJsonBool(json, 'read_only', 'McpToolFilter'),
+      toolNames: _mcpStrings(json['tool_names'], 'tool_names'),
+    );
+  }
+
+  /// Writes only supplied predicates.
+  Map<String, dynamic> toJson() => {
+    'read_only': ?readOnly,
+    'tool_names': ?toolNames,
+  };
+
+  /// Copies this filter with optional replacements.
+  McpToolFilter copyWith({
+    Object? readOnly = unsetCopyWithValue,
+    Object? toolNames = unsetCopyWithValue,
+  }) => McpToolFilter(
+    readOnly: identical(readOnly, unsetCopyWithValue)
+        ? this.readOnly
+        : readOnly as bool?,
+    toolNames: identical(toolNames, unsetCopyWithValue)
+        ? this.toolNames
+        : toolNames as List<String>?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is McpToolFilter &&
+      readOnly == other.readOnly &&
+      listsEqual(toolNames, other.toolNames);
+  @override
+  int get hashCode => Object.hash(readOnly, listHash(toolNames));
+}
+
+/// Per-tool approval policies for a remote MCP server.
+@immutable
+final class McpApprovalFilter {
+  /// Creates an approval policy. Use [never] only for trusted operations.
+  const McpApprovalFilter({this.always, this.never});
+
+  /// Calls requiring approval.
+  final McpToolFilter? always;
+
+  /// Calls that may run without approval.
+  final McpToolFilter? never;
+
+  /// Parses the two possible policy branches.
+  factory McpApprovalFilter.fromJson(Map<String, dynamic> json) {
+    if (json.keys.any((key) => key != 'always' && key != 'never')) {
+      throw const UnsupportedResponsesDiscriminator('McpApprovalFilter');
+    }
+    McpToolFilter? read(String key) => json.containsKey(key)
+        ? McpToolFilter.fromJson(
+            requireJsonObject(json[key], 'McpApprovalFilter.$key'),
+          )
+        : null;
+    return McpApprovalFilter(always: read('always'), never: read('never'));
+  }
+
+  /// Serializes the supplied branches.
+  Map<String, dynamic> toJson() => {
+    'always': ?always?.toJson(),
+    'never': ?never?.toJson(),
+  };
+
+  /// Copies this policy with optional replacements.
+  McpApprovalFilter copyWith({
+    Object? always = unsetCopyWithValue,
+    Object? never = unsetCopyWithValue,
+  }) => McpApprovalFilter(
+    always: identical(always, unsetCopyWithValue)
+        ? this.always
+        : always as McpToolFilter?,
+    never: identical(never, unsetCopyWithValue)
+        ? this.never
+        : never as McpToolFilter?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is McpApprovalFilter &&
+      always == other.always &&
+      never == other.never;
+  @override
+  int get hashCode => Object.hash(always, never);
 }
 
 /// Shell tool for command execution in a hosted or local environment.

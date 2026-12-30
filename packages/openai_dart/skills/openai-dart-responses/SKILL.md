@@ -86,6 +86,20 @@ When a model requests work, follow the bounded loop in
 [Tool calling](references/tool-calling.md). It covers both stored turns and
 stateless replay. Never treat a call's arguments as authorization.
 
+## Continue a stored conversation
+
+Use `conversation: ConversationParam.id(id)` on `CreateResponseRequest` for a
+server-managed conversation. The object form is `ConversationParam.reference(id)`.
+Use `conversationParam` to count its input tokens. Omit `previousResponseId`
+when using either form. Check `response.conversation?.id` and `response.completedAt`.
+Inspect `rawJson` when a future tool, choice or text setting has no typed value.
+
+For a trusted remote MCP server use `McpTool.allowedToolsFilter` to restrict
+names or read-only hints. Use `approvalFilter` with `McpApprovalFilter` for
+per-tool policies or keep global approval enabled. Never treat server hints
+as permission. Supply fresh credentials from the backend, review destinations
+before replay, and keep tool JSON, history and raw errors private.
+
 ## Stream previews, then commit a verified answer
 
 `textDeltas()` streams text and `collectText()` joins it. Both filter out

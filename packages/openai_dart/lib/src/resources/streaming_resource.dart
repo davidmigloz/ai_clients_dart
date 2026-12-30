@@ -6,9 +6,11 @@ import 'package:logging/logging.dart';
 
 import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
+import '../utils/diagnostic_label.dart';
 import '../utils/diagnostic_url.dart';
 import '../utils/monitoring_error_redaction.dart';
 import '../utils/private_agent_inspection_http.dart';
+import '../utils/responses_privacy.dart';
 import '../utils/speech_redaction.dart';
 import '../utils/streaming_parser.dart';
 import 'base_resource.dart';
@@ -320,6 +322,7 @@ mixin StreamingResource on ResourceBase {
 
     Timer? deadline;
     var readingBody = false;
+    var privateMcp = false;
     void cleanup({required bool abort}) {
       deadline?.cancel();
       if (abort && !nativeAbort.isCompleted) nativeAbort.complete();
@@ -330,7 +333,12 @@ mixin StreamingResource on ResourceBase {
     void finish([Object? error, StackTrace? stackTrace]) {
       if (ended) return;
       ended = true;
-      if (error != null) controller.addError(error, stackTrace);
+      if (error != null) {
+        controller.addError(
+          privateMcp ? _privateMcpError(error) : error,
+          stackTrace,
+        );
+      }
       cleanup(abort: error != null);
       unawaited(controller.close());
     }
@@ -358,9 +366,11 @@ mixin StreamingResource on ResourceBase {
         if (ended) return;
         armDeadline();
         final builtRequest = buildRequest();
+        final encoded = jsonBody?.call();
+        privateMcp = encoded != null && containsMcpTool(encoded);
         final response = await _sendStream(
           request: builtRequest,
-          jsonBody: jsonBody?.call(),
+          jsonBody: encoded,
           additionalHeaders: additionalHeaders,
           abortTrigger: nativeAbort.future,
           useDedicatedClient:
@@ -589,3 +599,13 @@ class _AbortableStreamRequest extends http.BaseRequest
     return _source.finalize();
   }
 }
+
+Object _privateMcpError(Object error) => switch (error) {
+  OpenAIException() => markPrivateDiagnostics(error),
+  FormatException() => const FormatException('Invalid MCP response stream'),
+  _ => ConnectionException(
+    message: 'MCP response stream failed',
+    cause: error,
+    redactDiagnostics: true,
+  ),
+};
