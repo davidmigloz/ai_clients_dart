@@ -2946,8 +2946,8 @@ class CustomToolInputSchema {
   /// Creates a [CustomToolInputSchema] from JSON.
   factory CustomToolInputSchema.fromJson(Map<String, dynamic> json) {
     final extraEntries = {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in json.keys)
+        if (!_knownKeys.contains(key)) key: json[key],
     };
     return CustomToolInputSchema(
       type: json['type'] as String? ?? 'object',
@@ -2964,8 +2964,8 @@ class CustomToolInputSchema {
     // Spread only undeclared keys so `extra` can never emit or override a
     // declared field.
     if (extra != null)
-      for (final entry in extra!.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in extra!.keys)
+        if (!_knownKeys.contains(key)) key: extra![key],
     'type': type,
     if (properties != null) 'properties': properties,
     if (required != null) 'required': required,
