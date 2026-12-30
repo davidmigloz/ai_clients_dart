@@ -28,7 +28,12 @@ void main() async {
         // `FallbacksParam.defaultMode()` instead to use Anthropic's recommended
         // fallback models for each refusal category.
         fallbacks: const FallbacksParam.list([
-          FallbackConfigV2(model: 'claude-opus-5'),
+          // Use the fallback model's default effort. Omit clearEffort
+          // to inherit the primary request's effort where supported.
+          FallbackConfigV2(
+            model: 'claude-opus-5',
+            outputConfig: OutputConfig(clearEffort: true),
+          ),
         ]),
       ),
       betas: const ['server-side-fallback-2026-07-01'],
