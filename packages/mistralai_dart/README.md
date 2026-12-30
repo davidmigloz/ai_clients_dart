@@ -1650,7 +1650,7 @@ print(limits.blocked.api?.reason);
 final budget = await client.billing.getBudget();
 final plan = await client.billing.getSubscription();
 print(plan.planName);
-final pool = budget.merged == true ? 'API and Vibe' : 'API';
+final pool = budget.merged ? 'API and Vibe' : 'API';
 if (budget.apiBudget.included == false) {
   print('No organization allowance for $pool');
 } else {

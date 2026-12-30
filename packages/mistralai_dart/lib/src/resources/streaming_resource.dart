@@ -439,8 +439,6 @@ mixin StreamingResource on ResourceBase {
       message = 'Unknown stream error';
     }
 
-    Logger('Mistral.HTTP').warning('Inline stream error: $message');
-
     final cleanJson = Map<String, dynamic>.from(json)
       ..remove('_event')
       ..remove('_rawData');

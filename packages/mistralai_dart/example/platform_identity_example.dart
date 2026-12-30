@@ -43,7 +43,7 @@ Future<void> main(List<String> args) async {
         final budget = await client.billing.getBudget();
         final subscription = await client.billing.getSubscription();
         print(subscription.planName);
-        final pool = budget.merged == true ? 'API and Vibe' : 'API';
+        final pool = budget.merged ? 'API and Vibe' : 'API';
         if (budget.apiBudget.included == false) {
           print('No organization allowance for $pool');
         } else {

@@ -281,7 +281,18 @@ void main() {
         'included': false,
       };
       const billing = {'api_budget': detail, 'vibe_budget': detail};
-      expect(BillingBudget.fromJson(billing).merged, isFalse);
+      final allowance = BillingBudgetDetail.fromJson(detail);
+      final direct = BillingBudget(apiBudget: allowance, vibeBudget: allowance);
+      expect(direct.merged, isFalse);
+      expect(BillingBudget.fromJson(billing), direct);
+      final shared = direct.copyWith(merged: true);
+      expect(shared.copyWith(merged: null), shared);
+      expect(shared.copyWith(merged: false), direct);
+      for (final budget in [direct, shared]) {
+        final replay = BillingBudget.fromJson(budget.toJson());
+        expect(replay, budget);
+        expect(replay.hashCode, budget.hashCode);
+      }
       expect(
         BillingBudget.fromJson(const {
           ...billing,

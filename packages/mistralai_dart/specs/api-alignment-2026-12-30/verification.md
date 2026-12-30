@@ -74,7 +74,7 @@ acknowledged, including the seven alternatives above. See the [earlier
 family ledger](../api-alignment-2026-12-25/verification.md#schema-and-skip-decisions)
 and per-key manifest notes. The changed selection of 45 covers 29 prior
 mappings and 16 additions. Both scopes pass. Changed implementation has
-10 warnings and 32 infos. Full has 66 warnings and 411 infos.
+10 warnings and 33 infos. Full has 66 warnings and 412 infos.
 
 The nine new summary warnings concern diagnostic strings on the two model
 cards, AuthenticationConfiguration, evaluation record filters, both
@@ -84,7 +84,10 @@ data. The previous Document finding changed its field list.
 ValidationErrorDetail.loc accepts integer indices and string keys, checked
 on decode. Other new infos are open creator, process code, limit target
 and status strings, shared seat windows, and defaults for merged, creator,
-validation object and progress counters. LimitTarget no longer references
+validation object and progress counters. Both GetBudgetResponse and
+AdminSeatBudgetsOut default merged to false when omitted. Explicit null
+is invalid. Direct construction, copying and JSON replay agree.
+LimitTarget no longer references
 the audit enum. Old connector equality warnings miss _resolvedAuthMethods
 in both equality and hashing. No export or documentation errors.
 

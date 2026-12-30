@@ -8,11 +8,11 @@ import 'spending_limits.dart';
 @immutable
 class BillingBudget {
   /// Whether the budgets share a spending pool.
-  final bool? merged;
+  final bool merged;
 
   /// Creates a [BillingBudget].
   const BillingBudget({
-    this.merged,
+    this.merged = false,
     required this.apiBudget,
     required this.vibeBudget,
   });
@@ -44,18 +44,18 @@ class BillingBudget {
 
   /// Serializes this model.
   Map<String, dynamic> toJson() => {
-    'merged': ?merged,
+    'merged': merged,
     'api_budget': apiBudget.toJson(),
     'vibe_budget': vibeBudget.toJson(),
   };
 
   /// Creates a copy with the given fields replaced.
   BillingBudget copyWith({
-    Object? merged = unsetCopyWithValue,
+    bool? merged,
     BillingBudgetDetail? apiBudget,
     BillingBudgetDetail? vibeBudget,
   }) => BillingBudget(
-    merged: merged == unsetCopyWithValue ? this.merged : merged as bool?,
+    merged: merged ?? this.merged,
     apiBudget: apiBudget ?? this.apiBudget,
     vibeBudget: vibeBudget ?? this.vibeBudget,
   );

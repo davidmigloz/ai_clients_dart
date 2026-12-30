@@ -69,8 +69,8 @@ Update stored JSON expectations for empty OCR image arrays and required
 nullable keys in OCR, observability and current library documents.
 Legacy seat IDs and group descriptions can still be null. Trigger and
 webhook creators default to user on older responses. Serializing those
-responses adds `creator_type`. Historical Admin seat summaries similarly
-serialize `merged: false` when the field was absent.
+responses adds `creator_type`. Historical Admin seat summaries and
+`BillingBudget` serialize `merged: false` when the field was absent.
 
 ### Other changes since 9.0.0
 
