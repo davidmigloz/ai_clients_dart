@@ -3251,26 +3251,25 @@ class AdditionalToolsItemParam extends Item {
 
   /// Creates an [AdditionalToolsItemParam] from JSON.
   factory AdditionalToolsItemParam.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
-    if (type != 'additional_tools') {
-      throw FormatException('Expected type "additional_tools", got "$type"');
+    const context = 'AdditionalToolsItemParam';
+    if (json['type'] != 'additional_tools') {
+      throw const FormatException('$context.type: expected additional_tools');
     }
-    // Only the `developer` role is supported (spec const). Reject other values
-    // when present rather than silently normalizing them on re-serialization.
-    final role = json['role'] as String?;
-    if (role != null && role != 'developer') {
-      throw FormatException(
-        'Expected "additional_tools" role "developer", got "$role"',
-      );
+    // Historical records may omit the fixed role. Never turn a conflicting
+    // value or an explicit null into a developer message.
+    if (json.containsKey('role') && json['role'] != 'developer') {
+      throw const FormatException('$context.role: expected developer');
     }
     return AdditionalToolsItemParam(
-      id: json['id'] as String?,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
-          : null,
-      tools: (json['tools'] as List)
-          .map((e) => ResponseTool.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      id: json['id'] == null
+          ? null
+          : requireJsonString(json['id'], '$context.id'),
+      agent: toolSearchJsonAgent(json, context, nullable: true),
+      tools: responseRows(
+        json['tools'],
+        '$context.tools',
+        ResponseTool.fromJson,
+      ),
     );
   }
 

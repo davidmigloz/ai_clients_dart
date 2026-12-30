@@ -223,4 +223,49 @@ void main() {
       throwsFormatException,
     );
   });
+  test('additional tools reject malformed input before projection', () {
+    for (final patch in <Map<String, dynamic>>[
+      {'role': null},
+      {'role': 2},
+      {'role': 'private'},
+      {'tools': null},
+      {
+        'tools': [null],
+      },
+      {
+        'tools': [
+          {'type': 'function', 'name': 42},
+        ],
+      },
+      {'id': false},
+      {
+        'agent': {'agent_name': null},
+      },
+    ]) {
+      final wire = <String, dynamic>{
+        'type': 'additional_tools',
+        'role': 'developer',
+        'tools': <dynamic>[],
+        ...patch,
+      };
+      expect(
+        () => Item.fromJson(wire),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'context',
+            allOf(
+              contains('AdditionalToolsItemParam.${patch.keys.single}'),
+              isNot(contains('private')),
+            ),
+          ),
+        ),
+      );
+    }
+    expect(
+      () =>
+          AdditionalToolsItemParam.fromJson(const {'type': 'additional_tools'}),
+      throwsFormatException,
+    );
+  });
 }

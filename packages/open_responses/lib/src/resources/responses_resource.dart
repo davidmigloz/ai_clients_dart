@@ -80,7 +80,9 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       // summary names keep the spelling in the provider's JSON payload.
       final eventType =
           payload is String &&
-              (header == 'message' || _sameSummary(header, payload))
+              (header == '' ||
+                  header == 'message' ||
+                  _sameSummary(header, payload))
           ? payload
           : header ?? payload as String?;
       if (eventType != null) cleaned['type'] = eventType;

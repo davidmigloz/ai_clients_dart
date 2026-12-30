@@ -30,7 +30,7 @@ void main() {
       final alternate = tag.contains('_text')
           ? tag.replaceFirst('_text', '')
           : tag.replaceFirst('summary.', 'summary_text.');
-      for (final header in [tag, 'message', alternate, null]) {
+      for (final header in [tag, '', 'message', alternate, null]) {
         if (header != null) body.writeln('event: $header');
         body
           ..writeln('data: ${jsonEncode(event)}')

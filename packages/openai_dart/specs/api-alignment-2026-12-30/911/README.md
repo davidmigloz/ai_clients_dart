@@ -66,6 +66,8 @@ This checks existing diagnostics without promoting another snapshot.
   Reading history still permits them. Top-level and replayed functions carry
   the required nullable parameters and strict fields. Namespace members
   retain omission. Historical missing additional_tools.role defaults to developer.
+  Explicit null or conflicting roles and malformed tools fail with a
+  contextual FormatException before request projection.
 - [#915](https://github.com/davidmigloz/ai_clients_dart/issues/915)
   covers malformed computer actions. CoordParam requires integer x and y.
   Modifier arrays require strings. Direct, Item and OutputItem fixtures
