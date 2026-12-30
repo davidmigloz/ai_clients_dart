@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// A server-side conversation that stores messages for the Responses API.
 ///
@@ -27,6 +28,9 @@ import '../common/equality_helpers.dart';
 /// ```
 @immutable
 class Conversation {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The unique identifier for the conversation.
   final String id;
 
@@ -44,6 +48,7 @@ class Conversation {
 
   /// Creates a [Conversation].
   const Conversation({
+    this.rawJson = const {},
     required this.id,
     this.object = 'conversation',
     required this.createdAt,
@@ -53,17 +58,17 @@ class Conversation {
   /// Creates a [Conversation] from JSON.
   factory Conversation.fromJson(Map<String, dynamic> json) {
     return Conversation(
-      id: json['id'] as String,
-      object: json['object'] as String? ?? 'conversation',
-      createdAt: json['created_at'] as int,
-      metadata: (json['metadata'] as Map<String, dynamic>?)?.map(
-        (k, v) => MapEntry(k, v as String),
-      ),
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'Conversation.id'),
+      object: responseObject(json, 'conversation', 'Conversation'),
+      createdAt: requireJsonInt(json['created_at'], 'Conversation.created_at'),
+      metadata: responseMetadata(json['metadata']),
     );
   }
 
   /// Converts this conversation to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'created_at': createdAt,

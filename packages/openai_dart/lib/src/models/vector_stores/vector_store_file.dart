@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// A file in a vector store.
 ///
@@ -127,8 +128,12 @@ class VectorStoreFile {
 /// A list of vector store files.
 @immutable
 class VectorStoreFileList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [VectorStoreFileList].
   const VectorStoreFileList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -139,13 +144,26 @@ class VectorStoreFileList {
   /// Creates a [VectorStoreFileList] from JSON.
   factory VectorStoreFileList.fromJson(Map<String, dynamic> json) {
     return VectorStoreFileList(
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => VectorStoreFile.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'list', 'VectorStoreFileList'),
+      data: responseRows(
+        json['data'],
+        'VectorStoreFileList.data',
+        VectorStoreFile.fromJson,
+      ),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'VectorStoreFileList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'VectorStoreFileList',
+        nullable: true,
+      ),
+      hasMore: responseHasMore(json, 'VectorStoreFileList'),
     );
   }
 
@@ -166,10 +184,11 @@ class VectorStoreFileList {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'data': data.map((f) => f.toJson()).toList(),
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
     'has_more': hasMore,
   };
 

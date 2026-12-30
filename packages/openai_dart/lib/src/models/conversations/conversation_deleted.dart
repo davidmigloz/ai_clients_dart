@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/json_helpers.dart';
+
 /// The result of deleting a conversation.
 ///
 /// ## Example
@@ -12,6 +14,9 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 class ConversationDeletedResource {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The ID of the deleted conversation.
   final String id;
 
@@ -23,6 +28,7 @@ class ConversationDeletedResource {
 
   /// Creates a [ConversationDeletedResource].
   const ConversationDeletedResource({
+    this.rawJson = const {},
     required this.id,
     required this.deleted,
     this.object = 'conversation.deleted',
@@ -31,14 +37,23 @@ class ConversationDeletedResource {
   /// Creates a [ConversationDeletedResource] from JSON.
   factory ConversationDeletedResource.fromJson(Map<String, dynamic> json) {
     return ConversationDeletedResource(
-      id: json['id'] as String,
-      deleted: json['deleted'] as bool,
-      object: json['object'] as String? ?? 'conversation.deleted',
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'ConversationDeletedResource.id'),
+      deleted: requireJsonBool(
+        json['deleted'],
+        'ConversationDeletedResource.deleted',
+      ),
+      object: responseObject(
+        json,
+        'conversation.deleted',
+        'ConversationDeletedResource',
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'deleted': deleted,
     'object': object,

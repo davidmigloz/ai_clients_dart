@@ -1,3 +1,4 @@
+import '../common/json_helpers.dart';
 import 'agent_json_helpers.dart';
 
 /// Write options for an Agent memory or history store.
@@ -62,8 +63,12 @@ final class AgentStoreRequest extends AgentJsonModel {
 
 /// A memory or history store associated with a project.
 final class AgentStore extends AgentJsonModel {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a detached store record.
   AgentStore({
+    this.rawJson = const {},
     required this.id,
     required this.createdAt,
     required this.name,
@@ -88,21 +93,21 @@ final class AgentStore extends AgentJsonModel {
       throw const FormatException('AgentStore.metadata is required');
     }
     return AgentStore(
+      rawJson: freezeJsonObject(json),
       id: requireAgentString(json['id'], 'AgentStore.id'),
       createdAt: requireAgentInt(json['created_at'], 'AgentStore.created_at'),
       name: _requiredNullableString(json, 'name', 'AgentStore'),
-      metadata: json['metadata'] == null
-          ? null
-          : requireAgentStringMap(json['metadata'], 'AgentStore.metadata'),
+      metadata: responseMetadata(json['metadata']),
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'created_at': createdAt,
     'name': name,
-    'metadata': metadata,
+    if (rawJson.isEmpty || metadata != null) 'metadata': metadata,
   };
 }
 
@@ -133,7 +138,7 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
     return AgentStorePage<T>(
       data: _readList(json['data'], 'AgentStorePage.data', read),
       next: _requiredNullableString(json, 'next', 'AgentStorePage'),
-      hasMore: requireAgentBool(json['has_more'], 'AgentStorePage.has_more'),
+      hasMore: responseHasMore(json, 'AgentStorePage', cursor: 'next'),
     );
   }
 

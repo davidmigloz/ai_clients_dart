@@ -112,3 +112,65 @@ DateTime? dateTimeFromUnixSeconds(int? seconds) {
   if (seconds == null || seconds < -limit || seconds > limit) return null;
   return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
 }
+
+/// Validates an endpoint-specific discriminator, allowing omission only.
+String responseObject(
+  Map<String, dynamic> json,
+  String expected,
+  String model,
+) {
+  if (json.containsKey('object') && json['object'] != expected) {
+    throw FormatException('$model.object: expected $expected');
+  }
+  return expected;
+}
+
+/// Reads a required boolean without assuming a terminal page on failure.
+bool requireJsonBool(Object? value, String field) {
+  if (value is! bool) throw FormatException('$field: expected a boolean');
+  return value;
+}
+
+/// Decodes every entry and retains the index of a malformed row.
+List<T> responseRows<T>(
+  Object? value,
+  String field,
+  T Function(Map<String, dynamic>) read,
+) {
+  if (value is! List) throw FormatException('$field: expected a list');
+  T row(int index) {
+    try {
+      return read(requireJsonObject(value[index], 'row'));
+    } on FormatException catch (e) {
+      throw FormatException('$field[$index]: ${e.message}');
+    } on TypeError {
+      throw FormatException('$field[$index]: malformed row');
+    }
+  }
+
+  return List<T>.unmodifiable(Iterable<T>.generate(value.length, row));
+}
+
+/// Forward pagination requires a usable continuation when more rows exist.
+bool responseHasMore(
+  Map<String, dynamic> json,
+  String model, {
+  String cursor = 'last_id',
+}) {
+  final more = requireJsonBool(json['has_more'], '$model.has_more');
+  final token = optionalJsonString(json, cursor, model, nullable: true);
+  if (more && (token == null || token.trim().isEmpty)) {
+    throw FormatException('$model.$cursor: required when has_more is true');
+  }
+  return more;
+}
+
+/// Reads descriptive metadata without forcing a cast on later access.
+Map<String, String>? responseMetadata(Object? value) {
+  if (value is! Map ||
+      !value.keys.every((k) => k is String) ||
+      !value.values.every((v) => v is String)) {
+    return null;
+  }
+  return Map<String, String>.unmodifiable(value);
+}

@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// A vector store for semantic file search.
 ///
@@ -10,8 +11,12 @@ import '../common/equality_helpers.dart';
 /// with Responses file search.
 @immutable
 class VectorStore {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [VectorStore].
   const VectorStore({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.createdAt,
@@ -29,32 +34,38 @@ class VectorStore {
 
   /// Creates a [VectorStore] from JSON.
   factory VectorStore.fromJson(Map<String, dynamic> json) {
-    if (json['object'] != 'vector_store') {
-      throw const FormatException('Unexpected vector store object');
-    }
     return VectorStore(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      createdAt: json['created_at'] as int,
-      name: json['name'] as String?,
-      usageBytes: json['usage_bytes'] as int,
-      fileCounts: VectorStoreFileCounts.fromJson(
-        json['file_counts'] as Map<String, dynamic>,
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'VectorStore.id'),
+      object: responseObject(json, 'vector_store', 'VectorStore'),
+      createdAt: requireJsonInt(json['created_at'], 'VectorStore.created_at'),
+      name: json['name'] is String ? json['name'] as String? : null,
+      usageBytes: requireJsonInt(
+        json['usage_bytes'],
+        'VectorStore.usage_bytes',
       ),
-      status: VectorStoreStatus.fromJson(json['status'] as String),
+      fileCounts: VectorStoreFileCounts.fromJson(
+        requireJsonObject(json['file_counts'], 'VectorStore.file_counts'),
+      ),
+      status: VectorStoreStatus.fromJson(
+        requireJsonString(json['status'], 'VectorStore.status'),
+      ),
       expiresAfter: json['expires_after'] != null
           ? ExpirationPolicy.fromJson(
-              json['expires_after'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['expires_after'],
+                'VectorStore.expires_after',
+              ),
             )
           : null,
-      expiresAt: json['expires_at'] as int?,
-      lastActiveAt: json['last_active_at'] as int?,
+      expiresAt: json['expires_at'] is int ? json['expires_at'] as int : null,
+      lastActiveAt: json['last_active_at'] is int
+          ? json['last_active_at'] as int
+          : null,
       metadataWasNull: json.containsKey('metadata') && json['metadata'] == null,
       expiresAtWasNull:
           json.containsKey('expires_at') && json['expires_at'] == null,
-      metadata:
-          (json['metadata'] as Map<String, dynamic>?)?.cast<String, String>() ??
-          {},
+      metadata: responseMetadata(json['metadata']) ?? const {},
     );
   }
 
@@ -102,17 +113,21 @@ class VectorStore {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'created_at': createdAt,
-    'name': name,
+    'name': ?name,
     'usage_bytes': usageBytes,
     'file_counts': fileCounts.toJson(),
-    'status': status.toJson(),
+    'status': status == VectorStoreStatus.unknown
+        ? rawJson['status'] ?? status.toJson()
+        : status.toJson(),
     if (expiresAfter != null) 'expires_after': expiresAfter!.toJson(),
-    if (expiresAt != null || expiresAtWasNull) 'expires_at': expiresAt,
-    'last_active_at': lastActiveAt,
-    'metadata': metadataWasNull && metadata.isEmpty ? null : metadata,
+    if (expiresAt != null || expiresAtWasNull) 'expires_at': ?expiresAt,
+    'last_active_at': ?lastActiveAt,
+    if (rawJson.isEmpty || metadata.isNotEmpty)
+      'metadata': metadataWasNull && metadata.isEmpty ? null : metadata,
   };
 
   @override
@@ -132,8 +147,12 @@ class VectorStore {
 /// A list of vector stores.
 @immutable
 class VectorStoreList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [VectorStoreList].
   const VectorStoreList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -144,13 +163,26 @@ class VectorStoreList {
   /// Creates a [VectorStoreList] from JSON.
   factory VectorStoreList.fromJson(Map<String, dynamic> json) {
     return VectorStoreList(
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => VectorStore.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'list', 'VectorStoreList'),
+      data: responseRows(
+        json['data'],
+        'VectorStoreList.data',
+        VectorStore.fromJson,
+      ),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'VectorStoreList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'VectorStoreList',
+        nullable: true,
+      ),
+      hasMore: responseHasMore(json, 'VectorStoreList'),
     );
   }
 
@@ -171,10 +203,11 @@ class VectorStoreList {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'data': data.map((v) => v.toJson()).toList(),
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
     'has_more': hasMore,
   };
 
@@ -420,8 +453,12 @@ class DeleteVectorStoreResponse {
 /// File counts by status in a vector store.
 @immutable
 class VectorStoreFileCounts {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [VectorStoreFileCounts].
   const VectorStoreFileCounts({
+    this.rawJson = const {},
     required this.inProgress,
     required this.completed,
     required this.failed,
@@ -432,11 +469,21 @@ class VectorStoreFileCounts {
   /// Creates a [VectorStoreFileCounts] from JSON.
   factory VectorStoreFileCounts.fromJson(Map<String, dynamic> json) {
     return VectorStoreFileCounts(
-      inProgress: json['in_progress'] as int,
-      completed: json['completed'] as int,
-      failed: json['failed'] as int,
-      cancelled: json['cancelled'] as int,
-      total: json['total'] as int,
+      rawJson: freezeJsonObject(json),
+      inProgress: requireJsonInt(
+        json['in_progress'],
+        'VectorStoreFileCounts.in_progress',
+      ),
+      completed: requireJsonInt(
+        json['completed'],
+        'VectorStoreFileCounts.completed',
+      ),
+      failed: requireJsonInt(json['failed'], 'VectorStoreFileCounts.failed'),
+      cancelled: requireJsonInt(
+        json['cancelled'],
+        'VectorStoreFileCounts.cancelled',
+      ),
+      total: requireJsonInt(json['total'], 'VectorStoreFileCounts.total'),
     );
   }
 
@@ -457,6 +504,7 @@ class VectorStoreFileCounts {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'in_progress': inProgress,
     'completed': completed,
     'failed': failed,
@@ -487,16 +535,16 @@ enum VectorStoreStatus {
   completed._('completed'),
 
   /// The vector store expired.
-  expired._('expired');
+  expired._('expired'),
+
+  /// Unrecognized provider value retained on the store.
+  unknown._('unknown');
 
   const VectorStoreStatus._(this._value);
 
   /// Creates from JSON string.
   factory VectorStoreStatus.fromJson(String json) {
-    return values.firstWhere(
-      (e) => e._value == json,
-      orElse: () => throw FormatException('Unknown status: $json'),
-    );
+    return values.firstWhere((e) => e._value == json, orElse: () => unknown);
   }
 
   final String _value;

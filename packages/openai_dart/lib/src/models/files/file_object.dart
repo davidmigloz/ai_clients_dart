@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// A file that has been uploaded to OpenAI.
 ///
@@ -17,8 +18,12 @@ import '../common/equality_helpers.dart';
 /// ```
 @immutable
 class FileObject {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [FileObject].
   const FileObject({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.bytes,
@@ -39,17 +44,26 @@ class FileObject {
       throw const FormatException('File size is required but may be null');
     }
     return FileObject(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      bytes: json['bytes'] as int?,
-      createdAt: json['created_at'] as int,
-      filename: json['filename'] as String,
-      purpose: FilePurpose.fromJson(json['purpose'] as String),
-      status: json['status'] != null
-          ? FileStatus.fromJson(json['status'] as String)
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'FileObject.id'),
+      object: responseObject(json, 'file', 'FileObject'),
+      bytes: json['bytes'] == null
+          ? null
+          : requireJsonInt(json['bytes'], 'FileObject.bytes'),
+      createdAt: requireJsonInt(json['created_at'], 'FileObject.created_at'),
+      filename: requireJsonString(json['filename'], 'FileObject.filename'),
+      purpose: FilePurpose.fromJson(
+        requireJsonString(json['purpose'], 'FileObject.purpose'),
+      ),
+      status: json['status'] is String
+          ? FileStatus.values
+                .where((v) => v.toJson() == json['status'])
+                .firstOrNull
           : null,
-      statusDetails: json['status_details'] as String?,
-      expiresAt: json['expires_at'] as int?,
+      statusDetails: json['status_details'] is String
+          ? json['status_details'] as String?
+          : null,
+      expiresAt: json['expires_at'] is int ? json['expires_at'] as int? : null,
     );
   }
 
@@ -91,6 +105,7 @@ class FileObject {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'bytes': bytes,
@@ -117,8 +132,12 @@ class FileObject {
 /// A list of files.
 @immutable
 class FileList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [FileList].
   const FileList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -129,13 +148,14 @@ class FileList {
   /// Creates a [FileList] from JSON.
   factory FileList.fromJson(Map<String, dynamic> json) {
     return FileList(
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool?,
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => FileObject.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      rawJson: freezeJsonObject(json),
+      firstId: optionalJsonString(json, 'first_id', 'FileList', nullable: true),
+      lastId: optionalJsonString(json, 'last_id', 'FileList', nullable: true),
+      hasMore: json.containsKey('has_more')
+          ? responseHasMore(json, 'FileList')
+          : null,
+      object: responseObject(json, 'list', 'FileList'),
+      data: responseRows(json['data'], 'FileList.data', FileObject.fromJson),
     );
   }
 
@@ -165,6 +185,7 @@ class FileList {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'first_id': ?firstId,
     'last_id': ?lastId,

@@ -31,7 +31,7 @@ void main() {
       );
     });
 
-    test('excludes typed values and optional nulls from extra metadata', () {
+    test('retains explicit null metadata alongside extensions', () {
       final model = Model.fromJson(const {
         'id': 'custom',
         'created': 0,
@@ -39,11 +39,12 @@ void main() {
         'shutdown_date': '2027-02-10',
         'extra': null,
       });
-      expect(model.additionalProperties, {'extra': null});
+      expect(model.additionalProperties, {'owned_by': null, 'extra': null});
       expect(model.toJson(), {
         'id': 'custom',
         'object': 'model',
         'created': 0,
+        'owned_by': null,
         'shutdown_date': '2027-02-10',
         'extra': null,
       });
@@ -97,7 +98,7 @@ void main() {
       expect(announced.shutdownDate, '2027-02-10');
       expect(announced.toJson()['shutdown_date'], '2027-02-10');
       expect(unannounced.shutdownDate, isNull);
-      expect(unannounced.toJson(), isNot(contains('shutdown_date')));
+      expect(unannounced.toJson(), containsPair('shutdown_date', null));
       expect(announced, unannounced);
       expect(announced.hashCode, unannounced.hashCode);
     });

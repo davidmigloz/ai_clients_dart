@@ -842,6 +842,9 @@ String _cacheOptionsSummary(PromptCacheOptions? value) => value == null
 /// A list of responses with pagination.
 @immutable
 class ResponseList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The list of responses.
   final List<Response> data;
 
@@ -859,6 +862,7 @@ class ResponseList {
 
   /// Creates a [ResponseList].
   const ResponseList({
+    this.rawJson = const {},
     required this.data,
     required this.object,
     required this.hasMore,
@@ -869,23 +873,33 @@ class ResponseList {
   /// Creates a [ResponseList] from JSON.
   factory ResponseList.fromJson(Map<String, dynamic> json) {
     return ResponseList(
-      data: (json['data'] as List)
-          .map((e) => Response.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      object: json['object'] as String,
-      hasMore: json['has_more'] as bool,
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
+      rawJson: freezeJsonObject(json),
+      data: responseRows(json['data'], 'ResponseList.data', Response.fromJson),
+      object: responseObject(json, 'list', 'ResponseList'),
+      hasMore: responseHasMore(json, 'ResponseList'),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'ResponseList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'ResponseList',
+        nullable: true,
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'data': data.map((e) => e.toJson()).toList(),
     'object': object,
     'has_more': hasMore,
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
   };
 
   @override

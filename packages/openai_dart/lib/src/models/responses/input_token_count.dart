@@ -1,10 +1,15 @@
 import 'package:meta/meta.dart';
 
+import '../common/json_helpers.dart';
+
 /// Response from the input tokens count endpoint.
 ///
 /// This allows you to calculate token usage before actually sending a request.
 @immutable
 class InputTokenCountResponse {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The number of input tokens.
   final int inputTokens;
 
@@ -13,6 +18,7 @@ class InputTokenCountResponse {
 
   /// Creates an [InputTokenCountResponse].
   const InputTokenCountResponse({
+    this.rawJson = const {},
     required this.inputTokens,
     this.object = 'response.input_tokens',
   });
@@ -20,13 +26,22 @@ class InputTokenCountResponse {
   /// Creates an [InputTokenCountResponse] from JSON.
   factory InputTokenCountResponse.fromJson(Map<String, dynamic> json) {
     return InputTokenCountResponse(
-      inputTokens: json['input_tokens'] as int,
-      object: json['object'] as String? ?? 'response.input_tokens',
+      rawJson: freezeJsonObject(json),
+      inputTokens: requireJsonInt(
+        json['input_tokens'],
+        'InputTokenCountResponse.input_tokens',
+      ),
+      object: responseObject(
+        json,
+        'response.input_tokens',
+        'InputTokenCountResponse',
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'input_tokens': inputTokens,
     'object': object,
   };

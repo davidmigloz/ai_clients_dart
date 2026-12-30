@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../models/skills/skills.dart';
+import '../utils/file_segment.dart';
 import 'base_resource.dart';
 
 /// Resource for Skills API operations.
@@ -69,15 +70,7 @@ class SkillsResource extends ResourceBase {
     }
     final url = requestBuilder.buildUrl(_endpoint);
     final request = http.MultipartRequest('POST', url);
-    for (final file in files) {
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'files',
-          file.bytes,
-          filename: file.filename,
-        ),
-      );
-    }
+    _addFiles(request, files);
     request.headers.addAll(requestBuilder.buildMultipartHeaders());
 
     final response = await interceptorChain.execute(
@@ -91,7 +84,7 @@ class SkillsResource extends ResourceBase {
   /// Retrieves a skill by ID.
   Future<Skill> retrieve(String skillId, {Future<void>? abortTrigger}) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$skillId');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(skillId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -108,7 +101,7 @@ class SkillsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$skillId');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(skillId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)
@@ -126,7 +119,7 @@ class SkillsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$skillId');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(skillId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -144,7 +137,9 @@ class SkillsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$skillId/content');
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(skillId)}/content',
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -181,7 +176,7 @@ class SkillVersionsResource extends ResourceBase {
     if (after != null) queryParams['after'] = after;
 
     final url = requestBuilder.buildUrl(
-      '/skills/$skillId/versions',
+      '/skills/${fileSegment(skillId)}/versions',
       queryParams: queryParams.isNotEmpty ? queryParams : null,
     );
     final headers = requestBuilder.buildHeaders();
@@ -208,17 +203,11 @@ class SkillVersionsResource extends ResourceBase {
         'At least one file is required to create a skill version',
       );
     }
-    final url = requestBuilder.buildUrl('/skills/$skillId/versions');
+    final url = requestBuilder.buildUrl(
+      '/skills/${fileSegment(skillId)}/versions',
+    );
     final request = http.MultipartRequest('POST', url);
-    for (final file in files) {
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'files',
-          file.bytes,
-          filename: file.filename,
-        ),
-      );
-    }
+    _addFiles(request, files);
     if (isDefault != null) {
       request.fields['default'] = isDefault.toString();
     }
@@ -239,7 +228,9 @@ class SkillVersionsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('/skills/$skillId/versions/$version');
+    final url = requestBuilder.buildUrl(
+      '/skills/${fileSegment(skillId)}/versions/${fileSegment(version)}',
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -258,7 +249,9 @@ class SkillVersionsResource extends ResourceBase {
     Future<void>? abortTrigger,
   }) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('/skills/$skillId/versions/$version');
+    final url = requestBuilder.buildUrl(
+      '/skills/${fileSegment(skillId)}/versions/${fileSegment(version)}',
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('DELETE', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(
@@ -278,7 +271,7 @@ class SkillVersionsResource extends ResourceBase {
   }) async {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl(
-      '/skills/$skillId/versions/$version/content',
+      '/skills/${fileSegment(skillId)}/versions/${fileSegment(version)}/content',
     );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
@@ -287,5 +280,23 @@ class SkillVersionsResource extends ResourceBase {
       abortTrigger: abortTrigger,
     );
     return response.bodyBytes;
+  }
+}
+
+void _addFiles(http.MultipartRequest request, List<SkillUploadFile> files) {
+  if (files.length > 500) throw ArgumentError('At most 500 files are allowed');
+  final archive =
+      files.length == 1 && files.single.filename.toLowerCase().endsWith('.zip');
+  for (final file in files) {
+    if (file.bytes.any((b) => b < 0 || b > 255)) {
+      throw ArgumentError('Invalid skill file byte');
+    }
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        archive ? 'files' : 'files[]',
+        Uint8List.fromList(file.bytes),
+        filename: file.filename,
+      ),
+    );
   }
 }
