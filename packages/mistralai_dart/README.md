@@ -1152,7 +1152,7 @@ final doc = await client.libraries.documents.upload(
 );
 
 final docs = await client.libraries.documents.list(libraryId: library.id);
-print(docs.data.firstOrNull?.processingStatus);
+print(docs.data.firstOrNull?.processStatus);
 
 // Once the document is processed, use the library with Chat Completions.
 final response = await client.chat.create(
@@ -1786,7 +1786,7 @@ usage. A spending limit applies to a subject for a specified window.
 final limits = await admin.spending.listLimits(scope: 'workspace');
 for (final limit in limits.limits) {
   final spend = await admin.spending.getSpend(limitId: limit.id);
-  print('${spend.used} ${spend.currency}');
+  if (spend.used case final used?) print('$used ${spend.currency}');
 }
 ```
 
@@ -1795,8 +1795,10 @@ Use `admin.users.createSingle` for one profile. Pass `nextCursor` from
 be null. Workspace keys can permanently revoke themselves through
 `client.apiKeys.selfRevoke()`. Avoid using that client after revocation.
 
-Use `admin.usage` to read monthly usage and pricing, query grouped usage, and
-manage spend limits. Admin audit logs support filtering with `actorServiceAccountId` and
+Use `admin.usage` to read monthly usage and pricing and query grouped usage.
+Use `admin.spending.getCap()` and `updateCap` for the monthly cap. The
+older `/v1/admin/spend-limit` route retires on March 31, 2027.
+Admin audit logs support filtering with `actorServiceAccountId` and
 `actorApiKeyId`. The v1 audit endpoint is deprecated. Timestamp paging can
 repeat or omit simultaneous events. Use it for samples only. The v2 cursor
 contract has not been published. Admin API keys can list, create, and delete workspace keys.

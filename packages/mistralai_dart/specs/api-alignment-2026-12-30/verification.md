@@ -113,3 +113,50 @@ with typed placeholders for app inputs. Wrapper-only unused declarations
 and the intentional deprecated v1 audit call remain. The tracker records
 final revision results, shared checks, package dry run, exact independent
 review heads, minimum SDK and main CI. No integration calls or release.
+
+## Retirement check for #892
+
+At the December 30 pin eleven operations carry deprecated=true. The
+[public document](../openapi.json) gives two deprecation dates and
+four sunsets, counting the cap read and write separately. Other dates,
+including separate announcement dates, are unspecified by these entries.
+Recheck at each source refresh and before removing any compatibility path.
+
+| Affected operation | Current behavior and offline evidence |
+| --- | --- |
+| GET and POST /v1/admin/spend-limit | Retire March 31, 2027. Keep both organization routes for old clients. Use spending.getCap and updateCap on /v1/admin/spending-cap. See admin_usage_wire and december_platform. This is separate from the historical Workspace setting in the plan. |
+| GET /v1/admin/audit-logs | Warn about timestamp boundaries. See #882 and admin_usage_wire. |
+| POST /v1/admin/user-groups/provision-workspace | Use groups.assignWorkspace and updateWorkspaceAssignment with role names. No old helper. See admin_directory_wire. |
+| GET /v1/agents | Keep list for offset reads. Use listPages for sharing and cursors. See resources/agents/agents_resource. |
+| GET /v1/audio/voices | Deprecated September 7, 2026. Retires March 31, 2027. Use search. See resources/audio/voxtral_http. |
+| DELETE /v1/audio/sessions/{session_id} | Deprecated December 1, 2026. Retires June 1, 2027. Close uses POST to the close subresource. See voice_agents. |
+| POST /v1/connectors/{connector_id_or_name}/tools/{tool_name}/call | Retain direct invocation for compatibility. Prefer a tool declaration when the model should call the connector. See resources/connectors/connectors_resource. |
+| PUT library and PUT library document | Keep both legacy calls. Use updatePartial on each resource for PATCH. See resources/libraries/libraries_wire. |
+| POST workflow registration execute | Prefer workflows.core on current deployments. See resources/workflows/workflows_alignment. |
+
+The five deprecated query parameters remain serializable. Check users.page
+in admin_directory_wire, libraries.page and filterOwnedByMe in
+resources/libraries/libraries_resource, document filtersAttributes in
+resources/libraries/libraries_wire and workflow activeOnly in
+resources/workflows/workflows_resource. Use the replacements in MIGRATION.md.
+
+For the 87 deprecated properties across 48 schemas, retain the previous
+inventory's per-schema codecs and historical reads. The flags cover
+individual wire properties, including fields required for decoding.
+They do not give a removal date. New callers should use these alternatives.
+
+- Admin directory and invitation role lists replace singular roles.
+  Read paged memberships and group roles. Capture plaintext keys only on
+  creation. Use target, window spend and inclusion as described above.
+- Ignore prediction for Chat and Agent completions. Omit contextual speech
+  history and per-call connector authorization. Avoid inferring credential
+  availability from legacy preference, preset or default fields.
+- Prefer explicit names, descriptions and current sharing targets over
+  generated Library fields, chunk settings, old member counts and
+  organization identifiers. Avoid relying on document hashes. Read process_status, the processing
+  error code and total tokens in place of legacy document status and
+  component token counts. Use next_page_token for library pages.
+- Read locations and last_heartbeat, use deployment_name for execution
+  and scheduling, and use current build fields and repository_url for
+  workers. Use error_count for failures. The old retry rate is a sentinel.
+  Avoid relying on runtime_principal_type or webhook event_type_path.

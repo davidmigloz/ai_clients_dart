@@ -105,6 +105,8 @@ void main() {
       };
       final cap = await spending.getCap();
       expect(SpendingCap.fromJson(cap.toJson()), cap.copyWith());
+      expect(calls.last.body, isEmpty);
+      expect(calls.last.url.queryParameters, isEmpty);
       await spending.updateCap(
         request: const UpdateSpendingCapRequest(amount: 100),
       );

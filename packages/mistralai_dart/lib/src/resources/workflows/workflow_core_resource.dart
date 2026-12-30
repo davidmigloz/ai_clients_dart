@@ -108,7 +108,7 @@ class WorkflowCoreResource extends ResourceBase {
     String? order,
     String? cursor,
     int? limit,
-    bool? activeOnly,
+    @Deprecated('Use deploymentStatus instead.') bool? activeOnly,
     String? search,
   }) async {
     ensureNotClosed?.call();

@@ -37,9 +37,12 @@ Future<void> main(List<String> args) async {
       final page = await admin.spending.listLimits(pageSize: 10);
       stdout.writeln('Organization spending limits: ${page.total}');
       for (final limit in page.limits) {
-        stdout.writeln(
-          '${limit.scope} ${limit.period} ${limit.currency} ${limit.used}',
-        );
+        final spend = await admin.spending.getSpend(limitId: limit.id);
+        final amount = spend.used;
+        final usage = amount == null
+            ? 'no aggregate'
+            : '$amount ${spend.currency}';
+        stdout.writeln('${limit.target.type} ${limit.period} $usage');
       }
     }
 

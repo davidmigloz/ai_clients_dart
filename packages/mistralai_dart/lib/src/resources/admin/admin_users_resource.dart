@@ -12,7 +12,7 @@ class AdminUsersResource {
   /// [AdminOrganizationUsersPage.nextCursor] as [cursor] to continue.
   /// The server ignores the deprecated [page] when a cursor is present.
   Future<AdminOrganizationUsersPage> list({
-    int? page,
+    @Deprecated('Use cursor from the previous page instead.') int? page,
     int? pageSize,
     String? cursor,
     String? email,

@@ -72,6 +72,25 @@ webhook creators default to user on older responses. Serializing those
 responses adds `creator_type`. Historical Admin seat summaries and
 `BillingBudget` serialize `merged: false` when the field was absent.
 
+### Deprecated calls and filters
+
+- Move `admin.usage.getSpendLimits()` to `admin.spending.getCap()` and
+  `updateSpendLimit` to `admin.spending.updateCap` with
+  `UpdateSpendingCapRequest`. The old route retires March 31, 2027.
+  For per-subject spending rules use `listLimits`, read `target` and
+  fetch current usage with `getSpend`. An absent aggregate can mean
+  each member or key is counted separately.
+- Replace `client.agents.list` with `listPages` for sharing support.
+  Pass the returned `nextPageToken` as `pageToken` to read another page.
+  Use the same cursor pattern on libraries and `cursor` on Admin users.
+- Replace library and document `update` calls with `updatePartial`
+  using `UpdateLibraryRequest` and `UpdateDocumentRequest`, respectively.
+  The legacy PUT routes remain available for compatibility. Avoid
+  `filterOwnedByMe` and `filtersAttributes` in new code. No direct
+  replacements have been announced.
+- For workflow lists pass `deploymentStatus: 'active'` in place of
+  `activeOnly: true`. For deployments use top-level build settings.
+
 ### Other changes since 9.0.0
 
 Library sharing supports `EntityType.group`. Include it in exhaustive

@@ -60,6 +60,10 @@ void main() {
       expect(captured.url.queryParameters['search'], 'nightly');
       expect(result.workflows, hasLength(1));
       expect(result.nextCursor, 'cursor-1');
+      expect(captured.url.queryParameters.containsKey('active_only'), isFalse);
+
+      await client.workflows.core.listWorkflows(activeOnly: true);
+      expect(captured.url.queryParameters, {'active_only': 'true'});
     });
 
     test('schedules.get hits GET /v1/workflows/schedules/{id}', () async {
