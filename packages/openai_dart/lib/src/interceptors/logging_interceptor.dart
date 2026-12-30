@@ -7,6 +7,7 @@ import '../utils/admin_redaction.dart';
 import '../utils/diagnostic_url.dart';
 import '../utils/monitoring_error_redaction.dart';
 import '../utils/request_id.dart';
+import '../utils/responses_privacy.dart';
 import '../utils/speech_redaction.dart';
 import '../utils/webhooks/signing_secret_redaction.dart';
 import 'interceptor.dart';
@@ -119,17 +120,20 @@ class LoggingInterceptor implements Interceptor {
       final response = await next(updatedContext);
 
       // Monitoring response values remain caller-readable but stay out of logs.
-      final responseText = privateAudioRequest
+      final privateResponse =
+          privateAudioRequest || mayReturnMcpTools(request.url);
+      final responseText = privateResponse
           ? ''
           : _diagnosticResponseText(response);
       final monitoringBody = redactMonitoringErrorBody(responseText);
       final monitoringResponse = monitoringBody != responseText;
       // Log response
       final duration = DateTime.now().difference(startTime);
-      final requestId = privateAudioRequest
+      final requestId = privateResponse
           ? correlationId
           : response.headers['x-request-id'] ?? correlationId;
-      final diagnosticResponseId = monitoringResponse || privateVoiceRequest
+      final diagnosticResponseId =
+          monitoringResponse || privateVoiceRequest || privateResponse
           ? '[REDACTED]'
           : requestId;
       logger
@@ -137,12 +141,12 @@ class LoggingInterceptor implements Interceptor {
           '← ${response.statusCode} ${monitoringResponse ? '[REDACTED]' : diagnosticUrl} (${duration.inMilliseconds}ms) [$diagnosticResponseId]',
         )
         ..finer(
-          '  Headers: ${monitoringResponse || privateAudioRequest ? '[REDACTED]' : response.headers}',
+          '  Headers: ${monitoringResponse || privateResponse ? '[REDACTED]' : response.headers}',
         );
 
-      if (logResponseBody && privateAudioRequest) {
+      if (logResponseBody && privateResponse) {
         logger.finest(
-          '  Body: ${context.redactDiagnostics
+          '  Body: ${context.redactDiagnostics || mayReturnMcpTools(request.url)
               ? '[REDACTED private response]'
               : savedAgentRequest
               ? '[REDACTED Agents response]'

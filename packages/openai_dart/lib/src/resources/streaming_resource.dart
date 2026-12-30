@@ -415,6 +415,7 @@ mixin StreamingResource on ResourceBase {
               );
         Stream<Map<String, dynamic>> events;
         if (response.statusCode >= 300) {
+          privateMcp = privateMcp || mayReturnMcpTools(builtRequest.url);
           final body = StringBuffer();
           events = responseBytes
               .transform(utf8.decoder)

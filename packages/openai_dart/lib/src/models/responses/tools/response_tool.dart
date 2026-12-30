@@ -1576,6 +1576,8 @@ class McpTool extends ResponseTool {
   /// `connector_sharepoint`).
   ///
   /// One of [serverUrl], [connectorId], or [tunnelId] must be provided.
+  /// Deprecated for models released after September 1, 2026.
+  /// Use [serverUrl] for a remote server or [tunnelId] for a Secure MCP Tunnel.
   final String? connectorId;
 
   /// The Secure MCP Tunnel ID to use instead of a direct server URL.
@@ -1586,7 +1588,7 @@ class McpTool extends ResponseTool {
   /// List of allowed tools from this server.
   final List<String>? allowedTools;
 
-  /// Approval requirement for tool execution.
+  /// Global approval requirement, either `always` or `never`.
   final String? requireApproval;
 
   /// An OAuth access token supplied by your application. Treat JSON as sensitive.
@@ -1613,6 +1615,8 @@ class McpTool extends ResponseTool {
   /// Creates an [McpTool].
   ///
   /// One of [serverUrl], [connectorId], or [tunnelId] must be provided.
+  /// Keep constructor collections immutable. Serialization takes a snapshot
+  /// of credentials and tool lists, including nested approval filters.
   const McpTool({
     required this.serverLabel,
     this.serverUrl,
@@ -1638,6 +1642,7 @@ class McpTool extends ResponseTool {
   /// `tunnel_id` is present, since such a tool has no address and would
   /// re-serialize as an invalid request.
   factory McpTool.fromJson(Map<String, dynamic> json) {
+    requireJsonType(json, 'mcp', 'McpTool');
     final serverUrl = optionalJsonString(
       json,
       'server_url',
@@ -1663,6 +1668,9 @@ class McpTool extends ResponseTool {
     }
     final allowed = json['allowed_tools'];
     final approval = json['require_approval'];
+    if (approval is String && approval != 'always' && approval != 'never') {
+      throw const UnsupportedResponsesDiscriminator('McpTool.require_approval');
+    }
     final headers = json['headers'];
     final callers = _mcpStrings(
       json['allowed_callers'],
@@ -1722,6 +1730,11 @@ class McpTool extends ResponseTool {
     if (serverUrl == null && connectorId == null && tunnelId == null) {
       throw ArgumentError('Provide an MCP server address');
     }
+    if (requireApproval != null &&
+        requireApproval != 'always' &&
+        requireApproval != 'never') {
+      throw ArgumentError('Expected always or never for MCP approval');
+    }
     if ((allowedTools != null && allowedToolsFilter != null) ||
         (requireApproval != null && approvalFilter != null)) {
       throw ArgumentError(
@@ -1740,9 +1753,10 @@ class McpTool extends ResponseTool {
       'connector_id': ?connectorId,
       'tunnel_id': ?tunnelId,
       'authorization': ?authorization,
-      'headers': ?headers,
+      'headers': ?(headers == null ? null : Map<String, String>.of(headers!)),
       'server_description': ?serverDescription,
-      'allowed_tools': ?(allowedTools ?? allowedToolsFilter?.toJson()),
+      'allowed_tools':
+          ?(allowedTools?.toList() ?? allowedToolsFilter?.toJson()),
       'require_approval': ?(requireApproval ?? approvalFilter?.toJson()),
       'defer_loading': ?deferLoading,
       if (allowedCallers != null)
@@ -1880,7 +1894,7 @@ final class McpToolFilter {
   /// Writes only supplied predicates.
   Map<String, dynamic> toJson() => {
     'read_only': ?readOnly,
-    'tool_names': ?toolNames,
+    'tool_names': ?toolNames?.toList(),
   };
 
   /// Copies this filter with optional replacements.
