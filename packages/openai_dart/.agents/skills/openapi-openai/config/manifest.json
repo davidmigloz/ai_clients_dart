@@ -178,6 +178,75 @@
     }
   },
   "coverage": {
+    "evidence": {
+      "main": {
+        "resources": {"projects": [], "webhook_endpoints": []},
+        "dispatch": {"projects": ["_http.json"], "webhook_endpoints": ["_execute"]},
+        "operations": {
+          "GET /projects/{project_id}/groups/{group_id}/roles": "OpenAIAdminClient.organization.projects.groupRoles.list",
+          "POST /projects/{project_id}/groups/{group_id}/roles": "OpenAIAdminClient.organization.projects.groupRoles.assign",
+          "GET /projects/{project_id}/groups/{group_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.groupRoles.retrieve",
+          "DELETE /projects/{project_id}/groups/{group_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.groupRoles.unassign",
+          "GET /projects/{project_id}/roles": "OpenAIAdminClient.organization.projects.roles.list",
+          "POST /projects/{project_id}/roles": "OpenAIAdminClient.organization.projects.roles.create",
+          "GET /projects/{project_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.roles.retrieve",
+          "POST /projects/{project_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.roles.update",
+          "DELETE /projects/{project_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.roles.delete",
+          "GET /projects/{project_id}/users/{user_id}/roles": "OpenAIAdminClient.organization.projects.userRoles.list",
+          "POST /projects/{project_id}/users/{user_id}/roles": "OpenAIAdminClient.organization.projects.userRoles.assign",
+          "GET /projects/{project_id}/users/{user_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.userRoles.retrieve",
+          "DELETE /projects/{project_id}/users/{user_id}/roles/{role_id}": "OpenAIAdminClient.organization.projects.userRoles.unassign",
+          "GET /webhook_endpoints": "OpenAIClient.webhooks.list",
+          "POST /webhook_endpoints": "OpenAIClient.webhooks.create",
+          "GET /webhook_endpoints/{webhook_endpoint_id}": "OpenAIClient.webhooks.retrieve",
+          "POST /webhook_endpoints/{webhook_endpoint_id}": "OpenAIClient.webhooks.update",
+          "DELETE /webhook_endpoints/{webhook_endpoint_id}": "OpenAIClient.webhooks.delete",
+          "POST /webhook_endpoints/{webhook_endpoint_id}/rotate_secret": "OpenAIClient.webhooks.rotateSecret",
+          "POST /webhook_endpoints/{webhook_endpoint_id}/test": "OpenAIClient.webhooks.test"
+        },
+        "fields": {
+          "ChatCompletionCreateRequest": {
+            "owner": "CreateChatCompletionRequest",
+            "direction": "write",
+            "wire": {
+              "topP": "top_p",
+              "maxTokens": "max_tokens",
+              "maxCompletionTokens": "max_completion_tokens",
+              "presencePenalty": "presence_penalty",
+              "frequencyPenalty": "frequency_penalty",
+              "logitBias": "logit_bias",
+              "toolChoice": "tool_choice",
+              "responseFormat": "response_format",
+              "topLogprobs": "top_logprobs",
+              "parallelToolCalls": "parallel_tool_calls",
+              "streamOptions": "stream_options",
+              "serviceTier": "service_tier",
+              "reasoningEffort": "reasoning_effort"
+            }
+          },
+          "ChatCompletion": {
+            "owner": "CreateChatCompletionResponse",
+            "direction": "write",
+            "wire": {
+              "systemFingerprint": "system_fingerprint",
+              "serviceTier": "service_tier"
+            }
+          },
+          "EmbeddingRequest": {
+            "owner": "CreateEmbeddingRequest",
+            "direction": "write",
+            "wire": {
+              "encodingFormat": "encoding_format"
+            }
+          },
+          "EmbeddingResponse": {
+            "owner": "CreateEmbeddingResponse",
+            "direction": "read",
+            "wire": {}
+          }
+        }
+      }
+    },
     "excluded_paths": [],
     "excluded_tags": [],
     "priority_resources": [

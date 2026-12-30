@@ -77,8 +77,9 @@ and forwarding separately. Client headers alone cannot establish billing.
 
 Record effective Python SHA, status, mode, method/type counts, warnings
 and dispositions. Global mode can report zero grouped resources. It compares
-the synchronous Python Client with top-level Dart names. Resolve apparent
-gaps against public accessors, fixtures and aliases before adding APIs.
+the synchronous Python Client with configured public paths and direct names.
+Check method_evidence and the superseded embeddings decision. Confirm wire
+semantics and omitted helpers with fixtures before adding APIs.
 Inspect Python async behavior and JavaScript serializers and cancellation
 independently. Compare in reverse from Go and docs for audio, reporting and
 helpers absent from Python.

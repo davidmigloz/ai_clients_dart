@@ -106,6 +106,114 @@
     }
   },
   "coverage": {
+    "evidence": {
+      "main": {
+        "alternatives": {
+          "ModelOptions": {
+            "category": "open",
+            "file": "lib/src/models/metadata/model_options.dart",
+            "schemas": [
+              "ModelOptions"
+            ],
+            "read": [
+              "draft_num_predict"
+            ],
+            "write": [
+              "draft_num_predict"
+            ],
+            "fixture": {
+              "file": "test/unit/resources/native_contract_test.dart",
+              "anchor": "draft_num_predict"
+            },
+            "sha256": "cef420acd3df3793ef6e99f6f3c77a350ee61c92c678e253c5a5ada1e17e3edb"
+          }
+        },
+        "fields": {
+          "ChatMessage": "both",
+          "ChatRequest": "both",
+          "ChatResponse": "both",
+          "ChatResponseMessage": {
+            "owner": "ChatResponse",
+            "direction": "both",
+            "symbol": "ChatResponseMessage"
+          },
+          "ChatStreamEvent": "both",
+          "CreateRequest": "both",
+          "EmbedRequest": "both",
+          "EmbedResponse": "both",
+          "GenerateRequest": "both",
+          "GenerateResponse": "both",
+          "GenerateStreamEvent": "both",
+          "ModelDetails": "both",
+          "ModelOptions": "both",
+          "ModelSummary": "both",
+          "OpenAIAudioVerboseTextResponse": "both",
+          "OpenAISpeechRequest": {
+            "direction": "both",
+            "keys": [
+              "model",
+              "input",
+              "voice",
+              "instructions",
+              "speed",
+              "response_format",
+              "stream_format"
+            ]
+          },
+          "PullRequest": "both",
+          "RunningModel": "both",
+          "ShowRequest": "both",
+          "ShowResponse": "both",
+          "SystemOneRequest": "both",
+          "SystemOneResponse": "both",
+          "Thinking": {
+            "direction": "both",
+            "members": {
+              "default": "defaultValue"
+            }
+          },
+          "ToolCall": "both",
+          "ToolCallFunction": {
+            "owner": "ToolCall",
+            "direction": "both",
+            "symbol": "ToolCallFunction"
+          },
+          "ToolDefinition": "both",
+          "WebFetchResponse": "both",
+          "WebSearchResult": "both",
+          "EmbedInputMultimodal": {
+            "direction": "both",
+            "keys": [
+              "text",
+              "image",
+              "audio"
+            ]
+          }
+        },
+        "global_methods": {
+          "chat": "OllamaClient.chat.create",
+          "close": "OllamaClient.close",
+          "copy": "OllamaClient.models.copy",
+          "create": "OllamaClient.models.create",
+          "create_blob": "OllamaClient.blobs.create",
+          "delete": "OllamaClient.models.delete",
+          "embed": "OllamaClient.embeddings.create",
+          "generate": "OllamaClient.completions.generate",
+          "list": "OllamaClient.models.list",
+          "ps": "OllamaClient.models.ps",
+          "pull": "OllamaClient.models.pull",
+          "push": "OllamaClient.models.push",
+          "show": "OllamaClient.models.show",
+          "systemone": "OllamaClient.systemOne.create",
+          "web_fetch": "OllamaClient.web.fetch",
+          "web_search": "OllamaClient.web.search",
+          "embeddings": {
+            "superseded_by": "embed",
+            "reason": "Legacy POST /api/embeddings is excluded. Use /api/embed with the current request and response shapes."
+          }
+        }
+      }
+    },
     "excluded_paths": [
       "^/v1/chat/completions$",
       "^/v1/completions$",

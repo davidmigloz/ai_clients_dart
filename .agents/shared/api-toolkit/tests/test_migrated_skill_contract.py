@@ -638,7 +638,9 @@ class MigratedSkillContractTests(unittest.TestCase):
             self._assert_anthropic_skips(keys)
         else:
             self.assertEqual(keys, EXPECTED_SKIPS[label][spec_name])
-        self.assertIs(summary["partial_coverage"], False)
+        self.assertIs(summary["partial_coverage"], bool(keys))
+        self.assertEqual(summary["direct_count"], summary["selected_entry_count"])
+        self.assertCountEqual([*summary["alternatives"], *summary["unverified_skips"]], keys)
         self.assertEqual(summary["skipped_entry_count"], len(keys))
         self.assertEqual(summary["acknowledged_skip_count"], len(keys))
         self.assertEqual(summary["unacknowledged_skip_count"], 0)

@@ -160,7 +160,7 @@ def dart_enum_constant_names(code: str) -> set[str]:
     return names
 
 
-def _dart_code_and_literals(content: str) -> tuple[str, list[tuple[int, str]]]:
+def _dart_code_and_literals(content: str, *, mark_strings: bool = False) -> tuple[str, list[tuple[int, str]]]:
     """Mask comments/strings for boundaries and retain fixed wire literals.
 
     This lexical scan is not a Dart parser. Comments, doc examples and braces
@@ -185,6 +185,11 @@ def _dart_code_and_literals(content: str) -> tuple[str, list[tuple[int, str]]]:
             value = _decode_dart_literal(content[value_start:value_end], raw)
             if value is not None:
                 literals.append((start, value))
+            if mark_strings:
+                # Preserve string token boundaries even for interpolated
+                # values so adjacent fragments cannot supply an exact key.
+                masked[start] = "@"
+                start += 1
         for position in range(start, index):
             if masked[position] != "\n":
                 masked[position] = " "
