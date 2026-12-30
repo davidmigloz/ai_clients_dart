@@ -106,3 +106,15 @@ fixtures and package receipts before editing the relevant rows. Remove
 resolved findings, even when the error count is unchanged. When the last
 error disappears, remove its baseline entry and file. Keep the tests
 independent of the current verifier output.
+
+## December 30 follow-up (#911)
+
+OpenAI goes from 2,148 to 1,674 implementation errors. Explicit
+persisted tool parents remove seven cross-family errors. Structural
+checks for 137 union arms and 24 scalar wrappers remove 467. The
+historical Local Shell branch still reports no flat fields, now against
+ReplayTool. The twelve internal export paths are required private files.
+See the [occurrence reconciliation](../../../../../packages/openai_dart/specs/api-alignment-2026-12-30/911/README.md).
+The [Open Responses exception](../../../../../packages/open_responses/specs/api-alignment-2026-12-30/verification.md)
+stays in the error fixture. Provider compatibility and the canonical
+constraint are independently tested. Neither client adds a skip.

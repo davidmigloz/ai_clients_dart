@@ -572,10 +572,16 @@ class ComputerCallInputItem extends Item {
       ),
       action: json['action'] == null
           ? null
-          : ComputerAction.fromJson(json['action'] as Map<String, dynamic>),
-      actions: (json['actions'] as List?)
-          ?.map((e) => ComputerAction.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          : ComputerAction.fromJson(
+              requireJsonObject(json['action'], 'ComputerCallInputItem.action'),
+            ),
+      actions: json['actions'] == null
+          ? null
+          : responseRows(
+              json['actions'],
+              'ComputerCallInputItem.actions',
+              ComputerAction.fromJson,
+            ),
       pendingSafetyChecks: responseRows(
         json['pending_safety_checks'],
         'ComputerCallInputItem.pending_safety_checks',
@@ -3235,6 +3241,9 @@ class AdditionalToolsItemParam extends Item {
   final AgentTag? agent;
 
   /// A list of additional tools made available at this item.
+  ///
+  /// The writable projection rejects clock and video_read. Supply those
+  /// as top-level tools, outside replayed history.
   final List<ResponseTool> tools;
 
   /// Creates an [AdditionalToolsItemParam].
@@ -3242,26 +3251,25 @@ class AdditionalToolsItemParam extends Item {
 
   /// Creates an [AdditionalToolsItemParam] from JSON.
   factory AdditionalToolsItemParam.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
-    if (type != 'additional_tools') {
-      throw FormatException('Expected type "additional_tools", got "$type"');
+    const context = 'AdditionalToolsItemParam';
+    if (json['type'] != 'additional_tools') {
+      throw const FormatException('$context.type: expected additional_tools');
     }
-    // Only the `developer` role is supported (spec const). Reject other values
-    // when present rather than silently normalizing them on re-serialization.
-    final role = json['role'] as String?;
-    if (role != null && role != 'developer') {
-      throw FormatException(
-        'Expected "additional_tools" role "developer", got "$role"',
-      );
+    // Historical records may omit the fixed role. Never turn a conflicting
+    // value or an explicit null into a developer message.
+    if (json.containsKey('role') && json['role'] != 'developer') {
+      throw const FormatException('$context.role: expected developer');
     }
     return AdditionalToolsItemParam(
-      id: json['id'] as String?,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
-          : null,
-      tools: (json['tools'] as List)
-          .map((e) => ResponseTool.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      id: json['id'] == null
+          ? null
+          : requireJsonString(json['id'], '$context.id'),
+      agent: toolSearchJsonAgent(json, context, nullable: true),
+      tools: responseRows(
+        json['tools'],
+        '$context.tools',
+        ResponseTool.fromJson,
+      ),
     );
   }
 
@@ -4602,6 +4610,16 @@ void _projectOutput(Map<String, dynamic> input, FunctionCallOutput output) {
   }
 }
 
+void _checkReplayTools(List<ResponseTool> tools) {
+  for (final (index, tool) in tools.indexed) {
+    if (tool is ClockTool || tool is VideoReadTool) {
+      throw FormatException(
+        'Response input tools[$index]: clock and video_read require top-level tools',
+      );
+    }
+  }
+}
+
 /// Writable projection for typed input. Raw replay remains explicit.
 extension WritableResponseItem on Item {
   /// Drops server-only attribution and checks the writable patch limits.
@@ -4632,8 +4650,12 @@ extension WritableResponseItem on Item {
         return r.toInputItem().toJson();
       case final ToolSearchCallResourceItem r:
         return r.toToolSearchCallItemParam().toJson();
+      case final AdditionalToolsItemParam r:
+        _checkReplayTools(r.tools);
+      case final ToolSearchOutputItemParam r:
+        _checkReplayTools(r.tools);
       case final ToolSearchOutputResourceItem r:
-        return r.toToolSearchOutputItemParam().toJson();
+        return r.toToolSearchOutputItemParam().toInputJson();
       case final ShellCallResourceItem r:
         return r.toShellCallInputItem().toJson();
       case final ShellCallOutputResourceItem r:

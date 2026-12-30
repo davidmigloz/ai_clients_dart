@@ -22,7 +22,7 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 from . import config as toolkit_config
-from . import evidence
+from . import branches, evidence
 from .tokens import count_tokens, format_token_count
 from .config import (
     AuthConfig,
@@ -52,6 +52,7 @@ from .config import (
     write_json,
 )
 from .dart_inspect import (
+    _dart_code_and_literals,
     DartField,
     camel_case,
     dart_enum_constant_names,
@@ -1936,6 +1937,8 @@ def _verify_implementation(
         config, spec_name, entries_for_spec if scope == "all" else selected, scope == "all", schema_names,
     )
     issues.extend(field_issues)
+    value_codecs, branch_issues = branches.verify(config, spec_name, spec_payload, selected, scope == "all")
+    issues.extend(branch_issues)
     parents = _sealed_parents_to_verify(selected, entries_for_spec)
     parent_references = _sealed_parent_reference_map(entries_for_spec)
     by_parent: dict[str, list[ManifestEntry]] = defaultdict(list)
@@ -1958,6 +1961,8 @@ def _verify_implementation(
             # when they have a schema and Dart file (fields are real code).
             if entry.schema:
                 issues.extend(_verify_field_types(config, spec_payload, entry))
+            continue
+        if entry.key in value_codecs:
             continue
         if entry.kind == "enum":
             issues.extend(_verify_enum_entry(config, spec_payload, entry, schema_records=schema_records, class_index=class_index, declaration_cache=declaration_cache))
@@ -2017,6 +2022,7 @@ def _verify_implementation(
         "scope": scope,
         "selected_types": [entry.key for entry in selected],
         "enum_discovery": enum_discovery,
+        "value_codecs": value_codecs,
         "field_evidence": field_evidence,
         "operation_evidence": operation_evidence,
         "coverage_gaps": coverage_gaps,
@@ -2186,20 +2192,62 @@ def _discover_barrel_files(config: ToolkitConfig) -> list[Path]:
     return [config.resolve_package_path(config.package.barrel_file)]
 
 
-def _parse_exports(path: Path, visited: set[Path] | None = None) -> set[Path]:
-    visited = visited or set()
-    resolved_path = path.resolve()
-    if resolved_path in visited:
+def _parse_exports(config: ToolkitConfig, path: Path, visited: set[Path]) -> set[Path]:
+    path = path.resolve()
+    if path in visited:
         return set()
-    visited.add(resolved_path)
-    content = read_text(path)
+    visited.add(path)
+    code, literals = _dart_code_and_literals(read_text(path), mark_strings=True)
     exported: set[Path] = set()
-    for match in re.finditer(r"export\s+'([^']+\.dart)'", content):
-        resolved = (path.parent / match.group(1)).resolve()
-        exported.add(resolved)
-        if resolved.exists():
-            exported.update(_parse_exports(resolved, visited))
+    package = f"package:{config.package.name}/"
+    values = dict(literals)
+    for directive in re.finditer(r"\bexport\s*@[^;]*;", code):
+        # URI literals may be adjacent. Ignore comparison strings inside
+        # conditional export tests and include every possible target.
+        for group in re.finditer(r"(?:\bexport|\))\s*((?:@\s*)+)", directive[0]):
+            positions = (directive.start() + group.start(1) + m.start()
+                         for m in re.finditer("@", group[1]))
+            uri = unquote("".join(values.get(pos, "") for pos in positions))
+            if not uri.endswith(".dart"):
+                continue
+            if uri.startswith(package):
+                target = config.package_root / "lib" / uri[len(package):]
+            elif ":" not in uri:
+                target = path.parent / uri
+            else:
+                continue
+            target = target.resolve()
+            if target.is_relative_to(config.package_root) and target.is_file():
+                exported.add(target)
+                exported.update(_parse_exports(config, target, visited))
     return exported
+
+
+def _internal_models(config, model_files, exported):
+    """Internal helpers must stay outside the barrel and public manifest."""
+    rules = config.package.internal_models
+    if not isinstance(rules, dict):
+        raise ToolkitError("internal_models must map model paths to declaration lists")
+    bound = {config.resolve_package_path(e.file) for e in config.manifest.types.values() if e.file}
+    checked, issues = [], []
+    for file, names in rules.items():
+        path = config.resolve_package_path(file)
+        expected = set(evidence.names(names, file))
+        if path not in model_files or file != path.relative_to(config.package_root).as_posix():
+            problem = "Missing or ineligible internal model"
+        elif path in exported or path in bound:
+            problem = "Internal model exported or bound in public manifest"
+        else:
+            code, _ = _dart_code_and_literals(read_text(path))
+            declarations = set(re.findall(
+                r"\b(?:class|enum|mixin|typedef|extension(?:\s+type)?)\s+([A-Z]\w*)", code,
+            ))
+            if declarations == expected:
+                checked.append(file)
+                continue
+            problem = f"Internal declaration inventory changed: {sorted(declarations)}"
+        issues.append(_type_issue("error", file, problem, file=file))
+    return checked, issues
 
 
 def _verify_exports(config: ToolkitConfig) -> tuple[int, dict[str, Any]]:
@@ -2221,15 +2269,20 @@ def _verify_exports(config: ToolkitConfig) -> tuple[int, dict[str, Any]]:
         model_files.append(path.resolve())
     barrel_files = _discover_barrel_files(config)
     exported: set[Path] = set()
+    visited: set[Path] = set()
     for barrel in barrel_files:
-        exported.update(_parse_exports(barrel))
-    missing = [str(path.relative_to(config.package_root)) for path in model_files if path.resolve() not in exported]
-    exit_code = EXIT_FAILURE if missing else EXIT_SUCCESS
+        exported.update(_parse_exports(config, barrel, visited))
+    checked, issues = _internal_models(config, model_files, exported)
+    internal = {config.resolve_package_path(file) for file in checked}
+    missing = [str(path.relative_to(config.package_root)) for path in model_files if path not in exported and path not in internal]
+    exit_code = EXIT_FAILURE if missing or issues else EXIT_SUCCESS
     return exit_code, {
         "command": "verify",
         "check": "exports",
         "barrel_files": [str(path.relative_to(config.package_root)) for path in barrel_files],
-        "missing_exports": missing,
+        "missing_exports": sorted(missing),
+        "internal_models": checked,
+        "issues": issues,
         "summary": {"missing_export_count": len(missing)},
     }
 

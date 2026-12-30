@@ -180,8 +180,18 @@
   "coverage": {
     "evidence": {
       "main": {
-        "resources": {"projects": [], "webhook_endpoints": []},
-        "dispatch": {"projects": ["_http.json"], "webhook_endpoints": ["_execute"]},
+        "resources": {
+          "projects": [],
+          "webhook_endpoints": []
+        },
+        "dispatch": {
+          "projects": [
+            "_http.json"
+          ],
+          "webhook_endpoints": [
+            "_execute"
+          ]
+        },
         "operations": {
           "GET /projects/{project_id}/groups/{group_id}/roles": "OpenAIAdminClient.organization.projects.groupRoles.list",
           "POST /projects/{project_id}/groups/{group_id}/roles": "OpenAIAdminClient.organization.projects.groupRoles.assign",
@@ -244,7 +254,317 @@
             "direction": "read",
             "wire": {}
           }
-        }
+        },
+        "value_branches": {
+          "LiveInputFunctionAndCustomToolCallOutputBranch0": "oneOf/0",
+          "LiveInputFunctionAndCustomToolCallOutputBranch1": "oneOf/1",
+          "LiveInputFunctionAndCustomToolCallOutputBranch2": "oneOf/2",
+          "LiveInputVectorStoreFileAttributesBranch0": "anyOf/0",
+          "LiveInputVectorStoreFileAttributesBranch1": "anyOf/1",
+          "LiveInputToolBranch0": "oneOf/0",
+          "LiveInputToolBranch1": "oneOf/1",
+          "LiveInputToolBranch2": "oneOf/2",
+          "LiveInputToolBranch3": "oneOf/3",
+          "LiveInputToolBranch4": "oneOf/4",
+          "LiveInputToolBranch5": "oneOf/5",
+          "LiveInputToolBranch6": "oneOf/6",
+          "LiveInputToolBranch7": "oneOf/7",
+          "LiveInputToolBranch8": "oneOf/8",
+          "LiveInputToolBranch10": "oneOf/9",
+          "LiveInputToolBranch11": "oneOf/10",
+          "LiveInputToolBranch12": "oneOf/11",
+          "LiveInputToolBranch13": "oneOf/12",
+          "LiveInputToolBranch14": "oneOf/13",
+          "LiveInputToolBranch15": "oneOf/14",
+          "LiveInputToolCallCallerBranch0": "oneOf/0",
+          "LiveInputToolCallCallerBranch1": "oneOf/1",
+          "LiveInputOutputMessageContentBranch0": "oneOf/0",
+          "LiveInputOutputMessageContentBranch1": "oneOf/1",
+          "LiveInputHistoryItemBranch0": "oneOf/0",
+          "LiveInputHistoryItemBranch1": "oneOf/1",
+          "LiveInputHistoryItemBranch2": "oneOf/2",
+          "LiveInputHistoryItemBranch3": "oneOf/3",
+          "LiveInputHistoryItemBranch4": "oneOf/4",
+          "LiveInputHistoryItemBranch5": "oneOf/5",
+          "LiveInputHistoryItemBranch6": "oneOf/6",
+          "LiveInputHistoryItemBranch7": "oneOf/7",
+          "LiveInputHistoryItemBranch8": "oneOf/8",
+          "LiveInputHistoryItemBranch9": "oneOf/9",
+          "LiveInputHistoryItemBranch10": "oneOf/10",
+          "LiveInputHistoryItemBranch12": "oneOf/12",
+          "LiveInputHistoryItemBranch13": "oneOf/17",
+          "LiveInputHistoryItemBranch14": "oneOf/18",
+          "LiveInputHistoryItemBranch15": "oneOf/19",
+          "LiveInputHistoryItemBranch18": "oneOf/20",
+          "LiveInputHistoryItemBranch19": "oneOf/21",
+          "LiveInputHistoryItemBranch20": "oneOf/22",
+          "LiveInputHistoryItemBranch21": "oneOf/23",
+          "LiveInputHistoryItemBranch22": "oneOf/24",
+          "LiveInputHistoryItemBranch23": "oneOf/25",
+          "LiveInputHistoryItemBranch24": "oneOf/26",
+          "LiveInputHistoryItemBranch25": "oneOf/27",
+          "LiveInputHistoryItemBranch27": "oneOf/29",
+          "LiveInputWebSearchApproximateLocationBranch0": "anyOf/0",
+          "LiveInputWebSearchApproximateLocationBranch1": "anyOf/1",
+          "LiveInputFunctionShellCallOutputOutcomeParamBranch0": "oneOf/0",
+          "LiveInputFunctionShellCallOutputOutcomeParamBranch1": "oneOf/1",
+          "LiveInputReasoningEffortBranch0": "anyOf/0",
+          "LiveInputReasoningEffortBranch1": "anyOf/1",
+          "LiveInputComputerActionBranch0": "oneOf/0",
+          "LiveInputComputerActionBranch1": "oneOf/1",
+          "LiveInputComputerActionBranch2": "oneOf/2",
+          "LiveInputComputerActionBranch3": "oneOf/3",
+          "LiveInputComputerActionBranch4": "oneOf/4",
+          "LiveInputComputerActionBranch5": "oneOf/5",
+          "LiveInputComputerActionBranch6": "oneOf/6",
+          "LiveInputComputerActionBranch7": "oneOf/7",
+          "LiveInputComputerActionBranch8": "oneOf/8",
+          "LiveInputApplyPatchOperationParamBranch0": "oneOf/0",
+          "LiveInputApplyPatchOperationParamBranch1": "oneOf/1",
+          "LiveInputApplyPatchOperationParamBranch2": "oneOf/2",
+          "LiveInputToolSearchOutputToolBranch0": "oneOf/0",
+          "LiveInputToolSearchOutputToolBranch1": "oneOf/1",
+          "LiveInputToolSearchOutputToolBranch2": "oneOf/2",
+          "LiveInputToolSearchOutputToolBranch3": "oneOf/3",
+          "LiveInputToolSearchOutputToolBranch4": "oneOf/4",
+          "LiveInputToolSearchOutputToolBranch5": "oneOf/5",
+          "LiveInputToolSearchOutputToolBranch6": "oneOf/6",
+          "LiveInputToolSearchOutputToolBranch7": "oneOf/7",
+          "LiveInputToolSearchOutputToolBranch8": "oneOf/8",
+          "LiveInputToolSearchOutputToolBranch10": "oneOf/9",
+          "LiveInputToolSearchOutputToolBranch11": "oneOf/10",
+          "LiveInputToolSearchOutputToolBranch12": "oneOf/11",
+          "LiveInputToolSearchOutputToolBranch13": "oneOf/12",
+          "LiveInputToolSearchOutputToolBranch14": "oneOf/13",
+          "LiveInputToolSearchOutputToolBranch15": "oneOf/14",
+          "LiveInputContentBranch0": "oneOf/0",
+          "LiveInputContentBranch1": "oneOf/1",
+          "LiveInputContentBranch2": "oneOf/2",
+          "LiveInputAnnotationBranch0": "oneOf/0",
+          "LiveInputAnnotationBranch1": "oneOf/1",
+          "LiveInputAnnotationBranch2": "oneOf/2",
+          "LiveInputAnnotationBranch3": "oneOf/3",
+          "LiveInputFiltersBranch0": "anyOf/0",
+          "LiveInputFiltersBranch1": "anyOf/1",
+          "LiveInputMCPToolCallErrorBranch0": "oneOf/0",
+          "LiveInputMCPToolCallErrorBranch1": "oneOf/1",
+          "LiveInputMCPToolCallErrorBranch2": "oneOf/2",
+          "LiveInputToolCallCallerParamBranch0": "oneOf/0",
+          "LiveInputToolCallCallerParamBranch1": "oneOf/1",
+          "LiveInputContainerAutoParamNetworkPolicyValueBranch0": "properties/network_policy/oneOf/0",
+          "LiveInputContainerAutoParamNetworkPolicyValueBranch1": "properties/network_policy/oneOf/1",
+          "LiveInputContainerAutoParamSkillsItemValueBranch0": "properties/skills/items/oneOf/0",
+          "LiveInputContainerAutoParamSkillsItemValueBranch1": "properties/skills/items/oneOf/1",
+          "LiveInputCodeInterpreterToolContainerValueBranch0": "properties/container/oneOf/0",
+          "LiveInputCodeInterpreterToolContainerValueBranch1": "properties/container/oneOf/1",
+          "LiveInputFunctionShellCallItemParamEnvironmentValueBranch0": "properties/environment/anyOf/0/oneOf/0",
+          "LiveInputFunctionShellCallItemParamEnvironmentValueBranch1": "properties/environment/anyOf/0/oneOf/1",
+          "LiveInputCustomToolParamFormatValueBranch0": "properties/format/oneOf/0",
+          "LiveInputCustomToolParamFormatValueBranch1": "properties/format/oneOf/1",
+          "LiveInputCompoundFilterFiltersItemValueBranch0": "properties/filters/items/oneOf/0",
+          "LiveInputCompoundFilterFiltersItemValueBranch1": "properties/filters/items/oneOf/1",
+          "LiveInputComparisonFilterValueValueBranch0": "properties/value/oneOf/0",
+          "LiveInputComparisonFilterValueValueBranch1": "properties/value/oneOf/1",
+          "LiveInputComparisonFilterValueValueBranch2": "properties/value/oneOf/2",
+          "LiveInputComparisonFilterValueValueBranch3": "properties/value/oneOf/3",
+          "LiveInputMCPToolAllowedToolsValueBranch0": "properties/allowed_tools/anyOf/0/oneOf/0",
+          "LiveInputMCPToolAllowedToolsValueBranch1": "properties/allowed_tools/anyOf/0/oneOf/1",
+          "LiveInputMCPToolRequireApprovalValueBranch0": "properties/require_approval/anyOf/0/oneOf/0",
+          "LiveInputMCPToolRequireApprovalValueBranch1": "properties/require_approval/anyOf/0/oneOf/1",
+          "LiveInputFunctionCallOutputItemParamOutputValueBranch0": "properties/output/oneOf/0",
+          "LiveInputFunctionCallOutputItemParamOutputValueBranch1": "properties/output/oneOf/1",
+          "LiveInputNamespaceToolParamToolsItemValueBranch0": "properties/tools/items/oneOf/0",
+          "LiveInputNamespaceToolParamToolsItemValueBranch1": "properties/tools/items/oneOf/1",
+          "LiveInputCodeInterpreterToolCallOutputsItemValueBranch0": "properties/outputs/anyOf/0/items/oneOf/0",
+          "LiveInputCodeInterpreterToolCallOutputsItemValueBranch1": "properties/outputs/anyOf/0/items/oneOf/1",
+          "LiveInputAutoCodeInterpreterToolParamNetworkPolicyValueBranch0": "properties/network_policy/oneOf/0",
+          "LiveInputAutoCodeInterpreterToolParamNetworkPolicyValueBranch1": "properties/network_policy/oneOf/1",
+          "LiveInputFunctionShellToolParamEnvironmentValueBranch0": "properties/environment/anyOf/0/oneOf/0",
+          "LiveInputFunctionShellToolParamEnvironmentValueBranch1": "properties/environment/anyOf/0/oneOf/1",
+          "LiveInputFunctionShellToolParamEnvironmentValueBranch2": "properties/environment/anyOf/0/oneOf/2",
+          "LiveInputCustomToolCallOutputOutputValueBranch0": "properties/output/oneOf/0",
+          "LiveInputCustomToolCallOutputOutputValueBranch1": "properties/output/oneOf/1",
+          "LiveInputToolSearchOutputNamespaceToolParamToolsItemValueBranch0": "properties/tools/items/oneOf/0",
+          "LiveInputToolSearchOutputNamespaceToolParamToolsItemValueBranch1": "properties/tools/items/oneOf/1",
+          "LiveEasyInputMessageContentValueBranch0": "properties/content/oneOf/0",
+          "LiveEasyInputMessageContentValueBranch1": "properties/content/oneOf/1",
+          "LiveInputComparisonFilterValueValueBranch3ItemValueBranch0": "properties/value/oneOf/3/items/oneOf/0",
+          "LiveInputComparisonFilterValueValueBranch3ItemValueBranch1": "properties/value/oneOf/3/items/oneOf/1",
+          "LiveInputFunctionCallOutputItemParamOutputValueBranch1ItemValueBranch0": "properties/output/oneOf/1/items/oneOf/0",
+          "LiveInputFunctionCallOutputItemParamOutputValueBranch1ItemValueBranch1": "properties/output/oneOf/1/items/oneOf/1",
+          "LiveInputFunctionCallOutputItemParamOutputValueBranch1ItemValueBranch2": "properties/output/oneOf/1/items/oneOf/2"
+        },
+        "alternatives": {
+          "AdditionalToolsItemParam": {
+            "category": "shared codec",
+            "file": "lib/src/models/responses/items/item.dart",
+            "schemas": [
+              "AdditionalToolsItemParam"
+            ],
+            "read": [
+              "id",
+              "role",
+              "tools",
+              "type"
+            ],
+            "write": [
+              "id",
+              "role",
+              "tools",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "AdditionalToolsItemParam"
+            },
+            "sha256": "aa5def4b801bda1d32eade8bbd22c908a562cf1a92d4aabf918cf38f7b2a4ca1"
+          },
+          "ClickAction": {
+            "category": "shared codec",
+            "file": "lib/src/models/responses/tools/computer_action.dart",
+            "schemas": [
+              "ClickParam"
+            ],
+            "read": [
+              "button",
+              "keys",
+              "x",
+              "y"
+            ],
+            "write": [
+              "button",
+              "keys",
+              "type",
+              "x",
+              "y"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "click"
+            },
+            "sha256": "5a9606a0a875262ecfe74ee32f13f3bccf8d4aa559ac573ead15f07006f11c9b"
+          },
+          "DoubleClickAction": {
+            "category": "shared codec",
+            "file": "lib/src/models/responses/tools/computer_action.dart",
+            "schemas": [
+              "DoubleClickAction"
+            ],
+            "read": [
+              "keys",
+              "x",
+              "y"
+            ],
+            "write": [
+              "keys",
+              "type",
+              "x",
+              "y"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "double_click"
+            },
+            "sha256": "373c1b8bb86aa9e72ddf6112255108bf3611fb830d9063419d5203fc7f5453ac"
+          },
+          "DragAction": {
+            "category": "shared codec",
+            "file": "lib/src/models/responses/tools/computer_action.dart",
+            "schemas": [
+              "DragParam"
+            ],
+            "read": [
+              "keys",
+              "path"
+            ],
+            "write": [
+              "keys",
+              "path",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "drag"
+            },
+            "sha256": "84b209a232aacfc94f8e83ffe91462b83a63051a2adff4a2b76daf6ad9b85c4d"
+          },
+          "MoveAction": {
+            "category": "shared codec",
+            "file": "lib/src/models/responses/tools/computer_action.dart",
+            "schemas": [
+              "MoveParam"
+            ],
+            "read": [
+              "keys",
+              "x",
+              "y"
+            ],
+            "write": [
+              "keys",
+              "type",
+              "x",
+              "y"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "move"
+            },
+            "sha256": "54b2423264a6b40158434e5d2c2c280fe7ad45e83ecc5f4d6841cb5333a7a628"
+          },
+          "ScrollAction": {
+            "category": "shared codec",
+            "file": "lib/src/models/responses/tools/computer_action.dart",
+            "schemas": [
+              "ScrollParam"
+            ],
+            "read": [
+              "keys",
+              "scroll_x",
+              "scroll_y",
+              "x",
+              "y"
+            ],
+            "write": [
+              "keys",
+              "scroll_x",
+              "scroll_y",
+              "type",
+              "x",
+              "y"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "scroll"
+            },
+            "sha256": "cc17f91cb59ab0397991c82af4a46dfbce88494609ec44b86ae077d7ccacdee5"
+          }
+        },
+        "scalar_enums": [
+          "LiveInputApplyPatchCallOutputStatusParam",
+          "LiveInputApplyPatchCallStatusParam",
+          "LiveInputCallableToolAllowedCaller",
+          "LiveInputClickButtonType",
+          "LiveInputComputerEnvironment",
+          "LiveInputContainerMemoryLimit",
+          "LiveInputDetailEnum",
+          "LiveInputFileDetailEnum",
+          "LiveInputFileInputDetail",
+          "LiveInputFunctionCallItemStatus",
+          "LiveInputFunctionShellCallItemStatus",
+          "LiveInputGrammarSyntax1",
+          "LiveInputImageBackground",
+          "LiveInputImageDetail",
+          "LiveInputImageGenActionEnum",
+          "LiveInputFidelity",
+          "LiveInputMCPToolCallStatus",
+          "LiveInputMessagePhase",
+          "LiveInputProgramOutputItemStatus",
+          "LiveInputRankerVersionType",
+          "LiveInputSearchContentType",
+          "LiveInputSearchContextSize",
+          "LiveInputToolSearchExecutionType",
+          "LiveInputWebSearchCallStatus"
+        ]
       }
     },
     "excluded_paths": [],
@@ -517,7 +837,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Input item variant of the skip parent union Item."
+      "note": "The input codec emits the fixed developer role, including for historical omission. Writable replay excludes creation-only clock and video_read tools. Function schemas include nullable parameters and strict."
     },
     "AuditLog": {
       "spec": "main",
@@ -1525,7 +1845,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec ClickParam maps to Dart ClickAction. Keys property added."
+      "note": "The action union owns the discriminator. ClickAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "ComputerCallOutputStatus": {
       "spec": "main",
@@ -1665,7 +1985,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Keys property added."
+      "note": "The action union owns the discriminator. A historical omission of keys becomes explicit null on serialization as required for double_click."
     },
     "DragParam": {
       "spec": "main",
@@ -1676,7 +1996,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec DragParam maps to Dart DragAction. Keys property added."
+      "note": "The action union owns the discriminator. DragAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "FileDetailEnum": {
       "spec": "main",
@@ -1749,7 +2069,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec MoveParam maps to Dart MoveAction. Keys property added."
+      "note": "The action union owns the discriminator. MoveAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "OutputItem": {
       "spec": "main",
@@ -1771,7 +2091,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec ScrollParam maps to Dart ScrollAction. Keys property added."
+      "note": "The action union owns the discriminator. ScrollAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "VideoCharacterResource": {
       "spec": "main",
@@ -7546,7 +7866,7 @@
       "dart_class": "LiveInputItem",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "InputItem",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested. Source InputItem exclusive oneOf overlaps EasyInputMessage/Item and typeless nullable references. Admission validates an exact declared branch; strict root witnesses and branch-only overlap compatibility are separately classified, without rewriting canonical exclusivity."
+      "note": "LiveInputTimingItem handles timing records through ReasoningTimingItem. Admission validates a declared branch. InputItem alternatives can overlap, including EasyInputMessage and Item, and typeless nullable references."
     },
     "LiveInputMessage": {
       "spec": "main",
@@ -7587,7 +7907,7 @@
       "dart_class": "LiveInputHistoryItem",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested."
+      "note": "The four timing arms at Item.oneOf/13 through /16 delegate to LiveInputTimingHistoryItem and ReasoningTimingItem. Review these separately from the numbered branch validators."
     },
     "LiveInputItemReferenceParam": {
       "spec": "main",
@@ -7982,7 +8302,7 @@
       "kind": "sealed_parent",
       "dart_class": "LiveInputTool",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested."
     },
     "LiveInputToolCallCaller": {
@@ -8446,144 +8766,144 @@
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch0",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/0; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/0; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch1": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch1",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/1; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/1; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch2": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch2",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/2; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/2; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch3": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch3",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/3; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/3; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch4": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch4",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/4; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/4; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch5": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch5",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/5; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/5; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch6": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch6",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/6; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/6; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch7": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch7",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/7; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/7; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch8": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch8",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/8; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/8; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch9": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch9",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/9; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Historical Local Shell branch retained for earlier payloads. Hosted Local Shell has retired. No current union position."
     },
     "LiveInputToolBranch10": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch10",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/10; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/9; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch11": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch11",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/11; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/10; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch12": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch12",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/12; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/11; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch13": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch13",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/13; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/12; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch14": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch14",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/14; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/13; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolBranch15": {
       "spec": "main",
       "kind": "sealed_variant",
       "dart_class": "LiveInputToolBranch15",
       "file": "lib/src/models/live/live_input_item.dart",
-      "schema": "Tool",
+      "schema": "ReplayTool",
       "parent": "LiveInputTool",
-      "note": "Typed value adapter for actual #/components/schemas/Tool/oneOf/15; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/ReplayTool/oneOf/14; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputToolCallCallerBranch0": {
       "spec": "main",
@@ -8727,7 +9047,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/11; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Item.oneOf/11 uses LiveInputResponseConfigurationUpdateItemParam for delegated validation."
     },
     "LiveInputHistoryItemBranch12": {
       "spec": "main",
@@ -8745,7 +9065,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/13; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/17; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch14": {
       "spec": "main",
@@ -8754,7 +9074,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/14; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/18; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch15": {
       "spec": "main",
@@ -8763,7 +9083,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/15; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/19; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch16": {
       "spec": "main",
@@ -8772,7 +9092,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/16; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Historical Local Shell branch retained for earlier payloads. Hosted Local Shell has retired. No current union position."
     },
     "LiveInputHistoryItemBranch17": {
       "spec": "main",
@@ -8781,7 +9101,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/17; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Historical Local Shell branch retained for earlier payloads. Hosted Local Shell has retired. No current union position."
     },
     "LiveInputHistoryItemBranch18": {
       "spec": "main",
@@ -8790,7 +9110,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/18; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/20; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch19": {
       "spec": "main",
@@ -8799,7 +9119,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/19; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/21; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch20": {
       "spec": "main",
@@ -8808,7 +9128,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/20; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/22; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch21": {
       "spec": "main",
@@ -8817,7 +9137,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/21; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/23; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch22": {
       "spec": "main",
@@ -8826,7 +9146,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/22; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/24; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch23": {
       "spec": "main",
@@ -8835,7 +9155,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/23; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/25; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch24": {
       "spec": "main",
@@ -8844,7 +9164,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/24; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/26; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch25": {
       "spec": "main",
@@ -8853,7 +9173,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/25; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/27; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputHistoryItemBranch26": {
       "spec": "main",
@@ -8862,7 +9182,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/26; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Item.oneOf/28 combines CustomToolCallOutput with an audio exclusion. Validation is delegated and requires manual review."
     },
     "LiveInputHistoryItemBranch27": {
       "spec": "main",
@@ -8871,7 +9191,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/27; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/29; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
     },
     "LiveInputWebSearchApproximateLocationBranch0": {
       "spec": "main",
@@ -10138,7 +10458,7 @@
       "file": "lib/src/models/agents/agent_tools.dart",
       "schema": "PersistedAgentToolResourceComputerUse",
       "note": "Actual frozen Agents CRUD contract. Separate persisted request/received shapes; Unicode/collection limits, finite immutable JSON, explicit null presence and private diagnostics. Public canonical fixtures verify serialization and requests.",
-      "parent": "AgentToolResource"
+      "parent": "PersistedAgentToolResource"
     },
     "PersistedAgentToolResourceFunction": {
       "spec": "main",
@@ -10147,7 +10467,7 @@
       "file": "lib/src/models/agents/agent_tools.dart",
       "schema": "PersistedAgentToolResourceFunction",
       "note": "Actual frozen Agents CRUD contract. Separate persisted request/received shapes; Unicode/collection limits, finite immutable JSON, explicit null presence and private diagnostics. Public canonical fixtures verify serialization and requests.",
-      "parent": "AgentToolResource"
+      "parent": "PersistedAgentToolResource"
     },
     "PersistedAgentToolResourceMcp": {
       "spec": "main",
@@ -10156,7 +10476,7 @@
       "file": "lib/src/models/agents/agent_tools.dart",
       "schema": "PersistedAgentToolResourceMcp",
       "note": "Actual frozen Agents CRUD contract. Separate persisted request/received shapes; Unicode/collection limits, finite immutable JSON, explicit null presence and private diagnostics. Public canonical fixtures verify serialization and requests.",
-      "parent": "AgentToolResource"
+      "parent": "PersistedAgentToolResource"
     },
     "PersistedAgentToolResourceProgrammaticToolCalling": {
       "spec": "main",
@@ -10165,7 +10485,7 @@
       "file": "lib/src/models/agents/agent_tools.dart",
       "schema": "PersistedAgentToolResourceProgrammaticToolCalling",
       "note": "Actual frozen Agents CRUD contract. Separate persisted request/received shapes; Unicode/collection limits, finite immutable JSON, explicit null presence and private diagnostics. Public canonical fixtures verify serialization and requests.",
-      "parent": "AgentToolResource"
+      "parent": "PersistedAgentToolResource"
     },
     "PersistedAgentToolResourceToolSearch": {
       "spec": "main",
@@ -10174,7 +10494,7 @@
       "file": "lib/src/models/agents/agent_tools.dart",
       "schema": "PersistedAgentToolResourceToolSearch",
       "note": "Actual frozen Agents CRUD contract. Separate persisted request/received shapes; Unicode/collection limits, finite immutable JSON, explicit null presence and private diagnostics. Public canonical fixtures verify serialization and requests.",
-      "parent": "AgentToolResource"
+      "parent": "PersistedAgentToolResource"
     },
     "PersistedAgentToolResourceWebSearch": {
       "spec": "main",
@@ -10183,7 +10503,7 @@
       "file": "lib/src/models/agents/agent_tools.dart",
       "schema": "PersistedAgentToolResourceWebSearch",
       "note": "Actual frozen Agents CRUD contract. Separate persisted request/received shapes; Unicode/collection limits, finite immutable JSON, explicit null presence and private diagnostics. Public canonical fixtures verify serialization and requests.",
-      "parent": "AgentToolResource"
+      "parent": "PersistedAgentToolResource"
     },
     "PersistedMcpTransportConfigParam": {
       "spec": "main",
@@ -14025,7 +14345,7 @@
       "kind": "sealed_variant",
       "dart_class": "AgentAutomationsToolResource",
       "file": "lib/src/models/agents/agent_tools.dart",
-      "parent": "AgentToolResource",
+      "parent": "PersistedAgentToolResource",
       "note": "Reused automations wire leaf implemented in #422; this is its primary #423 inventory disposition. No duplicate class."
     },
     "AutomationAgentConfigResource": {
@@ -18328,6 +18648,14 @@
       "file": "lib/src/models/responses/items/item.dart",
       "schema": "BetaComputerToolCallOutputResource",
       "note": "The stored screenshot result is shared by Item.fromResourceJson and the ComputerResultOutputItem wrapper in Responses and Live."
+    },
+    "BetaSearchContentType": {
+      "spec": "main",
+      "kind": "enum",
+      "schema": "BetaSearchContentType",
+      "dart_class": "SearchContentType",
+      "file": "lib/src/models/responses/config/search_content_type.dart",
+      "note": "Beta search uses the shared Responses enum. Live input has a distinct scalar adapter."
     }
   }
 }

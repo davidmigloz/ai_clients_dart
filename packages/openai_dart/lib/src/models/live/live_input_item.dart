@@ -20306,7 +20306,7 @@ const Map<String, dynamic> _inputSchemas = {
         'type': 'string',
       },
       'tools': {
-        'items': {r'$ref': '#/components/schemas/Tool'},
+        'items': {r'$ref': '#/components/schemas/ReplayTool'},
         'type': 'array',
       },
       'type': {
@@ -22928,7 +22928,7 @@ const Map<String, dynamic> _inputSchemas = {
     'required': ['type', 'text'],
     'type': 'object',
   },
-  'Tool': {
+  'ReplayTool': {
     'discriminator': {'propertyName': 'type'},
     'oneOf': [
       {r'$ref': '#/components/schemas/FunctionTool'},

@@ -55,7 +55,7 @@ ERROR_BASELINES = {
     "open_responses/openapi-open-responses": "open-responses-errors.jsonl",
     "openai_dart/openapi-openai": "openai-errors.jsonl",
 }
-OPENAI_MISSING_EXPORTS = [
+OPENAI_INTERNAL_MODELS = [
     "lib/src/models/admin/admin_json.dart",
     "lib/src/models/audio/audio_json_helpers.dart",
     "lib/src/models/audio/audio_upload_helpers.dart",
@@ -584,10 +584,8 @@ class MigratedSkillContractTests(unittest.TestCase):
                 name, file, messages = json.loads(line)
                 for message in messages:
                     expected_errors.append((name, file, message))
-        expected_exports = OPENAI_MISSING_EXPORTS if full and label == "openai_dart/openapi-openai" else []
+        expected_internal = OPENAI_INTERNAL_MODELS if full and label == "openai_dart/openapi-openai" else []
         expected_failures = ["implementation"] if expected_errors else []
-        if expected_exports:
-            expected_failures.append("exports")
         self.assertEqual(exit_code, int(bool(expected_failures)))
         self.assertEqual(payload["summary"]["failing_checks"], expected_failures)
         for check in checks:
@@ -599,7 +597,8 @@ class MigratedSkillContractTests(unittest.TestCase):
             self.assertCountEqual(errors, expected_errors if check == "implementation" else [], msg=check)
         if full:
             exports = [_diagnostic_path(path) for path in results["exports"]["missing_exports"]]
-            self.assertCountEqual(exports, expected_exports)
+            self.assertEqual(exports, [])
+            self.assertCountEqual(results["exports"]["internal_models"], expected_internal)
 
     def test_diagnostic_paths_preserve_identity_across_platforms(self) -> None:
         self.assertIsNone(_diagnostic_path(None))
@@ -633,6 +632,15 @@ class MigratedSkillContractTests(unittest.TestCase):
 
     def _assert_skip_summary(self, label: str, spec_name: str, payload: dict) -> None:
         summary = payload["results"]["implementation"]["coverage_summary"]
+        implementation = payload["results"]["implementation"]
+        if label == "openai_dart/openapi-openai":
+            self.assertEqual(len(implementation["value_codecs"]), 161)
+            self.assertEqual(summary["alternative_count"], 6)
+            self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 42)
+        if label == "open_responses/openapi-open-responses":
+            self.assertEqual(summary["alternative_count"], 13)
+            self.assertFalse(implementation["enum_discovery"]["unmatched_enum_schemas"])
+            self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 14)
         keys = summary["skipped_keys"]
         if label == "anthropic_sdk_dart/openapi-anthropic":
             self._assert_anthropic_skips(keys)

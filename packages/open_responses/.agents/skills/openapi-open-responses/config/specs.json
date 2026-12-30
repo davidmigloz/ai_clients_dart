@@ -10,7 +10,19 @@
       "fetch_mode": "remote",
       "audit": {
         "excluded_schemas": [],
-        "schema_aliases": {},
+        "schema_aliases": {
+          "DetailEnum": "ImageDetail",
+          "FunctionCallItemStatus": "ItemStatus",
+          "FunctionCallOutputStatusEnum": "FunctionCallStatus",
+          "IncludeEnum": "Include",
+          "MessageStatus": "ItemStatus",
+          "ReasoningEffortEnum": "ReasoningEffort",
+          "ReasoningSummaryEnum": "ReasoningSummary",
+          "ServiceTierEnum": "ServiceTier",
+          "ToolChoiceValueEnum": "ToolChoiceMode",
+          "TruncationEnum": "Truncation",
+          "VerbosityEnum": "Verbosity"
+        },
         "reference_impl": {
           "repo": "openai/openai-python",
           "ref": "main",

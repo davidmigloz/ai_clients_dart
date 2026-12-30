@@ -186,6 +186,29 @@ void main() {
           expect(response.outputText, isNotNull);
         });
 
+        // Open Responses compliance case assistant-phase.
+        test('CORE-005: Preserves phases in assistant history', () async {
+          final response = await client.responses.create(
+            CreateResponseRequest(
+              model: provider.model,
+              input: ResponseItemsInput([
+                MessageItem.assistantText(
+                  'I should answer with the saved number.',
+                  phase: MessagePhase.commentary,
+                ),
+                MessageItem.assistantText(
+                  'The number is four.',
+                  phase: MessagePhase.finalAnswer,
+                ),
+                MessageItem.userText('Repeat only the number.'),
+              ]),
+            ),
+          );
+
+          expect(response.status, ResponseStatus.completed);
+          expect(response.output, isNotEmpty);
+        });
+
         // STREAM-001: Basic streaming
         test('STREAM-001: Supports basic streaming', () async {
           final events = <StreamingEvent>[];

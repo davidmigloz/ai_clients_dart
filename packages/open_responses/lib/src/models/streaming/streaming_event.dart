@@ -1925,11 +1925,21 @@ class ReasoningSummaryPartDoneEvent extends StreamingEvent {
       'ReasoningSummaryPartDoneEvent(sequenceNumber: $sequenceNumber, itemId: $itemId, outputIndex: $outputIndex, summaryIndex: $summaryIndex, part: $part)';
 }
 
+bool _summaryAlias(Map<String, dynamic> json, String suffix) {
+  final type = json['type'];
+  if (!json.containsKey('type') ||
+      type == 'response.reasoning_summary_text.$suffix') {
+    return false;
+  }
+  if (type == 'response.reasoning_summary.$suffix') return true;
+  throw const FormatException('Reasoning summary event: invalid type');
+}
+
 /// Event with reasoning summary delta.
 @immutable
 class ReasoningSummaryDeltaEvent extends StreamingEvent {
-  /// The event type.
-  String get type => 'response.reasoning_summary.delta';
+  /// The original event type, including the shorter provider alias.
+  final String type;
 
   /// The sequence number of the event.
   final int sequenceNumber;
@@ -1957,23 +1967,34 @@ class ReasoningSummaryDeltaEvent extends StreamingEvent {
     this.summaryIndex,
     required this.delta,
     this.obfuscation,
-  });
+    bool useLegacyType = false,
+  }) : type = useLegacyType
+           ? 'response.reasoning_summary.delta'
+           : 'response.reasoning_summary_text.delta';
 
   /// Creates a [ReasoningSummaryDeltaEvent] from JSON.
   factory ReasoningSummaryDeltaEvent.fromJson(Map<String, dynamic> json) {
+    final legacy = _summaryAlias(json, 'delta');
+    final payload = json['delta'];
+    if (payload is! String) {
+      throw const FormatException(
+        'ReasoningSummaryDeltaEvent.delta: expected string',
+      );
+    }
     return ReasoningSummaryDeltaEvent(
+      useLegacyType: legacy,
       sequenceNumber: json['sequence_number'] as int? ?? 0,
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int?,
       summaryIndex: json['summary_index'] as int?,
-      delta: json['delta'] as String,
+      delta: payload,
       obfuscation: json['obfuscation'] as String?,
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
-    'type': 'response.reasoning_summary.delta',
+    'type': type,
     'sequence_number': sequenceNumber,
     if (itemId != null) 'item_id': itemId,
     if (outputIndex != null) 'output_index': outputIndex,
@@ -1992,6 +2013,7 @@ class ReasoningSummaryDeltaEvent extends StreamingEvent {
     Object? obfuscation = unsetCopyWithValue,
   }) {
     return ReasoningSummaryDeltaEvent(
+      useLegacyType: type == 'response.reasoning_summary.delta',
       sequenceNumber: sequenceNumber ?? this.sequenceNumber,
       itemId: itemId == unsetCopyWithValue ? this.itemId : itemId as String?,
       outputIndex: outputIndex == unsetCopyWithValue
@@ -2012,6 +2034,7 @@ class ReasoningSummaryDeltaEvent extends StreamingEvent {
       identical(this, other) ||
       other is ReasoningSummaryDeltaEvent &&
           runtimeType == other.runtimeType &&
+          type == other.type &&
           sequenceNumber == other.sequenceNumber &&
           itemId == other.itemId &&
           outputIndex == other.outputIndex &&
@@ -2021,6 +2044,7 @@ class ReasoningSummaryDeltaEvent extends StreamingEvent {
 
   @override
   int get hashCode => Object.hash(
+    type,
     sequenceNumber,
     itemId,
     outputIndex,
@@ -2036,8 +2060,8 @@ class ReasoningSummaryDeltaEvent extends StreamingEvent {
 /// Event indicating reasoning summary is done.
 @immutable
 class ReasoningSummaryDoneEvent extends StreamingEvent {
-  /// The event type.
-  String get type => 'response.reasoning_summary.done';
+  /// The original event type, including the shorter provider alias.
+  final String type;
 
   /// The sequence number of the event.
   final int sequenceNumber;
@@ -2061,22 +2085,33 @@ class ReasoningSummaryDoneEvent extends StreamingEvent {
     this.outputIndex,
     this.summaryIndex,
     required this.text,
-  });
+    bool useLegacyType = false,
+  }) : type = useLegacyType
+           ? 'response.reasoning_summary.done'
+           : 'response.reasoning_summary_text.done';
 
   /// Creates a [ReasoningSummaryDoneEvent] from JSON.
   factory ReasoningSummaryDoneEvent.fromJson(Map<String, dynamic> json) {
+    final legacy = _summaryAlias(json, 'done');
+    final payload = json['text'];
+    if (payload is! String) {
+      throw const FormatException(
+        'ReasoningSummaryDoneEvent.text: expected string',
+      );
+    }
     return ReasoningSummaryDoneEvent(
+      useLegacyType: legacy,
       sequenceNumber: json['sequence_number'] as int? ?? 0,
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int?,
       summaryIndex: json['summary_index'] as int?,
-      text: json['text'] as String,
+      text: payload,
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
-    'type': 'response.reasoning_summary.done',
+    'type': type,
     'sequence_number': sequenceNumber,
     if (itemId != null) 'item_id': itemId,
     if (outputIndex != null) 'output_index': outputIndex,
@@ -2093,6 +2128,7 @@ class ReasoningSummaryDoneEvent extends StreamingEvent {
     String? text,
   }) {
     return ReasoningSummaryDoneEvent(
+      useLegacyType: type == 'response.reasoning_summary.done',
       sequenceNumber: sequenceNumber ?? this.sequenceNumber,
       itemId: itemId == unsetCopyWithValue ? this.itemId : itemId as String?,
       outputIndex: outputIndex == unsetCopyWithValue
@@ -2110,6 +2146,7 @@ class ReasoningSummaryDoneEvent extends StreamingEvent {
       identical(this, other) ||
       other is ReasoningSummaryDoneEvent &&
           runtimeType == other.runtimeType &&
+          type == other.type &&
           sequenceNumber == other.sequenceNumber &&
           itemId == other.itemId &&
           outputIndex == other.outputIndex &&
@@ -2117,8 +2154,14 @@ class ReasoningSummaryDoneEvent extends StreamingEvent {
           text == other.text;
 
   @override
-  int get hashCode =>
-      Object.hash(sequenceNumber, itemId, outputIndex, summaryIndex, text);
+  int get hashCode => Object.hash(
+    type,
+    sequenceNumber,
+    itemId,
+    outputIndex,
+    summaryIndex,
+    text,
+  );
 
   @override
   String toString() => 'ReasoningSummaryDoneEvent(text: $text)';

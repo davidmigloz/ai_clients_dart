@@ -1,8 +1,24 @@
 import 'package:meta/meta.dart';
 
 import '../../common/equality_helpers.dart';
+import '../../common/json_helpers.dart';
 import '../config/click_button.dart';
 import '../responses_wire_data.dart';
+
+List<String> _actionKeys(Object? keys, String context) {
+  if (keys is! List) throw FormatException('$context.keys: expected a list');
+  return List.unmodifiable([
+    for (var i = 0; i < keys.length; i++)
+      requireJsonString(keys[i], '$context.keys[$i]'),
+  ]);
+}
+
+List<Map<String, dynamic>> _dragPath(Object? path) =>
+    responseRows(path, 'DragAction.path', (point) {
+      requireJsonInt(point['x'], 'x');
+      requireJsonInt(point['y'], 'y');
+      return freezeJsonObject(point);
+    });
 
 /// An action performed by the computer use tool.
 ///
@@ -67,11 +83,16 @@ class ClickAction extends ComputerAction {
 
   /// Creates a [ClickAction] from JSON.
   factory ClickAction.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) requireJsonType(json, 'click', 'ClickAction');
     return ClickAction(
-      button: ClickButton.fromJson(json['button'] as String),
-      x: json['x'] as int,
-      y: json['y'] as int,
-      keys: (json['keys'] as List?)?.cast<String>(),
+      button: ClickButton.fromJson(
+        requireJsonString(json['button'], 'ClickAction.button'),
+      ),
+      x: requireJsonInt(json['x'], 'ClickAction.x'),
+      y: requireJsonInt(json['y'], 'ClickAction.y'),
+      keys: json['keys'] == null
+          ? null
+          : _actionKeys(json['keys'], 'ClickAction'),
     );
   }
 
@@ -122,10 +143,15 @@ class DoubleClickAction extends ComputerAction {
 
   /// Creates a [DoubleClickAction] from JSON.
   factory DoubleClickAction.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'double_click', 'DoubleClickAction');
+    }
     return DoubleClickAction(
-      x: json['x'] as int,
-      y: json['y'] as int,
-      keys: (json['keys'] as List?)?.cast<String>(),
+      x: requireJsonInt(json['x'], 'DoubleClickAction.x'),
+      y: requireJsonInt(json['y'], 'DoubleClickAction.y'),
+      keys: json['keys'] == null
+          ? null
+          : _actionKeys(json['keys'], 'DoubleClickAction'),
     );
   }
 
@@ -168,18 +194,19 @@ class DragAction extends ComputerAction {
 
   /// Creates a [DragAction] from JSON.
   factory DragAction.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) requireJsonType(json, 'drag', 'DragAction');
     return DragAction(
-      path: (json['path'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
-      keys: (json['keys'] as List?)?.cast<String>(),
+      path: _dragPath(json['path']),
+      keys: json['keys'] == null
+          ? null
+          : _actionKeys(json['keys'], 'DragAction'),
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
     'type': 'drag',
-    'path': path,
+    'path': _dragPath(path),
     if (keys != null) 'keys': keys,
   };
 
@@ -212,7 +239,10 @@ class KeyPressAction extends ComputerAction {
 
   /// Creates a [KeyPressAction] from JSON.
   factory KeyPressAction.fromJson(Map<String, dynamic> json) {
-    return KeyPressAction(keys: (json['keys'] as List).cast<String>());
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'keypress', 'KeyPressAction');
+    }
+    return KeyPressAction(keys: _actionKeys(json['keys'], 'KeyPressAction'));
   }
 
   @override
@@ -249,10 +279,13 @@ class MoveAction extends ComputerAction {
 
   /// Creates a [MoveAction] from JSON.
   factory MoveAction.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) requireJsonType(json, 'move', 'MoveAction');
     return MoveAction(
-      x: json['x'] as int,
-      y: json['y'] as int,
-      keys: (json['keys'] as List?)?.cast<String>(),
+      x: requireJsonInt(json['x'], 'MoveAction.x'),
+      y: requireJsonInt(json['y'], 'MoveAction.y'),
+      keys: json['keys'] == null
+          ? null
+          : _actionKeys(json['keys'], 'MoveAction'),
     );
   }
 
@@ -330,12 +363,17 @@ class ScrollAction extends ComputerAction {
 
   /// Creates a [ScrollAction] from JSON.
   factory ScrollAction.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'scroll', 'ScrollAction');
+    }
     return ScrollAction(
-      x: json['x'] as int,
-      y: json['y'] as int,
-      scrollX: json['scroll_x'] as int,
-      scrollY: json['scroll_y'] as int,
-      keys: (json['keys'] as List?)?.cast<String>(),
+      x: requireJsonInt(json['x'], 'ScrollAction.x'),
+      y: requireJsonInt(json['y'], 'ScrollAction.y'),
+      scrollX: requireJsonInt(json['scroll_x'], 'ScrollAction.scroll_x'),
+      scrollY: requireJsonInt(json['scroll_y'], 'ScrollAction.scroll_y'),
+      keys: json['keys'] == null
+          ? null
+          : _actionKeys(json['keys'], 'ScrollAction'),
     );
   }
 
@@ -385,7 +423,8 @@ class TypeAction extends ComputerAction {
 
   /// Creates a [TypeAction] from JSON.
   factory TypeAction.fromJson(Map<String, dynamic> json) {
-    return TypeAction(text: json['text'] as String);
+    if (json.containsKey('type')) requireJsonType(json, 'type', 'TypeAction');
+    return TypeAction(text: requireJsonString(json['text'], 'TypeAction.text'));
   }
 
   @override

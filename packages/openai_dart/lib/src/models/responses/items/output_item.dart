@@ -3508,9 +3508,14 @@ class ComputerCallOutputItem extends OutputItem {
         (e) => e as Map<String, dynamic>,
       ),
     );
-    final rawActions = json['actions'] as List?;
+    final rawActions = json['actions'];
+    if (rawActions != null && rawActions is! List) {
+      throw const FormatException(
+        'ComputerCallOutputItem.actions: expected a list',
+      );
+    }
     final actions = decodeResponsesChildren(
-      [if (json['action'] != null) json['action'], ...?rawActions],
+      [if (json['action'] != null) json['action'], ...?rawActions as List?],
       (value) => ComputerAction.fromJson(
         requireJsonObject(value, 'ComputerCallOutputItem action'),
       ),

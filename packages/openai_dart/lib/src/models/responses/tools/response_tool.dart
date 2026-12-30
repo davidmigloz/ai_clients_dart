@@ -538,6 +538,11 @@ class FunctionTool extends ResponseTool implements NamespaceAllowedTool {
     if (async != null) 'async': async,
   };
 
+  /// Top-level and replayed functions require both nullable schema keys.
+  /// Namespace members and received snapshots retain their own codecs.
+  @override
+  Map<String, dynamic> toRequestJson() => toToolSearchOutputJson();
+
   /// Creates a copy; pass null to clear an optional setting.
   ///
   /// Schema maps and caller lists retain their existing ownership semantics.

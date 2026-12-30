@@ -23,7 +23,7 @@ def settings(config, spec):
         raise ToolkitError("coverage.evidence must be keyed by configured spec")
     result = scopes.get(spec, {})
     if not isinstance(result, dict) or set(result) - {
-        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch",
+        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums",
     }:
         raise ToolkitError("Unknown coverage.evidence section")
     return result
@@ -56,10 +56,11 @@ def _end(code, start):
 
 
 class Declaration:
-    def __init__(self, source, name):
+    def __init__(self, source, name, *, code=None):
         self.name = name
         self.source = self.code = ""
-        code, _ = _dart_code_and_literals(source)
+        if code is None:
+            code, _ = _dart_code_and_literals(source)
         header = re.search(rf"\b(?:class|enum)\s+{re.escape(name)}\b[^;{{]*{{", code)
         if header and (end := _end(code, header.end() - 1)):
             self.source = source[header.end():end - 1]
