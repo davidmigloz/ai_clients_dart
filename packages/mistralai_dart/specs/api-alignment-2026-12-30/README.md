@@ -56,7 +56,7 @@ Recheck the following through public imports and literal offline fixtures.
 | --- | --- |
 | Nine inference 422 responses now carry code, param and locations. Keep historical error reads and avoid echoing raw inputs in messages. | ApiException, error interceptor and StreamingResource, buffered and SSE error fixtures. |
 | Transcription languages, marking, moderation chunks, model limits and speech hints already have SDK support. Check distinct candidates, invalid tags, speech reference conflicts, usage accounting and duplicate stream flags. | client/december_inference, completions_alignment, responses_wire, realtime_audio and resources/audio/voxtral_http |
-| Voice connector timeout replaces deprecated authorization. Keep older SDK response and persisted fields including age, color and Amazon numbers. Separate supported writes and deprecated options. | VoiceAgentCustomConnector, voice models, client/voice_agents and voice_agent_webhooks |
+| Authenticate connectors via the Connectors API. Independently validate timeout_ms (5000–60000, default 30000). Keep older SDK response and persisted fields including age, color and Amazon numbers. Separate supported writes and deprecated options. | VoiceAgentCustomConnector, voice models, client/voice_agents and voice_agent_webhooks |
 | Admin APP actors, Git and pricing events and targets, EU zone, member windows and merged budgets need reconciliation. Keep historical nullable budget data. Limit targets use a separate vocabulary. Verify cursor and page bounds, repeated member filters and credential isolation. | MistralAdminClient and billing, client/admin_directory_wire, admin_usage_wire and december_platform |
 | App accounts, Linear auth, scopes and connector errors use existing strings and codecs. Recheck deployment sort/group defaults and workflow cursor semantics. Add trigger deactivation state and principal types on trigger and webhook reads. | client/december_platform, december_applications, resources/connectors/connectors_alignment and resources/workflows/deployments_resource |
 | Match destination list, create, get, update and empty delete, progress, record statuses and processing error codes to existing SDK behaviors. | client/december_applications, december_compatibility, resources/observability/observability_alignment and resources/libraries/libraries_wire |
@@ -94,3 +94,46 @@ Additional prior gaps to exercise in #877 include incomplete moderation
 parts, [speaker reference limits](https://docs.mistral.ai/studio/audio/speech-to-text/diarize-speakers),
 realtime turn detection conflicts, destination selector validation and
 obsolete speech context and client-session guidance.
+
+## Supplemental guide scan
+
+Search the pinned guide export for `api.mistral.ai/` and versioned relative
+paths. Compare each method and path to the inventory, retaining previously
+covered socket and helper rows. Before #877,
+[guide routes #881](https://github.com/davidmigloz/ai_clients_dart/issues/881)
+owns these public bearer operations outside both SDKs. Test exact routes,
+bodies, headers, errors and redaction in client/guide_routes_test.dart.
+
+- [Web filtering](https://docs.mistral.ai/admin/identity-access/web-search-domain-filtering)
+  uses an organization key on Mistral cloud. User keys require an organization
+  admin. Add GET and PUT /v1/web-filters/config with nullable read and boolean
+  write, then GET and POST /v1/web-filters/domains/{list}, GET and DELETE
+  /v1/web-filters/domains/{list}/{domain} and POST
+  /v1/web-filters/domains/{list}/batch-delete for each of allowed and blocked.
+  Exercise 404, 409, 422 and empty 204. No local Suite filter store.
+- [Studio session example](https://github.com/mistralai/cookbook/blob/34edeec9f83c1e8ee155a7c2f7d8878c7f0d002b/mistral/agents/spring_ai_studio_agent/step-3-ai-studio/backend/src/main/java/com/example/assistant/StudioAssistant.java)
+  supplements the two pinned SDKs. Use POST /v2/agents/sessions,
+  POST /v2/agents/sessions/{id}/turn/start and GET
+  /v2/agents/sessions/{id}/events/history with cursor and limit. Also GET
+  /v2/agents/sessions/{id} for patched_agent_id (export line 220123).
+  Preserve unknown events. Running the Python agent worker is outside Dart.
+- [Managed deployment guide](https://docs.mistral.ai/studio/deployments/managed/workflows/deploy-paths)
+  uses PUT /v1/secrets/workspaces/{workspace_id}/{name} with a value string.
+  Protect request and error bodies. No read or list contract inferred.
+
+Use current Admin x-api-key routes in AdminVibeAnalyticsResource for
+[analytics](https://docs.mistral.ai/admin/admin-api/usage-metrics).
+The three legacy GET /v1/admin/analytics/lechat/usage/by_{user,agent,time}_stats
+examples correspond to vibe/work and the two GET
+/v1/admin/analytics/vibe/usage/by_{workspace,organization} to vibe/code.
+Use the canonical routes tested in admin_usage_wire, without automatic
+fallback. The CLI's /v1/datalake/events telemetry is not a consumer API.
+Keep canonical fine-tuning paths over deprecated /v1/fine_tuning/jobs
+examples, /tools/{name}/call over the old connector /call_tool cookbook
+and /v1/context/search-indexes over /v1/rag/managed_indexes. Shutdown dates
+are unknown. Recheck if the current reference restores these routes.
+
+In #877 add the missing actor_service_account_id and actor_api_key_id
+filters to GET /v1/admin/audit-logs. Document v1 deprecation and the risk
+of repeats or omissions on tied timestamps. No withdrawal date is given.
+Track GET /v2/admin/audit-logs in #882 pending a cursor and response contract.
