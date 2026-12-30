@@ -147,19 +147,32 @@ class InputTextContent extends InputContent {
   final PromptCacheBreakpointConfig? promptCacheBreakpoint;
 
   /// Creates an [InputTextContent].
-  const InputTextContent(this.text, {this.promptCacheBreakpoint});
+  const InputTextContent(this.text, {this.promptCacheBreakpoint})
+    : rawJson = const {};
+
+  const InputTextContent._received(
+    this.text,
+    this.promptCacheBreakpoint,
+    this.rawJson,
+  );
+
+  /// Received metadata, kept separately from the typed request.
+  final Map<String, dynamic> rawJson;
 
   /// Creates an [InputTextContent] from JSON.
   factory InputTextContent.fromJson(Map<String, dynamic> json) {
-    return InputTextContent(
-      json['text'] as String,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+    const context = 'InputTextContent';
+    requireJsonType(json, 'input_text', context);
+    return InputTextContent._received(
+      requireJsonString(json['text'], 'InputTextContent.text'),
+      PromptCacheBreakpointConfig.fromResponse(json['prompt_cache_breakpoint']),
+      freezeFiniteJsonObject(json, context),
     );
   }
+
+  /// Original received representation, including unsupported cache markers.
+  Map<String, dynamic> toResponseJson() =>
+      rawJson.isEmpty ? toJson() : {...rawJson};
 
   @override
   Map<String, dynamic> toJson() => {
@@ -318,18 +331,13 @@ class InputImageContent extends InputContent {
       context,
       nullable: true,
     );
-    if (imageUrl == null && fileId == null) {
-      throw const FormatException(
-        'InputImageContent.image_url or file_id is required',
-      );
-    }
     return InputImageContent._received(
       imageUrl: imageUrl,
       detail: ImageDetail.values
           .where((v) => v.value == json['detail'])
           .firstOrNull,
       fileId: fileId,
-      rawJson: freezeJsonObject(json),
+      rawJson: freezeFiniteJsonObject(json, context),
       promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
         json['prompt_cache_breakpoint'],
       ),
@@ -344,14 +352,21 @@ class InputImageContent extends InputContent {
       rawJson.isEmpty ? toJson() : {...rawJson};
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'input_image',
-    if (imageUrl != null) 'image_url': imageUrl,
-    if (fileId != null) 'file_id': fileId,
-    if (detail != null) 'detail': detail!.toJson(),
-    if (promptCacheBreakpoint != null)
-      'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (imageUrl == null && fileId == null) {
+      throw const FormatException(
+        'InputImageContent.image_url or file_id is required',
+      );
+    }
+    return {
+      'type': 'input_image',
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (fileId != null) 'file_id': fileId,
+      if (detail != null) 'detail': detail!.toJson(),
+      if (promptCacheBreakpoint != null)
+        'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -471,7 +486,7 @@ class InputFileContent extends InputContent {
           ? FileInputDetail.fromJson(json['detail'] as String)
           : null,
       fileId: fileId,
-      rawJson: freezeJsonObject(json),
+      rawJson: freezeFiniteJsonObject(json, context),
       promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
         json['prompt_cache_breakpoint'],
       ),

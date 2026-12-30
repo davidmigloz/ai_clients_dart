@@ -110,7 +110,10 @@ void main() {
         const empty = ChatStreamEvent();
         expect(empty.toJson(), isEmpty);
         expect(ChatStreamEvent.fromJson(const {}), empty);
-        expect(ChatStreamEvent.fromJson(const {'usage': null}), empty);
+        final intermediate = ChatStreamEvent.fromJson(const {'usage': null});
+        expect(intermediate.usage, isNull);
+        expect(intermediate.toJson(), {'usage': null});
+        expect(intermediate.copyWith(usage: null), empty);
         final provider = ChatStreamEvent.fromJson(const {
           'provider': 'fixture-provider',
           'choices': [

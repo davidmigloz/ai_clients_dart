@@ -1,6 +1,9 @@
 import '../responses/config/image_options.dart';
+import '../responses/items/item.dart' show FunctionCallOutput;
 import '../responses/reasoning_input_transformation.dart';
 import '../responses/response_tool_usage.dart';
+import '../responses/responses_wire_data.dart'
+    show UnsupportedResponsesDiscriminator;
 import '../responses/streaming/response_stream_event.dart';
 import 'live_json_helpers.dart';
 import 'live_server_events.dart';
@@ -682,6 +685,14 @@ void _validateResponseSchema(
   String context,
 ) {
   final ref = schema[r'$ref'];
+  if (ref == '#/components/schemas/FunctionAndCustomToolCallOutput') {
+    // Reject known content from other unions before future-branch handling.
+    try {
+      FunctionCallOutput.fromJson([value]);
+    } on UnsupportedResponsesDiscriminator {
+      return;
+    }
+  }
   if (ref is String) {
     _validateResponseSchema(
       _responseSchemas[ref.split('/').last] as Map<String, dynamic>,
@@ -787,7 +798,24 @@ void _validateResponseSchema(
             value.length > (schema['maxProperties'] as int))) {
       throw FormatException('$context: invalid property count');
     }
+    // These optional fields are interpreted by the shared received-item
+    // codecs. Keep the original value even when its typed view is absent.
+    final metadata = switch (value['type']) {
+      'input_file' => const {'filename', 'detail', 'prompt_cache_breakpoint'},
+      'input_image' => const {'detail', 'prompt_cache_breakpoint'},
+      'input_text' || 'input_audio' => const {'prompt_cache_breakpoint'},
+      'function_call_output' ||
+      'custom_tool_call_output' => const {'created_by', 'namespace', 'name'},
+      _ => const <String>{},
+    };
     for (final entry in value.entries) {
+      if (metadata.contains(entry.key)) continue;
+      if ((value['type'] == 'function_call_output' ||
+              value['type'] == 'custom_tool_call_output') &&
+          entry.key == 'status' &&
+          entry.value is String) {
+        continue;
+      }
       final child = properties[entry.key];
       if (child is Map<String, dynamic>) {
         _validateResponseSchema(child, entry.value, '$context.${entry.key}');

@@ -10,7 +10,8 @@ import '../images/svg_options.dart' show SvgOptions, SvgUsage;
 import '../responses/config/configuration_tool_update.dart';
 import '../responses/config/configuration_update_text.dart';
 import '../responses/config/experimental_reasoning.dart';
-import '../responses/items/item.dart' show Item, WritableResponseItem;
+import '../responses/items/item.dart'
+    show CustomToolCallOutputInputItem, Item, WritableResponseItem;
 import '../responses/items/output_item.dart'
     show
         ApplyPatchOutputItem,
@@ -79,7 +80,9 @@ sealed class LiveInputItem extends LiveInputValue {
         ConfigurationUpdateOutputItem() => item.update.toInputJson(),
         ApplyPatchOutputItem() => item.item.toInputJson(),
         FunctionResultOutputItem() => item.result.toInputJson(),
-        CustomToolCallOutputItem() => item.toJson()..remove('created_by'),
+        CustomToolCallOutputItem() => CustomToolCallOutputInputItem.fromJson(
+          item.toJson(),
+        ).toInputJson(),
         _ => item.toJson(),
       });
 

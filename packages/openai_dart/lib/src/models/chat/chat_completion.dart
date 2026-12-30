@@ -215,6 +215,8 @@ class ChatCompletion {
   }) => ChatCompletion._(
     additionalProperties: copyChatExtras(
       additionalProperties,
+      usage: usage,
+      moderation: moderation,
       id: id,
       created: created,
       systemFingerprint: systemFingerprint,

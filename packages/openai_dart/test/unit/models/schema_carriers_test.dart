@@ -264,8 +264,8 @@ void main() {
         };
         final row = read(meta);
         final wire = switch (row) {
-          ChatCompletion c => c.toJson(),
-          ChatStreamEvent e => e.toJson(),
+          ChatCompletion() => row.toJson(),
+          ChatStreamEvent() => row.toJson(),
           _ => throw StateError('unexpected'),
         };
         expect(wire, containsPair('id', null));
@@ -318,4 +318,179 @@ void main() {
       ),
     );
   });
+  test('Chat streaming preserves null usage until edited', () {
+    final chunk = ChatStreamEvent.fromJson(const {'usage': null});
+    expect(chunk.copyWith().toJson(), {'usage': null});
+    expect(chunk.copyWith(usage: null).toJson(), isEmpty);
+  });
+  const image = {
+    'type': 'input_image',
+    'detail': 'auto',
+    'file_id': null,
+    'image_url': null,
+  };
+  const media = [
+    {'type': 'input_image', 'file_id': 'f', 'detail': 'future'},
+    {'type': 'input_file', 'file_id': 'f', 'filename': 42, 'extra': true},
+    {
+      'type': 'input_text',
+      'text': 'hello',
+      'prompt_cache_breakpoint': {'mode': 'explicit', 'ttl': '48h'},
+    },
+  ];
+  const writable = [
+    {'type': 'input_image', 'file_id': 'f'},
+    {'type': 'input_file', 'file_id': 'f'},
+    {'type': 'input_text', 'text': 'hello'},
+  ];
+  final detailed = [
+    {...writable.first, 'detail': 'auto'},
+    ...writable.skip(1),
+  ];
+  test('stored messages exclude unsupported metadata in typed requests', () {
+    final row = {
+      'type': 'message',
+      'id': 'm',
+      'role': 'user',
+      'content': media,
+    };
+    final msg = Item.fromResourceJson(row);
+    expect(msg.toJson(), row);
+    expect(ResponseInput.items([msg]).toJson(), [
+      {...row, 'content': detailed},
+    ]);
+    expect(LiveInputItem.fromItem(msg).toJson()['content'], detailed);
+    final redacted = Item.fromResourceJson({
+      ...row,
+      'content': [image],
+    });
+    expect(redacted.toJson()['content'], [image]);
+    expect(redacted.toInputJson, throwsFormatException);
+    expect(
+      () => InputFileContent.fromJson(const {
+        'type': 'input_file',
+        'extra': double.nan,
+      }),
+      throwsFormatException,
+    );
+  });
+  for (final type in ['function_call_output', 'custom_tool_call_output']) {
+    final row = {
+      'type': type,
+      'id': 'r',
+      'call_id': 'c',
+      'output': media,
+      'status': 'future',
+      'created_by': false,
+      'extra': true,
+    };
+    test('$type keeps original records separate from tool input', () {
+      final result = OutputItem.fromJson(row);
+      final received = Item.fromResourceJson(row);
+      expect(received.toJson(), row);
+      final expected = {
+        'type': type,
+        'id': 'r',
+        'call_id': 'c',
+        'output': type == 'custom_tool_call_output' ? detailed : writable,
+      };
+      expect(received.toInputJson(), expected);
+      expect(LiveInputItem.fromOutputItem(result).toJson(), expected);
+      final request = CreateResponseRequest(
+        model: 'm',
+        input: ResponseInput.items([received]),
+      );
+      expect(request.toJson()['input'], [expected]);
+      final audio = Item.fromResourceJson({
+        ...row,
+        'output': [
+          {
+            'type': 'input_audio',
+            'file_id': 'f',
+            'prompt_cache_breakpoint': {'mode': 'explicit', 'ttl': '48h'},
+          },
+        ],
+      });
+      expect(audio.toInputJson()['output'], [
+        {'type': 'input_audio', 'file_id': 'f'},
+      ]);
+      for (final part in [
+        {'type': 'input_text', 'text': false},
+        {'type': 'input_video', 'video_url': 'url'},
+        {'type': 'output_text', 'text': 'no'},
+      ]) {
+        expect(
+          () => OutputItem.fromJson({
+            ...row,
+            'output': [part],
+          }),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => Item.fromResourceJson({...row}..remove('id')),
+        throwsFormatException,
+      );
+      expect(
+        () => LiveResponsesEvent.fromJson({
+          'type': 'response.event',
+          'event_id': 'e',
+          'event': {
+            'type': 'response.output_item.done',
+            'sequence_number': 1,
+            'output_index': 0,
+            'item': {
+              ...row,
+              'status': 'completed',
+              'output': [
+                {'type': 'output_text', 'text': 'invalid'},
+              ],
+            },
+          },
+        }),
+        throwsFormatException,
+      );
+      if (type == 'function_call_output') {
+        expect(
+          () => Item.fromResourceJson({...row}..remove('status')),
+          throwsFormatException,
+        );
+      }
+    });
+    test(
+      '$type preserves redacted images and optional metadata on every reader',
+      () {
+        for (final data in [
+          row,
+          {
+            ...row,
+            'output': [image],
+            'status': 'completed',
+          },
+        ]) {
+          final event = {
+            'type': 'response.output_item.done',
+            'sequence_number': 1,
+            'output_index': 0,
+            'item': data,
+          };
+          final frame = {
+            'type': 'response.event',
+            'event_id': 'e',
+            'event': event,
+          };
+          final live =
+              LiveResponsesEvent.fromJson(frame) as LiveResponsesGranularEvent;
+          expect(OutputItem.fromJson(data).toJson(), data);
+          for (final e in [
+            ResponseStreamEvent.fromJson(event),
+            ResponsesStreamEvent.fromJson(event).event,
+            live.granularEvent,
+          ]) {
+            expect((e as OutputItemDoneEvent).item.toJson(), data);
+          }
+        }
+      },
+    );
+  }
 }

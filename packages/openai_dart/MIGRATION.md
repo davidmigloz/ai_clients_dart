@@ -15,6 +15,12 @@ markers. Stored function results keep provider fields in `toJson()`.
 Use `toInputJson()` when submitting them again.
 Invalid identifiers, conflicting tags and malformed result payloads now
 raise `FormatException`. A historical custom result may omit its status.
+Returned images can lack a source when image URLs were excluded. Keep
+them for display or inspection. Supply a file ID or URL before replay.
+Message and custom tool image projections supply the documented auto
+detail when a required detail is unavailable. Intermediate Chat chunks
+now retain an explicit null usage field, which distinguishes them from
+empty chunks in equality checks. Use `copyWith(usage: null)` to omit it.
 Regenerate mocks that implement the affected content, result or legacy
 function message classes to pick up the new getters and copy methods.
 

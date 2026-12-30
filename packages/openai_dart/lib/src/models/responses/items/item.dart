@@ -156,6 +156,8 @@ sealed class Item {
     'mcp_call' ||
     'mcp_approval_request' ||
     'mcp_approval_response' => ToolHistoryItem.fromJson(json, returned: true),
+    'function_call_output' ||
+    'custom_tool_call_output' => Item._storedResult(json),
     'message' => MessageItem._decode(json, returned: true),
     null => throw const FormatException('Response item.type is required'),
     'video_metadata_call' ||
@@ -172,6 +174,14 @@ sealed class Item {
     'tool_search_output' => ToolSearchOutputResourceItem.fromJson(json),
     _ => Item.fromJson(json),
   };
+
+  factory Item._storedResult(Map<String, dynamic> json) {
+    requireJsonString(json['id'], 'Stored tool result.id');
+    if (json['type'] == 'function_call_output') {
+      requireJsonString(json['status'], 'FunctionCallOutputItem.status');
+    }
+    return Item.fromJson(json);
+  }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson();
@@ -2092,7 +2102,26 @@ sealed class FunctionCallOutput {
       return FunctionCallOutputContent(
         decodeResponsesChildren(json, (e) {
           final part = requireJsonObject(e, 'output part');
-          if (part['type'] != 'input_audio') return InputContent.fromJson(part);
+          final type = requireResponsesType(part, 'FunctionCallOutput.output');
+          if (type != 'input_audio') {
+            return switch (type) {
+              'input_text' ||
+              'input_file' ||
+              'input_image' => InputContent.fromJson(part),
+              'output_text' ||
+              'refusal' ||
+              'input_video' ||
+              'input_video_reference' ||
+              'computer_screenshot' ||
+              'content_part_buffer_reference' ||
+              'encrypted_content' => throw const FormatException(
+                'FunctionCallOutput.output: invalid content type',
+              ),
+              _ => throw const UnsupportedResponsesDiscriminator(
+                'FunctionCallOutput.output',
+              ),
+            };
+          }
           final source = part.containsKey('file_id') ? 'file_id' : 'audio_url';
           if (part.containsKey('file_id') == part.containsKey('audio_url') ||
               requireJsonString(part[source], source).isEmpty) {
@@ -2148,10 +2177,19 @@ class FunctionCallOutputContent extends FunctionCallOutput {
 
   @override
   Object toJson() {
-    if (content.any((e) => e is AssistantRefusalContent)) {
-      throw const FormatException('Invalid refusal in function output');
-    }
-    return content.map((e) => e.toJson()).toList();
+    return content
+        .map(
+          (part) => switch (part) {
+            InputFileContent() => part.toResponseJson(),
+            InputImageContent() => part.toResponseJson(),
+            InputTextContent() => part.toResponseJson(),
+            InputAudioContent() || ReturnedInputAudioContent() => part.toJson(),
+            _ => throw const FormatException(
+              'FunctionCallOutput.output: invalid content type',
+            ),
+          },
+        )
+        .toList();
   }
 
   @override
@@ -2209,7 +2247,19 @@ class FunctionCallOutputItem extends Item {
 
   /// Creates a [FunctionCallOutputItem].
   const FunctionCallOutputItem({
-    this.additionalProperties = const {},
+    this.id,
+    this.agent,
+    this.callId,
+    this.name,
+    required this.output,
+    this.createdBy,
+    this.namespace,
+    this.status,
+    this.caller,
+  }) : additionalProperties = const {};
+
+  const FunctionCallOutputItem._received({
+    required this.additionalProperties,
     this.id,
     this.agent,
     this.callId,
@@ -2254,7 +2304,7 @@ class FunctionCallOutputItem extends Item {
       throw const FormatException('FunctionCallOutputItem.output is required');
     }
     final agent = raw['agent'];
-    return FunctionCallOutputItem(
+    return FunctionCallOutputItem._received(
       additionalProperties: Map.unmodifiable({...raw}..remove('type')),
       createdBy: raw['created_by'] is String
           ? raw['created_by'] as String
@@ -2311,7 +2361,7 @@ class FunctionCallOutputItem extends Item {
     Object? status = unsetCopyWithValue,
     Object? caller = unsetCopyWithValue,
   }) {
-    return FunctionCallOutputItem(
+    return FunctionCallOutputItem._received(
       additionalProperties: freezeJsonObject(
         {...additionalProperties}..removeWhere(
           (key, _) => switch (key) {
@@ -4498,6 +4548,60 @@ final class ApplyPatchItem extends Item {
   int get hashCode => mapDeepHashCode(_json);
 }
 
+Map<String, dynamic> _writablePart(
+  InputContent part, {
+  required bool imageDetail,
+}) {
+  if (part is ReturnedInputAudioContent) {
+    final a = part.audio;
+    if ((a.fileId == null) == (a.audioUrl == null)) {
+      throw const FormatException('Expected one audio source for replay');
+    }
+    final raw = a.toJson();
+    final explicitNull =
+        raw.containsKey('prompt_cache_breakpoint') &&
+        raw['prompt_cache_breakpoint'] == null;
+    try {
+      return (a.fileId != null
+              ? InputAudioContent.file(
+                  a.fileId!,
+                  format: a.format,
+                  sendNullPromptCacheBreakpoint: explicitNull,
+                  promptCacheBreakpoint: a.promptCacheBreakpoint,
+                )
+              : InputAudioContent.dataUrl(
+                  a.audioUrl!,
+                  format: a.format,
+                  sendNullPromptCacheBreakpoint: explicitNull,
+                  promptCacheBreakpoint: a.promptCacheBreakpoint,
+                ))
+          .toJson();
+    } on ArgumentError {
+      throw const FormatException('Invalid returned audio for replay');
+    }
+  }
+  final json = part.toJson();
+  // Message and custom tool content require detail. The function parameter
+  // schema instead allows the service to apply the documented auto default.
+  if (imageDetail && part is InputImageContent && part.detail == null) {
+    return {...json, 'detail': 'auto'};
+  }
+  return json;
+}
+
+void _projectOutput(Map<String, dynamic> input, FunctionCallOutput output) {
+  if (output is FunctionCallOutputContent) {
+    input['output'] = output.content
+        .map(
+          (part) => _writablePart(
+            part,
+            imageDetail: input['type'] == 'custom_tool_call_output',
+          ),
+        )
+        .toList();
+  }
+}
+
 /// Writable projection for typed input. Raw replay remains explicit.
 extension WritableResponseItem on Item {
   /// Drops server-only attribution and checks the writable patch limits.
@@ -4513,12 +4617,14 @@ extension WritableResponseItem on Item {
         if (r.status == FunctionCallStatus.unknown) {
           typed.remove('status');
         }
+        _projectOutput(typed, r.output);
         return typed;
       case final CustomToolCallOutputInputItem r:
         final input = r.additionalProperties.isEmpty
             ? ({...r.toJson()}..remove('created_by'))
             : r._typedJson();
         if (r.status == FunctionCallStatus.unknown) input.remove('status');
+        _projectOutput(input, r.output);
         return input;
       case final ComputerCallOutputResourceItem r:
         return r.toInputItem().toJson();
@@ -4538,6 +4644,22 @@ extension WritableResponseItem on Item {
           throw const FormatException(
             'Only assistant history can contain refusals',
           );
+        }
+        if (m.rawJson.isNotEmpty && m.stringContent == null) {
+          final original = m.rawJson['content'] as List;
+          return {
+            ...m.rawJson,
+            'content': [
+              for (final (index, part) in m.content.indexed)
+                if (part is InputImageContent ||
+                    part is InputFileContent ||
+                    part is InputTextContent ||
+                    part is ReturnedInputAudioContent)
+                  _writablePart(part, imageDetail: true)
+                else
+                  original[index],
+            ],
+          };
         }
       default:
         break;

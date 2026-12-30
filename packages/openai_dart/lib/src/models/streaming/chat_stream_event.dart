@@ -212,6 +212,10 @@ class ChatStreamEvent {
   }) => ChatStreamEvent._(
     additionalProperties: copyChatExtras(
       additionalProperties,
+      usage: usage,
+      moderation: moderation,
+      choices: choices,
+      model: model,
       id: id,
       created: created,
       systemFingerprint: systemFingerprint,
