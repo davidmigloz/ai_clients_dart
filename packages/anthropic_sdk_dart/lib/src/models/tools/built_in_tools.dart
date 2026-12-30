@@ -374,6 +374,9 @@ class BashTool extends BuiltInTool {
 
   /// Creates a [BashTool] from JSON.
   factory BashTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'bash_20241022' && json['name'] != 'bash') {
+      throw const FormatException('Expected bash for bash_20241022');
+    }
     return BashTool(
       type: json['type'] as String? ?? 'bash_20250124',
       cacheControl: json['cache_control'] != null
@@ -503,6 +506,12 @@ class TextEditorTool20250124 extends TextEditorToolBase {
 
   /// Creates a [TextEditorTool20250124] from JSON.
   factory TextEditorTool20250124.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'text_editor_20241022' &&
+        json['name'] != 'str_replace_editor') {
+      throw const FormatException(
+        'Expected str_replace_editor for text_editor_20241022',
+      );
+    }
     return TextEditorTool20250124(
       type: json['type'] as String? ?? 'text_editor_20250124',
       cacheControl: json['cache_control'] != null

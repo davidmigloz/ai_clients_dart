@@ -128,6 +128,19 @@ void main() {
     ('bash_20241022', 'bash'),
     ('text_editor_20241022', 'str_replace_editor'),
   ]) {
+    test('legacy $type requires its constant name', () {
+      for (final wire in <Map<String, dynamic>>[
+        {'type': type},
+        for (final bad in [null, 1, 'other']) {'type': type, 'name': bad},
+      ]) {
+        expect(() => ToolDefinition.fromJson(wire), throwsFormatException);
+        expect(() => BuiltInTool.fromJson(wire), throwsFormatException);
+        final parse = type == 'bash_20241022'
+            ? BashTool.fromJson
+            : TextEditorTool20250124.fromJson;
+        expect(() => parse(wire), throwsFormatException);
+      }
+    });
     test('legacy $type survives public tool dispatch', () {
       final wire = {
         'type': type,
