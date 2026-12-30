@@ -5,6 +5,10 @@ from 4b6357b731ae75c53836b92a1e0a49ee8a766185 at 13:47 UTC. The package is
 still 14.0.0. Compare public consumers against openai_dart-v14.0.0 as well
 as main. The December 25 work and #845 already require a major release.
 
+See the [#820 follow-up](820/README.md) for the final dispositions of
+all 369 unmapped identities, the full verifier history and source checks.
+The incremental inventory below records the earlier #851 stages.
+
 ## Incremental inventory
 
 Use [all operation and webhook bindings](../api-alignment-2026-12-25/surfaces.tsv),

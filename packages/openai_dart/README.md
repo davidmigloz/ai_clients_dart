@@ -1640,7 +1640,7 @@ Future<void> main() async {
         } else if (event is realtime.ResponseDoneEvent) {
           break;
         } else if (event is realtime.ErrorEvent) {
-          throw StateError(event.error.message);
+          throw StateError('Realtime returned an error.');
         }
       }
     } finally {
