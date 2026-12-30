@@ -25,7 +25,12 @@ class EmbeddingsResource extends ResourceBase {
   /// The [request] contains the model and text, image or audio inputs.
   ///
   /// Returns an [EmbedResponse] containing the embedding vectors.
-  Future<EmbedResponse> create({required EmbedRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<EmbedResponse> create({
+    required EmbedRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/embed');
 
     final headers = requestBuilder.buildHeaders(
@@ -36,7 +41,10 @@ class EmbeddingsResource extends ResourceBase {
       ..headers.addAll(headers)
       ..body = encodeNativeRequest(request.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return EmbedResponse.fromJson(responseBody);

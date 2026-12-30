@@ -98,7 +98,11 @@ mixin StreamingResource on ResourceBase {
     bool Function(T)? isTerminal,
     bool waitForEof = false,
   }) => _streamBody(
-    createRequest: createRequest,
+    createRequest: () {
+      final request = createRequest();
+      request.headers.putIfAbsent('Accept', () => 'application/x-ndjson');
+      return request;
+    },
     abortTrigger: abortTrigger,
     terminal: waitForEof ? null : isTerminal,
     transform: (body) {

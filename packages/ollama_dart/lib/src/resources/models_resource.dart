@@ -35,13 +35,18 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// Lists all locally available models.
   ///
   /// Returns a [ListResponse] containing model summaries.
-  Future<ListResponse> list() async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<ListResponse> list({Future<void>? abortTrigger}) async {
     final url = requestBuilder.buildUrl('/api/tags');
     final headers = requestBuilder.buildHeaders();
 
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return ListResponse.fromJson(responseBody);
@@ -50,13 +55,18 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// Lists currently running models.
   ///
   /// Returns a [PsResponse] containing running model information.
-  Future<PsResponse> ps() async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<PsResponse> ps({Future<void>? abortTrigger}) async {
     final url = requestBuilder.buildUrl('/api/ps');
     final headers = requestBuilder.buildHeaders();
 
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return PsResponse.fromJson(responseBody);
@@ -68,7 +78,12 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// system/options overrides. Verbose responses may include tensor metadata.
   ///
   /// Returns a [ShowResponse] with model details.
-  Future<ShowResponse> show({required ShowRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<ShowResponse> show({
+    required ShowRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     if (request.allManifests == true) {
       throw ArgumentError('Use showManifests for all_manifests responses.');
     }
@@ -82,7 +97,10 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = encodeNativeRequest(request.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return ShowResponse.fromJson(responseBody);
@@ -123,7 +141,12 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// The [request] contains the model configuration.
   ///
   /// Returns a [StatusResponse] when complete.
-  Future<StatusResponse> create({required CreateRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<StatusResponse> create({
+    required CreateRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/create');
 
     final headers = requestBuilder.buildHeaders(
@@ -137,7 +160,10 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = encodeNativeRequest(requestData.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return StatusResponse.fromJson(responseBody);
@@ -182,7 +208,12 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// The [request] contains the source and destination names.
   /// Returns the server status, including warnings about unavailable variants.
   /// Older servers with an empty success body return an empty status response.
-  Future<StatusResponse> copy({required CopyRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<StatusResponse> copy({
+    required CopyRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/copy');
 
     final headers = requestBuilder.buildHeaders(
@@ -193,7 +224,10 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
     return response.body.trim().isEmpty
         ? const StatusResponse()
         : StatusResponse.fromJson(
@@ -204,7 +238,12 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// Deletes a model.
   ///
   /// The [request] contains the model name to delete.
-  Future<void> delete({required DeleteRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<void> delete({
+    required DeleteRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/delete');
 
     final headers = requestBuilder.buildHeaders(
@@ -215,7 +254,7 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = jsonEncode(request.toJson());
 
-    await interceptorChain.execute(httpRequest);
+    await interceptorChain.execute(httpRequest, abortTrigger: abortTrigger);
   }
 
   /// Pulls a model from the registry.
@@ -223,7 +262,12 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// The [request] contains the model name and options.
   ///
   /// Returns a [StatusResponse] when complete.
-  Future<StatusResponse> pull({required PullRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<StatusResponse> pull({
+    required PullRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/pull');
 
     final headers = requestBuilder.buildHeaders(
@@ -237,7 +281,10 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = jsonEncode(requestData.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return StatusResponse.fromJson(responseBody);
@@ -280,7 +327,12 @@ class ModelsResource extends ResourceBase with StreamingResource {
   /// The [request] contains the model name and options.
   ///
   /// Returns a [StatusResponse] when complete.
-  Future<StatusResponse> push({required PushRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<StatusResponse> push({
+    required PushRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/push');
 
     final headers = requestBuilder.buildHeaders(
@@ -294,7 +346,10 @@ class ModelsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = jsonEncode(requestData.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return StatusResponse.fromJson(responseBody);
