@@ -40,6 +40,31 @@ void main() {
     );
   });
 
+  test('edited JSON maps remain usable for tool input and replay', () {
+    final edited = _clone({'remove': true})..clear();
+    final nested = <Object?, Object?>{'value': edited};
+    final source = {
+      'type': 'tool_use',
+      'id': 'tool_1',
+      'name': 'lookup',
+      'input': {'nested': nested},
+    };
+    final empty = ContentBlock.fromJson(source);
+    edited['key'] = 1;
+    final updated = InputContentBlock.fromJson(source);
+    edited.clear();
+    expect(empty.toInputBlock().toJson()['input'], {
+      'nested': {'value': <String, dynamic>{}},
+    });
+    expect(updated.toJson()['input'], {
+      'nested': {
+        'value': {'key': 1},
+      },
+    });
+    nested[1] = 'invalid';
+    expect(() => ContentBlock.fromJson(source), throwsA(isA<TypeError>()));
+  });
+
   for (final type in [
     'tool_use',
     'server_tool_use',
