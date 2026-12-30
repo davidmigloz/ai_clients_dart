@@ -6,6 +6,159 @@ import 'package:test/test.dart';
 
 void main() {
   test(
+    'partial legacy calls accumulate independently and require arguments',
+    () {
+      final accumulator = ChatStreamAccumulator();
+      for (final part in ['{', '}']) {
+        accumulator.add(
+          ChatStreamEvent.fromJson({
+            'id': 'chat',
+            'model': 'm',
+            'created': 1,
+            'object': 'chat.completion.chunk',
+            'choices': [
+              for (final index in [0, 1])
+                {
+                  'index': index,
+                  'finish_reason': part == '}' ? 'function_call' : null,
+                  'delta': {
+                    'function_call': {
+                      if (part == '{') 'name': 'f$index',
+                      'arguments': part,
+                    },
+                  },
+                },
+            ],
+          }),
+        );
+      }
+      final messages = accumulator.toChatCompletion().choices;
+      expect(messages.first.message.functionCall!.name, 'f0');
+      expect(messages.last.message.functionCall!.arguments, '{}');
+      expect(
+        () => AssistantMessage.fromJson(const {
+          'function_call': {'name': 'f'},
+        }),
+        throwsFormatException,
+      );
+      const request = {
+        'model': 'm',
+        'messages': [
+          {'role': 'user', 'content': 'hello'},
+        ],
+        'functions': [
+          {'name': 'f'},
+        ],
+        'function_call': {'name': 'f'},
+      };
+      expect(
+        ChatCompletionCreateRequest.fromJson(request).copyWith().toJson(),
+        request,
+      );
+    },
+  );
+  test('typed replay distinguishes returned and writable history', () {
+    for (final input in [
+      {
+        'type': 'mcp_approval_response',
+        'id': null,
+        'approval_request_id': 'r',
+        'approve': false,
+      },
+      {'type': 'compaction', 'id': null, 'encrypted_content': 'x'},
+    ]) {
+      expect(Item.fromJson(input).toJson(), input);
+      expect(() => Item.fromResourceJson(input), throwsFormatException);
+    }
+    const custom = {
+      'type': 'custom_tool_call',
+      'id': 'i',
+      'call_id': 'c',
+      'name': 'f',
+      'input': 'arg',
+      'created_by': 'agent',
+      'status': 'completed',
+    };
+    final item = Item.fromResourceJson(custom);
+    expect(item.toJson(), custom);
+    expect(
+      item.toInputJson(),
+      Map.of(custom)
+        ..remove('created_by')
+        ..remove('status'),
+    );
+    expect(
+      () => Item.fromResourceJson(const {'role': 'user', 'content': 'hello'}),
+      throwsFormatException,
+    );
+    expect(
+      () =>
+          MessageItem.user(const [AssistantRefusalContent('x')]).toInputJson(),
+      throwsFormatException,
+    );
+    for (final type in [
+      'mcp_approval_request',
+      'mcp_call',
+      'mcp_list_tools',
+      'code_interpreter_call',
+      'image_generation_call',
+    ]) {
+      expect(
+        () => ConversationItem.fromJson({'type': type, 'id': 'id'}),
+        throwsFormatException,
+      );
+    }
+    const search = {
+      'type': 'file_search_call',
+      'id': 'i',
+      'queries': ['q'],
+      'results': null,
+      'status': 'searching',
+    };
+    expect(ConversationItem.fromJson(search).toJson(), search);
+  });
+  test(
+    'nested counters, chat bytes and provider token extensions are immutable',
+    () {
+      const usage = {
+        'input_tokens': 1,
+        'output_tokens': 1,
+        'total_tokens': 2,
+        'output_tokens_details': {'new_count': 1},
+        'input_tokens_details': {
+          'cache_write_tokens_details': {
+            'ttl_30m_tokens': 1,
+            'ttl_12h_tokens': 0,
+            'ext': true,
+          },
+        },
+      };
+      expect(ResponseUsage.fromJson(usage).copyWith().toJson(), usage);
+      const token = {
+        'token': 'a',
+        'logprob': -1,
+        'bytes': null,
+        'future': true,
+      };
+      const lp = {
+        'tokens': 42,
+        'content': [
+          {
+            ...token,
+            'top_logprobs': [token],
+          },
+        ],
+      };
+      expect(Logprobs.fromJson(lp).copyWith().toJson(), lp);
+      final bytes = [1];
+      final parsed = TokenLogprob.fromJson({...token, 'bytes': bytes});
+      bytes.clear();
+      expect(parsed.bytes, [1]);
+      expect(() => parsed.bytes!.clear(), throwsUnsupportedError);
+    },
+  );
+
+  test(
     'both legacy transports retain parallel token arrays and nullable entries',
     () async {
       const scores = {

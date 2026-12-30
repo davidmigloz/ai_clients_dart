@@ -312,9 +312,13 @@ class ConversationOutputTextContent extends ConversationContent {
         json['text'],
         'ConversationOutputTextContent.text',
       ),
-      annotations: (json['annotations'] as List?)
-          ?.map((e) => Annotation.fromJson(e as Map<String, dynamic>))
-          .toList(growable: false),
+      annotations: json['annotations'] == null
+          ? null
+          : responseRows(
+              json['annotations'],
+              'annotations',
+              Annotation.fromJson,
+            ),
     );
   }
 

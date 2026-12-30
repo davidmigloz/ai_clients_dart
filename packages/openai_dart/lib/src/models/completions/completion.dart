@@ -216,13 +216,11 @@ class Completion {
   }
 
   /// The completion ID.
-  ///
-  /// May be empty with some OpenAI-compatible providers that omit this field.
   final String id;
 
   /// The object type (usually "text_completion").
   ///
-  /// May be missing or different with some OpenAI-compatible providers.
+  /// Defaults to text_completion when omitted.
   final String object;
 
   /// The Unix timestamp.
@@ -231,14 +229,11 @@ class Completion {
   final int? created;
 
   /// The model used.
-  ///
-  /// May be empty with some OpenAI-compatible providers that omit this field.
   final String model;
 
   /// The completion choices.
   ///
-  /// Defaults to empty if missing. Some proxy servers may return error
-  /// responses without a choices array.
+  /// A usage-only frame may contain an empty array.
   final List<CompletionChoice> choices;
 
   /// Token usage statistics.
@@ -261,7 +256,7 @@ class Completion {
     if (created != null) 'created': created,
     'model': model,
     'choices': choices.map((c) => c.toJson()).toList(),
-    if (usage != null) 'usage': usage!.toJson(),
+    if (usage != null) 'usage': rawJson['usage'] ?? usage!.toJson(),
     if (systemFingerprint != null) 'system_fingerprint': systemFingerprint,
   };
 
@@ -333,9 +328,7 @@ class CompletionChoice {
     'text': text,
     if (logprobs != null) 'logprobs': logprobs!.toJson(),
     if (finishReason != null)
-      'finish_reason': finishReason == FinishReason.unknown
-          ? rawJson['finish_reason'] ?? finishReason!.toJson()
-          : finishReason!.toJson(),
+      'finish_reason': rawJson['finish_reason'] ?? finishReason!.toJson(),
   };
 
   @override

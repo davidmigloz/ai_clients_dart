@@ -165,6 +165,9 @@ class ResponseUsage {
 /// Detailed breakdown of input tokens.
 @immutable
 class InputTokensDetails {
+  /// Immutable provider extensions and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
+
   /// Tokens from cached content.
   final int? cachedTokens;
 
@@ -178,6 +181,7 @@ class InputTokensDetails {
 
   /// Creates an [InputTokensDetails].
   const InputTokensDetails({
+    this.additionalProperties = const {},
     this.cachedTokens,
     this.cacheWriteTokens,
     this.cacheWriteTokensDetails,
@@ -186,6 +190,17 @@ class InputTokensDetails {
   /// Creates an [InputTokensDetails] from JSON.
   factory InputTokensDetails.fromJson(Map<String, dynamic> json) {
     return InputTokensDetails(
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) =>
+              v != null &&
+              const {
+                'cached_tokens',
+                'cache_write_tokens',
+                'cache_write_tokens_details',
+              }.contains(k),
+        ),
+      ),
       cachedTokens: json['cached_tokens'] == null
           ? null
           : requireJsonInt(
@@ -211,6 +226,7 @@ class InputTokensDetails {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (cachedTokens != null) 'cached_tokens': cachedTokens,
     if (cacheWriteTokens != null) 'cache_write_tokens': cacheWriteTokens,
     if (cacheWriteTokensDetails != null)
@@ -225,6 +241,17 @@ class InputTokensDetails {
     Object? cacheWriteTokens = unsetCopyWithValue,
     Object? cacheWriteTokensDetails = unsetCopyWithValue,
   }) => InputTokensDetails(
+    additionalProperties: freezeJsonObject(
+      Map.of(additionalProperties)..removeWhere(
+        (k, _) => switch (k) {
+          'cached_tokens' => cachedTokens != unsetCopyWithValue,
+          'cache_write_tokens' => cacheWriteTokens != unsetCopyWithValue,
+          'cache_write_tokens_details' =>
+            cacheWriteTokensDetails != unsetCopyWithValue,
+          _ => false,
+        },
+      ),
+    ),
     cachedTokens: cachedTokens == unsetCopyWithValue
         ? this.cachedTokens
         : cachedTokens as int?,
@@ -260,6 +287,9 @@ class InputTokensDetails {
 /// Prompt cache writes grouped by retention window.
 @immutable
 final class CacheWriteTokensDetails {
+  /// Immutable provider extensions and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
+
   /// Input tokens written with 30-minute retention.
   final int ttl30mTokens;
 
@@ -268,6 +298,7 @@ final class CacheWriteTokensDetails {
 
   /// Creates a breakdown with both required counts.
   const CacheWriteTokensDetails({
+    this.additionalProperties = const {},
     required this.ttl30mTokens,
     required this.ttl12hTokens,
   });
@@ -275,6 +306,13 @@ final class CacheWriteTokensDetails {
   /// Parses the required counts.
   factory CacheWriteTokensDetails.fromJson(Map<String, dynamic> json) =>
       CacheWriteTokensDetails(
+        additionalProperties: freezeJsonObject(
+          Map.of(json)..removeWhere(
+            (k, v) =>
+                v != null &&
+                const {'ttl_30m_tokens', 'ttl_12h_tokens'}.contains(k),
+          ),
+        ),
         ttl30mTokens: requireJsonInt(
           json['ttl_30m_tokens'],
           'ResponseUsage.ttl_30m_tokens',
@@ -287,6 +325,7 @@ final class CacheWriteTokensDetails {
 
   /// Returns the wire counts.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'ttl_30m_tokens': ttl30mTokens,
     'ttl_12h_tokens': ttl12hTokens,
   };
@@ -294,6 +333,7 @@ final class CacheWriteTokensDetails {
   /// Copies the breakdown with replacement counts.
   CacheWriteTokensDetails copyWith({int? ttl30mTokens, int? ttl12hTokens}) =>
       CacheWriteTokensDetails(
+        additionalProperties: additionalProperties,
         ttl30mTokens: ttl30mTokens ?? this.ttl30mTokens,
         ttl12hTokens: ttl12hTokens ?? this.ttl12hTokens,
       );
@@ -315,15 +355,26 @@ final class CacheWriteTokensDetails {
 /// Detailed breakdown of output tokens.
 @immutable
 class OutputTokensDetails {
+  /// Immutable provider extensions and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
+
   /// Tokens used for reasoning.
   final int? reasoningTokens;
 
   /// Creates an [OutputTokensDetails].
-  const OutputTokensDetails({this.reasoningTokens});
+  const OutputTokensDetails({
+    this.additionalProperties = const {},
+    this.reasoningTokens,
+  });
 
   /// Creates an [OutputTokensDetails] from JSON.
   factory OutputTokensDetails.fromJson(Map<String, dynamic> json) {
     return OutputTokensDetails(
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) => v != null && const {'reasoning_tokens'}.contains(k),
+        ),
+      ),
       reasoningTokens: json['reasoning_tokens'] == null
           ? null
           : requireJsonInt(
@@ -335,6 +386,7 @@ class OutputTokensDetails {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (reasoningTokens != null) 'reasoning_tokens': reasoningTokens,
   };
 

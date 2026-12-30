@@ -41,7 +41,9 @@ class Logprobs {
   /// Reads either Chat token records or legacy parallel arrays.
   factory Logprobs.fromJson(Map<String, dynamic> json) {
     final extra = Map.of(json);
+    final chat = json.containsKey('content') || json.containsKey('refusal');
     List<T>? array<T>(String field, T Function(Object?, String) decode) {
+      if (chat && field != 'content' && field != 'refusal') return null;
       final value = json[field];
       if (value == null) return null;
       if (value is! List) {
@@ -158,8 +160,12 @@ class Logprobs {
 /// Log probability information for a single token.
 @immutable
 class TokenLogprob {
+  /// Immutable provider extensions and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
+
   /// Creates a [TokenLogprob].
   const TokenLogprob({
+    this.additionalProperties = const {},
     required this.token,
     required this.logprob,
     this.bytes,
@@ -169,12 +175,23 @@ class TokenLogprob {
   /// Creates a [TokenLogprob] from JSON.
   factory TokenLogprob.fromJson(Map<String, dynamic> json) {
     return TokenLogprob(
-      token: json['token'] as String,
-      logprob: (json['logprob'] as num).toDouble(),
-      bytes: (json['bytes'] as List<dynamic>?)?.cast<int>(),
-      topLogprobs: (json['top_logprobs'] as List<dynamic>?)
-          ?.map((e) => TopLogprob.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) =>
+              v != null &&
+              const {'token', 'logprob', 'bytes', 'top_logprobs'}.contains(k),
+        ),
+      ),
+      token: requireJsonString(json['token'], 'Logprobs.token'),
+      logprob: _tokenScore(json['logprob']),
+      bytes: _tokenBytes(json['bytes']),
+      topLogprobs: json['top_logprobs'] == null
+          ? null
+          : responseRows(
+              json['top_logprobs'],
+              'Logprobs.top_logprobs',
+              TopLogprob.fromJson,
+            ),
     );
   }
 
@@ -201,6 +218,7 @@ class TokenLogprob {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'token': token,
     'logprob': logprob,
     if (bytes != null) 'bytes': bytes,
@@ -215,6 +233,15 @@ class TokenLogprob {
     Object? bytes = unsetCopyWithValue,
     Object? topLogprobs = unsetCopyWithValue,
   }) => TokenLogprob(
+    additionalProperties: freezeJsonObject(
+      Map.of(additionalProperties)..removeWhere(
+        (k, _) => switch (k) {
+          'bytes' => bytes != unsetCopyWithValue,
+          'top_logprobs' => topLogprobs != unsetCopyWithValue,
+          _ => false,
+        },
+      ),
+    ),
     token: token ?? this.token,
     logprob: logprob ?? this.logprob,
     bytes: bytes == unsetCopyWithValue
@@ -252,15 +279,29 @@ class TokenLogprob {
 /// Information about a top log probability token alternative.
 @immutable
 class TopLogprob {
+  /// Immutable provider extensions and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
+
   /// Creates a [TopLogprob].
-  const TopLogprob({required this.token, required this.logprob, this.bytes});
+  const TopLogprob({
+    this.additionalProperties = const {},
+    required this.token,
+    required this.logprob,
+    this.bytes,
+  });
 
   /// Creates a [TopLogprob] from JSON.
   factory TopLogprob.fromJson(Map<String, dynamic> json) {
     return TopLogprob(
-      token: json['token'] as String,
-      logprob: (json['logprob'] as num).toDouble(),
-      bytes: (json['bytes'] as List<dynamic>?)?.cast<int>(),
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) =>
+              v != null && const {'token', 'logprob', 'bytes'}.contains(k),
+        ),
+      ),
+      token: requireJsonString(json['token'], 'Logprobs.token'),
+      logprob: _tokenScore(json['logprob']),
+      bytes: _tokenBytes(json['bytes']),
     );
   }
 
@@ -278,6 +319,7 @@ class TopLogprob {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'token': token,
     'logprob': logprob,
     if (bytes != null) 'bytes': bytes,
@@ -289,6 +331,14 @@ class TopLogprob {
     double? logprob,
     Object? bytes = unsetCopyWithValue,
   }) => TopLogprob(
+    additionalProperties: freezeJsonObject(
+      Map.of(additionalProperties)..removeWhere(
+        (k, _) => switch (k) {
+          'bytes' => bytes != unsetCopyWithValue,
+          _ => false,
+        },
+      ),
+    ),
     token: token ?? this.token,
     logprob: logprob ?? this.logprob,
     bytes: bytes == unsetCopyWithValue
@@ -326,3 +376,18 @@ double _logprobToProbability(double logprob) {
 
 String _listSummary(List<dynamic>? list) =>
     list == null ? 'null' : '${list.length} items';
+
+double _tokenScore(Object? value) {
+  if (value is! num) {
+    throw const FormatException('Logprobs.logprob: expected a number');
+  }
+  return value.toDouble();
+}
+
+List<int>? _tokenBytes(Object? value) {
+  if (value == null) return null;
+  if (value is! List || value.any((e) => e is! int || e < 0 || e > 255)) {
+    throw const FormatException('Logprobs.bytes: expected bytes');
+  }
+  return List<int>.unmodifiable(value);
+}

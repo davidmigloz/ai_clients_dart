@@ -367,14 +367,20 @@ class ModerationResult {
       rawJson: freezeJsonObject(json),
       flagged: requireJsonBool(json['flagged'], 'ModerationResult.flagged'),
       categories: ModerationCategories.fromJson(
-        json['categories'] as Map<String, dynamic>,
+        requireJsonObject(json['categories'], 'ModerationResult.categories'),
       ),
       categoryScores: ModerationCategoryScores.fromJson(
-        json['category_scores'] as Map<String, dynamic>,
+        requireJsonObject(
+          json['category_scores'],
+          'ModerationResult.category_scores',
+        ),
       ),
       categoryAppliedInputTypes: json['category_applied_input_types'] != null
           ? ModerationCategoryAppliedInputTypes.fromJson(
-              json['category_applied_input_types'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['category_applied_input_types'],
+                'ModerationResult.category_applied_input_types',
+              ),
             )
           : null,
     );

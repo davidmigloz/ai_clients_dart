@@ -17,6 +17,12 @@ The historical `callId` is nullable because the public API identifies
 MCP calls by item ID. Read structured failures through `structuredError`
 and check `approve == false` for denials.
 
+Returned message records require an ID and a content array. Use
+`Item.fromJson` for scalar input messages and `Item.fromResourceJson` for
+retrieved records. Typed submission applies the existing return-to-input
+checks for shell, computer, tool search and video records. An incomplete
+legacy function call fails when converting a stream to a final completion.
+
 Use `SystemMessage.parts`, `DeveloperMessage.parts`, `ToolMessage.parts`
 and `AssistantMessage.parts` to retain boundaries and cache settings.
 The existing string constructors still work. Legacy Completions now

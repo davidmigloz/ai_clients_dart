@@ -643,9 +643,9 @@ class ConversationReasoningItem extends ConversationItem {
   factory ConversationReasoningItem.fromJson(Map<String, dynamic> json) {
     return ConversationReasoningItem(
       id: json['id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(growable: false),
+      content: json['content'] == null
+          ? null
+          : responseRows(json['content'], 'content', freezeJsonObject),
       summary: (json['summary'] as List)
           .map(
             (e) => ConversationSummaryTextContent.fromJson(
@@ -769,6 +769,10 @@ class ConversationImageGenerationCallItem extends ConversationItem {
     Map<String, dynamic> source,
   ) {
     final json = freezeJsonObject(source);
+    requireJsonString(json['status'], 'image_generation_call.status');
+    if (!json.containsKey('result') && json['prompt'] is! String) {
+      throw const FormatException('image_generation_call.result is required');
+    }
     return ConversationImageGenerationCallItem._(
       rawJson: json,
       size: json['size'] is String ? json['size'] as String : null,
@@ -1001,6 +1005,10 @@ class ConversationMcpListToolsItem extends ConversationItem {
   /// Creates a [ConversationMcpListToolsItem] from JSON.
   factory ConversationMcpListToolsItem.fromJson(Map<String, dynamic> source) {
     final json = freezeJsonObject(source);
+    requireJsonString(json['server_label'], 'mcp_list_tools.server_label');
+    if (json['tools'] is! List) {
+      throw const FormatException('mcp_list_tools.tools must be a list');
+    }
     return ConversationMcpListToolsItem._(
       rawJson: json,
       error: optionalJsonString(
@@ -1011,9 +1019,9 @@ class ConversationMcpListToolsItem extends ConversationItem {
       ),
       id: requireJsonString(json['id'], 'ConversationMcpListToolsItem.id'),
       serverLabel: json['server_label'] as String?,
-      tools: (json['tools'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(growable: false),
+      tools: json['tools'] == null
+          ? null
+          : responseRows(json['tools'], 'tools', freezeJsonObject),
       status: json['status'] != null
           ? ItemStatus.fromJson(
               requireJsonString(
@@ -1097,6 +1105,12 @@ class ConversationMcpApprovalRequestItem extends ConversationItem {
     Map<String, dynamic> source,
   ) {
     final json = freezeJsonObject(source);
+    requireJsonString(
+      json['server_label'],
+      'mcp_approval_request.server_label',
+    );
+    requireJsonString(json['arguments'], 'mcp_approval_request.arguments');
+    requireJsonString(json['name'], 'mcp_approval_request.name');
     return ConversationMcpApprovalRequestItem._(
       rawJson: json,
       name: optionalJsonString(
@@ -1191,6 +1205,10 @@ class ConversationMcpApprovalResponseItem extends ConversationItem {
     Map<String, dynamic> source,
   ) {
     final json = freezeJsonObject(source);
+    requireJsonString(
+      json['approval_request_id'],
+      'mcp_approval_response.approval_request_id',
+    );
     return ConversationMcpApprovalResponseItem._(
       rawJson: json,
       reason: optionalJsonString(
@@ -1304,6 +1322,9 @@ class ConversationMcpCallItem extends ConversationItem {
   /// Creates a [ConversationMcpCallItem] from JSON.
   factory ConversationMcpCallItem.fromJson(Map<String, dynamic> source) {
     final json = freezeJsonObject(source);
+    requireJsonString(json['server_label'], 'mcp_call.server_label');
+    requireJsonString(json['arguments'], 'mcp_call.arguments');
+    requireJsonString(json['name'], 'mcp_call.name');
     return ConversationMcpCallItem._(
       rawJson: json,
       structuredError: json['error'] == null || json['error'] is String
@@ -1520,6 +1541,9 @@ class ConversationWebSearchCallItem extends ConversationItem {
 /// A file search call item in a conversation.
 @immutable
 class ConversationFileSearchCallItem extends ConversationItem {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Unique identifier.
   final String id;
 
@@ -1534,6 +1558,7 @@ class ConversationFileSearchCallItem extends ConversationItem {
 
   /// Creates a [ConversationFileSearchCallItem].
   const ConversationFileSearchCallItem({
+    this.rawJson = const {},
     required this.id,
     this.queries,
     this.results,
@@ -1542,37 +1567,54 @@ class ConversationFileSearchCallItem extends ConversationItem {
 
   /// Creates a [ConversationFileSearchCallItem] from JSON.
   factory ConversationFileSearchCallItem.fromJson(Map<String, dynamic> json) {
+    if (json['queries'] is! List) {
+      throw const FormatException('file_search_call.queries must be a list');
+    }
+    requireJsonString(json['status'], 'file_search_call.status');
     return ConversationFileSearchCallItem(
-      id: json['id'] as String,
-      queries: (json['queries'] as List?)?.map((e) => e as String).toList(),
-      results: (json['results'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(growable: false),
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'ConversationFileSearchCallItem.id'),
+      queries: List<String>.unmodifiable(
+        (json['queries'] as List).map(
+          (e) => requireJsonString(e, 'file_search_call.queries'),
+        ),
+      ),
+      results: json['results'] == null
+          ? null
+          : responseRows(json['results'], 'results', freezeJsonObject),
       status: json['status'] != null
-          ? ItemStatus.fromJson(json['status'] as String)
+          ? ItemStatus.fromJson(
+              requireJsonString(
+                json['status'],
+                'ConversationFileSearchCallItem.status',
+              ),
+            )
           : null,
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': 'file_search_call',
     'id': id,
     if (queries != null) 'queries': queries,
     if (results != null) 'results': results,
-    if (status != null) 'status': status!.toJson(),
+    'status': ?statusName,
   };
+
+  /// Exact server status including searching and failed.
+  String? get statusName => status == ItemStatus.unknown
+      ? rawJson['status'] as String? ?? status?.toJson()
+      : status?.toJson();
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ConversationFileSearchCallItem &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          status == other.status;
-
+          mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => Object.hash(id, queries, results, status);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() =>
@@ -1637,9 +1679,13 @@ class ConversationComputerCallItem extends ConversationItem {
         'ConversationComputerCallItem.call_id',
       ),
       action: json['action'] as Map<String, dynamic>?,
-      pendingSafetyChecks: (json['pending_safety_checks'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(growable: false),
+      pendingSafetyChecks: json['pending_safety_checks'] == null
+          ? null
+          : responseRows(
+              json['pending_safety_checks'],
+              'pending_safety_checks',
+              freezeJsonObject,
+            ),
       status: json['status'] != null
           ? ItemStatus.fromJson(
               requireJsonString(
@@ -1725,6 +1771,7 @@ class ConversationComputerCallOutputItem extends ConversationItem {
     Map<String, dynamic> source,
   ) {
     final json = freezeJsonObject(source);
+    requireJsonObject(json['output'], 'computer_call_output.output');
     return ConversationComputerCallOutputItem._(
       rawJson: json,
       status: optionalJsonString(
@@ -1831,6 +1878,22 @@ class ConversationCodeInterpreterCallItem extends ConversationItem {
     Map<String, dynamic> source,
   ) {
     final json = freezeJsonObject(source);
+    // Historical language-tagged calls predate container IDs and outputs.
+    if (json['language'] is! String || json.containsKey('container_id')) {
+      requireJsonString(
+        json['container_id'],
+        'code_interpreter_call.container_id',
+      );
+      requireJsonString(json['status'], 'code_interpreter_call.status');
+      if (!json.containsKey('outputs')) {
+        throw const FormatException(
+          'code_interpreter_call.outputs is required',
+        );
+      }
+    }
+    if (!json.containsKey('code')) {
+      throw const FormatException('code_interpreter_call.code is required');
+    }
     return ConversationCodeInterpreterCallItem._(
       rawJson: json,
       containerId: optionalJsonString(
@@ -1845,9 +1908,9 @@ class ConversationCodeInterpreterCallItem extends ConversationItem {
       ),
       code: json['code'] as String?,
       language: json['language'] as String?,
-      outputs: (json['outputs'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(growable: false),
+      outputs: json['outputs'] == null
+          ? null
+          : responseRows(json['outputs'], 'outputs', freezeJsonObject),
       status: json['status'] != null
           ? ItemStatus.fromJson(
               requireJsonString(
@@ -2835,6 +2898,7 @@ final class ConversationApplyPatchItem extends ConversationItem {
 }
 
 /// A program or program result retained in conversation history.
+@immutable
 final class ConversationProgramItem extends ConversationItem {
   /// Wraps a typed program item or result.
   const ConversationProgramItem(this.item);
@@ -2843,4 +2907,10 @@ final class ConversationProgramItem extends ConversationItem {
   final OutputItem item;
   @override
   Map<String, dynamic> toJson() => item.toJson();
+  @override
+  bool operator ==(Object other) =>
+      other is ConversationProgramItem &&
+      mapsDeepEqual(toJson(), other.toJson());
+  @override
+  int get hashCode => mapDeepHashCode(toJson());
 }

@@ -83,9 +83,6 @@ sealed class InputContent {
     return switch (type) {
       'input_text' => InputTextContent.fromJson(json),
       'output_text' => AssistantTextContent.fromJson(json),
-      'refusal' => AssistantRefusalContent(
-        requireJsonString(json['refusal'], 'refusal.refusal'),
-      ),
       'input_image' => InputImageContent.fromJson(json),
       'input_file' => InputFileContent.fromJson(json),
       'input_audio' => InputAudioContent.fromJson(json),
@@ -200,7 +197,15 @@ class AssistantTextContent extends InputContent {
   final String text;
 
   /// Creates an [AssistantTextContent].
-  const AssistantTextContent(this.text, {this.annotations, this.logprobs});
+  const AssistantTextContent(
+    this.text, {
+    this.annotations,
+    this.logprobs,
+    this.additionalProperties = const {},
+  });
+
+  /// Unknown output fields and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
 
   /// Original output annotations.
   final List<Annotation>? annotations;
@@ -213,6 +218,13 @@ class AssistantTextContent extends InputContent {
     final out = OutputTextContent.fromJson(json);
     return AssistantTextContent(
       out.text,
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) =>
+              v != null &&
+              const {'text', 'type', 'annotations', 'logprobs'}.contains(k),
+        ),
+      ),
       annotations: out.annotations,
       logprobs: out.logprobs,
     );
@@ -220,6 +232,7 @@ class AssistantTextContent extends InputContent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': 'output_text',
     'text': text,
     'annotations': ?annotations?.map((e) => e.toJson()).toList(),

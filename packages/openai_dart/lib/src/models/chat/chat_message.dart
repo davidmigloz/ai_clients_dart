@@ -202,7 +202,8 @@ class SystemMessage extends ChatMessage {
   int get hashCode => Object.hash(content, name, listHash(parts));
 
   @override
-  String toString() => 'ChatMessage.system(content: $content, name: $name)';
+  String toString() =>
+      'ChatMessage.system(content: ${_textSummary(content)}, name: [redacted])';
 }
 
 /// A developer message for multi-turn developer instructions.
@@ -296,7 +297,8 @@ class DeveloperMessage extends ChatMessage {
   int get hashCode => Object.hash(content, name, listHash(parts));
 
   @override
-  String toString() => 'ChatMessage.developer(content: $content, name: $name)';
+  String toString() =>
+      'ChatMessage.developer(content: ${_textSummary(content)}, name: [redacted])';
 }
 
 /// A user message containing text, images, or audio.
@@ -488,12 +490,7 @@ class AssistantMessage extends ChatMessage {
           : _partsText(parts),
       functionCall: json['function_call'] == null
           ? null
-          : FunctionCall.fromJson(
-              requireJsonObject(
-                json['function_call'],
-                'AssistantMessage.function_call',
-              ),
-            ),
+          : _legacyCall(json['function_call']),
       name: json['name'] as String?,
       refusal: json['refusal'] as String?,
       toolCalls: (json['tool_calls'] as List<dynamic>?)
@@ -849,7 +846,7 @@ class ToolMessage extends ChatMessage {
 
   @override
   String toString() =>
-      'ChatMessage.tool(toolCallId: $toolCallId, content: $content)';
+      'ChatMessage.tool(toolCallId: [redacted], content: ${_textSummary(content)})';
 }
 
 /// A historical function result. Prefer a tool message for new requests.
@@ -893,4 +890,15 @@ final class LegacyFunctionMessage extends ChatMessage {
       content == other.content;
   @override
   int get hashCode => Object.hash(name, content);
+}
+
+FunctionCall _legacyCall(Object? value) {
+  const path = 'AssistantMessage.function_call';
+  final call = requireJsonObject(value, path);
+  requireJsonString(call['name'], '$path.name');
+  if (call['arguments'] is! String &&
+      call['arguments'] is! Map<String, dynamic>) {
+    throw const FormatException('$path.arguments: expected string or object');
+  }
+  return FunctionCall.fromJson(call);
 }

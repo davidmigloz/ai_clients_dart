@@ -99,7 +99,9 @@ class ImageResponse {
           ? ImageSize.fromJson(json['size'] as String)
           : null,
       usage: json['usage'] != null
-          ? ImagesUsage.fromJson(json['usage'] as Map<String, dynamic>)
+          ? ImagesUsage.fromJson(
+              requireJsonObject(json['usage'], 'ImageResponse.usage'),
+            )
           : null,
       svgUsage: json['svg_usage'] == null
           ? null

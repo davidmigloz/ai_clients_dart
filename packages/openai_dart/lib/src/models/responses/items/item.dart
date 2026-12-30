@@ -157,6 +157,7 @@ sealed class Item {
     'mcp_approval_request' ||
     'mcp_approval_response' => ToolHistoryItem.fromJson(json, returned: true),
     'message' => MessageItem._decode(json, returned: true),
+    null => throw const FormatException('Response item.type is required'),
     'video_metadata_call' ||
     'video_metadata_call_output' ||
     'video_read_call' ||
@@ -1413,6 +1414,9 @@ class MessageItem extends Item {
   /// The phase of the message.
   final MessagePhase? phase;
 
+  /// Whether this message explicitly cleared its phase.
+  final bool phaseWasNull;
+
   /// Original scalar representation of an easy input message.
   final String? stringContent;
 
@@ -1421,6 +1425,7 @@ class MessageItem extends Item {
 
   /// Creates a [MessageItem].
   const MessageItem({
+    this.phaseWasNull = false,
     this.stringContent,
     this.omitType = false,
     this.id,
@@ -1478,11 +1483,18 @@ class MessageItem extends Item {
     Map<String, dynamic> json, {
     required bool returned,
   }) {
+    if (returned) {
+      requireJsonString(json['id'], 'MessageItem.id');
+      if (json['content'] is! List) {
+        throw const FormatException('MessageItem.content must be a list');
+      }
+    }
     final text = json['content'] is String ? json['content'] as String : null;
     final role = MessageRole.fromJson(
       requireJsonString(json['role'], 'MessageItem.role'),
     );
     return MessageItem(
+      phaseWasNull: json.containsKey('phase') && json['phase'] == null,
       stringContent: text,
       omitType: !json.containsKey('type'),
       id: json['id'] as String?,
@@ -1510,6 +1522,9 @@ class MessageItem extends Item {
                   throw const FormatException(
                     'Only assistant history can contain refusals',
                   ),
+                'refusal' => AssistantRefusalContent(
+                  requireJsonString(e['refusal'], 'refusal.refusal'),
+                ),
                 _ => InputContent.fromJson(e),
               },
             ),
@@ -1530,7 +1545,7 @@ class MessageItem extends Item {
     'role': role.toJson(),
     'content': stringContent ?? content.map((e) => e.toJson()).toList(),
     if (status != null) 'status': status!.toJson(),
-    if (phase != null) 'phase': phase!.toJson(),
+    if (phase != null || phaseWasNull) 'phase': phase?.toJson(),
   };
 
   @override
@@ -1773,6 +1788,8 @@ class CustomToolCallInputItem extends Item {
 
   /// Creates a [CustomToolCallInputItem].
   const CustomToolCallInputItem({
+    this.createdBy,
+    this.status,
     this.id,
     this.agent,
     required this.callId,
@@ -1787,6 +1804,18 @@ class CustomToolCallInputItem extends Item {
   factory CustomToolCallInputItem.fromJson(Map<String, dynamic> json) {
     requireJsonType(json, 'custom_tool_call', 'CustomToolCallInputItem');
     return CustomToolCallInputItem(
+      createdBy: optionalJsonString(
+        json,
+        'created_by',
+        'CustomToolCallInputItem',
+        nullable: true,
+      ),
+      status: optionalJsonString(
+        json,
+        'status',
+        'CustomToolCallInputItem',
+        nullable: true,
+      ),
       id: optionalJsonString(json, 'id', 'CustomToolCallInputItem'),
       agent: json['agent'] != null
           ? AgentTag.fromJson(
@@ -1819,6 +1848,8 @@ class CustomToolCallInputItem extends Item {
   @override
   Map<String, dynamic> toJson() => {
     'type': 'custom_tool_call',
+    'status': ?status,
+    'created_by': ?createdBy,
     if (id != null) 'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'call_id': callId,
@@ -1833,6 +1864,8 @@ class CustomToolCallInputItem extends Item {
   ///
   /// Nullable fields can be explicitly set to `null` to clear them.
   CustomToolCallInputItem copyWith({
+    Object? createdBy = unsetCopyWithValue,
+    Object? status = unsetCopyWithValue,
     Object? id = unsetCopyWithValue,
     Object? agent = unsetCopyWithValue,
     String? callId,
@@ -1842,6 +1875,10 @@ class CustomToolCallInputItem extends Item {
     Object? caller = unsetCopyWithValue,
     Object? async = unsetCopyWithValue,
   }) => CustomToolCallInputItem(
+    createdBy: createdBy == unsetCopyWithValue
+        ? this.createdBy
+        : createdBy as String?,
+    status: status == unsetCopyWithValue ? this.status : status as String?,
     id: id == unsetCopyWithValue ? this.id : id as String?,
     agent: agent == unsetCopyWithValue ? this.agent : agent as AgentTag?,
     callId: callId ?? this.callId,
@@ -1860,6 +1897,8 @@ class CustomToolCallInputItem extends Item {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CustomToolCallInputItem &&
+          createdBy == other.createdBy &&
+          status == other.status &&
           runtimeType == other.runtimeType &&
           id == other.id &&
           agent == other.agent &&
@@ -1871,14 +1910,30 @@ class CustomToolCallInputItem extends Item {
           async == other.async;
 
   @override
-  int get hashCode =>
-      Object.hash(id, agent, callId, name, input, namespace, caller, async);
+  int get hashCode => Object.hash(
+    createdBy,
+    status,
+    id,
+    agent,
+    callId,
+    name,
+    input,
+    namespace,
+    caller,
+    async,
+  );
 
   @override
   String toString() =>
       'CustomToolCallInputItem(id: $id, agent: $agent, callId: $callId, '
       'name: $name, input: <redacted>, namespace: $namespace, '
       'caller: $caller, async: $async)';
+
+  /// Actor recorded in returned history.
+  final String? createdBy;
+
+  /// Original status of a stored custom call.
+  final String? status;
 }
 
 /// The output of a function call.
@@ -1952,7 +2007,12 @@ class FunctionCallOutputContent extends FunctionCallOutput {
   const FunctionCallOutputContent(this.content);
 
   @override
-  Object toJson() => content.map((e) => e.toJson()).toList();
+  Object toJson() {
+    if (content.any((e) => e is AssistantRefusalContent)) {
+      throw const FormatException('Invalid refusal in function output');
+    }
+    return content.map((e) => e.toJson()).toList();
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -4198,7 +4258,35 @@ extension WritableResponseItem on Item {
     if (this case final ConfigurationUpdateItemResponse stored) {
       return stored.toConfigurationUpdateItem().toJson();
     }
+    switch (this) {
+      case final ComputerCallOutputResourceItem r:
+        return r.toInputItem().toJson();
+      case final ReturnedVideoToolItem r:
+        return r.toInputItem().toJson();
+      case final ToolSearchCallResourceItem r:
+        return r.toToolSearchCallItemParam().toJson();
+      case final ToolSearchOutputResourceItem r:
+        return r.toToolSearchOutputItemParam().toJson();
+      case final ShellCallResourceItem r:
+        return r.toShellCallInputItem().toJson();
+      case final ShellCallOutputResourceItem r:
+        return r.toShellCallOutputInputItem().toJson();
+      case final MessageItem m:
+        if (m.role != MessageRole.assistant &&
+            m.content.any((e) => e is AssistantRefusalContent)) {
+          throw const FormatException(
+            'Only assistant history can contain refusals',
+          );
+        }
+      default:
+        break;
+    }
     final json = toJson();
+    if (this is CustomToolCallInputItem) {
+      return {...json}
+        ..remove('created_by')
+        ..remove('status');
+    }
     if (this is ApplyPatchItem) {
       return ApplyPatchItem.fromJson({...json}..remove('created_by')).toJson();
     }
@@ -4225,7 +4313,7 @@ final class ToolHistoryItem extends Item {
   }) {
     final json = freezeFiniteJsonObject(source, 'ToolHistoryItem');
     final type = requireJsonString(json['type'], 'ToolHistoryItem.type');
-    final id = optionalJsonString(json, 'id', type);
+    final id = optionalJsonString(json, 'id', type, nullable: !returned);
     if (id == null &&
         (returned || type != 'compaction' && type != 'mcp_approval_response')) {
       throw FormatException('$type.id is required');

@@ -353,7 +353,9 @@ void main() {
             {'type': 'input_text', 'text': 'hello'},
           ],
         };
-        expect(Item.fromResourceJson(message), Item.fromJson(message));
+        expect(() => Item.fromResourceJson(message), throwsFormatException);
+        final returned = {...message, 'id': 'msg_1'};
+        expect(Item.fromResourceJson(returned), Item.fromJson(returned));
         expect(
           () => Item.fromResourceJson({'type': 'future_item'}),
           throwsFormatException,
