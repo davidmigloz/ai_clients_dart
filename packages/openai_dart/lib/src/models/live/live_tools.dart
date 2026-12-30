@@ -1,3 +1,4 @@
+import '../common/copy_with_sentinel.dart' show copyListValue;
 import 'live_delegation.dart';
 import 'live_json_helpers.dart';
 
@@ -477,7 +478,6 @@ final class LiveFunctionTool extends LiveTool {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveFunctionTool copyWith({
     Object? description = liveUnset,
-
     bool? hasDescription,
 
     String? name,
@@ -717,7 +717,6 @@ final class LiveHostedShellTool extends LiveTool {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveHostedShellTool copyWith({
     Object? environment = liveUnset,
-
     bool? hasEnvironment,
 
     Map<String, dynamic>? rawJson,
@@ -1201,7 +1200,6 @@ final class LiveHostedShellContainerAuto extends LiveShellEnvironment {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveHostedShellContainerAuto copyWith({
     Object? fileIds = liveUnset,
-
     bool? hasFileIds,
 
     Object? memoryLimit = liveUnset,
@@ -1305,7 +1303,6 @@ final class LiveContainerReference extends LiveShellEnvironment {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveContainerReference copyWith({
     String? containerId,
-
     Map<String, dynamic>? rawJson,
   }) => LiveContainerReference(
     containerId: containerId ?? this.containerId,
@@ -1391,7 +1388,6 @@ final class LiveLocalEnvironment extends LiveShellEnvironment {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveLocalEnvironment copyWith({
     Object? skills = liveUnset,
-
     bool? hasSkills,
 
     Map<String, dynamic>? rawJson,
@@ -1513,7 +1509,6 @@ final class LiveHostedShellNetworkPolicyAllowlist
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveHostedShellNetworkPolicyAllowlist copyWith({
     List<String>? allowedDomains,
-
     Map<String, dynamic>? rawJson,
   }) => LiveHostedShellNetworkPolicyAllowlist(
     allowedDomains: allowedDomains ?? this.allowedDomains,
@@ -1604,7 +1599,6 @@ final class LiveSkillReference extends LiveHostedSkill {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveSkillReference copyWith({
     String? skillId,
-
     Object? version = liveUnset,
 
     bool? hasVersion,
@@ -1705,7 +1699,6 @@ final class LiveInlineSkill extends LiveHostedSkill {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveInlineSkill copyWith({
     String? description,
-
     String? name,
 
     LiveInlineSkillSource? source,
@@ -1793,7 +1786,6 @@ final class LiveInlineSkillSource extends LiveJsonModel {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveInlineSkillSource copyWith({
     String? data,
-
     Map<String, dynamic>? rawJson,
   }) => LiveInlineSkillSource(
     data: data ?? this.data,
@@ -1866,7 +1858,6 @@ final class LiveLocalSkill extends LiveJsonModel {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveLocalSkill copyWith({
     String? description,
-
     String? name,
 
     String? path,
@@ -1936,7 +1927,6 @@ final class LiveFunctionToolChoice extends LiveSpecificToolChoice {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveFunctionToolChoice copyWith({
     String? name,
-
     Map<String, dynamic>? rawJson,
   }) => LiveFunctionToolChoice(
     name: name ?? this.name,
@@ -2022,7 +2012,6 @@ final class LiveMCPToolChoice extends LiveSpecificToolChoice {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveMCPToolChoice copyWith({
     Object? name = liveUnset,
-
     bool? hasName,
 
     String? serverLabel,
@@ -2090,7 +2079,6 @@ final class LiveSpecificCustomTool extends LiveSpecificToolChoice {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveSpecificCustomTool copyWith({
     String? name,
-
     Map<String, dynamic>? rawJson,
   }) => LiveSpecificCustomTool(
     name: name ?? this.name,
@@ -2195,7 +2183,6 @@ final class LiveAllowedToolsChoice extends LiveToolChoice {
   /// Copies fields; null clears nullable fields and `hasField: false` omits them.
   LiveAllowedToolsChoice copyWith({
     Object? mode = liveUnset,
-
     bool? hasMode,
 
     List<LiveSpecificToolChoice>? tools,

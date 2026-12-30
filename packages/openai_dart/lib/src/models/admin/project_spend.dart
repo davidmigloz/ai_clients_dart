@@ -37,6 +37,11 @@ final class ProjectKeySpendLimit extends AdminJsonValue {
     'currency': 'USD',
     'interval': 'month',
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  ProjectKeySpendLimit copyWith({int? thresholdAmount}) => ProjectKeySpendLimit(
+    thresholdAmount: thresholdAmount ?? this.thresholdAmount,
+  );
 }
 
 /// The reported limit and its current enforcement state.
@@ -110,6 +115,12 @@ final class CreateProjectServiceAccountApiKeyRequest extends AdminJsonValue {
 
   @override
   void validate() {
+    if ((clearExpiresInSeconds && expiresInSeconds != null) ||
+        (clearSpendLimit && spendLimit != null)) {
+      throw const FormatException(
+        'Cannot supply and clear the same key setting',
+      );
+    }
     final expiry = expiresInSeconds;
     if (!clearExpiresInSeconds &&
         expiry != null &&
@@ -131,6 +142,44 @@ final class CreateProjectServiceAccountApiKeyRequest extends AdminJsonValue {
     else
       'spend_limit': ?spendLimit?.toJson(),
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateProjectServiceAccountApiKeyRequest copyWith({
+    Object? name = unsetCopyWithValue,
+    Object? scopes = unsetCopyWithValue,
+    Object? expiresInSeconds = unsetCopyWithValue,
+    bool? clearExpiresInSeconds,
+    Object? spendLimit = unsetCopyWithValue,
+    bool? clearSpendLimit,
+  }) => CreateProjectServiceAccountApiKeyRequest(
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    scopes: identical(scopes, unsetCopyWithValue)
+        ? this.scopes
+        : copyListValue<String>(scopes),
+    expiresInSeconds:
+        clearExpiresInSeconds == true &&
+            identical(expiresInSeconds, unsetCopyWithValue)
+        ? null
+        : identical(expiresInSeconds, unsetCopyWithValue)
+        ? this.expiresInSeconds
+        : expiresInSeconds as int?,
+    clearExpiresInSeconds:
+        clearExpiresInSeconds ??
+        (identical(expiresInSeconds, unsetCopyWithValue)
+            ? this.clearExpiresInSeconds
+            : expiresInSeconds == null),
+    spendLimit:
+        clearSpendLimit == true && identical(spendLimit, unsetCopyWithValue)
+        ? null
+        : identical(spendLimit, unsetCopyWithValue)
+        ? this.spendLimit
+        : spendLimit as ProjectKeySpendLimit?,
+    clearSpendLimit:
+        clearSpendLimit ??
+        (identical(spendLimit, unsetCopyWithValue)
+            ? this.clearSpendLimit
+            : spendLimit == null),
+  );
 }
 
 /// A newly created service-account key. The value is visible only at creation.
@@ -236,6 +285,23 @@ final class SpendAlertEmail extends AdminJsonValue {
     'recipients': recipients,
     if (hasSubjectPrefix) 'subject_prefix': subjectPrefix,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  SpendAlertEmail copyWith({
+    List<String>? recipients,
+    Object? subjectPrefix = unsetCopyWithValue,
+    bool? hasSubjectPrefix,
+  }) => SpendAlertEmail(
+    recipients: recipients ?? this.recipients,
+    subjectPrefix: identical(subjectPrefix, unsetCopyWithValue)
+        ? this.subjectPrefix
+        : subjectPrefix as String?,
+    hasSubjectPrefix:
+        hasSubjectPrefix ??
+        (identical(subjectPrefix, unsetCopyWithValue)
+            ? this.hasSubjectPrefix
+            : subjectPrefix == null),
+  );
 }
 
 /// Sets or replaces a monthly spend notification.
@@ -265,6 +331,15 @@ final class SaveSpendAlertRequest extends AdminJsonValue {
     'interval': 'month',
     'notification_channel': email.toJson(),
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  SaveSpendAlertRequest copyWith({
+    int? thresholdAmount,
+    SpendAlertEmail? email,
+  }) => SaveSpendAlertRequest(
+    thresholdAmount: thresholdAmount ?? this.thresholdAmount,
+    email: email ?? this.email,
+  );
 }
 
 /// An organization or project spend alert.

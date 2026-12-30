@@ -6,6 +6,21 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased ChatKit and model copy changes
+
+Handle `ChatSessionStatus.unknown` in exhaustive switches. The original
+string is available as `session.unrecognizedStatus`. A malformed page
+now raises `FormatException` if it promises another page without a usable
+`last_id`. Check the field or row index in the exception.
+
+New `copyWith` methods retain omitted arguments. Classes that implement a
+model interface directly must provide the new members. Regenerate mocks
+when applicable. For vector store updates, `copyWith(name: null)` requests
+an explicit null. To omit the key entirely use
+`copyWith(name: null, clearName: false)`. A new name cancels a previous clear.
+For optional search settings, passing null removes the key.
+Received page copies are local snapshots. A copy does not fetch another page.
+
 ## Unreleased Live context and computer result changes
 
 Add `LiveInputTimingItem` to exhaustive switches over `LiveInputItem`.

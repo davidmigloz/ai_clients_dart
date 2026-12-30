@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 import 'file_object.dart';
@@ -127,6 +128,23 @@ class CreateUploadRequest {
 
   @override
   String toString() => 'CreateUploadRequest(filename: $filename, $bytes bytes)';
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateUploadRequest copyWith({
+    String? filename,
+    FilePurpose? purpose,
+    int? bytes,
+    String? mimeType,
+    Object? expiresAfter = unsetCopyWithValue,
+  }) => CreateUploadRequest(
+    filename: filename ?? this.filename,
+    purpose: purpose ?? this.purpose,
+    bytes: bytes ?? this.bytes,
+    mimeType: mimeType ?? this.mimeType,
+    expiresAfter: identical(expiresAfter, unsetCopyWithValue)
+        ? this.expiresAfter
+        : expiresAfter as FileExpirationAfter?,
+  );
 }
 
 /// An upload object.
@@ -243,6 +261,45 @@ class Upload {
 
   @override
   String toString() => 'Upload(id: $id, status: $status)';
+
+  /// Copies this value, retaining fields that are omitted.
+  Upload copyWith({
+    String? id,
+    int? bytes,
+    int? createdAt,
+    String? filename,
+    FilePurpose? purpose,
+    UploadStatus? status,
+    Object? expiresAt = unsetCopyWithValue,
+    Object? file = unsetCopyWithValue,
+  }) => Upload(
+    id: id ?? this.id,
+    object: object,
+    bytes: bytes ?? this.bytes,
+    createdAt: createdAt ?? this.createdAt,
+    filename: filename ?? this.filename,
+    purpose: purpose ?? this.purpose,
+    status: status ?? this.status,
+    expiresAt: identical(expiresAt, unsetCopyWithValue)
+        ? this.expiresAt
+        : expiresAt as int?,
+    file: identical(file, unsetCopyWithValue) ? this.file : file as FileObject?,
+    rawJson: freezeJsonObject({
+      for (final e in rawJson.entries)
+        if ((e.key != 'id' || id == null) &&
+            (e.key != 'bytes' || bytes == null) &&
+            (e.key != 'created_at' || createdAt == null) &&
+            (e.key != 'filename' || filename == null) &&
+            (e.key != 'purpose' ||
+                purpose == null ||
+                purpose == this.purpose) &&
+            (e.key != 'status' || status == null || status == this.status) &&
+            (e.key != 'expires_at' ||
+                identical(expiresAt, unsetCopyWithValue)) &&
+            (e.key != 'file' || identical(file, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// A request to add a part to an upload.
@@ -268,6 +325,11 @@ class AddUploadPartRequest {
 
   @override
   String toString() => 'AddUploadPartRequest(${data.length} bytes)';
+
+  /// Copies this value, retaining fields that are omitted.
+  AddUploadPartRequest copyWith({Uint8List? data}) => AddUploadPartRequest(
+    data: Uint8List.fromList(data ?? this.data).asUnmodifiableView(),
+  );
 }
 
 /// An upload part.
@@ -324,6 +386,15 @@ class UploadPart {
 
   @override
   String toString() => 'UploadPart(id: $id)';
+
+  /// Copies this value, retaining fields that are omitted.
+  UploadPart copyWith({String? id, int? createdAt, String? uploadId}) =>
+      UploadPart(
+        id: id ?? this.id,
+        object: object,
+        createdAt: createdAt ?? this.createdAt,
+        uploadId: uploadId ?? this.uploadId,
+      );
 }
 
 /// A request to complete an upload.
@@ -365,6 +436,15 @@ class CompleteUploadRequest {
 
   @override
   String toString() => 'CompleteUploadRequest(${partIds.length} parts)';
+
+  /// Copies this value, retaining fields that are omitted.
+  CompleteUploadRequest copyWith({
+    List<String>? partIds,
+    Object? md5 = unsetCopyWithValue,
+  }) => CompleteUploadRequest(
+    partIds: List.unmodifiable(partIds ?? this.partIds),
+    md5: identical(md5, unsetCopyWithValue) ? this.md5 : md5 as String?,
+  );
 }
 
 /// Upload status.

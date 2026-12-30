@@ -402,4 +402,19 @@ class OutputTokensDetails {
 
   @override
   String toString() => 'OutputTokensDetails(reasoningTokens: $reasoningTokens)';
+
+  /// Copies this value, retaining fields that are omitted.
+  OutputTokensDetails copyWith({
+    Object? reasoningTokens = unsetCopyWithValue,
+  }) => OutputTokensDetails(
+    reasoningTokens: identical(reasoningTokens, unsetCopyWithValue)
+        ? this.reasoningTokens
+        : reasoningTokens as int?,
+    additionalProperties: freezeJsonObject({
+      for (final e in additionalProperties.entries)
+        if (e.key != 'reasoning_tokens' ||
+            identical(reasoningTokens, unsetCopyWithValue))
+          e.key: e.value,
+    }),
+  );
 }

@@ -55,6 +55,10 @@ final class VideoReadTool extends ResponseTool {
 
   @override
   int get hashCode => execution.hashCode;
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoReadTool copyWith({VideoExecution? execution}) =>
+      VideoReadTool(execution: execution ?? this.execution);
 }
 
 /// Allows model-generated file changes using unified diffs.
@@ -117,6 +121,25 @@ final class ApplyPatchTool extends ResponseTool {
   @override
   int get hashCode =>
       Object.hash(listHash(allowedCallers), sendNullAllowedCallers);
+
+  /// Copies this value, retaining fields that are omitted.
+  ApplyPatchTool copyWith({
+    Object? allowedCallers = unsetCopyWithValue,
+    bool? sendNullAllowedCallers,
+  }) => ApplyPatchTool(
+    allowedCallers:
+        sendNullAllowedCallers == true &&
+            identical(allowedCallers, unsetCopyWithValue)
+        ? null
+        : identical(allowedCallers, unsetCopyWithValue)
+        ? this.allowedCallers
+        : copyListValue<CallableToolAllowedCaller>(allowedCallers),
+    sendNullAllowedCallers:
+        sendNullAllowedCallers ??
+        (identical(allowedCallers, unsetCopyWithValue)
+            ? this.sendNullAllowedCallers
+            : allowedCallers == null),
+  );
 }
 
 /// Hosted UTC clock tool used by persistent reasoning.
@@ -1510,6 +1533,65 @@ class ImageGenerationTool extends ResponseTool {
   @override
   String toString() =>
       'ImageGenerationTool(action: $action, inputFidelity: $inputFidelity, background: $background, inputImageMask: $inputImageMask, model: $model, moderation: $moderation, outputCompression: $outputCompression, outputFormat: $outputFormat, partialImages: $partialImages, quality: $quality, size: $size)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ImageGenerationTool copyWith({
+    Object? action = unsetCopyWithValue,
+    Object? inputFidelity = unsetCopyWithValue,
+    Object? background = unsetCopyWithValue,
+    Object? inputImageMask = unsetCopyWithValue,
+    Object? model = unsetCopyWithValue,
+    Object? moderation = unsetCopyWithValue,
+    Object? outputCompression = unsetCopyWithValue,
+    Object? outputFormat = unsetCopyWithValue,
+    Object? complexity = unsetCopyWithValue,
+    Object? frameCount = unsetCopyWithValue,
+    Object? frameDurationMs = unsetCopyWithValue,
+    Object? svg = unsetCopyWithValue,
+    Object? partialImages = unsetCopyWithValue,
+    Object? quality = unsetCopyWithValue,
+    Object? size = unsetCopyWithValue,
+  }) => ImageGenerationTool(
+    action: identical(action, unsetCopyWithValue)
+        ? this.action
+        : action as String?,
+    inputFidelity: identical(inputFidelity, unsetCopyWithValue)
+        ? this.inputFidelity
+        : inputFidelity as ImageInputFidelity?,
+    background: identical(background, unsetCopyWithValue)
+        ? this.background
+        : background as String?,
+    inputImageMask: identical(inputImageMask, unsetCopyWithValue)
+        ? this.inputImageMask
+        : inputImageMask as ImageGenerationMask?,
+    model: identical(model, unsetCopyWithValue) ? this.model : model as String?,
+    moderation: identical(moderation, unsetCopyWithValue)
+        ? this.moderation
+        : moderation as ImageModerationLevel?,
+    outputCompression: identical(outputCompression, unsetCopyWithValue)
+        ? this.outputCompression
+        : outputCompression as int?,
+    outputFormat: identical(outputFormat, unsetCopyWithValue)
+        ? this.outputFormat
+        : outputFormat as String?,
+    complexity: identical(complexity, unsetCopyWithValue)
+        ? this.complexity
+        : complexity as ImageComplexity?,
+    frameCount: identical(frameCount, unsetCopyWithValue)
+        ? this.frameCount
+        : frameCount as int?,
+    frameDurationMs: identical(frameDurationMs, unsetCopyWithValue)
+        ? this.frameDurationMs
+        : frameDurationMs as int?,
+    svg: identical(svg, unsetCopyWithValue) ? this.svg : svg as SvgOptions?,
+    partialImages: identical(partialImages, unsetCopyWithValue)
+        ? this.partialImages
+        : partialImages as int?,
+    quality: identical(quality, unsetCopyWithValue)
+        ? this.quality
+        : quality as String?,
+    size: identical(size, unsetCopyWithValue) ? this.size : size as String?,
+  );
 }
 
 /// Mask reference for the Responses image-generation tool.

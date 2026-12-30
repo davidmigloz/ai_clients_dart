@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
@@ -129,6 +130,49 @@ class FileObject {
 
   @override
   String toString() => 'FileObject(id: $id, filename: $filename)';
+
+  /// Copies this value, retaining fields that are omitted.
+  FileObject copyWith({
+    String? id,
+    Object? bytes = unsetCopyWithValue,
+    int? createdAt,
+    String? filename,
+    FilePurpose? purpose,
+    Object? status = unsetCopyWithValue,
+    Object? statusDetails = unsetCopyWithValue,
+    Object? expiresAt = unsetCopyWithValue,
+  }) => FileObject(
+    id: id ?? this.id,
+    object: object,
+    bytes: identical(bytes, unsetCopyWithValue) ? this.bytes : bytes as int?,
+    createdAt: createdAt ?? this.createdAt,
+    filename: filename ?? this.filename,
+    purpose: purpose ?? this.purpose,
+    status: identical(status, unsetCopyWithValue)
+        ? this.status
+        : status as FileStatus?,
+    statusDetails: identical(statusDetails, unsetCopyWithValue)
+        ? this.statusDetails
+        : statusDetails as String?,
+    expiresAt: identical(expiresAt, unsetCopyWithValue)
+        ? this.expiresAt
+        : expiresAt as int?,
+    rawJson: freezeJsonObject({
+      for (final e in rawJson.entries)
+        if ((e.key != 'id' || id == null) &&
+            (e.key != 'bytes' || identical(bytes, unsetCopyWithValue)) &&
+            (e.key != 'created_at' || createdAt == null) &&
+            (e.key != 'filename' || filename == null) &&
+            (e.key != 'purpose' ||
+                purpose == null ||
+                purpose == this.purpose) &&
+            (e.key != 'status' || identical(status, unsetCopyWithValue)) &&
+            (e.key != 'status_details' ||
+                identical(statusDetails, unsetCopyWithValue)) &&
+            (e.key != 'expires_at' || identical(expiresAt, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// A list of files.
@@ -216,6 +260,45 @@ class FileList {
 
   @override
   String toString() => 'FileList(${data.length} files)';
+
+  /// Copies this value, retaining fields that are omitted.
+  FileList copyWith({
+    List<FileObject>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    Object? hasMore = unsetCopyWithValue,
+  }) {
+    final copy = FileList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: identical(hasMore, unsetCopyWithValue)
+          ? this.hasMore
+          : hasMore as bool?,
+      rawJson: freezeJsonObject({
+        for (final e in rawJson.entries)
+          if ((e.key != 'data' || data == null) &&
+              (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
+              (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
+              (e.key != 'has_more' || identical(hasMore, unsetCopyWithValue)))
+            e.key: e.value,
+      }),
+    );
+    if (copy.hasMore == null &&
+        (copy.firstId != null ||
+            copy.lastId != null ||
+            copy.rawJson.containsKey('first_id') ||
+            copy.rawJson.containsKey('last_id'))) {
+      throw const FormatException('FileList.has_more is required with cursors');
+    }
+    validateResponseCursor(copy.lastId, 'FileList.last_id', more: copy.hasMore);
+    return copy;
+  }
 }
 
 /// The response from deleting a file.
@@ -266,6 +349,14 @@ class DeleteFileResponse {
 
   @override
   String toString() => 'DeleteFileResponse(id: $id, deleted: $deleted)';
+
+  /// Copies this value, retaining fields that are omitted.
+  DeleteFileResponse copyWith({String? id, bool? deleted}) =>
+      DeleteFileResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+      );
 }
 
 /// The intended purpose of a file.

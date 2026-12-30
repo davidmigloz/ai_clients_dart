@@ -1,3 +1,4 @@
+import '../common/copy_with_sentinel.dart';
 import '../decisions/decision_response.dart';
 import 'live_config.dart';
 import 'live_decision_items.dart';
@@ -2997,6 +2998,18 @@ final class LiveSessionPaused extends LiveServerEvent {
     'event_id': eventId,
     'client_event_id': ?clientEventId,
   });
+
+  /// Copies this value, retaining fields that are omitted.
+  LiveSessionPaused copyWith({
+    String? eventId,
+    Object? clientEventId = unsetCopyWithValue,
+  }) => LiveSessionPaused(
+    eventId: eventId ?? this.eventId,
+    clientEventId: identical(clientEventId, unsetCopyWithValue)
+        ? this.clientEventId
+        : clientEventId as String?,
+    rawJson: rawJson,
+  );
 }
 
 /// Inference resumed after speech woke the session.
@@ -3053,6 +3066,18 @@ final class LiveSessionResumed extends LiveServerEvent {
     'event_id': eventId,
     'client_event_id': ?clientEventId,
   });
+
+  /// Copies this value, retaining fields that are omitted.
+  LiveSessionResumed copyWith({
+    String? eventId,
+    Object? clientEventId = unsetCopyWithValue,
+  }) => LiveSessionResumed(
+    eventId: eventId ?? this.eventId,
+    clientEventId: identical(clientEventId, unsetCopyWithValue)
+        ? this.clientEventId
+        : clientEventId as String?,
+    rawJson: rawJson,
+  );
 }
 
 /// Cumulative billable audio and video durations for a Live session. Values are totals for the session, not increments to sum across usage events.

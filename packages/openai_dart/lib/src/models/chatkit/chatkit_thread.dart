@@ -1,5 +1,8 @@
 import 'package:meta/meta.dart';
+
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// A ChatKit thread.
 ///
@@ -17,6 +20,7 @@ import '../common/equality_helpers.dart';
 class ChatkitThread {
   /// Creates a [ChatkitThread].
   const ChatkitThread({
+    this.additionalProperties = const {},
     required this.id,
     required this.object,
     required this.createdAt,
@@ -24,6 +28,9 @@ class ChatkitThread {
     required this.status,
     required this.user,
   });
+
+  /// Additional values retained on receipt, including unfamiliar metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// Creates a [ChatkitThread] from JSON.
   factory ChatkitThread.fromJson(Map<String, dynamic> json) {
@@ -34,14 +41,27 @@ class ChatkitThread {
       throw const FormatException('Incomplete ChatkitThread');
     }
     return ChatkitThread(
-      id: json['id'] as String,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+                'id',
+                'object',
+                'created_at',
+                'title',
+                'status',
+                'user',
+              }.contains(e.key) ||
+              (e.key == 'title' && e.value is! String && e.value != null))
+            e.key: e.value,
+      }),
+      id: requireJsonString(json['id'], 'ChatkitThread.id'),
       object: json['object'] as String? ?? 'chatkit.thread',
-      createdAt: json['created_at'] as int,
-      title: json['title'] as String?,
+      createdAt: requireJsonInt(json['created_at'], 'ChatkitThread.created_at'),
+      title: json['title'] is String ? json['title'] as String : null,
       status: ChatkitThreadStatus.fromJson(
-        json['status'] as Map<String, dynamic>,
+        requireJsonObject(json['status'], 'ChatkitThread.status'),
       ),
-      user: json['user'] as String,
+      user: requireJsonString(json['user'], 'ChatkitThread.user'),
     );
   }
 
@@ -69,10 +89,11 @@ class ChatkitThread {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'id': id,
     'object': object,
     'created_at': createdAt,
-    'title': title,
+    if (!additionalProperties.containsKey('title')) 'title': title,
     'status': status.toJson(),
     'user': user,
   };
@@ -89,6 +110,28 @@ class ChatkitThread {
 
   @override
   String toString() => 'ChatkitThread(id: $id)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ChatkitThread copyWith({
+    String? id,
+    int? createdAt,
+    Object? title = unsetCopyWithValue,
+    ChatkitThreadStatus? status,
+    String? user,
+  }) => ChatkitThread(
+    id: id ?? this.id,
+    object: object,
+    createdAt: createdAt ?? this.createdAt,
+    title: identical(title, unsetCopyWithValue) ? this.title : title as String?,
+    status: status ?? this.status,
+    user: user ?? this.user,
+    additionalProperties: freezeJsonObject({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'title' || identical(title, unsetCopyWithValue)) &&
+            (e.key != 'status' || status == null))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// A list of ChatKit threads.
@@ -96,12 +139,16 @@ class ChatkitThread {
 class ChatkitThreadList {
   /// Creates a [ChatkitThreadList].
   const ChatkitThreadList({
+    this.additionalProperties = const {},
     required this.object,
     required this.data,
     this.firstId,
     this.lastId,
     required this.hasMore,
   });
+
+  /// Additional values retained on receipt, including unfamiliar metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// Creates a [ChatkitThreadList] from JSON.
   factory ChatkitThreadList.fromJson(Map<String, dynamic> json) {
@@ -112,15 +159,36 @@ class ChatkitThreadList {
       throw const FormatException('Incomplete ChatkitThreadList');
     }
     return ChatkitThreadList(
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+            'object',
+            'data',
+            'first_id',
+            'last_id',
+            'has_more',
+          }.contains(e.key))
+            e.key: e.value,
+      }),
       object: json['object'] as String? ?? 'list',
-      data: List.unmodifiable(
-        (json['data'] as List<dynamic>).map(
-          (e) => ChatkitThread.fromJson(e as Map<String, dynamic>),
-        ),
+      data: responseRows(
+        json['data'],
+        'ChatkitThreadList.data',
+        ChatkitThread.fromJson,
       ),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool,
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'ChatkitThreadList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'ChatkitThreadList',
+        nullable: true,
+      ),
+      hasMore: responseHasMore(json, 'ChatkitThreadList'),
     );
   }
 
@@ -150,6 +218,7 @@ class ChatkitThreadList {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'object': object,
     'data': data.map((t) => t.toJson()).toList(),
     'first_id': firstId,
@@ -174,6 +243,33 @@ class ChatkitThreadList {
 
   @override
   String toString() => 'ChatkitThreadList(${data.length} threads)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ChatkitThreadList copyWith({
+    List<ChatkitThread>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    bool? hasMore,
+  }) {
+    final copy = ChatkitThreadList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      additionalProperties: freezeJsonObject(additionalProperties),
+    );
+    validateResponseCursor(
+      copy.lastId,
+      'ChatkitThreadList.last_id',
+      more: copy.hasMore,
+    );
+    return copy;
+  }
 }
 
 /// The response from deleting a ChatKit thread.
@@ -181,10 +277,14 @@ class ChatkitThreadList {
 class DeleteChatkitThreadResponse {
   /// Creates a [DeleteChatkitThreadResponse].
   const DeleteChatkitThreadResponse({
+    this.additionalProperties = const {},
     required this.id,
     required this.object,
     required this.deleted,
   });
+
+  /// Additional values retained on receipt, including unfamiliar metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// Creates a [DeleteChatkitThreadResponse] from JSON.
   factory DeleteChatkitThreadResponse.fromJson(Map<String, dynamic> json) {
@@ -193,9 +293,17 @@ class DeleteChatkitThreadResponse {
       throw const FormatException('Invalid ChatKit object');
     }
     return DeleteChatkitThreadResponse(
-      id: json['id'] as String,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {'id', 'object', 'deleted'}.contains(e.key))
+            e.key: e.value,
+      }),
+      id: requireJsonString(json['id'], 'DeleteChatkitThreadResponse.id'),
       object: json['object'] as String? ?? 'chatkit.thread.deleted',
-      deleted: json['deleted'] as bool,
+      deleted: requireJsonBool(
+        json['deleted'],
+        'DeleteChatkitThreadResponse.deleted',
+      ),
     );
   }
 
@@ -210,6 +318,7 @@ class DeleteChatkitThreadResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'id': id,
     'object': object,
     'deleted': deleted,
@@ -229,25 +338,45 @@ class DeleteChatkitThreadResponse {
   @override
   String toString() =>
       'DeleteChatkitThreadResponse(id: $id, deleted: $deleted)';
+
+  /// Copies this value, retaining fields that are omitted.
+  DeleteChatkitThreadResponse copyWith({String? id, bool? deleted}) =>
+      DeleteChatkitThreadResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+        additionalProperties: freezeJsonObject(additionalProperties),
+      );
 }
 
 /// Thread status.
 @immutable
 class ChatkitThreadStatus {
   /// Creates a [ChatkitThreadStatus].
-  const ChatkitThreadStatus({required this.type, this.reason});
+  const ChatkitThreadStatus({
+    this.additionalProperties = const {},
+    required this.type,
+    this.reason,
+  });
+
+  /// Additional values retained on receipt, including unfamiliar metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// Creates a [ChatkitThreadStatus] from JSON.
   factory ChatkitThreadStatus.fromJson(Map<String, dynamic> json) {
-    if (!const {'active', 'locked', 'closed'}.contains(json['type'])) {
-      throw const FormatException('Invalid ChatKit thread status');
-    }
-    if (json['type'] != 'active' && !json.containsKey('reason')) {
+    if (const {'locked', 'closed'}.contains(json['type']) &&
+        !json.containsKey('reason')) {
       throw const FormatException('Incomplete ChatkitThreadStatus');
     }
     return ChatkitThreadStatus(
-      type: json['type'] as String,
-      reason: json['reason'] as String?,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {'type', 'reason'}.contains(e.key) ||
+              (e.key == 'reason' && e.value is! String))
+            e.key: e.value,
+      }),
+      type: requireJsonString(json['type'], 'ChatkitThreadStatus.type'),
+      reason: json['reason'] is String ? json['reason'] as String : null,
     );
   }
 
@@ -280,8 +409,10 @@ class ChatkitThreadStatus {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'type': type,
-    if (type == 'closed' || type == 'locked' || reason != null)
+    if (!additionalProperties.containsKey('reason') &&
+        (type == 'closed' || type == 'locked' || reason != null))
       'reason': reason,
   };
 
@@ -298,4 +429,20 @@ class ChatkitThreadStatus {
 
   @override
   String toString() => 'ChatkitThreadStatus(type: $type)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ChatkitThreadStatus copyWith({
+    String? type,
+    Object? reason = unsetCopyWithValue,
+  }) => ChatkitThreadStatus(
+    type: type ?? this.type,
+    reason: identical(reason, unsetCopyWithValue)
+        ? this.reason
+        : reason as String?,
+    additionalProperties: freezeJsonObject({
+      for (final e in additionalProperties.entries)
+        if (e.key != 'reason' || identical(reason, unsetCopyWithValue))
+          e.key: e.value,
+    }),
+  );
 }

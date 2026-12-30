@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
@@ -167,6 +168,41 @@ class VectorStoreFile {
 
   @override
   String toString() => 'VectorStoreFile(id: $id, status: $status)';
+
+  /// Copies the received file. Null clears a nullable field, and a null
+  /// chunking strategy removes that optional field.
+  VectorStoreFile copyWith({
+    String? id,
+    int? usageBytes,
+    int? createdAt,
+    String? vectorStoreId,
+    VectorStoreFileStatus? status,
+    Object? lastError = unsetCopyWithValue,
+    Object? attributes = unsetCopyWithValue,
+    Object? chunkingStrategy = unsetCopyWithValue,
+  }) {
+    final edited = {
+      ...toJson(),
+      'id': ?id,
+      'created_at': ?createdAt,
+      'usage_bytes': ?usageBytes,
+      'vector_store_id': ?vectorStoreId,
+      if (status != null && status != this.status) 'status': status.toJson(),
+      if (!identical(lastError, unsetCopyWithValue))
+        'last_error': (lastError as VectorStoreFileError?)?.toJson(),
+      if (!identical(attributes, unsetCopyWithValue))
+        'attributes': copyMapValue<Object>(attributes),
+    };
+    if (!identical(chunkingStrategy, unsetCopyWithValue)) {
+      if (chunkingStrategy == null) {
+        edited.remove('chunking_strategy');
+      } else {
+        edited['chunking_strategy'] = (chunkingStrategy as ChunkingStrategy)
+            .toJson();
+      }
+    }
+    return VectorStoreFile.fromJson(edited);
+  }
 }
 
 /// A list of vector store files.
@@ -245,6 +281,40 @@ class VectorStoreFileList {
 
   @override
   String toString() => 'VectorStoreFileList(${data.length} files)';
+
+  /// Copies this value, retaining fields that are omitted.
+  VectorStoreFileList copyWith({
+    List<VectorStoreFile>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    bool? hasMore,
+  }) {
+    final copy = VectorStoreFileList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      rawJson: freezeJsonObject({
+        for (final e in rawJson.entries)
+          if ((e.key != 'data' || data == null) &&
+              (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
+              (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
+              (e.key != 'has_more' || hasMore == null))
+            e.key: e.value,
+      }),
+    );
+    validateResponseCursor(
+      copy.lastId,
+      'VectorStoreFileList.last_id',
+      more: copy.hasMore,
+    );
+    return copy;
+  }
 }
 
 /// A request to create a vector store file.
@@ -310,6 +380,32 @@ class CreateVectorStoreFileRequest {
 
   @override
   String toString() => 'CreateVectorStoreFileRequest(fileId: $fileId)';
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateVectorStoreFileRequest copyWith({
+    String? fileId,
+    Object? chunkingStrategy = unsetCopyWithValue,
+    Object? attributes = unsetCopyWithValue,
+    bool? sendNullAttributes,
+  }) => CreateVectorStoreFileRequest(
+    fileId: fileId ?? this.fileId,
+    chunkingStrategy: identical(chunkingStrategy, unsetCopyWithValue)
+        ? this.chunkingStrategy
+        : chunkingStrategy as ChunkingStrategy?,
+    attributes:
+        sendNullAttributes == true && identical(attributes, unsetCopyWithValue)
+        ? null
+        : identical(attributes, unsetCopyWithValue)
+        ? this.attributes == null
+              ? null
+              : Map<String, Object>.unmodifiable(this.attributes!)
+        : copyMapValue<Object>(attributes),
+    sendNullAttributes:
+        sendNullAttributes ??
+        (identical(attributes, unsetCopyWithValue)
+            ? this.sendNullAttributes
+            : attributes == null),
+  );
 }
 
 /// The response from deleting a vector store file.
@@ -363,6 +459,14 @@ class DeleteVectorStoreFileResponse {
   @override
   String toString() =>
       'DeleteVectorStoreFileResponse(id: $id, deleted: $deleted)';
+
+  /// Copies this value, retaining fields that are omitted.
+  DeleteVectorStoreFileResponse copyWith({String? id, bool? deleted}) =>
+      DeleteVectorStoreFileResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+      );
 }
 
 /// Vector store file status values.

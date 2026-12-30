@@ -79,13 +79,11 @@ class ImageResponse {
       model: json['model'] is String ? json['model'] as String : null,
       created: requireJsonInt(json['created'], 'ImageResponse.created'),
       hasData: json.containsKey('data'),
-      data: (dataJson as List? ?? const [])
-          .map(
-            (e) => GeneratedImage.fromJson(
-              requireJsonObject(e, 'ImageResponse.data'),
-            ),
-          )
-          .toList(),
+      data: responseRows(
+        dataJson ?? const <Object>[],
+        'ImageResponse.data',
+        GeneratedImage.fromJson,
+      ),
       background: json['background'] is String
           ? ImageBackground.fromJson(json['background'] as String)
           : null,
@@ -311,23 +309,46 @@ class ImageResponse {
 class GeneratedImage {
   /// Creates a [GeneratedImage].
   const GeneratedImage({
+    this.additionalProperties = const {},
     this.encryptedEditState,
     this.url,
     this.b64Json,
     this.revisedPrompt,
   });
 
+  /// Unmodeled fields, explicit nulls and incompatible descriptive metadata.
+  final Map<String, dynamic> additionalProperties;
+
   /// Creates a [GeneratedImage] from JSON.
   factory GeneratedImage.fromJson(Map<String, dynamic> json) {
     return GeneratedImage(
-      url: json['url'] as String?,
-      b64Json: json['b64_json'] as String?,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+                'url',
+                'b64_json',
+                'revised_prompt',
+                'encrypted_edit_state',
+              }.contains(e.key) ||
+              e.value == null ||
+              (e.key == 'revised_prompt' && e.value is! String))
+            e.key: e.value,
+      }),
+      url: optionalJsonString(json, 'url', 'GeneratedImage', nullable: true),
+      b64Json: optionalJsonString(
+        json,
+        'b64_json',
+        'GeneratedImage',
+        nullable: true,
+      ),
       encryptedEditState: optionalJsonString(
         json,
         'encrypted_edit_state',
         'GeneratedImage',
       ),
-      revisedPrompt: json['revised_prompt'] as String?,
+      revisedPrompt: json['revised_prompt'] is String
+          ? json['revised_prompt'] as String
+          : null,
     );
   }
 
@@ -356,6 +377,7 @@ class GeneratedImage {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (url != null) 'url': url,
     if (b64Json != null) 'b64_json': b64Json,
     'encrypted_edit_state': ?encryptedEditState,
@@ -385,6 +407,33 @@ class GeneratedImage {
     if (hasBase64) return 'GeneratedImage(b64_json: ${b64Json!.length} chars)';
     return 'GeneratedImage()';
   }
+
+  /// Copies this value, retaining fields that are omitted.
+  GeneratedImage copyWith({
+    Object? encryptedEditState = unsetCopyWithValue,
+    Object? url = unsetCopyWithValue,
+    Object? b64Json = unsetCopyWithValue,
+    Object? revisedPrompt = unsetCopyWithValue,
+  }) => GeneratedImage(
+    additionalProperties: freezeJsonObject({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'revised_prompt' ||
+                identical(revisedPrompt, unsetCopyWithValue)) &&
+            (e.key != 'url' || identical(url, unsetCopyWithValue)) &&
+            (e.key != 'b64_json' || identical(b64Json, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
+    encryptedEditState: identical(encryptedEditState, unsetCopyWithValue)
+        ? this.encryptedEditState
+        : encryptedEditState as String?,
+    url: identical(url, unsetCopyWithValue) ? this.url : url as String?,
+    b64Json: identical(b64Json, unsetCopyWithValue)
+        ? this.b64Json
+        : b64Json as String?,
+    revisedPrompt: identical(revisedPrompt, unsetCopyWithValue)
+        ? this.revisedPrompt
+        : revisedPrompt as String?,
+  );
 }
 
 /// Token usage for a GPT image generation or edit request.

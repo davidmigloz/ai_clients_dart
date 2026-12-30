@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../utils/vector_contract.dart';
 import '../assistants/tool_resources.dart';
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
@@ -146,6 +147,36 @@ class VectorStore {
 
   @override
   String toString() => 'VectorStore(id: $id, name: $name)';
+
+  /// Copies the received store. Null replaces a nullable field on the wire.
+  VectorStore copyWith({
+    String? id,
+    int? createdAt,
+    Object? name = unsetCopyWithValue,
+    int? usageBytes,
+    VectorStoreFileCounts? fileCounts,
+    VectorStoreStatus? status,
+    Object? expiresAfter = unsetCopyWithValue,
+    Object? expiresAt = unsetCopyWithValue,
+    Object? lastActiveAt = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+  }) => VectorStore.fromJson({
+    ...toJson(),
+    'id': ?id,
+    'created_at': ?createdAt,
+    if (!identical(name, unsetCopyWithValue)) 'name': name as String?,
+    'usage_bytes': ?usageBytes,
+    'file_counts': ?fileCounts?.toJson(),
+    if (status != null && status != this.status) 'status': status.toJson(),
+    if (!identical(expiresAfter, unsetCopyWithValue))
+      'expires_after': (expiresAfter as ExpirationPolicy?)?.toJson(),
+    if (!identical(expiresAt, unsetCopyWithValue))
+      'expires_at': expiresAt as int?,
+    if (!identical(lastActiveAt, unsetCopyWithValue))
+      'last_active_at': lastActiveAt as int?,
+    if (!identical(metadata, unsetCopyWithValue))
+      'metadata': metadata as Map<String, String>?,
+  });
 }
 
 /// A list of vector stores.
@@ -224,6 +255,40 @@ class VectorStoreList {
 
   @override
   String toString() => 'VectorStoreList(${data.length} stores)';
+
+  /// Copies this value, retaining fields that are omitted.
+  VectorStoreList copyWith({
+    List<VectorStore>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    bool? hasMore,
+  }) {
+    final copy = VectorStoreList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      rawJson: freezeJsonObject({
+        for (final e in rawJson.entries)
+          if ((e.key != 'data' || data == null) &&
+              (e.key != 'first_id' || identical(firstId, unsetCopyWithValue)) &&
+              (e.key != 'last_id' || identical(lastId, unsetCopyWithValue)) &&
+              (e.key != 'has_more' || hasMore == null))
+            e.key: e.value,
+      }),
+    );
+    validateResponseCursor(
+      copy.lastId,
+      'VectorStoreList.last_id',
+      more: copy.hasMore,
+    );
+    return copy;
+  }
 }
 
 /// A request to create a vector store.
@@ -322,6 +387,46 @@ class CreateVectorStoreRequest {
 
   @override
   String toString() => 'CreateVectorStoreRequest(name: $name)';
+
+  /// Copies this value, retaining fields that are omitted.
+  CreateVectorStoreRequest copyWith({
+    Object? fileIds = unsetCopyWithValue,
+    Object? name = unsetCopyWithValue,
+    Object? description = unsetCopyWithValue,
+    Object? expiresAfter = unsetCopyWithValue,
+    Object? chunkingStrategy = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+    bool? sendNullMetadata,
+  }) => CreateVectorStoreRequest(
+    fileIds: identical(fileIds, unsetCopyWithValue)
+        ? this.fileIds == null
+              ? null
+              : List<String>.unmodifiable(this.fileIds!)
+        : copyListValue<String>(fileIds),
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    description: identical(description, unsetCopyWithValue)
+        ? this.description
+        : description as String?,
+    expiresAfter: identical(expiresAfter, unsetCopyWithValue)
+        ? this.expiresAfter
+        : expiresAfter as ExpirationPolicy?,
+    chunkingStrategy: identical(chunkingStrategy, unsetCopyWithValue)
+        ? this.chunkingStrategy
+        : chunkingStrategy as ChunkingStrategy?,
+    metadata:
+        sendNullMetadata == true && identical(metadata, unsetCopyWithValue)
+        ? null
+        : identical(metadata, unsetCopyWithValue)
+        ? this.metadata == null
+              ? null
+              : Map<String, String>.unmodifiable(this.metadata!)
+        : copyMapValue<String>(metadata),
+    sendNullMetadata:
+        sendNullMetadata ??
+        (identical(metadata, unsetCopyWithValue)
+            ? this.sendNullMetadata
+            : metadata == null),
+  );
 }
 
 /// A request to modify a vector store.
@@ -400,6 +505,48 @@ class ModifyVectorStoreRequest {
 
   @override
   String toString() => 'ModifyVectorStoreRequest(name: $name)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ModifyVectorStoreRequest copyWith({
+    Object? name = unsetCopyWithValue,
+    Object? expiresAfter = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+    bool? clearName,
+    bool? clearExpiresAfter,
+    bool? clearMetadata,
+  }) => ModifyVectorStoreRequest(
+    name: clearName == true && identical(name, unsetCopyWithValue)
+        ? null
+        : identical(name, unsetCopyWithValue)
+        ? this.name
+        : name as String?,
+    expiresAfter:
+        clearExpiresAfter == true && identical(expiresAfter, unsetCopyWithValue)
+        ? null
+        : identical(expiresAfter, unsetCopyWithValue)
+        ? this.expiresAfter
+        : expiresAfter as ExpirationPolicy?,
+    metadata: clearMetadata == true && identical(metadata, unsetCopyWithValue)
+        ? null
+        : identical(metadata, unsetCopyWithValue)
+        ? this.metadata == null
+              ? null
+              : Map<String, String>.unmodifiable(this.metadata!)
+        : copyMapValue<String>(metadata),
+    clearName:
+        clearName ??
+        (identical(name, unsetCopyWithValue) ? this.clearName : name == null),
+    clearExpiresAfter:
+        clearExpiresAfter ??
+        (identical(expiresAfter, unsetCopyWithValue)
+            ? this.clearExpiresAfter
+            : expiresAfter == null),
+    clearMetadata:
+        clearMetadata ??
+        (identical(metadata, unsetCopyWithValue)
+            ? this.clearMetadata
+            : metadata == null),
+  );
 }
 
 /// The response from deleting a vector store.
@@ -452,6 +599,14 @@ class DeleteVectorStoreResponse {
 
   @override
   String toString() => 'DeleteVectorStoreResponse(id: $id, deleted: $deleted)';
+
+  /// Copies this value, retaining fields that are omitted.
+  DeleteVectorStoreResponse copyWith({String? id, bool? deleted}) =>
+      DeleteVectorStoreResponse(
+        id: id ?? this.id,
+        object: object,
+        deleted: deleted ?? this.deleted,
+      );
 }
 
 /// File counts by status in a vector store.
@@ -607,4 +762,8 @@ class ExpirationPolicy {
 
   @override
   String toString() => 'ExpirationPolicy(anchor: $anchor, days: $days)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ExpirationPolicy copyWith({String? anchor, int? days}) =>
+      ExpirationPolicy(anchor: anchor ?? this.anchor, days: days ?? this.days);
 }

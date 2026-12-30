@@ -4036,6 +4036,10 @@ final class AgentSessionExpiration extends AgentJsonModel {
     'anchor': anchor,
     'minutes': minutes,
   };
+
+  /// Replaces the timeout without losing received metadata.
+  AgentSessionExpiration copyWith({int? minutes}) =>
+      AgentSessionExpiration._(minutes ?? this.minutes, _extras);
 }
 
 AgentSessionExpiration? _readSessionExpiration(

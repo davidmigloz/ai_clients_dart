@@ -2440,6 +2440,9 @@ class CompactionTriggerItem extends Item {
 /// A custom tool call output input item.
 @immutable
 class CustomToolCallOutputInputItem extends Item {
+  /// Unmodeled fields and original subtrees retained only for history replay.
+  final Map<String, dynamic> additionalProperties;
+
   /// Unique identifier.
   final String? id;
 
@@ -2467,6 +2470,7 @@ class CustomToolCallOutputInputItem extends Item {
 
   /// Creates a [CustomToolCallOutputInputItem].
   const CustomToolCallOutputInputItem({
+    this.additionalProperties = const {},
     this.id,
     this.agent,
     required this.callId,
@@ -2497,33 +2501,58 @@ class CustomToolCallOutputInputItem extends Item {
 
   /// Creates a [CustomToolCallOutputInputItem] from JSON.
   factory CustomToolCallOutputInputItem.fromJson(Map<String, dynamic> json) {
+    const context = 'CustomToolCallOutputInputItem';
+    requireJsonType(json, 'custom_tool_call_output', context);
+    final raw = freezeFiniteJsonObject(json, context);
+    final output = raw['output'];
+    if (output == null) {
+      throw const FormatException(
+        'CustomToolCallOutputInputItem.output is required',
+      );
+    }
+    final agent = raw['agent'];
+    final caller = raw['caller'];
     return CustomToolCallOutputInputItem(
-      createdBy: json['created_by'] as String?,
-      id: json['id'] as String?,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
+      createdBy: raw['created_by'] is String
+          ? raw['created_by'] as String
           : null,
-      callId: json['call_id'] as String,
-      output: FunctionCallOutput.fromJson(json['output']),
-      status: json['status'] == null
+      id: optionalJsonString(raw, 'id', context, nullable: true),
+      agent: agent is Map<String, dynamic> && agent['agent_name'] is String
+          ? AgentTag.fromJson(agent)
+          : null,
+      callId: requireJsonString(raw['call_id'], '$context.call_id'),
+      output: FunctionCallOutput.fromJson(output),
+      status: raw['status'] is String
+          ? FunctionCallStatus.fromJson(raw['status'] as String)
+          : null,
+      caller: caller == null
           ? null
-          : FunctionCallStatus.fromJson(json['status'] as String),
-      caller: json['caller'] != null
-          ? ToolCallCaller.fromJson(json['caller'] as Map<String, dynamic>)
-          : null,
+          : ToolCallCaller.fromJson(
+              requireJsonObject(caller, '$context.caller'),
+            ),
+      additionalProperties: Map.unmodifiable(
+        {...raw}
+          ..remove('call_id')
+          ..remove('type'),
+      ),
     );
   }
 
-  @override
-  Map<String, dynamic> toJson() => {
-    'created_by': ?createdBy,
+  Map<String, dynamic> _typedJson() => {
     'type': 'custom_tool_call_output',
-    if (id != null) 'id': id,
-    if (agent != null) 'agent': agent!.toJson(),
+    'id': ?id,
+    'agent': ?agent?.toJson(),
     'call_id': callId,
     'output': output.toJson(),
     'status': ?status?.toJson(),
-    if (caller != null) 'caller': caller!.toJson(),
+    'caller': ?caller?.toJson(),
+  };
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._typedJson(),
+    'created_by': ?createdBy,
+    ...additionalProperties,
   };
 
   @override
@@ -2546,6 +2575,46 @@ class CustomToolCallOutputInputItem extends Item {
   @override
   String toString() =>
       'CustomToolCallOutputInputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], caller: $caller)';
+
+  /// Copies this value, retaining fields that are omitted.
+  CustomToolCallOutputInputItem copyWith({
+    Object? id = unsetCopyWithValue,
+    Object? agent = unsetCopyWithValue,
+    String? callId,
+    FunctionCallOutput? output,
+    Object? createdBy = unsetCopyWithValue,
+    Object? status = unsetCopyWithValue,
+    Object? caller = unsetCopyWithValue,
+  }) => CustomToolCallOutputInputItem(
+    additionalProperties: freezeJsonObject(
+      {...additionalProperties}..removeWhere(
+        (key, _) => switch (key) {
+          'id' => !identical(id, unsetCopyWithValue),
+          'agent' => !identical(agent, unsetCopyWithValue),
+          'output' => output != null,
+          'created_by' => !identical(createdBy, unsetCopyWithValue),
+          'status' => !identical(status, unsetCopyWithValue),
+          'caller' => !identical(caller, unsetCopyWithValue),
+          _ => false,
+        },
+      ),
+    ),
+    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
+    agent: identical(agent, unsetCopyWithValue)
+        ? this.agent
+        : agent as AgentTag?,
+    callId: callId ?? this.callId,
+    output: output ?? this.output,
+    createdBy: identical(createdBy, unsetCopyWithValue)
+        ? this.createdBy
+        : createdBy as String?,
+    status: identical(status, unsetCopyWithValue)
+        ? this.status
+        : status as FunctionCallStatus?,
+    caller: identical(caller, unsetCopyWithValue)
+        ? this.caller
+        : caller as ToolCallCaller?,
+  );
 }
 
 /// A tool search call input item.
@@ -4399,6 +4468,10 @@ extension WritableResponseItem on Item {
       return stored.toConfigurationUpdateItem().toJson();
     }
     switch (this) {
+      case final CustomToolCallOutputInputItem r:
+        final input = r._typedJson();
+        if (r.status == FunctionCallStatus.unknown) input.remove('status');
+        return input;
       case final ComputerCallOutputResourceItem r:
         return r.toInputItem().toJson();
       case final ReturnedVideoToolItem r:
@@ -4432,8 +4505,7 @@ extension WritableResponseItem on Item {
     }
     if (this is FunctionCallItem ||
         this is ToolHistoryItem ||
-        this is FunctionCallOutputItem ||
-        this is CustomToolCallOutputInputItem) {
+        this is FunctionCallOutputItem) {
       return {...json}..remove('created_by');
     }
     return json;
