@@ -14,7 +14,7 @@ class RetryPolicy {
 
   /// Maximum delay for exponential backoff.
   ///
-  /// Server hints can extend this to twice the limit. Longer 429 hints
+  /// Visible server hints can extend this to twice the limit. Longer 429 hints
   /// stop automatic retries so callers can reschedule.
   final Duration maxDelay;
 

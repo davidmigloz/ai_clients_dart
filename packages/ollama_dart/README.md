@@ -714,13 +714,19 @@ The transport may still finish and server-side changes can persist.
 See [request cancellation with a deadline](example/error_handling_example.dart).
 
 On HTTP 429, catch `RateLimitException` before `ApiException`. Its nullable
-`retryAfter` preserves the server deadline for both buffered calls and
-streams, including HTTP dates. A past deadline needs no further wait.
+`retryAfter` preserves the server deadline when the client can read the
+header, including HTTP dates on both buffered calls and streams. A past deadline needs no further wait.
 Streams never retry automatically. Buffered retries can wait up to twice
 `RetryPolicy.maxDelay` for a server hint. A longer wait stops retries
 immediately. Schedule the next request at or after the deadline. For
 unrepresentable delays the deadline is null. Check the rate limit before
 resubmitting.
+
+Cross-origin browser requests can hide `Retry-After`. A trusted proxy can
+[expose the response header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers)
+with `Access-Control-Expose-Headers: Retry-After`. Otherwise the deadline
+can be null and normal backoff applies. Set `RetryPolicy(maxRetries: 0)`
+if retrying without server guidance would be unsafe.
 
 <details>
 <summary><b>Handle local daemon failures, retries, and streaming issues</b></summary>

@@ -60,7 +60,12 @@ initial delay, exponential backoff, jitter and a 60-second `maxDelay`.
 Set `RetryPolicy(maxRetries: 0)` in `OllamaConfig` if a queue owns retries.
 Avoid stacking retry loops.
 
-The wrapper accepts `Retry-After` integer seconds or a supported HTTP
+A cross-origin browser request can hide `Retry-After` unless a trusted
+server or proxy sends `Access-Control-Expose-Headers: Retry-After`.
+Without a visible header, expect a null deadline and normal backoff.
+Set `RetryPolicy(maxRetries: 0)` to avoid retrying without guidance.
+
+The wrapper accepts visible `Retry-After` integer seconds or a supported HTTP
 date. It floors waits at the initial delay and caps 5xx waits at twice
 `maxDelay`. In the newer client a 429 hint above that limit stops retries
 immediately (1 / 1 / 1 if present on the first attempt). Both buffered

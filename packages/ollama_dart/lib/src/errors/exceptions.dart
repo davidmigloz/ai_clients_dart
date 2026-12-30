@@ -188,6 +188,7 @@ class ValidationException extends OllamaException {
 class RateLimitException extends ApiException {
   /// Server retry deadline from Retry-After seconds or an HTTP date.
   ///
+  /// Cross-origin browsers may hide the header and leave this null.
   /// This can be in the past. The retry policy only bounds automatic waits.
   final DateTime? retryAfter;
 
