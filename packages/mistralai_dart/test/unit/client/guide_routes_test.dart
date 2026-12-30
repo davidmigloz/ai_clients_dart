@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 import 'package:mistralai_dart/mistralai_dart.dart';
 import 'package:test/test.dart';
 
@@ -229,4 +230,45 @@ void main() {
       expect(calls, hasLength(3));
     },
   );
+  test('a transport cannot echo a secret through exceptions or logs', () async {
+    final records = <LogRecord>[];
+    final previous = Logger.root.level;
+    Logger.root.level = Level.ALL;
+    final subscription = Logger.root.onRecord.listen(records.add);
+    addTearDown(() async {
+      Logger.root.level = previous;
+      await subscription.cancel();
+    });
+    final mock = MockClient((req) {
+      throw http.ClientException('send failed: ${req.body}');
+    });
+    final sensitive = MistralClient(
+      config: const MistralConfig(
+        authProvider: ApiKeyProvider('offline'),
+        retryPolicy: RetryPolicy(maxRetries: 0),
+        logLevel: Level.ALL,
+      ),
+      httpClient: mock,
+    );
+    addTearDown(sensitive.close);
+    await expectLater(
+      sensitive.workspaceSecrets.put(
+        workspaceId: 'demo',
+        name: 'registry',
+        value: 'synthetic-secret',
+      ),
+      throwsA(
+        isA<http.ClientException>().having(
+          (e) => e.toString(),
+          'description',
+          isNot(contains('synthetic-secret')),
+        ),
+      ),
+    );
+    expect(records.where((r) => r.level == Level.WARNING), isNotEmpty);
+    expect(
+      records.map((r) => r.message).join(),
+      isNot(contains('synthetic-secret')),
+    );
+  });
 }
