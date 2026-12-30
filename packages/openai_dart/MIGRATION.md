@@ -6,6 +6,30 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased history changes
+
+Add cases to exhaustive switches for `LegacyFunctionMessage` in Chat,
+`ToolHistoryItem` in Responses inputs, `AssistantRefusalContent` in message
+parts and `ConversationProgramItem` in stored history. For example, extend
+a Chat role switch with `LegacyFunctionMessage() => 'function'`. Replace
+`String id = call.callId` for a stored MCP call with `String id = call.id`.
+The historical `callId` is nullable because the public API identifies
+MCP calls by item ID. Read structured failures through `structuredError`
+and check `approve == false` for denials.
+
+Returned message records require an ID and a content array. Use
+`Item.fromJson` for scalar input messages and `Item.fromResourceJson` for
+retrieved records. Typed submission applies the existing return-to-input
+checks for shell, computer, tool search and video records. An incomplete
+legacy function call fails when converting a stream to a final completion.
+
+Use `SystemMessage.parts`, `DeveloperMessage.parts`, `ToolMessage.parts`
+and `AssistantMessage.parts` to retain boundaries and cache settings.
+The existing string constructors still work. Legacy Completions now
+require an ID, model and choices. Inspect `choice.logprobs?.tokens` and
+`choice.logprobs?.topLogprobs` for the parallel arrays. Chat logprobs
+continue to use `content` and `refusal`.
+
 ## Unreleased page and upload changes
 
 Exhaustive switches on `VectorStoreStatus` need a branch for future values.

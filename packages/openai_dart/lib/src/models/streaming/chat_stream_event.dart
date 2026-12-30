@@ -313,7 +313,10 @@ class ChatStreamChoice {
           : _DeltaPresence.present,
       finishReasonValue: json['finish_reason'] as String?,
       logprobs: json['logprobs'] != null
-          ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
+          ? Logprobs.fromJson(
+              requireJsonObject(json['logprobs'], 'choice.logprobs'),
+              legacy: false,
+            )
           : null,
     );
   }
@@ -1123,6 +1126,21 @@ class ChatStreamAccumulator {
         accumulated.reasoningDetails.addAll(delta.reasoningDetails!);
       }
 
+      if (delta._extraFields['function_call'] case final Object value) {
+        final call = requireJsonObject(value, 'delta.function_call');
+        final name = optionalJsonString(call, 'name', 'delta.function_call');
+        if (name != null && name.isNotEmpty) accumulated.legacyName = name;
+        final fragment = optionalJsonString(
+          call,
+          'arguments',
+          'delta.function_call',
+        );
+        if (fragment != null) {
+          (accumulated.legacyArguments ??= StringBuffer()).write(fragment);
+        }
+        // Empty provider placeholders still suppress audio expiry inference.
+        if (call.isNotEmpty) accumulated.hasLegacyCall = true;
+      }
       if (delta.toolCalls != null) {
         for (final tc in delta.toolCalls!) {
           _accumulateToolCall(accumulated, tc);
@@ -1361,6 +1379,7 @@ class ChatStreamAccumulator {
           : null,
       logprobs: lp,
       message: choice.annotationMessage().copyWith(
+        functionCall: choice.legacyCall(index),
         audio: audio?.toCompleteAudio(),
         content: contentStr.isNotEmpty ? contentStr : null,
         refusal: refusalStr.isNotEmpty ? refusalStr : null,
@@ -1393,6 +1412,20 @@ class ChatStreamAccumulator {
 
 /// Internal helper for accumulating per-choice state.
 class _AccumulatedChoice {
+  String? legacyName;
+  StringBuffer? legacyArguments;
+  bool hasLegacyCall = false;
+  FunctionCall? legacyCall(int index) {
+    if (!hasLegacyCall && finishReasonValue != 'function_call') return null;
+    if (legacyName == null || legacyName!.isEmpty || legacyArguments == null) {
+      throw StateError('Incomplete function_call for choice $index');
+    }
+    return FunctionCall(
+      name: legacyName!,
+      arguments: legacyArguments.toString(),
+    );
+  }
+
   String? role;
   String? finishReasonValue;
   List<Object?>? _annotations;

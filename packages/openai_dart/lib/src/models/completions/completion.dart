@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../chat/chat_completion_request.dart';
 import '../common/finish_reason.dart';
+import '../common/json_helpers.dart';
 import '../common/logprobs.dart';
 import '../common/usage.dart';
 import 'completion_prompt.dart';
@@ -25,6 +26,7 @@ class CompletionRequest {
   const CompletionRequest({
     required this.model,
     this.prompt,
+    this.sendNullPrompt = false,
     this.bestOf,
     this.echo,
     this.frequencyPenalty,
@@ -47,6 +49,7 @@ class CompletionRequest {
   factory CompletionRequest.fromJson(Map<String, dynamic> json) {
     return CompletionRequest(
       model: json['model'] as String,
+      sendNullPrompt: json.containsKey('prompt') && json['prompt'] == null,
       prompt: json['prompt'] != null
           ? CompletionPrompt.fromJson(json['prompt'] as Object)
           : null,
@@ -84,6 +87,9 @@ class CompletionRequest {
 
   /// The prompt(s) to complete.
   final CompletionPrompt? prompt;
+
+  /// Preserve a caller's explicit null separately from omission.
+  final bool sendNullPrompt;
 
   /// Generates `best_of` completions and returns the best.
   final int? bestOf;
@@ -136,7 +142,7 @@ class CompletionRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'model': model,
-    if (prompt != null) 'prompt': prompt!.toJson(),
+    if (prompt != null || sendNullPrompt) 'prompt': prompt?.toJson(),
     if (bestOf != null) 'best_of': bestOf,
     if (echo != null) 'echo': echo,
     if (frequencyPenalty != null) 'frequency_penalty': frequencyPenalty,
@@ -172,8 +178,12 @@ class CompletionRequest {
 /// A completion response (legacy API).
 @immutable
 class Completion {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [Completion].
   const Completion({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     this.created,
@@ -186,34 +196,31 @@ class Completion {
   /// Creates a [Completion] from JSON.
   factory Completion.fromJson(Map<String, dynamic> json) {
     return Completion(
-      // Some providers may omit id
-      id: json['id'] as String? ?? '',
-      // Some providers may omit or use a different object type
-      object: json['object'] as String? ?? 'text_completion',
-      created: json['created'] as int?,
-      // Some providers may omit the model field
-      model: json['model'] as String? ?? '',
-      // Custom proxies may return error responses without choices
-      choices:
-          (json['choices'] as List<dynamic>?)
-              ?.map((e) => CompletionChoice.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'Completion.id'),
+      object: responseObject(json, 'text_completion', 'Completion'),
+      created: json['created'] is int ? json['created'] as int : null,
+      model: requireJsonString(json['model'], 'Completion.model'),
+      choices: responseRows(
+        json['choices'],
+        'Completion.choices',
+        CompletionChoice.fromJson,
+      ),
       usage: json['usage'] != null
-          ? Usage.fromJson(json['usage'] as Map<String, dynamic>)
+          ? Usage.fromJson(requireJsonObject(json['usage'], 'Completion.usage'))
           : null,
-      systemFingerprint: json['system_fingerprint'] as String?,
+      systemFingerprint: json['system_fingerprint'] is String
+          ? json['system_fingerprint'] as String?
+          : null,
     );
   }
 
   /// The completion ID.
-  ///
-  /// May be empty with some OpenAI-compatible providers that omit this field.
   final String id;
 
   /// The object type (usually "text_completion").
   ///
-  /// May be missing or different with some OpenAI-compatible providers.
+  /// Defaults to text_completion when omitted.
   final String object;
 
   /// The Unix timestamp.
@@ -222,14 +229,11 @@ class Completion {
   final int? created;
 
   /// The model used.
-  ///
-  /// May be empty with some OpenAI-compatible providers that omit this field.
   final String model;
 
   /// The completion choices.
   ///
-  /// Defaults to empty if missing. Some proxy servers may return error
-  /// responses without a choices array.
+  /// A usage-only frame may contain an empty array.
   final List<CompletionChoice> choices;
 
   /// Token usage statistics.
@@ -246,12 +250,13 @@ class Completion {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     if (created != null) 'created': created,
     'model': model,
     'choices': choices.map((c) => c.toJson()).toList(),
-    if (usage != null) 'usage': usage!.toJson(),
+    if (usage != null) 'usage': rawJson['usage'] ?? usage!.toJson(),
     if (systemFingerprint != null) 'system_fingerprint': systemFingerprint,
   };
 
@@ -270,8 +275,12 @@ class Completion {
 /// A choice in a completion response.
 @immutable
 class CompletionChoice {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [CompletionChoice].
   const CompletionChoice({
+    this.rawJson = const {},
     required this.index,
     required this.text,
     this.logprobs,
@@ -281,13 +290,22 @@ class CompletionChoice {
   /// Creates a [CompletionChoice] from JSON.
   factory CompletionChoice.fromJson(Map<String, dynamic> json) {
     return CompletionChoice(
-      index: json['index'] as int,
-      text: json['text'] as String,
+      rawJson: freezeJsonObject(json),
+      index: requireJsonInt(json['index'], 'CompletionChoice.index'),
+      text: requireJsonString(json['text'], 'CompletionChoice.text'),
       logprobs: json['logprobs'] != null
-          ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
+          ? Logprobs.fromJson(
+              requireJsonObject(json['logprobs'], 'CompletionChoice.logprobs'),
+              legacy: true,
+            )
           : null,
       finishReason: json['finish_reason'] != null
-          ? FinishReason.fromJson(json['finish_reason'] as String)
+          ? FinishReason.fromJson(
+              requireJsonString(
+                json['finish_reason'],
+                'CompletionChoice.finish_reason',
+              ),
+            )
           : null,
     );
   }
@@ -306,10 +324,12 @@ class CompletionChoice {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'index': index,
     'text': text,
     if (logprobs != null) 'logprobs': logprobs!.toJson(),
-    if (finishReason != null) 'finish_reason': finishReason!.toJson(),
+    if (finishReason != null)
+      'finish_reason': rawJson['finish_reason'] ?? finishReason!.toJson(),
   };
 
   @override
