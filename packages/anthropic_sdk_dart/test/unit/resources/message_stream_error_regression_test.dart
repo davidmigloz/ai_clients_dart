@@ -90,6 +90,106 @@ void main() {
     });
   }
 
+  for (final (label, frame, expected) in [
+    (
+      'empty lines',
+      'data:\ndata\ndata:   first   \ndata: second\ndata:',
+      '\n\n  first   \nsecond\n',
+    ),
+    ('late event name', 'data: [DONE]\nevent: error', '[DONE]'),
+    ('fragments', 'data:  hello\r\ndata: 🌱  ', ' hello\n🌱  '),
+  ]) {
+    test('preserve named SSE error fields at EOF ($label)', () async {
+      final wire =
+          'event: ping\ndata:\n\n'
+          '${label == 'late event name' ? '' : 'event: error\n'}$frame';
+      final transport = MockClient.streaming((request, _) async {
+        final bytes = utf8.encode(wire);
+        return http.StreamedResponse(
+          Stream.fromIterable(bytes.map((byte) => [byte])),
+          200,
+          headers: {'request-id': 'req_sse'},
+        );
+      });
+      addTearDown(transport.close);
+      final client = AnthropicClient(httpClient: transport);
+      addTearDown(client.close);
+      final error =
+          await client.messages.createStream(_request).single as ErrorEvent;
+      expect(error.requestId, 'req_sse');
+      expect(error.message, expected);
+    });
+  }
+
+  for (final field in ['data:  ', 'data\ndata:', 'data: [DONE]\ndata: more']) {
+    test(
+      'malformed explicit data in a named delta fails before completion ($field)',
+      () async {
+        final wire = StringBuffer();
+        for (final event in MockResponses.streamingEvents()) {
+          if (event['type'] == 'content_block_stop') {
+            wire.write('event: content_block_delta\n$field\n\n');
+          }
+          wire.write('event: ${event['type']}\ndata: ${jsonEncode(event)}\n\n');
+        }
+        final transport = MockClient(
+          (_) async => http.Response(wire.toString(), 200),
+        );
+        addTearDown(transport.close);
+        final client = AnthropicClient(httpClient: transport);
+        addTearDown(client.close);
+        await expectLater(
+          client.messages.createStream(_request).finalMessage(),
+          throwsFormatException,
+        );
+      },
+    );
+  }
+
+  test(
+    'an empty event field clears the earlier error name in that frame',
+    () async {
+      const wire = 'event: error\nevent\ndata: {"type":"ping"}\n\n';
+      final transport = MockClient((_) async => http.Response(wire, 200));
+      addTearDown(transport.close);
+      final client = AnthropicClient(httpClient: transport);
+      addTearDown(client.close);
+      expect(
+        await client.messages.createStream(_request).single,
+        isA<PingEvent>(),
+      );
+    },
+  );
+
+  test('session event streams preserve multiline raw error fields', () async {
+    const wire = 'event: error\ndata\ndata:   raw  \n\n';
+    final transport = MockClient((_) async => http.Response(wire, 200));
+    addTearDown(transport.close);
+    final client = AnthropicClient(httpClient: transport);
+    addTearDown(client.close);
+    final event = await client.sessions.events('session_test').stream().single;
+    expect((event as UnknownSessionEvent).rawJson['_rawData'], '\n  raw  ');
+  });
+
+  test(
+    'empty updates are ignored and multiline JSON survives field boundaries',
+    () async {
+      const wire =
+          'event: content_block_delta\ndata\n\n'
+          'event: message_delta\ndata:\n\n'
+          'event: ping\ndata: keepalive\n\n'
+          'event: ping\ndata: {\ndata\ndata: "type":"ping"}\n\n';
+      final transport = MockClient((_) async => http.Response(wire, 200));
+      addTearDown(transport.close);
+      final client = AnthropicClient(httpClient: transport);
+      addTearDown(client.close);
+      expect(
+        await client.messages.createStream(_request).single,
+        isA<PingEvent>(),
+      );
+    },
+  );
+
   for (final (name, complete)
       in <(String, Future<Object?> Function(Stream<MessageStreamEvent>))>[
         ('finalMessage', (stream) => stream.finalMessage()),

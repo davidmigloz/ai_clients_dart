@@ -337,6 +337,7 @@ Future<void> main() async {
     );
 
     await for (final event in stream) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event is ContentBlockDeltaEvent && event.delta is TextDelta) {
         stdout.write((event.delta as TextDelta).text);
       }
@@ -350,7 +351,10 @@ Future<void> main() async {
 The stream emits a terminal `ErrorEvent` for an in-band API error. Its
 `requestId` and `errorCode` help diagnose the failure. The `finalMessage()`,
 `collectText()`, and delta helpers raise `MessageStreamFailure` carrying the
-same event. Future event types arrive as
+same event. Plain-text errors retain whitespace and blank lines. Messages
+skips empty non-error data and plain-text pings. Malformed nonempty delta JSON
+raises a `FormatException`, even if a stop event follows.
+Future event types arrive as
 `UnknownMessageStreamEvent` and retain their JSON payload.
 
 In the resumption beta, `Message.incompleteContent` holds unfinished output.
