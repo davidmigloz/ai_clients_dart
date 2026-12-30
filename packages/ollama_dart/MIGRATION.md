@@ -53,13 +53,17 @@ Check `RateLimitException.retryAfter` for an HTTP date as well as a delay
 in seconds. Both paths return a deadline, which may already have passed.
 Invalid signed or hexadecimal delays no longer count as integer seconds.
 Previously the client could retry a 429 early after twice
-`RetryPolicy.maxDelay`. A longer wait visible to the client now raises `RateLimitException`
-immediately. Schedule a new request at or after `retryAfter`. An integer
+`RetryPolicy.maxDelay`. A longer visible 429 wait now raises
+`RateLimitException` without retrying. HTTP waits over 2,147,483,647 ms
+also stop retries to prevent browser timer overflow. Schedule a new request at or after `retryAfter`. An integer
 delay too large to represent safely also stops retries and leaves the
 deadline null. Check rate limits before resubmitting in that case.
 Cross-origin browsers may hide Retry-After. If normal backoff without a
 visible hint is unacceptable, set `RetryPolicy(maxRetries: 0)`.
-Cancellation now releases a pending backoff timer immediately.
+If a 429 body stalls or fails after headers arrive, handle the received
+rate limit instead of a timeout or transport failure. Partial error text
+is discarded. Caller cancellation still takes precedence and releases
+a pending backoff timer immediately.
 
 ```dart
 // Before

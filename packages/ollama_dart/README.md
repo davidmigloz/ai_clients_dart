@@ -715,10 +715,12 @@ See [request cancellation with a deadline](example/error_handling_example.dart).
 
 On HTTP 429, catch `RateLimitException` before `ApiException`. Its nullable
 `retryAfter` preserves the server deadline when the client can read the
-header, including HTTP dates on both buffered calls and streams. A past deadline needs no further wait.
+header, including HTTP dates on both buffered calls and streams. A past
+deadline needs no further wait. If a 429 body stalls or fails after headers
+arrive, the client discards partial text and retains the retry guidance.
 Streams never retry automatically. Buffered retries can wait up to twice
-`RetryPolicy.maxDelay` for a server hint. A longer wait stops retries
-immediately. Schedule the next request at or after the deadline. For
+`RetryPolicy.maxDelay` for a server hint, subject to a portable timer
+limit of 2,147,483,647 ms. A longer 429 wait stops automatic retries. Schedule the next request at or after the deadline. For
 unrepresentable delays the deadline is null. Check the rate limit before
 resubmitting.
 

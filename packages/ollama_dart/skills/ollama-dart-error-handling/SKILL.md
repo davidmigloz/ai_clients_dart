@@ -71,6 +71,9 @@ date. It floors waits at the initial delay and caps 5xx waits at twice
 immediately (1 / 1 / 1 if present on the first attempt). Both buffered
 and streaming failures preserve the deadline as a nullable `DateTime`
 in `retryAfter`, including past dates. Reschedule at or after that time.
+HTTP waits over 2,147,483,647 ms also stop retries on all platforms.
+An interrupted or stalled 429 body retains the rate limit without partial
+details. Explicit caller cancellation takes precedence.
 An integer too large to represent safely stops retries with a null
 deadline. Check the limit before resubmitting.
 Older clients may lose HTTP dates. Buffered diagnostics also retain
