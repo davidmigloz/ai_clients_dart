@@ -44,6 +44,13 @@ other checks.
   `toJson`. The cost page delegates `has_more` validation to `responseHasMore`,
   adding one reference finding (2,217 errors). See response_pages_test.dart.
 
+  The #820 history changes add ResponseUsage.copyWith for three bindings
+  and retain assistant function_call through parsing, equality and copying.
+  Six errors leave and a narrower annotation-only reference warning at
+  error level replaces the combined serializer finding (2,212 errors).
+  Received annotations use toResponseJson. The request projection excludes
+  annotations. See history_replay_test.dart and chat response metadata tests.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its

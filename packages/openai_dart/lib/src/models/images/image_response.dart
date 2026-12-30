@@ -31,6 +31,7 @@ import 'svg_options.dart';
 class ImageResponse {
   /// Creates an [ImageResponse].
   ImageResponse({
+    Map<String, dynamic> additionalProperties = const {},
     required this.created,
     this.requestId,
     required List<GeneratedImage> data,
@@ -43,7 +44,8 @@ class ImageResponse {
     this.svgUsage,
     this.safetyIdentifier,
     this.model,
-  }) : data = List<GeneratedImage>.unmodifiable(data) {
+  }) : additionalProperties = freezeJsonObject(additionalProperties),
+       data = List<GeneratedImage>.unmodifiable(data) {
     if (!hasData && data.isNotEmpty) {
       throw const FormatException(
         'ImageResponse: absent data cannot contain images',
@@ -61,8 +63,20 @@ class ImageResponse {
       );
     }
     return ImageResponse(
+      additionalProperties: Map.of(json)
+        ..removeWhere(
+          (key, value) =>
+              value != null &&
+              const {
+                'created',
+                'data',
+                'usage',
+                'svg_usage',
+                'safety_identifier',
+              }.contains(key),
+        ),
       safetyIdentifier: readImageSafetyIdentifier(json, 'ImageResponse'),
-      model: optionalJsonString(json, 'model', 'ImageResponse'),
+      model: json['model'] is String ? json['model'] as String : null,
       created: requireJsonInt(json['created'], 'ImageResponse.created'),
       hasData: json.containsKey('data'),
       data: (dataJson as List? ?? const [])
@@ -72,16 +86,16 @@ class ImageResponse {
             ),
           )
           .toList(),
-      background: json['background'] != null
+      background: json['background'] is String
           ? ImageBackground.fromJson(json['background'] as String)
           : null,
-      outputFormat: json['output_format'] != null
+      outputFormat: json['output_format'] is String
           ? ImageOutputFormat.fromJson(json['output_format'] as String)
           : null,
-      quality: json['quality'] != null
+      quality: json['quality'] is String
           ? ImageQuality.fromJson(json['quality'] as String)
           : null,
-      size: json['size'] != null
+      size: json['size'] is String
           ? ImageSize.fromJson(json['size'] as String)
           : null,
       usage: json['usage'] != null
@@ -98,6 +112,9 @@ class ImageResponse {
   /// HTTP x-request-id, if exposed. Use this to continue a saved JSON edit.
   /// This transport metadata is absent from the JSON body.
   final String? requestId;
+
+  /// Response extensions and original descriptive metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// The Unix timestamp when the images were created.
   final int created;
@@ -148,13 +165,23 @@ class ImageResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'created': created,
     'model': ?model,
     if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
     if (hasData) 'data': data.map((i) => i.toJson()).toList(),
-    if (background != null) 'background': background!.toJson(),
-    if (outputFormat != null) 'output_format': outputFormat!.toJson(),
-    if (quality != null) 'quality': quality!.toJson(),
+    if (background != null &&
+        (background != ImageBackground.unknown ||
+            additionalProperties['background'] is! String))
+      'background': background!.toJson(),
+    if (outputFormat != null &&
+        (outputFormat != ImageOutputFormat.unknown ||
+            additionalProperties['output_format'] is! String))
+      'output_format': outputFormat!.toJson(),
+    if (quality != null &&
+        (quality != ImageQuality.unknown ||
+            additionalProperties['quality'] is! String))
+      'quality': quality!.toJson(),
     if (size != null) 'size': size!.toJson(),
     if (usage != null) 'usage': usage!.toJson(),
     if (svgUsage != null) 'svg_usage': svgUsage!.toJson(),
@@ -175,6 +202,23 @@ class ImageResponse {
     Object? usage = unsetCopyWithValue,
     Object? svgUsage = unsetCopyWithValue,
   }) => ImageResponse(
+    additionalProperties: Map.of(additionalProperties)
+      ..removeWhere(
+        (key, _) => switch (key) {
+          'background' => !identical(background, unsetCopyWithValue),
+          'quality' => !identical(quality, unsetCopyWithValue),
+          'output_format' => !identical(outputFormat, unsetCopyWithValue),
+          'size' => !identical(size, unsetCopyWithValue),
+          'model' => !identical(model, unsetCopyWithValue),
+          'usage' => !identical(usage, unsetCopyWithValue),
+          'svg_usage' => !identical(svgUsage, unsetCopyWithValue),
+          'safety_identifier' => !identical(
+            safetyIdentifier,
+            unsetCopyWithValue,
+          ),
+          _ => false,
+        },
+      ),
     requestId: copyImageValue<String>(
       requestId,
       this.requestId,

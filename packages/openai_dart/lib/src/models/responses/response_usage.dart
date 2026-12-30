@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
+import '../common/json_helpers.dart';
 
 /// Token usage statistics for a response.
 @immutable
@@ -22,12 +23,44 @@ class ResponseUsage {
 
   /// Creates a [ResponseUsage].
   const ResponseUsage({
+    this.additionalProperties = const {},
     required this.inputTokens,
     required this.outputTokens,
     required this.totalTokens,
     this.inputTokensDetails,
     this.outputTokensDetails,
   });
+
+  /// Unknown fields and explicit nulls, excluding normalized Chat aliases.
+  final Map<String, dynamic> additionalProperties;
+
+  /// Creates a copy. Passing null for a detail object clears the field.
+  ResponseUsage copyWith({
+    int? inputTokens,
+    int? outputTokens,
+    int? totalTokens,
+    Object? inputTokensDetails = unsetCopyWithValue,
+    Object? outputTokensDetails = unsetCopyWithValue,
+  }) => ResponseUsage(
+    inputTokens: inputTokens ?? this.inputTokens,
+    outputTokens: outputTokens ?? this.outputTokens,
+    totalTokens: totalTokens ?? this.totalTokens,
+    inputTokensDetails: inputTokensDetails == unsetCopyWithValue
+        ? this.inputTokensDetails
+        : inputTokensDetails as InputTokensDetails?,
+    outputTokensDetails: outputTokensDetails == unsetCopyWithValue
+        ? this.outputTokensDetails
+        : outputTokensDetails as OutputTokensDetails?,
+    additionalProperties: freezeJsonObject(
+      Map.of(additionalProperties)..removeWhere(
+        (k, _) =>
+            k == 'input_tokens_details' &&
+                inputTokensDetails != unsetCopyWithValue ||
+            k == 'output_tokens_details' &&
+                outputTokensDetails != unsetCopyWithValue,
+      ),
+    ),
+  );
 
   /// Creates a [ResponseUsage] from JSON.
   ///
@@ -44,20 +77,57 @@ class ResponseUsage {
             : null);
 
     return ResponseUsage(
-      inputTokens: (json['input_tokens'] ?? json['prompt_tokens']) as int,
-      outputTokens: (json['output_tokens'] ?? json['completion_tokens']) as int,
-      totalTokens: json['total_tokens'] as int,
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) =>
+              const {
+                'prompt_tokens',
+                'completion_tokens',
+                'prompt_tokens_details',
+                'completion_tokens_details',
+                'reasoning_tokens',
+                'input_tokens',
+                'output_tokens',
+                'total_tokens',
+              }.contains(k) ||
+              v != null &&
+                  (k == 'input_tokens_details' || k == 'output_tokens_details'),
+        ),
+      ),
+      inputTokens: requireJsonInt(
+        json['input_tokens'] ?? json['prompt_tokens'],
+        'ResponseUsage.input_tokens',
+      ),
+      outputTokens: requireJsonInt(
+        json['output_tokens'] ?? json['completion_tokens'],
+        'ResponseUsage.output_tokens',
+      ),
+      totalTokens: requireJsonInt(
+        json['total_tokens'],
+        'ResponseUsage.total_tokens',
+      ),
       inputTokensDetails: inputDetails != null
-          ? InputTokensDetails.fromJson(inputDetails as Map<String, dynamic>)
+          ? InputTokensDetails.fromJson(
+              requireJsonObject(
+                inputDetails,
+                'ResponseUsage.input_tokens_details',
+              ),
+            )
           : null,
       outputTokensDetails: outputDetails != null
-          ? OutputTokensDetails.fromJson(outputDetails as Map<String, dynamic>)
+          ? OutputTokensDetails.fromJson(
+              requireJsonObject(
+                outputDetails,
+                'ResponseUsage.output_tokens_details',
+              ),
+            )
           : null,
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'input_tokens': inputTokens,
     'output_tokens': outputTokens,
     'total_tokens': totalTokens,
@@ -116,12 +186,25 @@ class InputTokensDetails {
   /// Creates an [InputTokensDetails] from JSON.
   factory InputTokensDetails.fromJson(Map<String, dynamic> json) {
     return InputTokensDetails(
-      cachedTokens: json['cached_tokens'] as int?,
-      cacheWriteTokens: json['cache_write_tokens'] as int?,
+      cachedTokens: json['cached_tokens'] == null
+          ? null
+          : requireJsonInt(
+              json['cached_tokens'],
+              'ResponseUsage.cached_tokens',
+            ),
+      cacheWriteTokens: json['cache_write_tokens'] == null
+          ? null
+          : requireJsonInt(
+              json['cache_write_tokens'],
+              'ResponseUsage.cache_write_tokens',
+            ),
       cacheWriteTokensDetails: json['cache_write_tokens_details'] == null
           ? null
           : CacheWriteTokensDetails.fromJson(
-              json['cache_write_tokens_details'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['cache_write_tokens_details'],
+                'cache_write_tokens_details',
+              ),
             ),
     );
   }
@@ -192,8 +275,14 @@ final class CacheWriteTokensDetails {
   /// Parses the required counts.
   factory CacheWriteTokensDetails.fromJson(Map<String, dynamic> json) =>
       CacheWriteTokensDetails(
-        ttl30mTokens: json['ttl_30m_tokens'] as int,
-        ttl12hTokens: json['ttl_12h_tokens'] as int,
+        ttl30mTokens: requireJsonInt(
+          json['ttl_30m_tokens'],
+          'ResponseUsage.ttl_30m_tokens',
+        ),
+        ttl12hTokens: requireJsonInt(
+          json['ttl_12h_tokens'],
+          'ResponseUsage.ttl_12h_tokens',
+        ),
       );
 
   /// Returns the wire counts.
@@ -235,7 +324,12 @@ class OutputTokensDetails {
   /// Creates an [OutputTokensDetails] from JSON.
   factory OutputTokensDetails.fromJson(Map<String, dynamic> json) {
     return OutputTokensDetails(
-      reasoningTokens: json['reasoning_tokens'] as int?,
+      reasoningTokens: json['reasoning_tokens'] == null
+          ? null
+          : requireJsonInt(
+              json['reasoning_tokens'],
+              'ResponseUsage.reasoning_tokens',
+            ),
     );
   }
 

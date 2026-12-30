@@ -3,10 +3,13 @@ import 'dart:convert';
 import 'package:meta/meta.dart';
 
 import '../../chat/content_part.dart' show ImageDetail;
+import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
 import '../../common/prompt_cache_breakpoint.dart';
 import '../responses_wire_data.dart';
-import 'output_content.dart' show InputAudioOutputContent;
+import 'annotation.dart';
+import 'logprob.dart';
+import 'output_content.dart' show InputAudioOutputContent, OutputTextContent;
 import 'responses_audio_format.dart';
 import 'responses_video.dart';
 
@@ -80,6 +83,9 @@ sealed class InputContent {
     return switch (type) {
       'input_text' => InputTextContent.fromJson(json),
       'output_text' => AssistantTextContent.fromJson(json),
+      'refusal' => AssistantRefusalContent(
+        requireJsonString(json['refusal'], 'refusal.refusal'),
+      ),
       'input_image' => InputImageContent.fromJson(json),
       'input_file' => InputFileContent.fromJson(json),
       'input_audio' => InputAudioContent.fromJson(json),
@@ -194,25 +200,41 @@ class AssistantTextContent extends InputContent {
   final String text;
 
   /// Creates an [AssistantTextContent].
-  const AssistantTextContent(this.text);
+  const AssistantTextContent(this.text, {this.annotations, this.logprobs});
+
+  /// Original output annotations.
+  final List<Annotation>? annotations;
+
+  /// Original output token scores.
+  final List<LogProb>? logprobs;
 
   /// Creates an [AssistantTextContent] from JSON.
   factory AssistantTextContent.fromJson(Map<String, dynamic> json) {
-    return AssistantTextContent(json['text'] as String);
+    final out = OutputTextContent.fromJson(json);
+    return AssistantTextContent(
+      out.text,
+      annotations: out.annotations,
+      logprobs: out.logprobs,
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'output_text', 'text': text};
+  Map<String, dynamic> toJson() => {
+    'type': 'output_text',
+    'text': text,
+    'annotations': ?annotations?.map((e) => e.toJson()).toList(),
+    'logprobs': ?logprobs?.map((e) => e.toJson()).toList(),
+  };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AssistantTextContent &&
           runtimeType == other.runtimeType &&
-          text == other.text;
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => text.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'AssistantTextContent(text: $text)';
@@ -626,4 +648,21 @@ enum FileInputDetail {
 
   /// Converts to JSON.
   String toJson() => value;
+}
+
+/// A refusal replayed as assistant message history.
+@immutable
+final class AssistantRefusalContent extends InputContent {
+  /// Creates a refusal.
+  const AssistantRefusalContent(this.refusal);
+
+  /// Refusal text.
+  final String refusal;
+  @override
+  Map<String, dynamic> toJson() => {'type': 'refusal', 'refusal': refusal};
+  @override
+  bool operator ==(Object other) =>
+      other is AssistantRefusalContent && other.refusal == refusal;
+  @override
+  int get hashCode => refusal.hashCode;
 }

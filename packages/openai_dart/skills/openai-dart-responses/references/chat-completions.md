@@ -156,3 +156,10 @@ Future<String> checkStock(OpenAIClient client, String model) async {
   throw StateError('Unexpected finish or tool round limit');
 }
 ```
+
+## Multipart message history
+
+Read `parts` before flattening system, developer, tool or assistant messages.
+Use the named `.parts` factories for text arrays. An assistant refusal is a
+single refusal part. Preserve historical `function_call` records via
+`AssistantMessage.functionCall` and `LegacyFunctionMessage`.

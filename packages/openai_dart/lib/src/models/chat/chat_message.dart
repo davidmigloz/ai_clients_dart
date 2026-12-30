@@ -36,8 +36,9 @@ sealed class ChatMessage {
 
   /// Creates a [ChatMessage] from JSON.
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
-    final role = json['role'] as String;
+    final role = requireJsonString(json['role'], 'ChatMessage.role');
     return switch (role) {
+      'function' => LegacyFunctionMessage.fromJson(json),
       'system' => SystemMessage.fromJson(json),
       'developer' => DeveloperMessage.fromJson(json),
       'user' => UserMessage.fromJson(json),
@@ -80,12 +81,14 @@ sealed class ChatMessage {
     String? content,
     String? name,
     String? refusal,
+    FunctionCall? functionCall,
     List<ToolCall>? toolCalls,
     ChatAudio? audio,
   }) => AssistantMessage(
     content: content,
     name: name,
     refusal: refusal,
+    functionCall: functionCall,
     toolCalls: toolCalls,
     audio: audio,
   );
@@ -118,12 +121,45 @@ sealed class ChatMessage {
 @immutable
 class SystemMessage extends ChatMessage {
   /// Creates a [SystemMessage].
-  const SystemMessage({required this.content, this.name});
+  const SystemMessage({required this.content, this.name}) : parts = null;
+  const SystemMessage._({
+    required this.parts,
+    required this.content,
+    this.name,
+  });
+
+  /// Text parts in their original order, or null for a string message.
+  final List<TextContentPart>? parts;
+
+  /// Constructs a multipart message while retaining the plain text view.
+  factory SystemMessage.parts(
+    Iterable<TextContentPart> values, {
+    String? name,
+  }) {
+    final parts = List<TextContentPart>.unmodifiable(values);
+    if (parts.isEmpty) {
+      throw const FormatException('SystemMessage.content: empty array');
+    }
+    return SystemMessage._(
+      parts: parts,
+      content: parts.map((p) => p.text).join(),
+      name: name,
+    );
+  }
 
   /// Creates a [SystemMessage] from JSON.
   factory SystemMessage.fromJson(Map<String, dynamic> json) {
+    if (json['content'] is List) {
+      return SystemMessage.parts(
+        responseRows(json['content'], 'SystemMessage.content', (row) {
+          requireJsonType(row, 'text', 'SystemMessage.content');
+          return TextContentPart.fromJson(row);
+        }),
+        name: json['name'] as String?,
+      );
+    }
     return SystemMessage(
-      content: json['content'] as String,
+      content: requireJsonString(json['content'], 'SystemMessage.content'),
       name: json['name'] as String?,
     );
   }
@@ -140,13 +176,14 @@ class SystemMessage extends ChatMessage {
   @override
   Map<String, dynamic> toJson() => {
     'role': role,
-    'content': content,
+    'content': parts?.map((p) => p.toJson()).toList() ?? content,
     if (name != null) 'name': name,
   };
 
   /// Creates a copy with the given fields replaced.
   SystemMessage copyWith({String? content, Object? name = unsetCopyWithValue}) {
-    return SystemMessage(
+    return SystemMessage._(
+      parts: content == null ? parts : null,
       content: content ?? this.content,
       name: name == unsetCopyWithValue ? this.name : name as String?,
     );
@@ -157,11 +194,12 @@ class SystemMessage extends ChatMessage {
       identical(this, other) ||
       other is SystemMessage &&
           runtimeType == other.runtimeType &&
+          listsEqual(parts, other.parts) &&
           content == other.content &&
           name == other.name;
 
   @override
-  int get hashCode => Object.hash(content, name);
+  int get hashCode => Object.hash(content, name, listHash(parts));
 
   @override
   String toString() => 'ChatMessage.system(content: $content, name: $name)';
@@ -174,12 +212,45 @@ class SystemMessage extends ChatMessage {
 @immutable
 class DeveloperMessage extends ChatMessage {
   /// Creates a [DeveloperMessage].
-  const DeveloperMessage({required this.content, this.name});
+  const DeveloperMessage({required this.content, this.name}) : parts = null;
+  const DeveloperMessage._({
+    required this.parts,
+    required this.content,
+    this.name,
+  });
+
+  /// Text parts in their original order, or null for a string message.
+  final List<TextContentPart>? parts;
+
+  /// Constructs a multipart message while retaining the plain text view.
+  factory DeveloperMessage.parts(
+    Iterable<TextContentPart> values, {
+    String? name,
+  }) {
+    final parts = List<TextContentPart>.unmodifiable(values);
+    if (parts.isEmpty) {
+      throw const FormatException('DeveloperMessage.content: empty array');
+    }
+    return DeveloperMessage._(
+      parts: parts,
+      content: parts.map((p) => p.text).join(),
+      name: name,
+    );
+  }
 
   /// Creates a [DeveloperMessage] from JSON.
   factory DeveloperMessage.fromJson(Map<String, dynamic> json) {
+    if (json['content'] is List) {
+      return DeveloperMessage.parts(
+        responseRows(json['content'], 'DeveloperMessage.content', (row) {
+          requireJsonType(row, 'text', 'DeveloperMessage.content');
+          return TextContentPart.fromJson(row);
+        }),
+        name: json['name'] as String?,
+      );
+    }
     return DeveloperMessage(
-      content: json['content'] as String,
+      content: requireJsonString(json['content'], 'DeveloperMessage.content'),
       name: json['name'] as String?,
     );
   }
@@ -196,7 +267,7 @@ class DeveloperMessage extends ChatMessage {
   @override
   Map<String, dynamic> toJson() => {
     'role': role,
-    'content': content,
+    'content': parts?.map((p) => p.toJson()).toList() ?? content,
     if (name != null) 'name': name,
   };
 
@@ -205,7 +276,8 @@ class DeveloperMessage extends ChatMessage {
     String? content,
     Object? name = unsetCopyWithValue,
   }) {
-    return DeveloperMessage(
+    return DeveloperMessage._(
+      parts: content == null ? parts : null,
       content: content ?? this.content,
       name: name == unsetCopyWithValue ? this.name : name as String?,
     );
@@ -216,11 +288,12 @@ class DeveloperMessage extends ChatMessage {
       identical(this, other) ||
       other is DeveloperMessage &&
           runtimeType == other.runtimeType &&
+          listsEqual(parts, other.parts) &&
           content == other.content &&
           name == other.name;
 
   @override
-  int get hashCode => Object.hash(content, name);
+  int get hashCode => Object.hash(content, name, listHash(parts));
 
   @override
   String toString() => 'ChatMessage.developer(content: $content, name: $name)';
@@ -336,6 +409,7 @@ class UserMessage extends ChatMessage {
 class AssistantMessage extends ChatMessage {
   /// Creates an [AssistantMessage].
   const AssistantMessage({
+    this.functionCall,
     this.content,
     this.name,
     this.refusal,
@@ -345,10 +419,13 @@ class AssistantMessage extends ChatMessage {
     this.reasoningDetails,
     this.audio,
     this.annotations,
-  }) : _annotationFallback = const {};
+  }) : parts = null,
+       _annotationFallback = const {};
 
   const AssistantMessage._({
     required this._annotationFallback,
+    this.parts,
+    this.functionCall,
     this.content,
     this.name,
     this.refusal,
@@ -388,10 +465,35 @@ class AssistantMessage extends ChatMessage {
         throw FormatException('AssistantMessage.audio: ${error.message}');
       }
     }
+    final parts = json['content'] is List
+        ? _assistantParts(
+            responseRows(
+              json['content'],
+              'AssistantMessage.content',
+              ContentPart.fromJson,
+            ),
+          )
+        : null;
     final annotations = readChatAnnotations(json['annotations']);
     return AssistantMessage._(
       annotationFallback: annotations.fallback,
-      content: json['content'] as String?,
+      parts: parts,
+      content: parts == null
+          ? optionalJsonString(
+              json,
+              'content',
+              'AssistantMessage',
+              nullable: true,
+            )
+          : _partsText(parts),
+      functionCall: json['function_call'] == null
+          ? null
+          : FunctionCall.fromJson(
+              requireJsonObject(
+                json['function_call'],
+                'AssistantMessage.function_call',
+              ),
+            ),
       name: json['name'] as String?,
       refusal: json['refusal'] as String?,
       toolCalls: (json['tool_calls'] as List<dynamic>?)
@@ -410,6 +512,40 @@ class AssistantMessage extends ChatMessage {
 
   /// The text content of the assistant message.
   final String? content;
+
+  /// Original text parts or a single refusal for an array message.
+  final List<ContentPart>? parts;
+
+  /// Legacy function call. Prefer [toolCalls] for new requests.
+  final FunctionCall? functionCall;
+
+  /// Constructs a multipart assistant message.
+  factory AssistantMessage.parts(Iterable<ContentPart> values, {String? name}) {
+    final parts = _assistantParts(values);
+    return AssistantMessage._(
+      annotationFallback: const {},
+      parts: parts,
+      content: _partsText(parts),
+      name: name,
+    );
+  }
+  static List<ContentPart> _assistantParts(Iterable<ContentPart> values) {
+    final parts = List<ContentPart>.unmodifiable(values);
+    if (parts.isEmpty ||
+        !(parts.every((p) => p is TextContentPart) ||
+            parts.length == 1 && parts.single is RefusalContentPart)) {
+      throw const FormatException(
+        'AssistantMessage.content expects text parts or one refusal',
+      );
+    }
+    return parts;
+  }
+
+  static String? _partsText(List<ContentPart> parts) =>
+      parts.first is RefusalContentPart
+      ? null
+      : parts.cast<TextContentPart>().map((p) => p.text).join();
+  Object? get _wireContent => parts?.map((p) => p.toJson()).toList() ?? content;
 
   /// An optional name for the participant.
   final String? name;
@@ -457,7 +593,7 @@ class AssistantMessage extends ChatMessage {
   bool get hasToolCalls => toolCalls != null && toolCalls!.isNotEmpty;
 
   /// Whether the model refused to respond.
-  bool get isRefusal => refusal != null;
+  bool get isRefusal => refusal != null || parts?.first is RefusalContentPart;
 
   /// Whether this message contains reasoning content.
   bool get hasReasoningContent =>
@@ -469,7 +605,8 @@ class AssistantMessage extends ChatMessage {
   @override
   Map<String, dynamic> toJson() => {
     'role': role,
-    if (content != null) 'content': content,
+    if (parts != null || content != null) 'content': _wireContent,
+    'function_call': ?functionCall?.toJson(),
     if (name != null) 'name': name,
     if (refusal != null) 'refusal': refusal,
     if (toolCalls != null)
@@ -487,7 +624,7 @@ class AssistantMessage extends ChatMessage {
   /// Other optional members keep the same omission/provider behavior as [toJson].
   Map<String, dynamic> toResponseJson() => {
     ...toJson(),
-    'content': content,
+    'content': _wireContent,
     if (rawAnnotations != null) 'annotations': rawAnnotations,
   };
 
@@ -498,7 +635,8 @@ class AssistantMessage extends ChatMessage {
   /// [toJson] when sending messages back to the API.
   Map<String, dynamic> toApiJson() => {
     'role': role,
-    if (content != null) 'content': content,
+    if (parts != null || content != null) 'content': _wireContent,
+    'function_call': ?functionCall?.toJson(),
     if (name != null) 'name': name,
     if (refusal != null) 'refusal': refusal,
     if (toolCalls != null)
@@ -512,6 +650,8 @@ class AssistantMessage extends ChatMessage {
       identical(this, other) ||
       other is AssistantMessage &&
           runtimeType == other.runtimeType &&
+          listsEqual(parts, other.parts) &&
+          functionCall == other.functionCall &&
           content == other.content &&
           name == other.name &&
           refusal == other.refusal &&
@@ -525,6 +665,8 @@ class AssistantMessage extends ChatMessage {
 
   @override
   int get hashCode => Object.hash(
+    listHash(parts),
+    functionCall,
     content,
     name,
     refusal,
@@ -539,6 +681,7 @@ class AssistantMessage extends ChatMessage {
 
   /// Creates a copy with the given fields replaced.
   AssistantMessage copyWith({
+    Object? functionCall = unsetCopyWithValue,
     Object? content = unsetCopyWithValue,
     Object? name = unsetCopyWithValue,
     Object? refusal = unsetCopyWithValue,
@@ -553,6 +696,10 @@ class AssistantMessage extends ChatMessage {
       annotationFallback: identical(annotations, unsetCopyWithValue)
           ? _annotationFallback
           : const {},
+      parts: content == unsetCopyWithValue ? parts : null,
+      functionCall: functionCall == unsetCopyWithValue
+          ? this.functionCall
+          : functionCall as FunctionCall?,
       content: content == unsetCopyWithValue
           ? this.content
           : content as String?,
@@ -616,13 +763,50 @@ String _listSummary(List<Object?>? value) =>
 @immutable
 class ToolMessage extends ChatMessage {
   /// Creates a [ToolMessage].
-  const ToolMessage({required this.toolCallId, required this.content});
+  const ToolMessage({required this.toolCallId, required this.content})
+    : parts = null;
+  const ToolMessage._({
+    required this.parts,
+    required this.toolCallId,
+    required this.content,
+  });
+
+  /// Text parts in their original order, or null for a string message.
+  final List<TextContentPart>? parts;
+
+  /// Constructs a multipart message while retaining the plain text view.
+  factory ToolMessage.parts(
+    Iterable<TextContentPart> values, {
+    required String toolCallId,
+  }) {
+    final parts = List<TextContentPart>.unmodifiable(values);
+    if (parts.isEmpty) {
+      throw const FormatException('ToolMessage.content: empty array');
+    }
+    return ToolMessage._(
+      parts: parts,
+      content: parts.map((p) => p.text).join(),
+      toolCallId: toolCallId,
+    );
+  }
 
   /// Creates a [ToolMessage] from JSON.
   factory ToolMessage.fromJson(Map<String, dynamic> json) {
+    if (json['content'] is List) {
+      return ToolMessage.parts(
+        responseRows(json['content'], 'ToolMessage.content', (row) {
+          requireJsonType(row, 'text', 'ToolMessage.content');
+          return TextContentPart.fromJson(row);
+        }),
+        toolCallId: requireJsonString(
+          json['tool_call_id'],
+          'ToolMessage.tool_call_id',
+        ),
+      );
+    }
     return ToolMessage(
       toolCallId: json['tool_call_id'] as String,
-      content: json['content'] as String,
+      content: requireJsonString(json['content'], 'ToolMessage.content'),
     );
   }
 
@@ -639,12 +823,13 @@ class ToolMessage extends ChatMessage {
   Map<String, dynamic> toJson() => {
     'role': role,
     'tool_call_id': toolCallId,
-    'content': content,
+    'content': parts?.map((p) => p.toJson()).toList() ?? content,
   };
 
   /// Creates a copy with the given fields replaced.
   ToolMessage copyWith({String? toolCallId, String? content}) {
-    return ToolMessage(
+    return ToolMessage._(
+      parts: content == null ? parts : null,
       toolCallId: toolCallId ?? this.toolCallId,
       content: content ?? this.content,
     );
@@ -655,13 +840,57 @@ class ToolMessage extends ChatMessage {
       identical(this, other) ||
       other is ToolMessage &&
           runtimeType == other.runtimeType &&
+          listsEqual(parts, other.parts) &&
           toolCallId == other.toolCallId &&
           content == other.content;
 
   @override
-  int get hashCode => Object.hash(toolCallId, content);
+  int get hashCode => Object.hash(toolCallId, content, listHash(parts));
 
   @override
   String toString() =>
       'ChatMessage.tool(toolCallId: $toolCallId, content: $content)';
+}
+
+/// A historical function result. Prefer a tool message for new requests.
+final class LegacyFunctionMessage extends ChatMessage {
+  /// Creates a legacy function result.
+  const LegacyFunctionMessage({required this.name, required this.content});
+
+  /// Reads a stored function message.
+  factory LegacyFunctionMessage.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('content')) {
+      throw const FormatException('LegacyFunctionMessage.content is required');
+    }
+    return LegacyFunctionMessage(
+      name: requireJsonString(json['name'], 'LegacyFunctionMessage.name'),
+      content: optionalJsonString(
+        json,
+        'content',
+        'LegacyFunctionMessage',
+        nullable: true,
+      ),
+    );
+  }
+
+  /// Function name.
+  final String name;
+
+  /// Nullable function result.
+  final String? content;
+  @override
+  String get role => 'function';
+  @override
+  Map<String, dynamic> toJson() => {
+    'role': role,
+    'name': name,
+    'content': content,
+  };
+  @override
+  bool operator ==(Object other) =>
+      other is LegacyFunctionMessage &&
+      name == other.name &&
+      content == other.content;
+  @override
+  int get hashCode => Object.hash(name, content);
 }

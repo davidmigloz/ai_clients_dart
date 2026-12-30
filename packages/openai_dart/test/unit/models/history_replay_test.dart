@@ -1,0 +1,377 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:openai_dart/openai_dart.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test(
+    'both legacy transports retain parallel token arrays and nullable entries',
+    () async {
+      const scores = {
+        'text_offset': [0],
+        'tokens': ['ok'],
+        'token_logprobs': [null],
+        'top_logprobs': [
+          {'ok': -0.2},
+        ],
+        'extra': [1],
+      };
+      const json = {
+        'id': 'g',
+        'object': 'text_completion',
+        'model': 'm',
+        'created': 1,
+        'choices': [
+          {'index': 0, 'text': 'ok', 'finish_reason': null, 'logprobs': scores},
+        ],
+      };
+      final client = OpenAIClient(
+        config: const OpenAIConfig(baseUrl: 'https://fixture.invalid/v1'),
+        httpClient: MockClient((request) async {
+          final stream = (jsonDecode(request.body) as Map)['stream'] == true;
+          return stream
+              ? http.Response(
+                  'data: ${jsonEncode(json)}\n\ndata: [DONE]\n\n',
+                  200,
+                  headers: {'content-type': 'text/event-stream'},
+                )
+              : http.Response(
+                  jsonEncode(json),
+                  200,
+                  headers: {'content-type': 'application/json'},
+                );
+        }),
+      );
+      addTearDown(client.close);
+      final request = CompletionRequest.fromJson(const {
+        'model': 'm',
+        'prompt': null,
+      });
+      expect(request.toJson(), containsPair('prompt', null));
+      for (final result in [
+        await client.completions.create(request),
+        await client.completions.createStream(request).single,
+      ]) {
+        expect(result.toJson(), json);
+        final parsed = result.choices.single.logprobs!;
+        expect(parsed.tokenLogprobs, [null]);
+        expect(parsed.tokens, ['ok']);
+        expect(parsed.textOffset, [0]);
+        expect(parsed.topLogprobs!.single!['ok'], -0.2);
+        expect(
+          () => parsed.topLogprobs!.single!.clear(),
+          throwsUnsupportedError,
+        );
+        expect(parsed.copyWith().toJson(), scores);
+      }
+      expect(() => Completion.fromJson(const {}), throwsFormatException);
+      expect(
+        () => Logprobs.fromJson(const {
+          'tokens': [1],
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+  test('multipart chat roles preserve types and edited content wins', () {
+    for (final role in ['system', 'developer', 'tool', 'assistant']) {
+      final input = {
+        'role': role,
+        'content': [
+          {'type': 'text', 'text': 'one'},
+          {'type': 'text', 'text': 'two'},
+        ],
+        if (role == 'tool') 'tool_call_id': 'call',
+      };
+      final parsed = ChatMessage.fromJson(input);
+      expect(parsed.toJson(), input);
+      if (parsed is AssistantMessage) {
+        expect(parsed.toApiJson(), input);
+        expect(parsed.copyWith(content: 'edit').toJson()['content'], 'edit');
+        expect(parsed.copyWith().toJson(), input);
+      }
+    }
+    const refusal = {
+      'role': 'assistant',
+      'content': [
+        {'type': 'refusal', 'refusal': 'declined'},
+      ],
+    };
+    expect(AssistantMessage.fromJson(refusal).toApiJson(), refusal);
+    expect(() => SystemMessage.fromJson(refusal), throwsFormatException);
+    const call = {
+      'role': 'assistant',
+      'content': null,
+      'function_call': {'name': 'f', 'arguments': '{}'},
+    };
+    final parsed = AssistantMessage.fromJson(call);
+    expect(parsed.toResponseJson(), call);
+    expect(parsed.copyWith().functionCall!.name, 'f');
+    expect(
+      parsed.copyWith(functionCall: null).toApiJson(),
+      isNot(contains('function_call')),
+    );
+    const result = {'role': 'function', 'name': 'f', 'content': null};
+    expect(ChatMessage.fromJson(result).toJson(), result);
+  });
+  test('conversation history retains typed tools and nested content', () {
+    for (final row in <Map<String, dynamic>>[
+      {
+        'type': 'mcp_call',
+        'server_label': 'x',
+        'name': 'op',
+        'arguments': '{}',
+      },
+      {
+        'type': 'mcp_approval_request',
+        'server_label': 'x',
+        'name': 'op',
+        'arguments': '{}',
+      },
+      {
+        'type': 'mcp_approval_response',
+        'approval_request_id': 'a',
+        'request_id': 'b',
+        'approve': false,
+        'reason': 'do not',
+      },
+      {
+        'type': 'computer_call',
+        'call_id': 'call',
+        'pending_safety_checks': <Object>[],
+        'status': 'completed',
+        'actions': [
+          {'type': 'wait'},
+        ],
+      },
+      {
+        'type': 'code_interpreter_call',
+        'code': null,
+        'outputs': null,
+        'container_id': 'cntr',
+        'status': 'completed',
+      },
+      {
+        'type': 'message',
+        'role': 'user',
+        'status': 'completed',
+        'content': [
+          {'type': 'input_file', 'file_url': 'https://example.com/doc.pdf'},
+        ],
+      },
+      {
+        'type': 'message',
+        'role': 'assistant',
+        'status': 'completed',
+        'content': [
+          {
+            'type': 'output_text',
+            'text': 'y',
+            'annotations': <Object>[],
+            'logprobs': <Object>[],
+          },
+        ],
+      },
+      {'type': 'program', 'code': 'log(2)', 'call_id': 'c', 'fingerprint': 'f'},
+
+      {
+        'type': 'mcp_call',
+        'server_label': 'x',
+        'name': 'op',
+        'arguments': '{}',
+        'error': {'type': 'mcp_protocol_error', 'code': 404, 'message': 'gone'},
+      },
+      {
+        'type': 'mcp_list_tools',
+        'server_label': 'x',
+        'tools': <Object>[],
+        'error': 'failed',
+      },
+      {
+        'type': 'image_generation_call',
+        'action': 'generate',
+        'size': '1024x1024',
+        'quality': 'high',
+        'background': 'opaque',
+        'status': 'completed',
+        'result': null,
+      },
+    ]) {
+      final input = {'id': 'i', ...row};
+      final parsed = ConversationItem.fromJson(input);
+      expect(parsed, isNot(isA<ConversationUnknownItem>()));
+      expect(parsed.toJson(), input);
+      if (parsed is ConversationMcpApprovalResponseItem) {
+        expect(parsed.approve, isFalse);
+      }
+      if (parsed is ConversationComputerCallItem) {
+        expect(parsed.actions, hasLength(1));
+      }
+      if (parsed is ConversationCodeInterpreterCallItem) {
+        expect(parsed.containerId, 'cntr');
+      }
+    }
+    final file =
+        ConversationContent.fromJson(const {
+              'type': 'input_file',
+              'file_url': 'https://example.com/doc.pdf',
+              'detail': 'high',
+            })
+            as ConversationInputFileContent;
+    expect(file.fileUrl, 'https://example.com/doc.pdf');
+    expect(file.detail, FileInputDetail.high);
+  });
+  test('input resources and writable history distinguish optional IDs', () {
+    for (final row in <Map<String, dynamic>>[
+      {
+        'type': 'file_search_call',
+        'queries': ['test'],
+        'status': 'completed',
+      },
+      {'type': 'compaction', 'encrypted_content': 'opaque'},
+      {
+        'type': 'code_interpreter_call',
+        'container_id': 'cntr',
+        'code': null,
+        'outputs': null,
+        'status': 'completed',
+      },
+      {'type': 'mcp_list_tools', 'server_label': 'x', 'tools': <Object>[]},
+      {
+        'type': 'mcp_call',
+        'server_label': 'x',
+        'name': 'op',
+        'arguments': '{}',
+      },
+      {
+        'type': 'mcp_approval_request',
+        'server_label': 'x',
+        'name': 'op',
+        'arguments': '{}',
+      },
+      {
+        'type': 'mcp_approval_response',
+        'approval_request_id': 'a',
+        'request_id': 'b',
+        'approve': false,
+        'reason': 'do not',
+      },
+      {
+        'type': 'message',
+        'role': 'assistant',
+        'status': 'completed',
+        'content': [
+          {
+            'type': 'output_text',
+            'text': 'y',
+            'annotations': <Object>[],
+            'logprobs': <Object>[],
+          },
+        ],
+      },
+      {
+        'type': 'message',
+        'role': 'assistant',
+        'status': 'completed',
+        'content': [
+          {'type': 'refusal', 'refusal': 'declined'},
+        ],
+      },
+      {
+        'type': 'function_call',
+        'call_id': 'call',
+        'status': 'completed',
+        'name': 'f',
+        'arguments': '{}',
+        'created_by': 'agent-1',
+      },
+    ]) {
+      final input = {'id': 'i', ...row};
+      final resource = InputItemList.fromJson({
+        'object': 'list',
+        'data': [input],
+        'has_more': false,
+      }).data.single;
+      expect(resource.toJson(), input);
+      expect(ResponseInput.fromJson([input]).toJson(), [
+        Map.of(input)..remove('created_by'),
+      ]);
+      if (resource is ToolHistoryItem) {
+        expect(resource.output, isA<OutputItem>());
+      }
+    }
+    const approval = {
+      'type': 'mcp_approval_response',
+      'approval_request_id': 'r',
+      'approve': false,
+    };
+    expect((Item.fromJson(approval) as ToolHistoryItem).approve, isFalse);
+    expect(() => Item.fromResourceJson(approval), throwsFormatException);
+    const message = {'role': 'user', 'content': 'hello'};
+    expect(Item.fromJson(message).toJson(), message);
+    expect(
+      () => Item.fromJson(const {
+        'type': 'mcp_approval_response',
+        'approval_request_id': 'r',
+      }),
+      throwsFormatException,
+    );
+  });
+  test('incompatible response metadata and future enums survive copies', () {
+    const json = {
+      'created': 1,
+      'quality': 'future',
+      'model': 42,
+      'output_format': 'custom',
+      'background': 'new',
+      'extension': [1],
+    };
+    final image = ImageResponse.fromJson(json);
+    expect(image.model, isNull);
+    expect(image.copyWith().toJson(), json);
+    expect(
+      image.copyWith(quality: ImageQuality.high, model: null).toJson(),
+      isNot(contains('model')),
+    );
+    expect(
+      image.copyWith(quality: ImageQuality.high).toJson()['quality'],
+      'high',
+    );
+    const usage = {
+      'input_tokens': 1,
+      'output_tokens': 2,
+      'total_tokens': 3,
+      'future': [1],
+    };
+    expect(ResponseUsage.fromJson(usage).copyWith().toJson(), usage);
+    expect(
+      () =>
+          ResponseUsage.fromJson(const {'input_tokens': 0, 'output_tokens': 1}),
+      throwsFormatException,
+    );
+  });
+  test('moderation keeps null flags and future keys', () {
+    final keys = [
+      'hate',
+      'hate/threatening',
+      'harassment',
+      'harassment/threatening',
+      'illicit',
+      'illicit/violent',
+      'self-harm',
+      'self-harm/intent',
+      'self-harm/instructions',
+      'sexual',
+      'sexual/minors',
+      'violence',
+      'violence/graphic',
+      'new-type',
+    ];
+
+    final json = {
+      for (final key in keys) key: key.startsWith('illicit') ? null : false,
+    };
+    expect(ModerationCategories.fromJson(json).toJson(), json);
+  });
+}
