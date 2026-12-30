@@ -442,7 +442,7 @@ void main() {
             'item': {
               ...row,
               'status': 'completed',
-              'output': [
+              'output': const [
                 {'type': 'output_text', 'text': 'invalid'},
               ],
             },
