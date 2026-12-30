@@ -38,14 +38,13 @@ class LogProb extends ResponsesWireData with ResponsesWireValue {
       token: requireJsonString(json['token'], 'LogProb.token'),
       logprob: _score(json['logprob']),
       bytes: _bytes(json['bytes']),
-      topLogprobs: snapshotNullableResponsesList(
-        (json['top_logprobs'] as List?)?.map(
-          (e) => TopLogProb.fromJson(
-            e as Map<String, dynamic>,
-            streaming: streaming,
-          ),
-        ),
-      ),
+      topLogprobs: json['top_logprobs'] == null
+          ? null
+          : responseRows(
+              json['top_logprobs'],
+              'LogProb.top_logprobs',
+              (row) => TopLogProb.fromJson(row, streaming: streaming),
+            ),
       wire: ResponsesWireSnapshot(json),
     );
   }

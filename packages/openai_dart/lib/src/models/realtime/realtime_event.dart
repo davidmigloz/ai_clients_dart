@@ -229,17 +229,26 @@ class SessionCreatedEvent implements RealtimeEvent {
   final Map<String, dynamic> rawJson;
 
   /// Creates a [SessionCreatedEvent].
-  const SessionCreatedEvent({
-    this.rawJson = const {},
+  const SessionCreatedEvent({required this.eventId, required this.session})
+    : rawJson = const {};
+  const SessionCreatedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.session,
   });
 
   /// Creates a [SessionCreatedEvent] from JSON.
   factory SessionCreatedEvent.fromJson(Map<String, dynamic> json) {
-    return SessionCreatedEvent(
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'session.created', 'SessionCreatedEvent');
+    }
+    return SessionCreatedEvent._received(
       rawJson: freezeJsonObject(json),
-      eventId: json['event_id'] as String,
+      eventId: requireJsonString(
+        json['event_id'],
+        'SessionCreatedEvent.event_id',
+      ),
       session: RealtimeSession.fromJson(
         requireJsonObject(json['session'], 'session'),
       ),
@@ -292,9 +301,15 @@ class SessionUpdatedEvent implements RealtimeEvent {
 
   /// Creates a [SessionUpdatedEvent] from JSON.
   factory SessionUpdatedEvent.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'session.updated', 'SessionUpdatedEvent');
+    }
     return SessionUpdatedEvent(
       rawJson: freezeJsonObject(json),
-      eventId: json['event_id'] as String,
+      eventId: requireJsonString(
+        json['event_id'],
+        'SessionUpdatedEvent.event_id',
+      ),
       session: RealtimeSession.fromJson(
         requireJsonObject(json['session'], 'session'),
       ),
@@ -335,16 +350,31 @@ class SessionUpdatedEvent implements RealtimeEvent {
 /// Conversation created event.
 @immutable
 class ConversationCreatedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ConversationCreatedEvent].
   const ConversationCreatedEvent({
+    required this.eventId,
+    required this.conversation,
+  }) : rawJson = const {};
+  const ConversationCreatedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.conversation,
   });
 
   /// Creates a [ConversationCreatedEvent] from JSON.
   factory ConversationCreatedEvent.fromJson(Map<String, dynamic> json) {
-    return ConversationCreatedEvent(
-      eventId: json['event_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'conversation.created', 'ConversationCreatedEvent');
+    }
+    return ConversationCreatedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ConversationCreatedEvent.event_id',
+      ),
       conversation: freezeJsonObject(
         requireJsonObject(json['conversation'], 'conversation'),
       ),
@@ -362,6 +392,7 @@ class ConversationCreatedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'conversation': conversation,
@@ -384,8 +415,17 @@ class ConversationCreatedEvent implements RealtimeEvent {
 /// Conversation item created event.
 @immutable
 class ConversationItemCreatedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ConversationItemCreatedEvent].
   const ConversationItemCreatedEvent({
+    required this.eventId,
+    this.previousItemId,
+    required this.item,
+  }) : rawJson = const {};
+  const ConversationItemCreatedEvent._received({
+    required this.rawJson,
     required this.eventId,
     this.previousItemId,
     required this.item,
@@ -393,8 +433,19 @@ class ConversationItemCreatedEvent implements RealtimeEvent {
 
   /// Creates a [ConversationItemCreatedEvent] from JSON.
   factory ConversationItemCreatedEvent.fromJson(Map<String, dynamic> json) {
-    return ConversationItemCreatedEvent(
-      eventId: json['event_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'conversation.item.created',
+        'ConversationItemCreatedEvent',
+      );
+    }
+    return ConversationItemCreatedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ConversationItemCreatedEvent.event_id',
+      ),
       previousItemId: json['previous_item_id'] as String?,
       item: freezeJsonObject(requireJsonObject(json['item'], 'item')),
     );
@@ -414,6 +465,7 @@ class ConversationItemCreatedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     if (previousItemId != null) 'previous_item_id': previousItemId,
@@ -448,7 +500,13 @@ class ConversationItemAddedEvent implements RealtimeEvent {
 
   /// Creates a [ConversationItemAddedEvent].
   const ConversationItemAddedEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    this.previousItemId,
+    required this.item,
+  }) : rawJson = const {};
+  const ConversationItemAddedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     this.previousItemId,
     required this.item,
@@ -456,7 +514,14 @@ class ConversationItemAddedEvent implements RealtimeEvent {
 
   /// Creates a [ConversationItemAddedEvent] from JSON.
   factory ConversationItemAddedEvent.fromJson(Map<String, dynamic> json) {
-    return ConversationItemAddedEvent(
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'conversation.item.added',
+        'ConversationItemAddedEvent',
+      );
+    }
+    return ConversationItemAddedEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -505,17 +570,39 @@ class ConversationItemAddedEvent implements RealtimeEvent {
 /// Conversation item deleted event.
 @immutable
 class ConversationItemDeletedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ConversationItemDeletedEvent].
   const ConversationItemDeletedEvent({
+    required this.eventId,
+    required this.itemId,
+  }) : rawJson = const {};
+  const ConversationItemDeletedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.itemId,
   });
 
   /// Creates a [ConversationItemDeletedEvent] from JSON.
   factory ConversationItemDeletedEvent.fromJson(Map<String, dynamic> json) {
-    return ConversationItemDeletedEvent(
-      eventId: json['event_id'] as String,
-      itemId: json['item_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'conversation.item.deleted',
+        'ConversationItemDeletedEvent',
+      );
+    }
+    return ConversationItemDeletedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ConversationItemDeletedEvent.event_id',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'ConversationItemDeletedEvent.item_id',
+      ),
     );
   }
 
@@ -530,6 +617,7 @@ class ConversationItemDeletedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'item_id': itemId,
@@ -552,8 +640,18 @@ class ConversationItemDeletedEvent implements RealtimeEvent {
 /// Conversation item truncated event.
 @immutable
 class ConversationItemTruncatedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ConversationItemTruncatedEvent].
   const ConversationItemTruncatedEvent({
+    required this.eventId,
+    required this.itemId,
+    required this.contentIndex,
+    required this.audioEndMs,
+  }) : rawJson = const {};
+  const ConversationItemTruncatedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.itemId,
     required this.contentIndex,
@@ -562,11 +660,31 @@ class ConversationItemTruncatedEvent implements RealtimeEvent {
 
   /// Creates a [ConversationItemTruncatedEvent] from JSON.
   factory ConversationItemTruncatedEvent.fromJson(Map<String, dynamic> json) {
-    return ConversationItemTruncatedEvent(
-      eventId: json['event_id'] as String,
-      itemId: json['item_id'] as String,
-      contentIndex: json['content_index'] as int,
-      audioEndMs: json['audio_end_ms'] as int,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'conversation.item.truncated',
+        'ConversationItemTruncatedEvent',
+      );
+    }
+    return ConversationItemTruncatedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ConversationItemTruncatedEvent.event_id',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'ConversationItemTruncatedEvent.item_id',
+      ),
+      contentIndex: requireJsonInt(
+        json['content_index'],
+        'ConversationItemTruncatedEvent.content_index',
+      ),
+      audioEndMs: requireJsonInt(
+        json['audio_end_ms'],
+        'ConversationItemTruncatedEvent.audio_end_ms',
+      ),
     );
   }
 
@@ -587,6 +705,7 @@ class ConversationItemTruncatedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'item_id': itemId,
@@ -891,7 +1010,17 @@ class InputAudioTranscriptionCompletedEvent implements RealtimeEvent {
 
   /// Creates an [InputAudioTranscriptionCompletedEvent].
   const InputAudioTranscriptionCompletedEvent({
-    this.rawJson = const {},
+    this.logprobs,
+    required this.eventId,
+    required this.itemId,
+    required this.contentIndex,
+    required this.transcript,
+    this.usage,
+    this.languages,
+  }) : rawJson = const {};
+  const InputAudioTranscriptionCompletedEvent._received({
+    required this.rawJson,
+
     this.logprobs,
     required this.eventId,
     required this.itemId,
@@ -912,7 +1041,7 @@ class InputAudioTranscriptionCompletedEvent implements RealtimeEvent {
         'InputAudioTranscriptionCompletedEvent',
       );
     }
-    return InputAudioTranscriptionCompletedEvent(
+    return InputAudioTranscriptionCompletedEvent._received(
       rawJson: freezeJsonObject(json),
       logprobs: json['logprobs'] == null
           ? null
@@ -984,9 +1113,10 @@ class InputAudioTranscriptionCompletedEvent implements RealtimeEvent {
     'content_index': contentIndex,
     'transcript': transcript,
     'logprobs': ?logprobs?.map((e) => e.toJson()).toList(),
-    if (usage != null) 'usage': usage!.toJson(),
+    if (usage != null) 'usage': rawJson['usage'] ?? usage!.toJson(),
     if (languages != null)
-      'languages': languages!.map((l) => l.toJson()).toList(),
+      'languages':
+          rawJson['languages'] ?? languages!.map((l) => l.toJson()).toList(),
   };
 
   @override
@@ -1017,7 +1147,14 @@ class InputAudioTranscriptionFailedEvent implements RealtimeEvent {
 
   /// Creates an [InputAudioTranscriptionFailedEvent].
   const InputAudioTranscriptionFailedEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.itemId,
+    required this.contentIndex,
+    required this.error,
+  }) : rawJson = const {};
+  const InputAudioTranscriptionFailedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.itemId,
     required this.contentIndex,
@@ -1035,7 +1172,7 @@ class InputAudioTranscriptionFailedEvent implements RealtimeEvent {
         'InputAudioTranscriptionFailedEvent',
       );
     }
-    return InputAudioTranscriptionFailedEvent(
+    return InputAudioTranscriptionFailedEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -1101,8 +1238,22 @@ class InputAudioTranscriptionFailedEvent implements RealtimeEvent {
 /// Sent when a transcription segment is available.
 @immutable
 class InputAudioTranscriptionSegmentEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [InputAudioTranscriptionSegmentEvent].
   const InputAudioTranscriptionSegmentEvent({
+    required this.eventId,
+    required this.itemId,
+    required this.contentIndex,
+    required this.text,
+    required this.id,
+    this.speaker,
+    required this.start,
+    required this.end,
+  }) : rawJson = const {};
+  const InputAudioTranscriptionSegmentEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.itemId,
     required this.contentIndex,
@@ -1117,12 +1268,35 @@ class InputAudioTranscriptionSegmentEvent implements RealtimeEvent {
   factory InputAudioTranscriptionSegmentEvent.fromJson(
     Map<String, dynamic> json,
   ) {
-    return InputAudioTranscriptionSegmentEvent(
-      eventId: json['event_id'] as String,
-      itemId: json['item_id'] as String,
-      contentIndex: json['content_index'] as int,
-      text: json['text'] as String,
-      id: json['id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'conversation.item.input_audio_transcription.segment',
+        'InputAudioTranscriptionSegmentEvent',
+      );
+    }
+    return InputAudioTranscriptionSegmentEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'InputAudioTranscriptionSegmentEvent.event_id',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'InputAudioTranscriptionSegmentEvent.item_id',
+      ),
+      contentIndex: requireJsonInt(
+        json['content_index'],
+        'InputAudioTranscriptionSegmentEvent.content_index',
+      ),
+      text: requireJsonString(
+        json['text'],
+        'InputAudioTranscriptionSegmentEvent.text',
+      ),
+      id: requireJsonString(
+        json['id'],
+        'InputAudioTranscriptionSegmentEvent.id',
+      ),
       speaker: json['speaker'] as String?,
       start: (json['start'] as num).toDouble(),
       end: (json['end'] as num).toDouble(),
@@ -1158,6 +1332,7 @@ class InputAudioTranscriptionSegmentEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'item_id': itemId,
@@ -1187,8 +1362,17 @@ class InputAudioTranscriptionSegmentEvent implements RealtimeEvent {
 /// Input audio buffer committed event.
 @immutable
 class InputAudioBufferCommittedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [InputAudioBufferCommittedEvent].
   const InputAudioBufferCommittedEvent({
+    required this.eventId,
+    required this.previousItemId,
+    required this.itemId,
+  }) : rawJson = const {};
+  const InputAudioBufferCommittedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.previousItemId,
     required this.itemId,
@@ -1196,10 +1380,24 @@ class InputAudioBufferCommittedEvent implements RealtimeEvent {
 
   /// Creates an [InputAudioBufferCommittedEvent] from JSON.
   factory InputAudioBufferCommittedEvent.fromJson(Map<String, dynamic> json) {
-    return InputAudioBufferCommittedEvent(
-      eventId: json['event_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'input_audio_buffer.committed',
+        'InputAudioBufferCommittedEvent',
+      );
+    }
+    return InputAudioBufferCommittedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'InputAudioBufferCommittedEvent.event_id',
+      ),
       previousItemId: json['previous_item_id'] as String?,
-      itemId: json['item_id'] as String,
+      itemId: requireJsonString(
+        json['item_id'],
+        'InputAudioBufferCommittedEvent.item_id',
+      ),
     );
   }
 
@@ -1217,6 +1415,7 @@ class InputAudioBufferCommittedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     if (previousItemId != null) 'previous_item_id': previousItemId,
@@ -1240,12 +1439,33 @@ class InputAudioBufferCommittedEvent implements RealtimeEvent {
 /// Input audio buffer cleared event.
 @immutable
 class InputAudioBufferClearedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [InputAudioBufferClearedEvent].
-  const InputAudioBufferClearedEvent({required this.eventId});
+  const InputAudioBufferClearedEvent({required this.eventId})
+    : rawJson = const {};
+  const InputAudioBufferClearedEvent._received({
+    required this.rawJson,
+    required this.eventId,
+  });
 
   /// Creates an [InputAudioBufferClearedEvent] from JSON.
   factory InputAudioBufferClearedEvent.fromJson(Map<String, dynamic> json) {
-    return InputAudioBufferClearedEvent(eventId: json['event_id'] as String);
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'input_audio_buffer.cleared',
+        'InputAudioBufferClearedEvent',
+      );
+    }
+    return InputAudioBufferClearedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'InputAudioBufferClearedEvent.event_id',
+      ),
+    );
   }
 
   @override
@@ -1255,7 +1475,11 @@ class InputAudioBufferClearedEvent implements RealtimeEvent {
   final String eventId;
 
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'event_id': eventId};
+  Map<String, dynamic> toJson() => {
+    ...rawJson,
+    'type': type,
+    'event_id': eventId,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -1274,8 +1498,17 @@ class InputAudioBufferClearedEvent implements RealtimeEvent {
 /// Input audio buffer speech started event.
 @immutable
 class InputAudioBufferSpeechStartedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [InputAudioBufferSpeechStartedEvent].
   const InputAudioBufferSpeechStartedEvent({
+    required this.eventId,
+    required this.audioStartMs,
+    required this.itemId,
+  }) : rawJson = const {};
+  const InputAudioBufferSpeechStartedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.audioStartMs,
     required this.itemId,
@@ -1285,10 +1518,27 @@ class InputAudioBufferSpeechStartedEvent implements RealtimeEvent {
   factory InputAudioBufferSpeechStartedEvent.fromJson(
     Map<String, dynamic> json,
   ) {
-    return InputAudioBufferSpeechStartedEvent(
-      eventId: json['event_id'] as String,
-      audioStartMs: json['audio_start_ms'] as int,
-      itemId: json['item_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'input_audio_buffer.speech_started',
+        'InputAudioBufferSpeechStartedEvent',
+      );
+    }
+    return InputAudioBufferSpeechStartedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'InputAudioBufferSpeechStartedEvent.event_id',
+      ),
+      audioStartMs: requireJsonInt(
+        json['audio_start_ms'],
+        'InputAudioBufferSpeechStartedEvent.audio_start_ms',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'InputAudioBufferSpeechStartedEvent.item_id',
+      ),
     );
   }
 
@@ -1306,6 +1556,7 @@ class InputAudioBufferSpeechStartedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'audio_start_ms': audioStartMs,
@@ -1330,8 +1581,17 @@ class InputAudioBufferSpeechStartedEvent implements RealtimeEvent {
 /// Input audio buffer speech stopped event.
 @immutable
 class InputAudioBufferSpeechStoppedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [InputAudioBufferSpeechStoppedEvent].
   const InputAudioBufferSpeechStoppedEvent({
+    required this.eventId,
+    required this.audioEndMs,
+    required this.itemId,
+  }) : rawJson = const {};
+  const InputAudioBufferSpeechStoppedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.audioEndMs,
     required this.itemId,
@@ -1341,10 +1601,27 @@ class InputAudioBufferSpeechStoppedEvent implements RealtimeEvent {
   factory InputAudioBufferSpeechStoppedEvent.fromJson(
     Map<String, dynamic> json,
   ) {
-    return InputAudioBufferSpeechStoppedEvent(
-      eventId: json['event_id'] as String,
-      audioEndMs: json['audio_end_ms'] as int,
-      itemId: json['item_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'input_audio_buffer.speech_stopped',
+        'InputAudioBufferSpeechStoppedEvent',
+      );
+    }
+    return InputAudioBufferSpeechStoppedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'InputAudioBufferSpeechStoppedEvent.event_id',
+      ),
+      audioEndMs: requireJsonInt(
+        json['audio_end_ms'],
+        'InputAudioBufferSpeechStoppedEvent.audio_end_ms',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'InputAudioBufferSpeechStoppedEvent.item_id',
+      ),
     );
   }
 
@@ -1362,6 +1639,7 @@ class InputAudioBufferSpeechStoppedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'audio_end_ms': audioEndMs,
@@ -1390,15 +1668,21 @@ class ResponseCreatedEvent implements RealtimeEvent {
   final Map<String, dynamic> rawJson;
 
   /// Creates a [ResponseCreatedEvent].
-  const ResponseCreatedEvent({
-    this.rawJson = const {},
+  const ResponseCreatedEvent({required this.eventId, required this.response})
+    : rawJson = const {};
+  const ResponseCreatedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.response,
   });
 
   /// Creates a [ResponseCreatedEvent] from JSON.
   factory ResponseCreatedEvent.fromJson(Map<String, dynamic> json) {
-    return ResponseCreatedEvent(
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'response.created', 'ResponseCreatedEvent');
+    }
+    return ResponseCreatedEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -1444,13 +1728,29 @@ class ResponseCreatedEvent implements RealtimeEvent {
 /// Response done event.
 @immutable
 class ResponseDoneEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ResponseDoneEvent].
-  const ResponseDoneEvent({required this.eventId, required this.response});
+  const ResponseDoneEvent({required this.eventId, required this.response})
+    : rawJson = const {};
+  const ResponseDoneEvent._received({
+    required this.rawJson,
+    required this.eventId,
+    required this.response,
+  });
 
   /// Creates a [ResponseDoneEvent] from JSON.
   factory ResponseDoneEvent.fromJson(Map<String, dynamic> json) {
-    return ResponseDoneEvent(
-      eventId: json['event_id'] as String,
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'response.done', 'ResponseDoneEvent');
+    }
+    return ResponseDoneEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ResponseDoneEvent.event_id',
+      ),
       response: freezeJsonObject(
         requireJsonObject(json['response'], 'response'),
       ),
@@ -1468,6 +1768,7 @@ class ResponseDoneEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'response': response,
@@ -1490,8 +1791,18 @@ class ResponseDoneEvent implements RealtimeEvent {
 /// Response output item added event.
 @immutable
 class ResponseOutputItemAddedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ResponseOutputItemAddedEvent].
   const ResponseOutputItemAddedEvent({
+    required this.eventId,
+    required this.responseId,
+    required this.outputIndex,
+    required this.item,
+  }) : rawJson = const {};
+  const ResponseOutputItemAddedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.responseId,
     required this.outputIndex,
@@ -1500,10 +1811,27 @@ class ResponseOutputItemAddedEvent implements RealtimeEvent {
 
   /// Creates a [ResponseOutputItemAddedEvent] from JSON.
   factory ResponseOutputItemAddedEvent.fromJson(Map<String, dynamic> json) {
-    return ResponseOutputItemAddedEvent(
-      eventId: json['event_id'] as String,
-      responseId: json['response_id'] as String,
-      outputIndex: json['output_index'] as int,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'response.output_item.added',
+        'ResponseOutputItemAddedEvent',
+      );
+    }
+    return ResponseOutputItemAddedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ResponseOutputItemAddedEvent.event_id',
+      ),
+      responseId: requireJsonString(
+        json['response_id'],
+        'ResponseOutputItemAddedEvent.response_id',
+      ),
+      outputIndex: requireJsonInt(
+        json['output_index'],
+        'ResponseOutputItemAddedEvent.output_index',
+      ),
       item: freezeJsonObject(requireJsonObject(json['item'], 'item')),
     );
   }
@@ -1525,6 +1853,7 @@ class ResponseOutputItemAddedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'response_id': responseId,
@@ -1550,8 +1879,18 @@ class ResponseOutputItemAddedEvent implements RealtimeEvent {
 /// Response output item done event.
 @immutable
 class ResponseOutputItemDoneEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ResponseOutputItemDoneEvent].
   const ResponseOutputItemDoneEvent({
+    required this.eventId,
+    required this.responseId,
+    required this.outputIndex,
+    required this.item,
+  }) : rawJson = const {};
+  const ResponseOutputItemDoneEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.responseId,
     required this.outputIndex,
@@ -1560,10 +1899,27 @@ class ResponseOutputItemDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseOutputItemDoneEvent] from JSON.
   factory ResponseOutputItemDoneEvent.fromJson(Map<String, dynamic> json) {
-    return ResponseOutputItemDoneEvent(
-      eventId: json['event_id'] as String,
-      responseId: json['response_id'] as String,
-      outputIndex: json['output_index'] as int,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'response.output_item.done',
+        'ResponseOutputItemDoneEvent',
+      );
+    }
+    return ResponseOutputItemDoneEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ResponseOutputItemDoneEvent.event_id',
+      ),
+      responseId: requireJsonString(
+        json['response_id'],
+        'ResponseOutputItemDoneEvent.response_id',
+      ),
+      outputIndex: requireJsonInt(
+        json['output_index'],
+        'ResponseOutputItemDoneEvent.output_index',
+      ),
       item: freezeJsonObject(requireJsonObject(json['item'], 'item')),
     );
   }
@@ -1585,6 +1941,7 @@ class ResponseOutputItemDoneEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'response_id': responseId,
@@ -1609,8 +1966,20 @@ class ResponseOutputItemDoneEvent implements RealtimeEvent {
 /// Response content part added event.
 @immutable
 class ResponseContentPartAddedEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ResponseContentPartAddedEvent].
   const ResponseContentPartAddedEvent({
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.part,
+  }) : rawJson = const {};
+  const ResponseContentPartAddedEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -1621,12 +1990,35 @@ class ResponseContentPartAddedEvent implements RealtimeEvent {
 
   /// Creates a [ResponseContentPartAddedEvent] from JSON.
   factory ResponseContentPartAddedEvent.fromJson(Map<String, dynamic> json) {
-    return ResponseContentPartAddedEvent(
-      eventId: json['event_id'] as String,
-      responseId: json['response_id'] as String,
-      itemId: json['item_id'] as String,
-      outputIndex: json['output_index'] as int,
-      contentIndex: json['content_index'] as int,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'response.content_part.added',
+        'ResponseContentPartAddedEvent',
+      );
+    }
+    return ResponseContentPartAddedEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ResponseContentPartAddedEvent.event_id',
+      ),
+      responseId: requireJsonString(
+        json['response_id'],
+        'ResponseContentPartAddedEvent.response_id',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'ResponseContentPartAddedEvent.item_id',
+      ),
+      outputIndex: requireJsonInt(
+        json['output_index'],
+        'ResponseContentPartAddedEvent.output_index',
+      ),
+      contentIndex: requireJsonInt(
+        json['content_index'],
+        'ResponseContentPartAddedEvent.content_index',
+      ),
       part: freezeJsonObject(requireJsonObject(json['part'], 'part')),
     );
   }
@@ -1654,6 +2046,7 @@ class ResponseContentPartAddedEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'response_id': responseId,
@@ -1681,8 +2074,20 @@ class ResponseContentPartAddedEvent implements RealtimeEvent {
 /// Response content part done event.
 @immutable
 class ResponseContentPartDoneEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ResponseContentPartDoneEvent].
   const ResponseContentPartDoneEvent({
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.part,
+  }) : rawJson = const {};
+  const ResponseContentPartDoneEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -1693,12 +2098,35 @@ class ResponseContentPartDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseContentPartDoneEvent] from JSON.
   factory ResponseContentPartDoneEvent.fromJson(Map<String, dynamic> json) {
-    return ResponseContentPartDoneEvent(
-      eventId: json['event_id'] as String,
-      responseId: json['response_id'] as String,
-      itemId: json['item_id'] as String,
-      outputIndex: json['output_index'] as int,
-      contentIndex: json['content_index'] as int,
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'response.content_part.done',
+        'ResponseContentPartDoneEvent',
+      );
+    }
+    return ResponseContentPartDoneEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(
+        json['event_id'],
+        'ResponseContentPartDoneEvent.event_id',
+      ),
+      responseId: requireJsonString(
+        json['response_id'],
+        'ResponseContentPartDoneEvent.response_id',
+      ),
+      itemId: requireJsonString(
+        json['item_id'],
+        'ResponseContentPartDoneEvent.item_id',
+      ),
+      outputIndex: requireJsonInt(
+        json['output_index'],
+        'ResponseContentPartDoneEvent.output_index',
+      ),
+      contentIndex: requireJsonInt(
+        json['content_index'],
+        'ResponseContentPartDoneEvent.content_index',
+      ),
       part: freezeJsonObject(requireJsonObject(json['part'], 'part')),
     );
   }
@@ -1726,6 +2154,7 @@ class ResponseContentPartDoneEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'response_id': responseId,
@@ -1758,7 +2187,16 @@ class ResponseTextDeltaEvent implements RealtimeEvent {
 
   /// Creates a [ResponseTextDeltaEvent].
   const ResponseTextDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.delta,
+  }) : rawJson = const {};
+  const ResponseTextDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -1773,7 +2211,7 @@ class ResponseTextDeltaEvent implements RealtimeEvent {
         json['type'] != 'response.output_text.delta') {
       requireJsonType(json, 'response.text.delta', 'ResponseTextDeltaEvent');
     }
-    return ResponseTextDeltaEvent(
+    return ResponseTextDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -1856,7 +2294,16 @@ class ResponseTextDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseTextDoneEvent].
   const ResponseTextDoneEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.text,
+  }) : rawJson = const {};
+  const ResponseTextDoneEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -1871,7 +2318,7 @@ class ResponseTextDoneEvent implements RealtimeEvent {
         json['type'] != 'response.output_text.done') {
       requireJsonType(json, 'response.text.done', 'ResponseTextDoneEvent');
     }
-    return ResponseTextDoneEvent(
+    return ResponseTextDoneEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -1954,7 +2401,16 @@ class ResponseAudioTranscriptDeltaEvent implements RealtimeEvent {
 
   /// Creates a [ResponseAudioTranscriptDeltaEvent].
   const ResponseAudioTranscriptDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.delta,
+  }) : rawJson = const {};
+  const ResponseAudioTranscriptDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -1975,7 +2431,7 @@ class ResponseAudioTranscriptDeltaEvent implements RealtimeEvent {
         'ResponseAudioTranscriptDeltaEvent',
       );
     }
-    return ResponseAudioTranscriptDeltaEvent(
+    return ResponseAudioTranscriptDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -2062,7 +2518,16 @@ class ResponseAudioTranscriptDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseAudioTranscriptDoneEvent].
   const ResponseAudioTranscriptDoneEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.transcript,
+  }) : rawJson = const {};
+  const ResponseAudioTranscriptDoneEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -2081,7 +2546,7 @@ class ResponseAudioTranscriptDoneEvent implements RealtimeEvent {
         'ResponseAudioTranscriptDoneEvent',
       );
     }
-    return ResponseAudioTranscriptDoneEvent(
+    return ResponseAudioTranscriptDoneEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -2168,7 +2633,16 @@ class ResponseAudioDeltaEvent implements RealtimeEvent {
 
   /// Creates a [ResponseAudioDeltaEvent].
   const ResponseAudioDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+    required this.delta,
+  }) : rawJson = const {};
+  const ResponseAudioDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -2183,7 +2657,7 @@ class ResponseAudioDeltaEvent implements RealtimeEvent {
         json['type'] != 'response.output_audio.delta') {
       requireJsonType(json, 'response.audio.delta', 'ResponseAudioDeltaEvent');
     }
-    return ResponseAudioDeltaEvent(
+    return ResponseAudioDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -2266,7 +2740,15 @@ class ResponseAudioDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseAudioDoneEvent].
   const ResponseAudioDoneEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.contentIndex,
+  }) : rawJson = const {};
+  const ResponseAudioDoneEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -2280,7 +2762,7 @@ class ResponseAudioDoneEvent implements RealtimeEvent {
         json['type'] != 'response.output_audio.done') {
       requireJsonType(json, 'response.audio.done', 'ResponseAudioDoneEvent');
     }
-    return ResponseAudioDoneEvent(
+    return ResponseAudioDoneEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -2358,7 +2840,16 @@ class ResponseFunctionCallArgumentsDeltaEvent implements RealtimeEvent {
 
   /// Creates a [ResponseFunctionCallArgumentsDeltaEvent].
   const ResponseFunctionCallArgumentsDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.callId,
+    required this.delta,
+  }) : rawJson = const {};
+  const ResponseFunctionCallArgumentsDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.responseId,
     required this.itemId,
@@ -2371,7 +2862,14 @@ class ResponseFunctionCallArgumentsDeltaEvent implements RealtimeEvent {
   factory ResponseFunctionCallArgumentsDeltaEvent.fromJson(
     Map<String, dynamic> json,
   ) {
-    return ResponseFunctionCallArgumentsDeltaEvent(
+    if (json.containsKey('type')) {
+      requireJsonType(
+        json,
+        'response.function_call_arguments.delta',
+        'ResponseFunctionCallArgumentsDeltaEvent',
+      );
+    }
+    return ResponseFunctionCallArgumentsDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -2456,7 +2954,17 @@ class ResponseFunctionCallArgumentsDoneEvent implements RealtimeEvent {
 
   /// Creates a [ResponseFunctionCallArgumentsDoneEvent].
   const ResponseFunctionCallArgumentsDoneEvent({
-    this.rawJson = const {},
+    this.name,
+    required this.eventId,
+    required this.responseId,
+    required this.itemId,
+    required this.outputIndex,
+    required this.callId,
+    required this.arguments,
+  }) : rawJson = const {};
+  const ResponseFunctionCallArgumentsDoneEvent._received({
+    required this.rawJson,
+
     this.name,
     required this.eventId,
     required this.responseId,
@@ -2477,13 +2985,11 @@ class ResponseFunctionCallArgumentsDoneEvent implements RealtimeEvent {
         'ResponseFunctionCallArgumentsDoneEvent',
       );
     }
-    return ResponseFunctionCallArgumentsDoneEvent(
+    return ResponseFunctionCallArgumentsDoneEvent._received(
       rawJson: freezeJsonObject(json),
-      name: optionalJsonString(
-        json,
-        'name',
-        'ResponseFunctionCallArgumentsDoneEvent',
-        nullable: true,
+      name: requireJsonString(
+        json['name'],
+        'ResponseFunctionCallArgumentsDoneEvent.name',
       ),
       eventId: requireJsonString(
         json['event_id'],
@@ -2572,14 +3078,22 @@ class RateLimitsUpdatedEvent implements RealtimeEvent {
 
   /// Creates a [RateLimitsUpdatedEvent].
   const RateLimitsUpdatedEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.rateLimits,
+  }) : rawJson = const {};
+  const RateLimitsUpdatedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.rateLimits,
   });
 
   /// Creates a [RateLimitsUpdatedEvent] from JSON.
   factory RateLimitsUpdatedEvent.fromJson(Map<String, dynamic> json) {
-    return RateLimitsUpdatedEvent(
+    if (json.containsKey('type')) {
+      requireJsonType(json, 'rate_limits.updated', 'RateLimitsUpdatedEvent');
+    }
+    return RateLimitsUpdatedEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -2702,13 +3216,24 @@ class RateLimit {
 /// An error event.
 @immutable
 class ErrorEvent implements RealtimeEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [ErrorEvent].
-  const ErrorEvent({required this.eventId, required this.error});
+  const ErrorEvent({required this.eventId, required this.error})
+    : rawJson = const {};
+  const ErrorEvent._received({
+    required this.rawJson,
+    required this.eventId,
+    required this.error,
+  });
 
   /// Creates an [ErrorEvent] from JSON.
   factory ErrorEvent.fromJson(Map<String, dynamic> json) {
-    return ErrorEvent(
-      eventId: json['event_id'] as String,
+    if (json.containsKey('type')) requireJsonType(json, 'error', 'ErrorEvent');
+    return ErrorEvent._received(
+      rawJson: freezeJsonObject(json),
+      eventId: requireJsonString(json['event_id'], 'ErrorEvent.event_id'),
       error: RealtimeError.fromJson(
         requireJsonObject(json['error'], 'Realtime.error'),
       ),
@@ -2726,6 +3251,7 @@ class ErrorEvent implements RealtimeEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'error': error.toJson(),
@@ -2753,7 +3279,15 @@ class RealtimeError {
 
   /// Creates a [RealtimeError].
   const RealtimeError({
-    this.rawJson = const {},
+    this.type,
+    this.code,
+    this.message,
+    this.param,
+    this.eventId,
+  }) : rawJson = const {};
+  const RealtimeError._received({
+    required this.rawJson,
+
     this.type,
     this.code,
     this.message,
@@ -2766,17 +3300,17 @@ class RealtimeError {
     Map<String, dynamic> json, {
     bool transcription = false,
   }) {
-    return RealtimeError(
+    return RealtimeError._received(
       rawJson: freezeJsonObject(json),
       type: transcription
           ? optionalJsonString(json, 'type', 'RealtimeError', nullable: true)
           : requireJsonString(json['type'], 'RealtimeError.type'),
-      code: json['code'] as String?,
+      code: json['code'] is String ? json['code'] as String : null,
       message: transcription
           ? optionalJsonString(json, 'message', 'RealtimeError', nullable: true)
           : requireJsonString(json['message'], 'RealtimeError.message'),
-      param: json['param'] as String?,
-      eventId: json['event_id'] as String?,
+      param: json['param'] is String ? json['param'] as String : null,
+      eventId: json['event_id'] is String ? json['event_id'] as String : null,
     );
   }
 

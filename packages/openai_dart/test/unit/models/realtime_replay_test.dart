@@ -3,6 +3,152 @@ import 'package:openai_dart/openai_dart_realtime.dart' as rt;
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'Realtime error metadata stays private and snapshots cannot override new tools',
+    () {
+      final data = {
+        'type': 'error',
+        'event_id': 'e',
+        'error': {
+          'message': 'private-text',
+          'type': 'bad',
+          'code': null,
+          'future': 42,
+        },
+        'future': 42,
+      };
+      final err = rt.RealtimeTranslationServerEvent.fromJson(data);
+      expect(err.toJson(), data);
+      expect(err.toString(), isNot(contains('private-text')));
+      final session = rt.RealtimeSession.fromJson(const {
+        'id': 's',
+        'tools': [
+          {
+            'type': 'mcp',
+            'server_label': 'org',
+            'server_url': 'https://example.invalid',
+            'authorization': 'TOKENQ123',
+          },
+        ],
+      });
+      final edited = session.copyWith(tools: <rt.RealtimeTool>[]);
+      expect(
+        rt.SessionUpdatedEvent(
+          eventId: 'e',
+          session: edited,
+        ).toJson()['session'],
+        {'id': 's', 'tools': <Object>[]},
+      );
+      final a = rt.RealtimeTranslationSession.fromJson(const {
+        'type': 'translation',
+        'id': 's',
+        'model': 'm',
+        'audio': {
+          'output': {'language': 'en'},
+        },
+        'expires_at': 1,
+      });
+      expect(
+        a
+            .copyWith(
+              audio: const rt.RealtimeTranslationSessionAudio(
+                output: rt.RealtimeTranslationSessionAudioOutput(
+                  language: 'de',
+                ),
+              ),
+            )
+            .toJson()['audio'],
+        {
+          'output': {'language': 'de'},
+        },
+      );
+    },
+  );
+  test(
+    'Realtime known event tags and malformed known list members fail eagerly',
+    () {
+      expect(
+        () => rt.SessionUpdatedEvent.fromJson(const {
+          'event_id': 'e',
+          'type': 'session.created',
+          'session': {'id': 's'},
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => rt.RealtimeSession.fromJson(const {
+          'include': [1],
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => oa.LogProb.fromJson(const {
+          'token': 'a',
+          'logprob': 0,
+          'top_logprobs': [1],
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => rt.RealtimeEvent.fromJson({
+          'type': 'response.function_call_arguments.done',
+          'event_id': 'e',
+          'item_id': 'it',
+          'response_id': 'r',
+          'output_index': 1,
+          'call_id': 'f',
+          'name': null,
+          'arguments': '{}',
+        }),
+        throwsFormatException,
+      );
+      final a = {
+        'type': 'response.output_text.annotation.added',
+        'item_id': 'it',
+        'stream_id': 's',
+        'annotation': null,
+        'annotation_index': 0,
+        'output_index': 0,
+        'content_index': 0,
+        'sequence_number': null,
+      };
+      expect(() => oa.ResponseStreamEvent.fromJson(a), throwsFormatException);
+      expect(() => oa.ResponsesServerEvent.fromJson(a), throwsFormatException);
+    },
+  );
+  test(
+    'sparse Realtime fields survive replay but stay out of request projections',
+    () {
+      final row = {
+        'type': 'function',
+        'name': 'f',
+        'description': 42,
+        'future': 1,
+      };
+      final tool = rt.RealtimeTool.fromJson(row);
+      expect(tool.copyWith().toJson(), row);
+      expect(tool.toRequestJson(), {'type': 'function', 'name': 'f'});
+      expect(
+        tool.copyWith(description: null).toJson(),
+        isNot(contains('description')),
+      );
+      final delta = {
+        'type': 'session.output_audio.delta',
+        'event_id': 'e',
+        'delta': 'YQ==',
+        'elapsed_ms': 'future',
+      };
+      expect(rt.RealtimeTranslationServerEvent.fromJson(delta).toJson(), delta);
+      final item = {
+        'event_id': 'e',
+        'type': 'response.done',
+        'response': {'id': 'r'},
+        'vendor': 1,
+      };
+      expect(rt.RealtimeEvent.fromJson(item).toJson(), item);
+    },
+  );
+
   test('known and unknown events validate their envelopes', () {
     for (final read in [
       rt.RealtimeEvent.fromJson,

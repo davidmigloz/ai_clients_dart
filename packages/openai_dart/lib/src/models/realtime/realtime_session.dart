@@ -23,10 +23,12 @@ class RealtimeTool {
     required this.name,
     this.description,
     this.parameters,
+    this.additionalProperties = const {},
   }) : _mcp = null;
 
   const RealtimeTool._server(this.name, this._mcp)
-    : type = 'mcp',
+    : additionalProperties = const {},
+      type = 'mcp',
       description = null,
       parameters = null;
 
@@ -168,9 +170,11 @@ class RealtimeTool {
     } else if (type != 'function' || (name?.trim().isEmpty ?? true)) {
       throw const FormatException('Expected a function or an MCP server');
     }
-    return toJson();
+    return _mcp == null ? _functionJson() : toJson();
   }
 
+  /// Unmodeled function fields available on replay only.
+  final Map<String, dynamic> additionalProperties;
   final Map<String, dynamic>? _mcp;
 
   /// Server configuration for MCP, including any private fields.
@@ -185,9 +189,23 @@ class RealtimeTool {
       );
     }
     return RealtimeTool(
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+                'type',
+                'name',
+                'description',
+                'parameters',
+              }.contains(e.key) ||
+              e.key == 'description' && e.value is! String ||
+              e.key == 'parameters' && e.value == null)
+            e.key: e.value,
+      }),
       type: optionalJsonString(json, 'type', 'RealtimeTool'),
       name: optionalJsonString(json, 'name', 'RealtimeTool'),
-      description: json['description'] as String?,
+      description: json['description'] is String
+          ? json['description'] as String
+          : null,
       parameters: json['parameters'] == null
           ? null
           : freezeJsonObject(
@@ -209,14 +227,14 @@ class RealtimeTool {
   final Map<String, dynamic>? parameters;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => _mcp == null
-      ? {
-          'type': ?type,
-          'name': ?name,
-          if (description != null) 'description': description,
-          if (parameters != null) 'parameters': parameters,
-        }
-      : {..._mcp};
+  Map<String, dynamic> toJson() =>
+      _mcp == null ? {...additionalProperties, ..._functionJson()} : {..._mcp};
+  Map<String, dynamic> _functionJson() => {
+    'type': ?type,
+    'name': ?name,
+    if (description != null) 'description': description,
+    if (parameters != null) 'parameters': parameters,
+  };
 
   /// Returns a copy with the given fields replaced.
   ///
@@ -239,6 +257,14 @@ class RealtimeTool {
       );
     }
     return RealtimeTool(
+      additionalProperties: Map.unmodifiable({
+        for (final e in additionalProperties.entries)
+          if ((e.key != 'description' ||
+                  identical(description, unsetCopyWithValue)) &&
+              (e.key != 'parameters' ||
+                  identical(parameters, unsetCopyWithValue)))
+            e.key: e.value,
+      }),
       type: type ?? this.type,
       name: name ?? this.name,
       description: identical(description, unsetCopyWithValue)
@@ -286,11 +312,7 @@ class RealtimeTool {
 /// via [outputModalities], and the maximum output token cap is set on
 /// [maxOutputTokens].
 ///
-/// Note: the `prompt` field from the spec is intentionally not modelled in
-/// this PR — the spec helper schema `Prompt` has no Dart class yet. Tracked
-/// as a follow-up for prompt-template support.
-// TODO(prompt-support): expose `prompt: Prompt?` once the `Prompt` schema
-// has a Dart model.
+/// Historical saved prompt references remain available in [rawJson].
 @immutable
 class RealtimeSession {
   /// Original received session, including historical settings and partial
@@ -299,7 +321,26 @@ class RealtimeSession {
 
   /// Creates a [RealtimeSession].
   const RealtimeSession({
-    this.rawJson = const {},
+    this.id,
+    this.object,
+    this.type,
+    this.model,
+    this.expiresAt,
+    this.audio,
+    this.outputModalities,
+    this.instructions,
+    this.tools,
+    this.toolChoice,
+    this.maxOutputTokens,
+    this.parallelToolCalls,
+    this.reasoning,
+    this.tracing,
+    this.truncation,
+    this.include,
+  }) : rawJson = const {};
+  const RealtimeSession._received({
+    required this.rawJson,
+
     this.id,
     this.object,
     this.type,
@@ -333,19 +374,23 @@ class RealtimeSession {
             'RealtimeSession.tools',
             freezeJsonObject,
           );
-    return RealtimeSession(
+    return RealtimeSession._received(
       rawJson: json,
       id: json['id'] as String?,
       object: json['object'] as String?,
       type: json['type'] as String?,
-      model: json['model'] as String?,
-      expiresAt: json['expires_at'] as int?,
+      model: json['model'] is String ? json['model'] as String : null,
+      expiresAt: json['expires_at'] is int ? json['expires_at'] as int : null,
       audio: json['audio'] != null
           ? RealtimeAudioConfig.fromJson(json['audio'] as Map<String, dynamic>)
           : null,
-      outputModalities: (json['output_modalities'] as List<dynamic>?)
-          ?.cast<String>(),
-      instructions: json['instructions'] as String?,
+      outputModalities: _stringList(
+        json['output_modalities'],
+        'output_modalities',
+      ),
+      instructions: json['instructions'] is String
+          ? json['instructions'] as String
+          : null,
       tools: tools == null
           ? null
           : List.unmodifiable(tools.map(RealtimeTool.fromJson)),
@@ -367,8 +412,19 @@ class RealtimeSession {
       truncation: json['truncation'] != null
           ? RealtimeTruncation.fromJson(json['truncation'] as Object)
           : null,
-      include: (json['include'] as List<dynamic>?)?.cast<String>(),
+      include: _stringList(json['include'], 'include'),
     );
+  }
+
+  static List<String>? _stringList(Object? value, String field) {
+    if (value == null) return null;
+    if (value is! List) {
+      throw FormatException('RealtimeSession.$field: expected a list');
+    }
+    return List.unmodifiable([
+      for (final (i, entry) in value.indexed)
+        requireJsonString(entry, 'RealtimeSession.$field[$i]'),
+    ]);
   }
 
   /// The session identifier (`sess_…`). Optional on partial frames.
@@ -485,7 +541,7 @@ class RealtimeSession {
       if (!identical(truncation, unsetCopyWithValue)) 'truncation',
       if (!identical(include, unsetCopyWithValue)) 'include',
     };
-    return RealtimeSession(
+    return RealtimeSession._received(
       rawJson: Map.unmodifiable({
         for (final e in rawJson.entries)
           if (!changed.contains(e.key)) e.key: e.value,

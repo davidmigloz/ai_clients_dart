@@ -1175,8 +1175,23 @@ abstract class _RealtimeConnection<T> {
   void send(Map<String, dynamic> event) {
     if (_closed) throw StateError('Realtime connection is closed.');
     final id = event['event_id'];
+    const boundedIds = {
+      'conversation.item.create',
+      'conversation.item.delete',
+      'conversation.item.retrieve',
+      'conversation.item.truncate',
+      'input_audio_buffer.append',
+      'input_audio_buffer.clear',
+      'input_audio_buffer.commit',
+      'response.cancel',
+      'response.create',
+      'session.update',
+      'session.input_audio_buffer.append',
+      'session.close',
+    };
     if (event.containsKey('event_id') &&
-        (id is! String || id.runes.length > 512)) {
+        (id is! String ||
+            (boundedIds.contains(event['type']) && id.runes.length > 512))) {
       throw const FormatException('Invalid event_id');
     }
     final String text;

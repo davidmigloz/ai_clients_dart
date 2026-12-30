@@ -417,7 +417,15 @@ class RealtimeTranslationSession {
 
   /// Creates a [RealtimeTranslationSession].
   const RealtimeTranslationSession({
-    this.rawJson = const {},
+    required this.id,
+    required this.type,
+    required this.expiresAt,
+    required this.model,
+    required this.audio,
+  }) : rawJson = const {};
+  const RealtimeTranslationSession._received({
+    required this.rawJson,
+
     required this.id,
     required this.type,
     required this.expiresAt,
@@ -440,7 +448,7 @@ class RealtimeTranslationSession {
         '(id, type, expires_at, model, audio)',
       );
     }
-    return RealtimeTranslationSession(
+    return RealtimeTranslationSession._received(
       rawJson: freezeJsonObject(json),
       id: json['id'] as String,
       type: json['type'] as String,
@@ -489,7 +497,7 @@ class RealtimeTranslationSession {
     int? expiresAt,
     String? model,
     RealtimeTranslationSessionAudio? audio,
-  }) => RealtimeTranslationSession(
+  }) => RealtimeTranslationSession._received(
     rawJson: Map.unmodifiable({
       for (final e in rawJson.entries)
         if (e.key != 'audio' || audio == null) e.key: e.value,

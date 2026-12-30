@@ -346,8 +346,19 @@ sealed class RealtimeTranslationServerEvent {
 /// The `error` payload nested inside [RealtimeTranslationErrorEvent].
 @immutable
 class RealtimeTranslationError {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationError].
   const RealtimeTranslationError({
+    required this.type,
+    required this.message,
+    this.code,
+    this.eventId,
+    this.param,
+  }) : rawJson = const {};
+  const RealtimeTranslationError._received({
+    required this.rawJson,
     required this.type,
     required this.message,
     this.code,
@@ -357,12 +368,16 @@ class RealtimeTranslationError {
 
   /// Creates from JSON.
   factory RealtimeTranslationError.fromJson(Map<String, dynamic> json) {
-    return RealtimeTranslationError(
-      type: json['type'] as String,
-      message: json['message'] as String,
-      code: json['code'] as String?,
-      eventId: json['event_id'] as String?,
-      param: json['param'] as String?,
+    return RealtimeTranslationError._received(
+      rawJson: freezeJsonObject(json),
+      type: requireJsonString(json['type'], 'RealtimeTranslationError.type'),
+      message: requireJsonString(
+        json['message'],
+        'RealtimeTranslationError.message',
+      ),
+      code: json['code'] is String ? json['code'] as String : null,
+      eventId: json['event_id'] is String ? json['event_id'] as String : null,
+      param: json['param'] is String ? json['param'] as String : null,
     );
   }
 
@@ -383,6 +398,7 @@ class RealtimeTranslationError {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'message': message,
     if (code != null) 'code': code,
@@ -406,14 +422,22 @@ class RealtimeTranslationError {
 
   @override
   String toString() =>
-      'RealtimeTranslationError(type: $type, message: $message)';
+      'RealtimeTranslationError(type: $type, message: [redacted])';
 }
 
 /// Returned when an error occurs in a translation session.
 @immutable
 class RealtimeTranslationErrorEvent extends RealtimeTranslationServerEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationErrorEvent].
   const RealtimeTranslationErrorEvent({
+    required this.eventId,
+    required this.error,
+  }) : rawJson = const {};
+  const RealtimeTranslationErrorEvent._received({
+    required this.rawJson,
     required this.eventId,
     required this.error,
   });
@@ -426,7 +450,8 @@ class RealtimeTranslationErrorEvent extends RealtimeTranslationServerEvent {
         '${json['type']}',
       );
     }
-    return RealtimeTranslationErrorEvent(
+    return RealtimeTranslationErrorEvent._received(
+      rawJson: freezeJsonObject(json),
       eventId: requireJsonString(json['event_id'], 'translation.event_id'),
       error: RealtimeTranslationError.fromJson(
         json['error'] as Map<String, dynamic>,
@@ -445,6 +470,7 @@ class RealtimeTranslationErrorEvent extends RealtimeTranslationServerEvent {
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'type': type,
     'event_id': eventId,
     'error': error.toJson(),
@@ -479,7 +505,12 @@ class RealtimeTranslationSessionCreatedEvent
 
   /// Creates a [RealtimeTranslationSessionCreatedEvent].
   const RealtimeTranslationSessionCreatedEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.session,
+  }) : rawJson = const {};
+  const RealtimeTranslationSessionCreatedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.session,
   });
@@ -494,7 +525,7 @@ class RealtimeTranslationSessionCreatedEvent
         '"session.created", got ${json['type']}',
       );
     }
-    return RealtimeTranslationSessionCreatedEvent(
+    return RealtimeTranslationSessionCreatedEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(json['event_id'], 'translation.event_id'),
       session: RealtimeTranslationSession.fromJson(
@@ -545,7 +576,12 @@ class RealtimeTranslationSessionUpdatedEvent
 
   /// Creates a [RealtimeTranslationSessionUpdatedEvent].
   const RealtimeTranslationSessionUpdatedEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.session,
+  }) : rawJson = const {};
+  const RealtimeTranslationSessionUpdatedEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.session,
   });
@@ -560,7 +596,7 @@ class RealtimeTranslationSessionUpdatedEvent
         '"session.updated", got ${json['type']}',
       );
     }
-    return RealtimeTranslationSessionUpdatedEvent(
+    return RealtimeTranslationSessionUpdatedEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(json['event_id'], 'translation.event_id'),
       session: RealtimeTranslationSession.fromJson(
@@ -606,8 +642,16 @@ class RealtimeTranslationSessionUpdatedEvent
 @immutable
 class RealtimeTranslationSessionClosedEvent
     extends RealtimeTranslationServerEvent {
+  /// Immutable original event fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationSessionClosedEvent].
-  const RealtimeTranslationSessionClosedEvent({required this.eventId});
+  const RealtimeTranslationSessionClosedEvent({required this.eventId})
+    : rawJson = const {};
+  const RealtimeTranslationSessionClosedEvent._received({
+    required this.rawJson,
+    required this.eventId,
+  });
 
   /// Creates from JSON.
   factory RealtimeTranslationSessionClosedEvent.fromJson(
@@ -619,7 +663,8 @@ class RealtimeTranslationSessionClosedEvent
         '"session.closed", got ${json['type']}',
       );
     }
-    return RealtimeTranslationSessionClosedEvent(
+    return RealtimeTranslationSessionClosedEvent._received(
+      rawJson: freezeJsonObject(json),
       eventId: requireJsonString(json['event_id'], 'translation.event_id'),
     );
   }
@@ -631,7 +676,11 @@ class RealtimeTranslationSessionClosedEvent
   String get type => 'session.closed';
 
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'event_id': eventId};
+  Map<String, dynamic> toJson() => {
+    ...rawJson,
+    'type': type,
+    'event_id': eventId,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -661,7 +710,13 @@ class RealtimeTranslationInputTranscriptDeltaEvent
 
   /// Creates a [RealtimeTranslationInputTranscriptDeltaEvent].
   const RealtimeTranslationInputTranscriptDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.delta,
+    this.elapsedMs,
+  }) : rawJson = const {};
+  const RealtimeTranslationInputTranscriptDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.delta,
     this.elapsedMs,
@@ -677,7 +732,7 @@ class RealtimeTranslationInputTranscriptDeltaEvent
         '"session.input_transcript.delta", got ${json['type']}',
       );
     }
-    return RealtimeTranslationInputTranscriptDeltaEvent(
+    return RealtimeTranslationInputTranscriptDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -687,7 +742,7 @@ class RealtimeTranslationInputTranscriptDeltaEvent
         json['delta'],
         'RealtimeTranslationInputTranscriptDeltaEvent.delta',
       ),
-      elapsedMs: json['elapsed_ms'] as int?,
+      elapsedMs: json['elapsed_ms'] is int ? json['elapsed_ms'] as int : null,
     );
   }
 
@@ -697,7 +752,7 @@ class RealtimeTranslationInputTranscriptDeltaEvent
   /// Append-only source-language transcript fragment.
   final String delta;
 
-  /// Optional alignment-frame timing in 200 ms increments.
+  /// Optional elapsed time in milliseconds.
   final int? elapsedMs;
 
   @override
@@ -739,7 +794,13 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
 
   /// Creates a [RealtimeTranslationOutputTranscriptDeltaEvent].
   const RealtimeTranslationOutputTranscriptDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.delta,
+    this.elapsedMs,
+  }) : rawJson = const {};
+  const RealtimeTranslationOutputTranscriptDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.delta,
     this.elapsedMs,
@@ -755,7 +816,7 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
         '"session.output_transcript.delta", got ${json['type']}',
       );
     }
-    return RealtimeTranslationOutputTranscriptDeltaEvent(
+    return RealtimeTranslationOutputTranscriptDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -765,7 +826,7 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
         json['delta'],
         'RealtimeTranslationOutputTranscriptDeltaEvent.delta',
       ),
-      elapsedMs: json['elapsed_ms'] as int?,
+      elapsedMs: json['elapsed_ms'] is int ? json['elapsed_ms'] as int : null,
     );
   }
 
@@ -775,7 +836,7 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
   /// Append-only translated transcript fragment.
   final String delta;
 
-  /// Optional alignment-frame timing in 200 ms increments.
+  /// Optional elapsed time in milliseconds.
   final int? elapsedMs;
 
   @override
@@ -808,7 +869,7 @@ class RealtimeTranslationOutputTranscriptDeltaEvent
       'delta: [redacted], elapsedMs: $elapsedMs)';
 }
 
-/// Translated output-audio delta (200 ms PCM16 frames).
+/// Translated output audio. Consume the full delta, whose length may vary.
 ///
 /// `delta` is a base64-encoded **server-emitted** audio fragment. This is not
 /// a request-factory base64 input, so the OpenAI-specific data-URL convention
@@ -821,7 +882,16 @@ class RealtimeTranslationOutputAudioDeltaEvent
 
   /// Creates a [RealtimeTranslationOutputAudioDeltaEvent].
   const RealtimeTranslationOutputAudioDeltaEvent({
-    this.rawJson = const {},
+    required this.eventId,
+    required this.delta,
+    this.format,
+    this.sampleRate,
+    this.channels,
+    this.elapsedMs,
+  }) : rawJson = const {};
+  const RealtimeTranslationOutputAudioDeltaEvent._received({
+    required this.rawJson,
+
     required this.eventId,
     required this.delta,
     this.format,
@@ -840,7 +910,7 @@ class RealtimeTranslationOutputAudioDeltaEvent
         '"session.output_audio.delta", got ${json['type']}',
       );
     }
-    return RealtimeTranslationOutputAudioDeltaEvent(
+    return RealtimeTranslationOutputAudioDeltaEvent._received(
       rawJson: freezeJsonObject(json),
       eventId: requireJsonString(
         json['event_id'],
@@ -850,10 +920,12 @@ class RealtimeTranslationOutputAudioDeltaEvent
         json['delta'],
         'RealtimeTranslationOutputAudioDeltaEvent.delta',
       ),
-      format: json['format'] as String?,
-      sampleRate: json['sample_rate'] as int?,
-      channels: json['channels'] as int?,
-      elapsedMs: json['elapsed_ms'] as int?,
+      format: json['format'] is String ? json['format'] as String : null,
+      sampleRate: json['sample_rate'] is int
+          ? json['sample_rate'] as int
+          : null,
+      channels: json['channels'] is int ? json['channels'] as int : null,
+      elapsedMs: json['elapsed_ms'] is int ? json['elapsed_ms'] as int : null,
     );
   }
 
@@ -863,7 +935,7 @@ class RealtimeTranslationOutputAudioDeltaEvent
   /// Base64-encoded translated audio data (server-emitted PCM16).
   final String delta;
 
-  /// Audio encoding for [delta]. Currently always `'pcm16'`.
+  /// Audio encoding for [delta]. The service emits `'pcm16'`. Other received values are retained for replay.
   final String? format;
 
   /// Sample rate of the audio delta. Defaults to 24000.

@@ -1441,11 +1441,13 @@ class OutputTextDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       delta: json['delta'] as String,
-      logprobs: snapshotNullableResponsesList(
-        (json['logprobs'] as List?)?.map(
-          (e) => LogProb.fromJson(e as Map<String, dynamic>, streaming: true),
-        ),
-      ),
+      logprobs: json['logprobs'] == null
+          ? null
+          : responseRows(
+              json['logprobs'],
+              'ResponseStreamEvent.logprobs',
+              (row) => LogProb.fromJson(row, streaming: true),
+            ),
       sequenceNumber: optionalJsonInt(
         json,
         'sequence_number',
@@ -1573,11 +1575,13 @@ class OutputTextDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       text: json['text'] as String,
-      logprobs: snapshotNullableResponsesList(
-        (json['logprobs'] as List?)?.map(
-          (e) => LogProb.fromJson(e as Map<String, dynamic>, streaming: true),
-        ),
-      ),
+      logprobs: json['logprobs'] == null
+          ? null
+          : responseRows(
+              json['logprobs'],
+              'ResponseStreamEvent.logprobs',
+              (row) => LogProb.fromJson(row, streaming: true),
+            ),
       sequenceNumber: optionalJsonInt(
         json,
         'sequence_number',
@@ -1754,9 +1758,7 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent
         '$context.annotation_index',
       ),
       annotation: annotation,
-      sequenceNumber: json['sequence_number'] == null
-          ? null
-          : requireJsonInt(json['sequence_number'], '$context.sequence_number'),
+      sequenceNumber: optionalJsonInt(json, 'sequence_number', context),
       agent: agent,
       wire: ResponsesWireSnapshot(
         json,
