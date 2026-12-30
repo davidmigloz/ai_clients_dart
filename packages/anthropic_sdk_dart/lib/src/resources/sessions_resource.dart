@@ -10,7 +10,7 @@ import '../models/managed_agents/sessions/session_list_response.dart';
 import '../models/managed_agents/sessions/update_session_params.dart';
 import '../utils/path_segment.dart';
 import 'base_resource.dart';
-import 'mount_request.dart';
+import 'managed_agent_request.dart';
 import 'session_events_resource.dart';
 import 'session_resources_resource.dart';
 import 'session_threads_resource.dart';
@@ -80,7 +80,7 @@ class SessionsResource extends ResourceBase {
     final url = requestBuilder.buildUrl('/v1/sessions');
     final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
-    encodeMountRequest(httpRequest, request.toJson());
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -195,9 +195,8 @@ class SessionsResource extends ResourceBase {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}',
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,

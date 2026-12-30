@@ -229,6 +229,21 @@ void applyMessageOptions(
 Set<String> messageDiagnosticTokens(Map<String, dynamic> body) {
   final tokens = <String>{};
   void inspect(Map<String, dynamic> params) {
+    for (final key in const ['mcp_servers', 'tools']) {
+      if (params[key] case final List<Object?> items) {
+        for (final item in items) {
+          if (item case {'authorization_token': final String token}) {
+            tokens.add(token);
+          }
+          if (item case {'server_definition': {'url': final String url}}) {
+            tokens.add(url);
+          }
+          if (key == 'mcp_servers' && item is Map && item['url'] is String) {
+            tokens.add(item['url'] as String);
+          }
+        }
+      }
+    }
     if (params['resumption'] case {'token': final String token}) {
       tokens.add(token);
     }

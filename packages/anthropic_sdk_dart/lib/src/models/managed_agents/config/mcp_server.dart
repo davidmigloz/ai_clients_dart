@@ -77,7 +77,7 @@ class MCPServerURLDefinition extends MCPServer {
 
   @override
   String toString() =>
-      'MCPServerURLDefinition(type: $type, name: $name, url: $url)';
+      'MCPServerURLDefinition(type: $type, name: $name, url: [redacted])';
 }
 
 /// Unrecognised MCP server type — preserves the raw JSON.
@@ -106,7 +106,8 @@ class UnknownMCPServer extends MCPServer {
   int get hashCode => Object.hash(type, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownMCPServer(type: $type, raw: $raw)';
+  String toString() =>
+      'UnknownMCPServer(type: $type, raw: ${raw.length} fields)';
 }
 
 /// MCP server connection parameter for create/update requests.
@@ -184,7 +185,7 @@ class URLMCPServerParams extends MCPServerParams {
 
   @override
   String toString() =>
-      'URLMCPServerParams(type: $type, name: $name, url: $url)';
+      'URLMCPServerParams(type: $type, name: $name, url: [redacted])';
 }
 
 /// Unrecognised MCP server params type — preserves the raw JSON.
@@ -213,5 +214,6 @@ class UnknownMCPServerParams extends MCPServerParams {
   int get hashCode => Object.hash(type, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownMCPServerParams(type: $type, raw: $raw)';
+  String toString() =>
+      'UnknownMCPServerParams(type: $type, raw: ${raw.length} fields)';
 }

@@ -4,11 +4,18 @@ import 'package:http/http.dart' as http;
 
 import '../auth/request_auth.dart';
 
-/// Encodes a session or deployment write and protects mount credentials from
+/// Encodes Managed Agents writes and protects mounts and MCP server URLs from
 /// diagnostic echoes. A resource write carries the token at the top level.
-void encodeMountRequest(http.Request request, Map<String, dynamic> body) {
+void encodeManagedAgentRequest(
+  http.Request request,
+  Map<String, dynamic> body,
+) {
   request.body = jsonEncode(body);
   final credentials = <String>{
+    for (final config in [body, body['agent']])
+      if (config case {'mcp_servers': final List<Object?> servers})
+        for (final server in servers)
+          if (server case {'url': final String url}) url,
     if (body['authorization_token'] case final String token) token,
     if (body['resources'] case final List<Object?> resources)
       for (final resource in resources)

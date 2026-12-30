@@ -5,7 +5,7 @@ import '../models/managed_agents/resources/session_resource.dart';
 import '../models/managed_agents/resources/session_resource_params.dart';
 import '../utils/path_segment.dart';
 import 'base_resource.dart';
-import 'mount_request.dart';
+import 'managed_agent_request.dart';
 
 /// Beta header for the Managed Agents API.
 const _betaHeader = 'managed-agents-2026-04-01';
@@ -41,7 +41,7 @@ class SessionResourcesResource extends ResourceBase {
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
-    encodeMountRequest(httpRequest, request.toJson());
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -129,7 +129,7 @@ class SessionResourcesResource extends ResourceBase {
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
     final httpRequest = http.Request('POST', url)..headers.addAll(headers);
-    encodeMountRequest(httpRequest, request.toJson());
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
