@@ -189,9 +189,8 @@ class MessageDeltaUsage {
 
   /// Outcome of the `fallback_credit_token` presented on this request.
   ///
-  /// Present on every response to a non-batch request that carried a
-  /// `fallback_credit_token`, in either redemption mode; absent otherwise
-  /// (batch items accept and ignore the token and carry no outcome object).
+  /// The `fallback-credit-2026-07-01` beta reports the outcome for
+  /// both redemption modes. Older selectors and batches omit it.
   final FallbackCreditUsage? fallbackCredit;
 
   /// Creates a [MessageDeltaUsage].

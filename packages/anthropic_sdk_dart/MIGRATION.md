@@ -8,6 +8,33 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 11.x to the next major version
 
+### Separate manual fallback credit from automatic resumption
+
+A manual redemption cannot use a fallback chain, enabled resumption or
+thread continuation. Conflicts now raise `ValidationException` before
+dispatch. Use a full request within five minutes. A thread token is
+single-use. For token counting omit the credit, including on Bedrock.
+Automatic helpers leave resumption off for the redemption request.
+
+```dart
+// Before, retrying with the original server-side chain still attached
+final invalid = request.copyWith(
+  model: 'claude-opus-5',
+  fallbackCreditToken: FallbackCreditTokenParam.token(token),
+);
+
+// After, start from full history and leave the chain out of the retry
+final retry = invalid.copyWith(fallbacks: null, resumption: null, thread: null);
+final reply = await client.messages
+    .createStream(retry, betas: const ['fallback-credit-2026-07-01'])
+    .finalMessage();
+final status = reply.usage.fallbackCredit?.status;
+```
+
+This example assumes the original call used only the fallback beta and
+the token permits an unchanged conversation on the chosen model. Preserve
+other required beta headers. See the [redemption rules](https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption).
+
 ### Move Messages to Claude 5.6
 
 The client still defaults to API version `2026-10-21`. You can still select

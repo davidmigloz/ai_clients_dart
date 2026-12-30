@@ -518,7 +518,12 @@ void main() {
   test(
     'redemption is initial-only and a returned container is reused',
     () async {
-      for (final useThread in [false, true]) {
+      for (final (useThread, automatic) in [
+        (false, false),
+        (true, false),
+        (false, true),
+        (true, true),
+      ]) {
         httpClient
           ..reset()
           ..queueJsonResponse({
@@ -537,11 +542,25 @@ void main() {
           ),
           tools: [_calculator((_, _) => MessageToolResult.text('6'))],
           useThread: useThread,
+          betas: const ['fallback-credit-2026-07-01'],
+          autoResume: automatic ? AutoResume(maxResumes: 1) : null,
         );
         expect(result.message.stopReason, StopReason.endTurn);
         final first = _body(httpClient.requests.first);
         final last = _body(httpClient.requests.last);
         expect(first['fallback_credit_token'], 'credit-fixture');
+        expect(first, isNot(contains('resumption')));
+        expect(
+          httpClient.requests.first.headers['anthropic-beta'],
+          isNot(contains('resumption-2026-10-08')),
+        );
+        if (automatic) {
+          expect(last['resumption'], {'type': 'enabled'});
+          expect(
+            httpClient.requests.last.headers['anthropic-beta'],
+            contains('resumption-2026-10-08'),
+          );
+        }
         expect(last, isNot(contains('fallback_credit_token')));
         expect(last['container'], 'container_fixture');
         expect(result.thread?.params.fallbackCreditToken, isNull);

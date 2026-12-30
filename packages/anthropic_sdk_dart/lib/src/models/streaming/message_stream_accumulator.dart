@@ -211,6 +211,7 @@ class MessageStreamAccumulator {
         serverToolUse: delta.serverToolUse,
         iterations: delta.iterations,
         speed: delta.speed,
+        fallbackCredit: delta.fallbackCredit,
       );
       return;
     }
@@ -226,6 +227,7 @@ class MessageStreamAccumulator {
       serverToolUse: delta.serverToolUse ?? base.serverToolUse,
       iterations: delta.iterations ?? base.iterations,
       speed: delta.speed ?? base.speed,
+      fallbackCredit: delta.fallbackCredit ?? base.fallbackCredit,
       // Fields only in Usage (not in MessageDeltaUsage) — preserved.
       cacheCreation: base.cacheCreation,
       cacheRead: base.cacheRead,

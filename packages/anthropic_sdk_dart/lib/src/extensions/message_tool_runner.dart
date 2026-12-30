@@ -359,7 +359,9 @@ extension MessageToolRunner on MessagesResource {
     final activeBetas = autoResume != null && useThread
         ? <String>{
             ..._effectiveBetas(betas).where((beta) => beta.isNotEmpty),
-            'resumption-2026-10-08',
+            // Redemption must keep the original betas. A later eligible
+            // turn adds its own resumption selector via applyMessageOptions.
+            if (configured.fallbackCreditToken == null) 'resumption-2026-10-08',
           }.toList()
         : List<String>.of(betas);
     final thread = useThread

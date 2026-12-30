@@ -540,9 +540,6 @@ void main() {
           fallbacks: const FallbacksParam.list([
             FallbackConfigV2(model: 'claude-sonnet-4-6'),
           ]),
-          fallbackCreditToken: const FallbackCreditTokenParam.token(
-            'tok_secret_abc123',
-          ),
         ),
         betas: const [
           'server-side-fallback-2026-06-01',
@@ -561,7 +558,26 @@ void main() {
       expect(body['fallbacks'], [
         {'model': 'claude-sonnet-4-6'},
       ]);
-      expect(body['fallback_credit_token'], 'tok_secret_abc123');
+      expect(body, isNot(contains('fallback_credit_token')));
+
+      mockHttpClient.queueJsonResponse(MockResponses.message());
+      await client.messages.create(
+        MessageCreateRequest(
+          model: 'claude-sonnet-4-6',
+          maxTokens: 1024,
+          messages: [InputMessage.user('Hi')],
+          fallbackCreditToken: const FallbackCreditTokenParam.token(
+            'tok_secret_abc123',
+          ),
+        ),
+        betas: const ['fallback-credit-2026-06-01'],
+      );
+      final retry = mockHttpClient.lastRequest! as http.Request;
+      expect(retry.headers['anthropic-beta'], 'fallback-credit-2026-06-01');
+      expect(
+        (jsonDecode(retry.body) as Map)['fallback_credit_token'],
+        'tok_secret_abc123',
+      );
     });
   });
 
