@@ -588,7 +588,7 @@
         "v1beta1"
       ]
     },
-    "cutoff": "2026-12-25 UTC",
+    "cutoff": "2026-12-30 UTC",
     "description": "Gemini Live BidiGenerateContent WebSocket protocol",
     "exclusions": {
       "AvatarConfig.customizedAvatar": "The official Cloud guide limits reference-image avatars to select customers.",
@@ -622,7 +622,7 @@
     "source_sha256": {
       "https://aistudio.google.com/api-reference/live.md": "fd66ef6ddb6a059c67fa72ac8095a8bf81f469f5ef732c3f2ceb969c67cee39c",
       "https://aistudio.google.com/api-reference/live/bidi-generate-content.md": "270bc0a1f536382a6cb0999b3f00173f16709c38da389fbaba81152c7a2fb843",
-      "https://aistudio.google.com/docs/changelog": "5c9741ca240d1b8fac160afef57e94edf4342760cbb11f14fd23e26d283d7d6c",
+      "https://aistudio.google.com/docs/changelog": "85565bc057fc34e760b0ddc566de79a15a711c8bd9ff057977cd35c18ceb9267",
       "https://aistudio.google.com/docs/ephemeral-tokens.md": "59c92def1a1aa2dd37dcf94dfa53944da8cb0ad6d222887098909b1460334985",
       "https://aistudio.google.com/docs/genie": "1631a2875ceb3fa41055f3090f39ff8f2b482c81d17532f78736927d614ac128",
       "https://aistudio.google.com/docs/live-api/capabilities.md": "d2d7f7e92115a0e74170a7ed9abe32925a08c23fc5fcf3901b9dde5eb6d2feeb",
@@ -630,10 +630,12 @@
       "https://aistudio.google.com/docs/live-api/live-interactions": "4e47e31dc7cd2528724dcccd9219d64c0d352fd43c95684eeef63d181b6dd065",
       "https://aistudio.google.com/docs/live-api/live-transcribe.md": "faac6f654d024a764b66966cf9ae6cc7ce998f8fda4a033c246926a485a677cc",
       "https://aistudio.google.com/docs/live-api/live-translate.md": "57650f3eeda9202e9231c22501104521998cbdef97c108e2f7920d0052ffd800",
+      "https://aistudio.google.com/docs/live-api/session-management.md": "2507bb87a4f8be2b68c802c173b103a146b30407f74671aeafda19d882658274",
       "https://aistudio.google.com/docs/live-api/thinking.md": "8a79575da534f02c9399f2209a65253607977e2cac33cbb7d464b2a2dc20cf36",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-live-avatars": "a5dfa33b2d676b42a3595e64a57a0546d2817ad18cc2b4ca32196b5428b9310e",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session": "efbf663bbe3ce91dd89bef2dc8445cf7c9873a6ed47151c46767a852158b4e47",
-      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/multimodal-live": "c99022b5758de92a49351ec48ea8898c800f2fc1c32587184875af785cae646c"
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-live-avatars": "4366b0096844184b26d897d6858a1f1b35c30b551887eec4863f52a9fbf20bfa",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/start-manage-session": "739d0e5764c31f180fef700fa6c724325f6bc19fc4379cafaf9bb96a7dcdc8f1",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/multimodal-live": "ee0d8b97891eff6e808ee48c03156e995f72a2b867a5f238ca24a734163a1776",
+      "https://generativelanguage.googleapis.com/$discovery/OPENAPI3_0?version=v1beta": "40ca4239c7e37b0d103d4af817262eb8dc9e0abea7f560a4dc6a402833df3bcb"
     },
     "sources": [
       "https://aistudio.google.com/api-reference/live.md",
@@ -649,7 +651,9 @@
       "https://aistudio.google.com/docs/changelog",
       "https://aistudio.google.com/docs/live-api/live-interactions",
       "https://aistudio.google.com/docs/live-api/duplex",
-      "https://aistudio.google.com/docs/genie"
+      "https://aistudio.google.com/docs/genie",
+      "https://aistudio.google.com/docs/live-api/session-management.md",
+      "https://generativelanguage.googleapis.com/$discovery/OPENAPI3_0?version=v1beta"
     ],
     "title": "Gemini Live API",
     "version": "v1beta"
@@ -673,9 +677,10 @@
       },
       "BidiGenerateContentContextUpdate": {
         "backends": [
+          "google_ai",
           "vertex_ai"
         ],
-        "description": "Changes system instruction or tools during a supported Vertex AI session.",
+        "description": "Changes system instruction or tools on supported Developer v1beta and Vertex AI sessions. Omitted fields retain their current values.",
         "fields": {
           "systemInstruction": {
             "required": false,

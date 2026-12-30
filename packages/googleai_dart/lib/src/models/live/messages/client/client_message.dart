@@ -290,7 +290,7 @@ class BidiGenerateContentClientContent
       'BidiGenerateContentClientContent(turns: ${turns.length}, turnComplete: $turnComplete)';
 }
 
-/// Replaces parts of a Live session's context on supported Vertex AI models.
+/// Replaces parts of a Live session's context on supported Developer v1beta and Vertex AI models.
 class BidiGenerateContentContextUpdate
     extends BidiGenerateContentClientMessage {
   /// Replacement system instruction, when supplied.
