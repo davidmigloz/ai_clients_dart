@@ -51,6 +51,29 @@ OpenAIClient _client(
 
 void main() {
   test(
+    'raw responses ignore event-only blocks but reject empty data',
+    () async {
+      for (final field in ['data:', 'data', 'data:  ']) {
+        final api = _client(
+          MockClient(
+            (_) async => http.Response(
+              'event: error\n\ndata: {"type":"ok"}\n\n$field',
+              200,
+            ),
+          ),
+        ).responses;
+        await expectLater(
+          api.createStreamRaw(_body),
+          emitsInOrder([
+            {'type': 'ok'},
+            emitsError(isA<FormatException>()),
+          ]),
+        );
+      }
+    },
+  );
+
+  test(
     'typed HTTP and SSE keep missing fields absent through replay and edits',
     () async {
       final client = _client(

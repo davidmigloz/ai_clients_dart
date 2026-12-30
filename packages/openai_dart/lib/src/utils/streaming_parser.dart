@@ -66,6 +66,10 @@ class SseParser {
 
   /// Parses raw SSE fields, preserving the event type and unparsed data.
   ///
+  /// Blocks without a data field are ignored. Explicitly empty data fields
+  /// count as lines, including at EOF. Only the optional first space after
+  /// the data colon is removed.
+  ///
   /// Pause and cancellation reach the byte stream directly, even while no
   /// complete event is available. Buffered events drain before normal cleanup.
   Stream<SseEvent> parseRaw(Stream<List<int>> bytes) {
@@ -143,17 +147,19 @@ class _SseEventSink implements EventSink<String> {
 
   final EventSink<SseEvent> _sink;
   final _data = StringBuffer();
+  bool _hasData = false;
   String? _event;
   String? _id;
   int? _retry;
   bool _closed = false;
 
   void _flush() {
-    if (_data.isNotEmpty) {
+    if (_hasData) {
       _sink.add(
         SseEvent(event: _event, data: _data.toString(), id: _id, retry: _retry),
       );
       _data.clear();
+      _hasData = false;
     }
     _event = null;
     _id = null;
@@ -165,15 +171,18 @@ class _SseEventSink implements EventSink<String> {
     if (_closed) return;
     if (line.startsWith('event:')) {
       _event = line.substring(6).trim();
-    } else if (line.startsWith('data:')) {
-      final data = line.substring(5).trim();
+    } else if (line == 'data' || line.startsWith('data:')) {
+      final data = line == 'data'
+          ? ''
+          : line.substring(line.startsWith('data: ') ? 6 : 5);
       if (data == '[DONE]') {
         _flush();
         _sink.add(const SseEvent(event: 'done', data: '[DONE]'));
         close();
       } else {
-        if (_data.isNotEmpty) _data.write('\n');
+        if (_hasData) _data.write('\n');
         _data.write(data);
+        _hasData = true;
       }
     } else if (line.startsWith('id:')) {
       _id = line.substring(3).trim();

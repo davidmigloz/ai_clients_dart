@@ -383,7 +383,9 @@ await for (final event in client.responses.createStreamRaw(body)) {
 ```
 
 The streaming method yields each JSON object, including inline error events.
-It omits SSE framing and the `[DONE]` marker. HTTP errors throw `ApiException`.
+It skips SSE blocks without data and stops at `[DONE]`. An explicit empty
+`data:` field on its own fails JSON decoding with `FormatException`.
+HTTP errors throw `ApiException`.
 Both methods accept `beta` and `abortTrigger`. The client timeout covers a
 buffered attempt, stream startup, and idle gaps between response bytes.
 After successful headers, each non-empty chunk resets the timer, including

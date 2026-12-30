@@ -25,7 +25,9 @@ prompts and parameters. Discuss incompatible settings before changing them.
 
 For adapters that own their JSON mapping, use `responses.createRaw(body)`
 or `responses.createStreamRaw(body)`. Omit `stream` from the request map.
-Handle inline error events in the raw stream. In typed responses, check
+Handle inline error events in the raw stream. A block without data is
+ignored. An explicitly empty data event throws `FormatException`.
+In typed responses, check
 `response.createdAt` and `message.id` for null. Inspect `response.rawJson`
 to distinguish omitted output from an empty list.
 
