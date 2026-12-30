@@ -127,8 +127,20 @@ for name in sorted(schemas):
         - sample(schema, "full", (name,)).keys()
     ):
         modes.append("alternative")
+    if name == "BetaFallbackConfigV2":
+        modes.extend(["reset", "partial"])
     for mode in modes:
         data = sample(schema, mode, (name,))
+        if mode == "reset":
+            data = {
+                "model": "fixture",
+                "output_config": {"format": None, "effort": None, "task_budget": None},
+            }
+        elif mode == "partial":
+            data = {
+                "model": "fixture",
+                "output_config": {"format": None, "effort": "low"},
+            }
         if mode == "alternative":
             if "output_format" in schema["properties"]:
                 data.pop("output_config")

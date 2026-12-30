@@ -7,7 +7,7 @@ continues #856 at 2af049a09bf67044d1d8f9a412b4ed5cfda915ab on
 The three SDK bundles still match, full and changed checks match the prior
 round and 3,274 offline tests pass. No refresh, live calls or release.
 
-## Plan
+## Original plan
 
 1. #872 indexes all 2,925 component schemas and 8,484 declared properties.
    Keep the [earlier rows](../../api-alignment-2026-12-25/schemas.tsv)
@@ -75,6 +75,8 @@ Use this section for the current candidate. The original plan and the
 | [#887](https://github.com/davidmigloz/ai_clients_dart/pull/887) | Optional mount credentials, memory preconditions, tunnel workspace, absent page data, system content and mount diagnostics | models/field_optionality_test.dart and resource fixtures |
 | [#888](https://github.com/davidmigloz/ai_clients_dart/pull/888) | Six memory command variants and two historical tool tags | models/memory_command_test.dart |
 | [#890](https://github.com/davidmigloz/ai_clients_dart/pull/890) | Vault and MCP credential diagnostics including inline and compacted tool changes | resources/mcp_connector_test.dart |
+| [#898](https://github.com/davidmigloz/ai_clients_dart/pull/898) | Edited decoded maps on dart2js across tools, schemas, fallback settings and analytics | models/nested_tool_values_test.dart on Chrome |
+| [#900](https://github.com/davidmigloz/ai_clients_dart/pull/900) | Explicit fallback resets, first-turn diagnostics and compaction | resources/message_override_test.dart and resources/message_tool_runner_test.dart |
 
 The contract and manifest remain byte-identical. All three SDK snapshots
 still match. Keep the 957 manifest skips, including 21 outside direct
@@ -126,11 +128,12 @@ error probes and six have source checks. The rest are 13 enums, four
 unions and two open or scalar shapes.
 
 Across all 2,925 schemas, 1,950 model shapes and 322 error shapes produce
-6,823 cases. Use populated, minimal and null-oriented inputs plus seven
+6,825 cases. Use populated, minimal and null-oriented inputs plus seven
 alternatives for legacy output formats, tool errors and confirmations.
+Two more cases exercise complete and partial nested fallback resets.
 The two legacy output_format cases must reappear under output_config.format.
 Checks include nested non-null values, list length and order, independent
-decode equality and hash, and 3,204 available copy operations. A synthetic
+decode equality and hash, and 3,206 available copy operations. A synthetic
 400 through Messages checks error detail retention, status, message, type,
 code and request ID. The harness supplies the outer error tag. It does not
 exercise each originating endpoint or every status code.
@@ -141,7 +144,10 @@ A round trip can preserve raw JSON without exposing a typed accessor. It can
 also miss swapped values when placeholders coincide. Inspect the related
 unit tests for semantics, dispatch, failure and unknown-value behavior.
 The controls reject loss of a nested key, Boolean/number confusion, changed
-values, array truncation and reordering.
+values, array truncation and reordering. Renaming authorization_token in a
+temporary copy failed both the sweep and the optionality fixture. The web
+matrix also found a dart2js error when reading entries after jsonDecode
+and clear. Run the nested tool tests on Chrome as well as the VM.
 
 Of 8,484 declared properties, 7,976 receive a non-null input including 409
 in error shapes. The remaining 508 across 204 objects have source checks.
@@ -152,7 +158,19 @@ attestation bodies, Bedrock agent helpers, and workspace data residency.
 The remaining 449 schemas comprise 261 unions, 164 enums, four aliases and
 20 scalar or open shapes. Follow the historical dispatch and fixture rows.
 
-The 1,202 null omissions include repeated and nested cases. No required
+The first review found lost optional values with distinct semantics.
+The [fallback contract](https://github.com/anthropics/anthropic-sdk-typescript/blob/36669d1d1fb1e2fc17c687b97b3cf6291d5ee919/src/resources/beta/messages/messages.ts#L5603-L5645)
+distinguishes inheritance and resets. Use the clear flags on FallbackConfigV2
+and OutputConfig. With server-side-fallback-2026-07-01 a null speed resets
+to standard and a null thinking type uses the model default. A whole
+output_config reset and individual format, effort or task budget resets
+are distinct. Omitted max_tokens and null both inherit. Use
+[DiagnosticsParam.firstTurn()](../../../example/diagnostics_example.dart)
+to send previous_message_id explicitly as null. These shape checks now
+require exact presence. The tool runner keeps whole resets and removes
+format keys from output objects only for the compaction request.
+
+The 1,171 null omissions include repeated and nested cases. No required
 top-level request property disappeared in these samples. Response and SSE
 models can serialize absent and explicitly null values alike, including
 usage fields. Do not rely on byte-for-byte response replay. For writes,
@@ -184,6 +202,8 @@ expires_at keeps the stored expiry. See the corresponding resource tests.
   hashing use rawType or rawReason, which preserve future values.
   Seven consistency warnings compare variants with different contracts.
   Compaction signatures and thread execution identity can be absent.
+  The shared SessionRosterEntry diagnostic concerns the thread union
+  BetaManagedAgentsSessionThreadAgentEntry, including inline agents.
   Stream events differ in name, description and error shape.
 * Of 563 infos, 104 compare generic arguments such as shared pages.
   The 445 type suggestions cover 148 date conversions, 100 JSON maps,

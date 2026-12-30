@@ -130,6 +130,10 @@ def disposition(group, i):
         ) + " / " + decisions[n]
     schema = manifest[n].get("schema") or n
     if group == "consistency":
+        if n == "SessionRosterEntry":
+            # The roster union excludes inline agents. The thread union
+            # contains both variants named by this specific diagnostic.
+            schema = "BetaManagedAgentsSessionThreadAgentEntry"
         return schema, "variant contract"
     if msg.startswith("toString"):
         return schema, "partial diagnostic"
@@ -153,6 +157,8 @@ def disposition(group, i):
 audit = []
 for group, i in findings:
     schema, reason = disposition(group, i)
+    if group != "reference" and schema not in decisions:
+        raise ValueError(f"No carrier for {group} {i['name']}")
     audit.append(
         [group, i["level"], i["name"], schema, reason, i.get("file", "-"), i["message"]]
     )

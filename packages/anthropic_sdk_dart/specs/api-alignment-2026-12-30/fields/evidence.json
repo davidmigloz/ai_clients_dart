@@ -3,10 +3,10 @@
     "digest": "5fa084269b7a4565b6591fe4097644ffdd755356a454a90d610866efdcc3b7b1",
     "rows": 2925
   },
-  "cases": 6823,
-  "copies": 3204,
+  "cases": 6825,
+  "copies": 3206,
   "decisions": {
-    "digest": "71ec7f80849df33790f2acb7115e7e5cce8bd03acabac77f0a72956a2fdcca59",
+    "digest": "60f9db28b53a9bca5d30a4052d612efdd6610b748234f55eab7ecda881177553",
     "rows": 1600
   },
   "dispositions": {
@@ -56,8 +56,8 @@
     "family": 155,
     "spelling": 233
   },
-  "omissions_hash": "3a3d4c4b97dc0933f11daa174a44755d8b3e7d485be1f4e27ac7f7ef6fa30e9e",
-  "omitted_nulls": 1202,
+  "omissions_hash": "f3407410a01fce9c500e17925ecd0f1cce665d664ca32e671d3b3235e2832f57",
+  "omitted_nulls": 1171,
   "resources": {
     "digest": "535a5a2ebc760cb44f04b01e62e25396b4bcb76810d81ccee445284ffb6fd072",
     "rows": 146

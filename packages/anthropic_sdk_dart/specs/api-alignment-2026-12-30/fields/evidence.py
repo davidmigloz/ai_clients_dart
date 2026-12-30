@@ -45,6 +45,14 @@ def verify(out):
             wire["output_config"] = {"format": wire.pop("output_format")}
             if "output_format" in result["wire"]:
                 raise ValueError(f"{label} still emits a retired alias")
+        # On fallback overrides and first-turn diagnostics, losing a null
+        # can silently restore inheritance. Compare the exact override object.
+        if name in {"BetaFallbackConfigV2", "DiagnosticsParam", "BetaDiagnosticsParam"}:
+            actual = result["wire"]
+            if name == "BetaFallbackConfigV2" and wire.get("max_tokens") is None:
+                wire.pop("max_tokens", None)
+            if actual != wire:
+                raise ValueError(f"Presence changed on {label}")
         check(wire, result["wire"], label, omitted)
         row = coverage.setdefault(
             name, {"codec": codec, "values": set(), "nulls": set()}
