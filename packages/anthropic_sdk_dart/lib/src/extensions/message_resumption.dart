@@ -38,7 +38,8 @@ extension ResumableMessages on MessagesResource {
   /// [onEvent] sees raw events including each start, stop and replayed delta.
   /// Do not display replayed progress twice. An incomplete stream or failed
   /// request fails the call. Manual thread parameters and explicit opt-outs
-  /// bypass automatic continuation.
+  /// bypass automatic continuation. A fallback credit retry also bypasses
+  /// implicit resumption. Explicitly enabling both is invalid.
   Future<Message> createResuming(
     MessageCreateRequest request, {
     required AutoResume policy,
@@ -140,7 +141,11 @@ Future<Message> observeResponse(
 
 /// Match the SDK default for an existing server tool turn.
 MessageCreateRequest enableResumption(MessageCreateRequest request) {
-  if (request.thread != null || request.resumption != null) return request;
+  if (request.thread != null ||
+      request.resumption != null ||
+      request.fallbackCreditToken != null) {
+    return request;
+  }
   final type = request.messages.lastOrNull?.blocks.lastOrNull?.toJson()['type'];
   if (type is String &&
       (type.endsWith('_tool_use') || type.endsWith('_tool_result'))) {

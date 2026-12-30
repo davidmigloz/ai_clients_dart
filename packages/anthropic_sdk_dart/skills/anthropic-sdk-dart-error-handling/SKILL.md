@@ -123,4 +123,7 @@ often containing the provider error type), and nullable `errorDetails`
 absent on SSE. Its correlation ID is local. `responseMetadata`
 (`ResponseMetadata?`) supplies `requestId` (`String?`), preferring `request-id`
 over body `request_id`. Retain only approved diagnostic fields. Never
-serialize whole exceptions, metadata, or body excerpts.
+serialize whole exceptions, metadata, or body excerpts. Treat resumption
+and fallback credit tokens as sensitive even though the SDK filters echoed
+request tokens from error diagnostics. A timeout can consume a single-use
+thread credit. Avoid blind retries.

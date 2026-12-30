@@ -130,6 +130,25 @@ void applyMessageOptions(
         }
       }
     }
+    // A credit redeems a previous refusal with a full request. The
+    // resumption beta uses its own token for cross-model continuation.
+    if (!batch && params.containsKey('fallback_credit_token')) {
+      final conflict = switch (params) {
+        _ when countTokens => 'token counting',
+        {'resumption': {'type': 'enabled'}} => 'enabled resumption',
+        {'thread': {'type': 'continue'}} => 'thread continuation',
+        {'fallbacks': _} => 'server-side fallback',
+        _ => null,
+      };
+      if (conflict != null) {
+        throw ValidationException(
+          message: 'Cannot combine fallback_credit_token with $conflict',
+          fieldErrors: {
+            'fallback_credit_token': ['Incompatible with $conflict'],
+          },
+        );
+      }
+    }
     // Batch errors are per item. Continuations inherit thread tools.
     if (!batch && params['messages'] is List<Object?>) {
       _validateRunningResults(params);
@@ -202,18 +221,28 @@ void applyMessageOptions(
 }
 
 /// Opaque tokens that services may echo in response diagnostics.
-Set<String> messageDiagnosticTokens(Map<String, dynamic> body) => {
-  if (body['resumption'] case {
-    'token': final String token,
-  } when token.isNotEmpty)
-    token,
-  if (body['requests'] case final List<Object?> requests)
-    for (final item in requests)
-      if (item case {
-        'params': {'resumption': {'token': final String token}},
-      } when token.isNotEmpty)
-        token,
-};
+Set<String> messageDiagnosticTokens(Map<String, dynamic> body) {
+  final tokens = <String>{};
+  void inspect(Map<String, dynamic> params) {
+    if (params['resumption'] case {'token': final String token}) {
+      tokens.add(token);
+    }
+    switch (params['fallback_credit_token']) {
+      case final String token || {'token': final String token}:
+        tokens.add(token);
+    }
+  }
+
+  inspect(body);
+  if (body['requests'] case final List<Object?> requests) {
+    for (final item in requests) {
+      if (item case {'params': final Map<String, dynamic> params}) {
+        inspect(params);
+      }
+    }
+  }
+  return tokens..remove('');
+}
 
 void _validateRunningResults(Map<String, dynamic> params) {
   if (params['thread'] case {'type': 'continue'}) return;

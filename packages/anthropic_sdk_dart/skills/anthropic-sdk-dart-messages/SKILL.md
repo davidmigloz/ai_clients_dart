@@ -167,3 +167,15 @@ Skip `replayed == true` deltas in the UI and use the joined return value.
 Recheck its stop reason even after exhausting the policy. Never run
 partial JSON, `incompleteContent` or tools from a failed response. Budget
 application tool rounds separately from continuations and transport retries.
+
+When the caller explicitly requests a fallback credit retry, follow the
+[redemption rules](https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption).
+Use `fallback-credit-2026-07-01` on both calls. Send the full request
+without a fallback chain, enabled resumption or thread continuation.
+Automatic helpers skip enabling resumption for this request. A threaded
+tool run keeps its original beta set on later turns. A thread handle
+uses credit only on the first logical send or stream. Buffered sends
+can retry the body on HTTP 429 unless you set `RetryPolicy(maxRetries: 0)`.
+Inspect
+`message.usage.fallbackCredit?.status` after `finalMessage()`. Never log
+a token or run tools from a refused response.

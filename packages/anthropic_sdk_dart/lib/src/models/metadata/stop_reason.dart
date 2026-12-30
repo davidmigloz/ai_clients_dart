@@ -266,12 +266,11 @@ class RefusalStopDetails extends StopDetails {
   @override
   final String? explanation;
 
-  /// Opaque code that refunds the cache-miss cost when retrying this refused
-  /// request on the fallback model.
+  /// Opaque code that can lower cache costs on an eligible fallback retry.
   ///
   /// Pass it as `fallbackCreditToken` on the retry request. Expires 5 minutes
-  /// after the refusal. `null` when the refused model isn't eligible for a
-  /// fallback credit.
+  /// after the refusal. May be absent even on eligible models. Resumable
+  /// requests use [StopResumption.otherModelToken] instead.
   @override
   final String? fallbackCreditToken;
 

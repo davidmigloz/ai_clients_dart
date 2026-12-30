@@ -206,7 +206,8 @@ class IterationUsage {
   /// Cache creation details by TTL.
   final CacheCreation? cacheCreation;
 
-  /// The model used for this iteration (present for `advisor_message`).
+  /// The model used for this iteration. Present for `advisor_message` and
+  /// `fallback_message`, optional for an ordinary `message`.
   final String? model;
 
   /// Creates an [IterationUsage].
@@ -428,9 +429,11 @@ class Usage {
 
   /// Outcome of the `fallback_credit_token` presented on this request.
   ///
-  /// Present on every response to a non-batch request that carried a
-  /// `fallback_credit_token`, in either redemption mode; absent otherwise
-  /// (batch items accept and ignore the token and carry no outcome object).
+  /// With the July credit beta, a non-null streaming update replaces the
+  /// earlier outcome. A null or omitted update preserves it.
+  ///
+  /// The `fallback-credit-2026-07-01` beta reports the outcome for
+  /// both redemption modes. Older selectors and batches omit it.
   final FallbackCreditUsage? fallbackCredit;
 
   /// Creates a [Usage].
