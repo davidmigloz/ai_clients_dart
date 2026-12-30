@@ -295,7 +295,8 @@ sealed class BuiltInTool {
         ComputerToolset.fromJson(json),
       final String t when t.startsWith('browser_toolset_') =>
         BrowserToolset.fromJson(json),
-      'bash_20250124' => BashTool.fromJson(json),
+      'bash_20241022' || 'bash_20250124' => BashTool.fromJson(json),
+      'text_editor_20241022' ||
       'text_editor_20250124' => TextEditorTool20250124.fromJson(json),
       'text_editor_20250429' => TextEditorTool20250429.fromJson(json),
       'text_editor_20250728' => TextEditorTool.fromJson(json),
