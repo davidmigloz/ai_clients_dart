@@ -12,15 +12,19 @@ import 'config/prompt_cache_retention.dart';
 import 'config/reasoning_config.dart';
 import 'config/response_status.dart';
 import 'config/service_tier.dart';
+import 'config/text_config.dart';
 import 'config/truncation.dart';
 import 'content/output_content.dart';
 import 'incomplete_details.dart';
 import 'items/output_item.dart';
 import 'reasoning_input_transformation.dart';
+import 'response_conversation.dart';
 import 'response_error.dart';
 import 'response_tool_usage.dart';
 import 'response_usage.dart';
 import 'responses_wire_data.dart';
+import 'tools/response_tool.dart';
+import 'tools/response_tool_choice.dart';
 import 'websocket/websocket_json_helpers.dart';
 
 /// A response from the Responses API.
@@ -77,6 +81,30 @@ class Response extends ResponsesWireData with ResponsesWireValue {
 
   /// The ID of the previous response this continues from.
   final String? previousResponseId;
+
+  /// Available tools. If the full value cannot be represented,
+  /// inspect [rawJson] instead.
+  final List<ResponseTool>? tools;
+
+  /// Tool selection setting. If the full value cannot be represented,
+  /// inspect [rawJson] instead.
+  final ResponseToolChoice? toolChoice;
+
+  /// Text output configuration. If the full value cannot be represented,
+  /// inspect [rawJson] instead.
+  final TextConfig? text;
+
+  /// Number of top token log probabilities requested.
+  final int? topLogprobs;
+
+  /// Maximum number of built-in tool calls.
+  final int? maxToolCalls;
+
+  /// Completion time in Unix seconds, including fractional seconds.
+  final num? completedAt;
+
+  /// The conversation that received this completed turn.
+  final ResponseConversation? conversation;
 
   /// The service tier used for the request.
   final ServiceTier? serviceTier;
@@ -160,6 +188,13 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     this.model,
     this.instructions,
     this.previousResponseId,
+    this.tools,
+    this.toolChoice,
+    this.text,
+    this.topLogprobs,
+    this.maxToolCalls,
+    this.completedAt,
+    this.conversation,
     this.serviceTier,
     this.safetyIdentifier,
     this.image,
@@ -286,6 +321,42 @@ class Response extends ResponsesWireData with ResponsesWireValue {
       model: json['model'] as String?,
       instructions: instructions is String ? instructions : null,
       previousResponseId: json['previous_response_id'] as String?,
+      tools: _projectSetting<List<ResponseTool>>(
+        json['tools'],
+        (value) => List<ResponseTool>.unmodifiable(
+          (value as List).map(
+            (item) => ResponseTool.fromJson(
+              requireJsonObject(item, 'Response.tools item'),
+            ),
+          ),
+        ),
+        (value) => value.map((tool) => tool.toJson()).toList(),
+      ),
+      toolChoice: _projectSetting<ResponseToolChoice>(
+        json['tool_choice'],
+        ResponseToolChoice.fromJson,
+        (value) => value.toJson(),
+      ),
+      text: _projectSetting<TextConfig>(
+        json['text'],
+        (value) =>
+            TextConfig.fromJson(requireJsonObject(value, 'Response.text')),
+        (value) => value.toJson(),
+      ),
+      topLogprobs: json['top_logprobs'] is int
+          ? json['top_logprobs'] as int
+          : null,
+      maxToolCalls: json['max_tool_calls'] is int
+          ? json['max_tool_calls'] as int
+          : null,
+      completedAt: json['completed_at'] is num
+          ? json['completed_at'] as num
+          : null,
+      conversation: switch (json['conversation']) {
+        final Map<String, dynamic> value when value['id'] is String =>
+          ResponseConversation.fromJson(value),
+        _ => null,
+      },
       safetyIdentifier: json['safety_identifier'] is String
           ? json['safety_identifier'] as String
           : null,
@@ -365,6 +436,13 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     if (model != null) 'model': model,
     if (instructions != null) 'instructions': instructions,
     if (previousResponseId != null) 'previous_response_id': previousResponseId,
+    if (tools != null) 'tools': tools!.map((tool) => tool.toJson()).toList(),
+    if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
+    if (text != null) 'text': text!.toJson(),
+    'top_logprobs': ?topLogprobs,
+    'max_tool_calls': ?maxToolCalls,
+    'completed_at': ?completedAt,
+    'conversation': ?conversation?.toJson(),
     if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
     'safety_identifier': ?safetyIdentifier,
     if (image != null) 'image': image!.toJson(),
@@ -404,6 +482,13 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     Object? model = unsetCopyWithValue,
     Object? instructions = unsetCopyWithValue,
     Object? previousResponseId = unsetCopyWithValue,
+    Object? tools = unsetCopyWithValue,
+    Object? toolChoice = unsetCopyWithValue,
+    Object? text = unsetCopyWithValue,
+    Object? topLogprobs = unsetCopyWithValue,
+    Object? maxToolCalls = unsetCopyWithValue,
+    Object? completedAt = unsetCopyWithValue,
+    Object? conversation = unsetCopyWithValue,
     Object? serviceTier = unsetCopyWithValue,
     Object? safetyIdentifier = unsetCopyWithValue,
     Object? image = unsetCopyWithValue,
@@ -449,6 +534,25 @@ class Response extends ResponsesWireData with ResponsesWireValue {
     previousResponseId: previousResponseId == unsetCopyWithValue
         ? this.previousResponseId
         : previousResponseId as String?,
+    tools: identical(tools, unsetCopyWithValue)
+        ? this.tools
+        : tools as List<ResponseTool>?,
+    toolChoice: identical(toolChoice, unsetCopyWithValue)
+        ? this.toolChoice
+        : toolChoice as ResponseToolChoice?,
+    text: identical(text, unsetCopyWithValue) ? this.text : text as TextConfig?,
+    topLogprobs: identical(topLogprobs, unsetCopyWithValue)
+        ? this.topLogprobs
+        : topLogprobs as int?,
+    maxToolCalls: identical(maxToolCalls, unsetCopyWithValue)
+        ? this.maxToolCalls
+        : maxToolCalls as int?,
+    completedAt: identical(completedAt, unsetCopyWithValue)
+        ? this.completedAt
+        : completedAt as num?,
+    conversation: identical(conversation, unsetCopyWithValue)
+        ? this.conversation
+        : conversation as ResponseConversation?,
     safetyIdentifier: safetyIdentifier == unsetCopyWithValue
         ? this.safetyIdentifier
         : safetyIdentifier as String?,
@@ -517,6 +621,13 @@ class Response extends ResponsesWireData with ResponsesWireValue {
       if (!identical(instructions, unsetCopyWithValue)) 'instructions',
       if (!identical(previousResponseId, unsetCopyWithValue))
         'previous_response_id',
+      if (!identical(tools, unsetCopyWithValue)) 'tools',
+      if (!identical(toolChoice, unsetCopyWithValue)) 'tool_choice',
+      if (!identical(text, unsetCopyWithValue)) 'text',
+      if (!identical(conversation, unsetCopyWithValue)) 'conversation',
+      if (!identical(completedAt, unsetCopyWithValue)) 'completed_at',
+      if (!identical(maxToolCalls, unsetCopyWithValue)) 'max_tool_calls',
+      if (!identical(topLogprobs, unsetCopyWithValue)) 'top_logprobs',
       if (!identical(serviceTier, unsetCopyWithValue)) 'service_tier',
       if (!identical(safetyIdentifier, unsetCopyWithValue)) 'safety_identifier',
       if (!identical(image, unsetCopyWithValue)) 'image',
@@ -846,4 +957,29 @@ class DeleteResponseResult {
 
   @override
   String toString() => 'DeleteResponseResult(id: $id, deleted: $deleted)';
+}
+
+// A returned configuration can have extensions or an entirely different
+// shape from its request counterpart. Never offer a partial tool list for
+// replay or make a previously readable response fail on a new setting.
+T? _projectSetting<T>(
+  Object? raw,
+  T Function(Object) read,
+  Object Function(T) write,
+) {
+  if (raw == null) return null;
+  try {
+    final value = read(raw);
+    return mapsDeepEqual({'value': raw}, {'value': write(value)})
+        ? value
+        : null;
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null;
+  } on TypeError {
+    return null;
+  } on StateError {
+    return null;
+  }
 }

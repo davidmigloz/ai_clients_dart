@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/conversations/conversations.dart';
 import '../models/responses/content/input_content.dart'
     show validateResponsesMediaInput;
+import '../utils/responses_privacy.dart';
 import 'base_resource.dart';
 
 /// Resource for conversations operations.
@@ -88,11 +89,10 @@ class ConversationsResource extends ResourceBase {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return Conversation.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return Conversation.fromJson(decodeResponsesBody(response));
   }
 
   /// Retrieves a conversation by ID.
@@ -108,9 +108,7 @@ class ConversationsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Conversation.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return Conversation.fromJson(decodeResponsesBody(response));
   }
 
   /// Updates a conversation.
@@ -129,9 +127,7 @@ class ConversationsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Conversation.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return Conversation.fromJson(decodeResponsesBody(response));
   }
 
   /// Deletes a conversation.
@@ -147,9 +143,7 @@ class ConversationsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return ConversationDeletedResource.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ConversationDeletedResource.fromJson(decodeResponsesBody(response));
   }
 }
 
@@ -184,11 +178,10 @@ class ConversationItemsResource extends ResourceBase {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return ConversationItemList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ConversationItemList.fromJson(decodeResponsesBody(response));
   }
 
   /// Lists items in a conversation.
@@ -217,9 +210,7 @@ class ConversationItemsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return ConversationItemList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ConversationItemList.fromJson(decodeResponsesBody(response));
   }
 
   /// Retrieves a specific item from a conversation.
@@ -240,9 +231,7 @@ class ConversationItemsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return ConversationItem.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ConversationItem.fromJson(decodeResponsesBody(response));
   }
 
   /// Deletes an item from a conversation.
@@ -261,9 +250,7 @@ class ConversationItemsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Conversation.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return Conversation.fromJson(decodeResponsesBody(response));
   }
 
   /// Converts include values to repeated query parameters format.

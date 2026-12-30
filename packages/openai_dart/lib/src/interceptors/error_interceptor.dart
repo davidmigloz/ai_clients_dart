@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import '../utils/diagnostic_label.dart';
 import '../utils/http_error_response.dart';
+import '../utils/responses_privacy.dart';
 import 'interceptor.dart';
 
 /// Interceptor that handles error responses from the API.
@@ -36,7 +37,9 @@ class ErrorInterceptor implements Interceptor {
     // Check for error status codes
     if (response.statusCode >= 300) {
       final error = parseHttpErrorResponse(response, request: context.request);
-      if (context.redactDiagnostics) markPrivateDiagnostics(error);
+      if (context.redactDiagnostics || mayReturnMcpTools(context.request.url)) {
+        markPrivateDiagnostics(error);
+      }
       throw error;
     }
 

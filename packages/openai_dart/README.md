@@ -310,6 +310,51 @@ Future<void> main() async {
 
 </details>
 
+<a id="how-do-i-continue-a-conversation"></a>
+<details>
+<summary><b>How do I continue a conversation and limit an MCP server's tools?</b></summary>
+
+Use an existing conversation ID to load its history and append a completed
+turn. Pass the same reference to token counting as `conversationParam`.
+Use `previousResponseId` on its own for a chain of responses.
+
+```dart
+final turn = CreateResponseRequest(
+  model: 'gpt-6.2-sol',
+  conversation: ConversationParam.id(conversation.id),
+  input: const ResponseInput.text('Which manual applies?'),
+  tools: const [
+    McpTool(
+      serverLabel: 'docs',
+      serverUrl: 'https://docs.example.invalid/mcp',
+      allowedToolsFilter: McpToolFilter(toolNames: ['lookup']),
+      requireApproval: 'always',
+    ),
+  ],
+);
+final reply = await client.responses.create(turn);
+```
+
+Replace the example URL with a trusted server. For models released after
+September 1, 2026, `connectorId` is deprecated. Use `serverUrl` or `tunnelId`.
+Send `authorization` or
+`headers` only from a secure backend. Never log the JSON. Access and tool
+support depend on the model and account. A read-only annotation is a server
+hint. Review calls before allowing them to run.
+To require a remote call, set `toolChoice` to
+`ResponseToolChoice.mcp(serverLabel: 'docs', name: 'lookup')`. For a hosted
+tool use a supported type such as `ResponseToolChoice.hosted('file_search')`
+with a configured file search tool. For mixed lists, set
+`ResponseToolChoiceAllowedTools.mode` to `ToolChoiceMode.auto` or
+`ToolChoiceMode.required`. Inspect `reply.conversation`
+and `reply.completedAt` on completion. If a returned tool list, selection
+or text configuration cannot be represented completely, its typed property
+is null and the original remains in `reply.rawJson`.
+
+→ [Offline conversation and filtered approval example](example/responses_conversation_example.dart)
+
+</details>
+
 <a id="how-do-i-stream-responses"></a>
 <details>
 <summary><b>How do I stream responses?</b></summary>
@@ -2542,6 +2587,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [tool_search_example.dart](example/tool_search_example.dart) | **Offline.** client tool-search continuation with the original call ID and complete discovered definitions |
 | [web_search_controls_example.dart](example/web_search_controls_example.dart) | Local GA filters, image results, sources, and REST/SSE parsing without API calls |
 | [reasoning_replay_example.dart](example/reasoning_replay_example.dart) | **Offline.** typed reasoning and function history replay with opaque state and original ordering |
+| [responses_conversation_example.dart](example/responses_conversation_example.dart) | **Offline.** count input tokens, continue a conversation and filter MCP tools and approvals |
 | [configuration_updates_example.dart](example/configuration_updates_example.dart) | **Offline.** change reasoning effort and tools during a conversation |
 | [prompt_cache_example.dart](example/prompt_cache_example.dart) | Responses prewarming, comparison diagnostics, and narrow Chat cache options |
 | [responses_cache_usage_example.dart](example/responses_cache_usage_example.dart) | Offline 30m/12h cache boundaries and separate hosted-tool usage |

@@ -515,7 +515,6 @@
       "Item",
       "ItemField",
       "ItemResource",
-      "MCPTool",
       "Message",
       "MoveParam",
       "OAuthErrorCode",

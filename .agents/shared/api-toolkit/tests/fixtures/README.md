@@ -33,6 +33,12 @@ other checks.
   the fixed created_at anchor with FileExpirationAfter. Neither policy
   lets a caller replace the anchor. Check batch_files_test.dart for the wire contract.
 
+  The Responses supplement in that check removes the MCPTool skip,
+  tracks both stable and beta reference and policy objects, and reconciles
+  inherited continuation and output fields. The new total is 2,216 errors.
+  Twelve checks cover fixed MCP and allowed-list discriminators. Two
+  flag the nullable allowed-list mode, checked at the wire boundary.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its

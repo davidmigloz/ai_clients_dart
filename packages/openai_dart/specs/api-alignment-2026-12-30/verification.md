@@ -104,3 +104,91 @@ the final counts, minimum SDK CI, publication preview and shared suite.
 - Ran configuration_updates, live_responses_delegation, agent_outcomes,
   image_markup, realtime_notifications and workload_exchange examples
   offline. The live Batch and Upload examples were analyzed only.
+
+## Responses supplement
+
+After #862, [#864](https://github.com/davidmigloz/ai_clients_dart/issues/864)
+overrides the earlier dispositions for the following GA and beta contracts.
+Use the same OpenAPI digest and release commits as the original inventory.
+Python src/openai/types/responses/{response_create_params,input_token_count_params,response,tool_param}.py
+and Node src/resources/responses/{responses,input-tokens}.ts distinguish
+request references from returned conversation objects. These contracts
+predate the translation update. Three tests in test/unit/resources/responses_continuation_test.dart
+failed at the #862 tree. They check both conversation forms, explicit MCP
+credentials and server descriptions, and filtered selection and approval.
+
+- ConversationParam and BetaConversationParam use ConversationParam.id
+  or .reference and delegate object decoding to ResponseConversation.
+  The four explicit object bindings are ConversationParam-2,
+  ResponseConversation and their Beta equivalents. Creation, input token
+  counting and WebSocket create accept either form. Previous response IDs
+  select a different history source. Existing token count maps remain valid.
+  Keep raw creation available for compatible providers. Compaction retains
+  its own previous response ID contract.
+- Response and BetaResponse expose completed_at, max_tool_calls,
+  top_logprobs, conversation, tools, text and tool_choice. Check HTTP create,
+  retrieve, SSE accumulation and terminal WebSocket events. Wire snapshots
+  preserve extensions across unrelated copies. A setting that would lose
+  data on serialization stays raw. Reauthorize and inspect any tool used for
+  replay, including tools in older conversation items.
+- MCPTool and MCPToolFilter plus their Beta equivalents use McpTool and
+  McpToolFilter. McpApprovalFilter implements the inline approval object.
+  The existing Live mappings are independent. Verify both filter policies,
+  names, caller restrictions, authorization, headers, descriptions, omission,
+  mutable inputs and redaction. Nullable request options normalize to omission.
+  Do not auto-authorize retrieved servers or replay arbitrary tool credentials.
+  Use server_url or tunnel_id for new models. The connector_id deprecation
+  applies to models released after September 1, 2026.
+- ToolChoiceMCP and BetaToolChoiceMCP select a server and optionally
+  a named operation. See Python tool_choice_mcp_param.py and Node
+  responses.ts. ToolChoiceTypes and its beta counterpart use
+  ResponseToolChoiceHosted for six hosted selections. Both web previews
+  retain the existing WebSearch branch. ToolChoiceAllowed and its beta
+  counterpart use ResponseToolChoiceAllowedTools with a complete object
+  fallback for open definitions. Check required mode, explicit null
+  names, extended entries, nested lists and both sealed switch migrations.
+  Node 7.82.1 responses.ts lines 15407–15432 includes a bare mcp in its
+  stable ToolChoiceTypes. The pinned OpenAPI GA and beta schemas, Python
+  tool_choice_types_param.py and Node beta omit that literal. Require a
+  server label for typed forced MCP selection, matching ToolChoiceMCP
+  across those sources. A returned bare selector remains in Response.rawJson.
+  Inside allowed_tools all three sources allow open dictionaries, including
+  bare MCP entries. Preserve these as SpecificToolDefinition.
+- Built-in HTTP diagnostics use the serialized MCP discriminator, including
+  tools in nested input, token counting, conversation writes and compaction.
+  Responses and Conversations reads and writes hide returned bodies,
+  including stored tools and nested extension data. HTTP JSON decoding
+  discards malformed response bodies from exception text. Streaming bypasses
+  interceptors and protects request errors separately.
+  Raw events, error payloads and transport hooks remain application data.
+
+The audit with exclusions now reports 1,013 warnings. The ledger contains
+789 objects, 665 nested names, 45 skips and 369 unmapped names. The other
+categories are unchanged. The full verifier selects 2,064 entries and exits
+1 with 2,216 implementation errors, 397 warnings, 538 infos, 136 consistency
+warnings and 12 export errors. Changed scope retains the same 12 export
+errors. Compare with #862 by diagnostic identity and occurrence. There are
+56 additions and 28 removals.
+
+- Fourteen errors disappear for missing response fields and two for missing
+  request conversation references. Eight errors and four warnings about
+  method coverage now have shorter field lists. The obsolete saved prompt
+  and deprecated user fields stay out of creation. Output text is computed.
+- Six errors and four warnings cover the constant MCP discriminator, which
+  is selected by ResponseTool and emitted on every write. Six warnings cover
+  redacted tool and conversation strings. The ten informational findings
+  reflect shared stable and beta models and numeric Unix time.
+- The six selector bindings add eight errors, eight warnings and two
+  infos. Two warnings concern private MCP selector strings. Six errors
+  and six warnings cover fixed allowed_tools tags. Both mode errors
+  reflect the existing nullable constructor parameter. Preserve its
+  signature and validate the mandatory value at decode and dispatch.
+  The two infos reflect typed mode values. No new skip was added.
+- The shared suite pins the exact errors and removes MCPTool from the
+  acknowledged skip fixture. No verifier code or thresholds changed.
+  See #820 for inherited codec debt and #722 and #724 for verifier limitations.
+
+Run the additional offline example responses_conversation_example.dart and
+include resources/responses_continuation_test.dart in the browser and Node
+matrix. Recheck the 105 example entries and shipped skills. See the parent
+issue for the integrated counts, exact reviews and push run.
