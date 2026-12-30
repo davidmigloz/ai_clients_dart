@@ -24,6 +24,16 @@ import '../responses/items/web_search_result.dart';
 import '../responses/tools/web_search_image_settings.dart';
 import 'live_json_helpers.dart';
 
+void _validateLiveReasoning(Object? value) {
+  try {
+    validatePersistentReasoning(value);
+  } on ArgumentError {
+    throw const FormatException(
+      'Live configuration: incompatible persistent reasoning settings',
+    );
+  }
+}
+
 /// A finite, deeply immutable canonical Live backend payload value.
 @immutable
 sealed class LiveInputValue {
@@ -6663,7 +6673,10 @@ final class LiveInputMCPApprovalResponse extends LiveInputItem {
   /// Canonical `type` value.
   String get type => rawJson['type'] as String;
 
-  /// Canonical `request_id` value.
+  /// Whether this provider included the extra correlation value.
+  bool get hasRequestId => rawJson.containsKey('request_id');
+
+  /// Optional provider `request_id`. The SDK uses `approval_request_id`.
   Object? get requestId => rawJson['request_id'];
   @override
   void validate() => _validateInputComponent(
@@ -6683,6 +6696,7 @@ final class LiveInputMCPApprovalResponse extends LiveInputItem {
     Object? reason = liveUnset,
     bool clearReason = false,
     Object? requestId = liveUnset,
+    bool clearRequestId = false,
     Map<String, dynamic>? rawJson,
 
     /// Parses and validates the canonical value.
@@ -6698,7 +6712,11 @@ final class LiveInputMCPApprovalResponse extends LiveInputItem {
         'reason': reason,
         'request_id': requestId,
       },
-      <String>{if (clearId) 'id', if (clearReason) 'reason'},
+      <String>{
+        if (clearId) 'id',
+        if (clearReason) 'reason',
+        if (clearRequestId) 'request_id',
+      },
       'LiveInputMCPApprovalResponse',
     ),
   );
@@ -8588,13 +8606,7 @@ final class LiveInputResponseConfigurationUpdateItemParam
   String get type => rawJson['type'] as String;
   @override
   void validate() {
-    try {
-      validatePersistentReasoning(rawJson['reasoning']);
-    } on ArgumentError {
-      throw const FormatException(
-        'Live configuration: incompatible persistent reasoning settings',
-      );
-    }
+    _validateLiveReasoning(rawJson['reasoning']);
     if (hasTools) {
       ConfigurationToolUpdate.fromJson(
         requireLiveObject(
@@ -8693,19 +8705,23 @@ final class LiveInputResponseConfigurationUpdateItemParamReasoningValue
   /// Distinguishes absent `effort` from an explicit null.
   bool get hasEffort => rawJson.containsKey('effort');
   @override
-  void validate() => _validateInputSchema(
-    {
-      'properties': {
-        'experimental': {
-          r'$ref': '#/components/schemas/ExperimentalReasoningParam',
+  void validate() {
+    _validateLiveReasoning(rawJson);
+    _validateInputSchema(
+      {
+        'properties': {
+          'experimental': {
+            r'$ref': '#/components/schemas/ExperimentalReasoningParam',
+          },
+          'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
         },
-        'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+        'type': 'object',
       },
-      'type': 'object',
-    },
-    rawJson,
-    'LiveInputResponseConfigurationUpdateItemParamReasoningValue',
-  );
+      rawJson,
+      'LiveInputResponseConfigurationUpdateItemParamReasoningValue',
+    );
+  }
+
   @override
   Map<String, dynamic> toJson() => Map<String, dynamic>.of(rawJson);
 
@@ -14946,7 +14962,7 @@ final class LiveInputGrammarSyntax1 extends LiveInputValue {
 }
 
 /// Typed canonical union Item.
-/// Variants: [LiveInputHistoryItemBranch0], [LiveInputHistoryItemBranch1], [LiveInputHistoryItemBranch2], [LiveInputHistoryItemBranch3], [LiveInputHistoryItemBranch4], [LiveInputHistoryItemBranch5], [LiveInputHistoryItemBranch6], [LiveInputHistoryItemBranch7], [LiveInputHistoryItemBranch8], [LiveInputHistoryItemBranch9], [LiveInputHistoryItemBranch10], [LiveInputHistoryItemBranch11], [LiveInputHistoryItemBranch12], [LiveInputHistoryItemBranch13], [LiveInputHistoryItemBranch14], [LiveInputHistoryItemBranch15], [LiveInputHistoryItemBranch16], [LiveInputHistoryItemBranch17], [LiveInputHistoryItemBranch18], [LiveInputHistoryItemBranch19], [LiveInputHistoryItemBranch20], [LiveInputHistoryItemBranch21], [LiveInputHistoryItemBranch22], [LiveInputHistoryItemBranch23], [LiveInputHistoryItemBranch24], [LiveInputHistoryItemBranch25], [LiveInputHistoryItemBranch26], [LiveInputHistoryItemBranch27].
+/// Variants: [LiveInputHistoryItemBranch0], [LiveInputHistoryItemBranch1], [LiveInputHistoryItemBranch2], [LiveInputHistoryItemBranch3], [LiveInputHistoryItemBranch4], [LiveInputHistoryItemBranch5], [LiveInputHistoryItemBranch6], [LiveInputHistoryItemBranch7], [LiveInputHistoryItemBranch8], [LiveInputHistoryItemBranch9], [LiveInputHistoryItemBranch10], [LiveInputHistoryItemBranch11], [LiveInputHistoryItemBranch12], [LiveInputHistoryItemBranch13], [LiveInputHistoryItemBranch14], [LiveInputHistoryItemBranch15], [LiveInputHistoryItemBranch16], [LiveInputHistoryItemBranch17], [LiveInputHistoryItemBranch18], [LiveInputHistoryItemBranch19], [LiveInputHistoryItemBranch20], [LiveInputHistoryItemBranch21], [LiveInputHistoryItemBranch22], [LiveInputHistoryItemBranch23], [LiveInputHistoryItemBranch24], [LiveInputHistoryItemBranch25], [LiveInputHistoryItemBranch26], [LiveInputHistoryItemBranch27], [LiveInputTimingHistoryItem].
 @immutable
 sealed class LiveInputHistoryItem extends LiveInputValue {
   /// Creates the immutable value base.
@@ -14955,6 +14971,14 @@ sealed class LiveInputHistoryItem extends LiveInputValue {
   /// Parses and validates the canonical value.
   factory LiveInputHistoryItem.fromJson(Object? value) {
     final wireValue = _snapshotInputValue(value, 'LiveInputHistoryItem');
+    if (wireValue is Map<String, dynamic> &&
+        ReasoningTimingItemType.values.any(
+          (type) => type.value == wireValue['type'],
+        )) {
+      return LiveInputTimingHistoryItem(
+        ReasoningTimingItem.fromJson(wireValue),
+      );
+    }
     final tagged = _inputTaggedBranch([
       {r'$ref': '#/components/schemas/InputMessage'},
       {r'$ref': '#/components/schemas/OutputMessage'},
@@ -15165,6 +15189,24 @@ sealed class LiveInputHistoryItem extends LiveInputValue {
             ? toJson()
             : _inputWire(value, context: 'LiveInputHistoryItem.value'),
       );
+}
+
+/// Hosted clock or reasoning deadline in the history union.
+@immutable
+final class LiveInputTimingHistoryItem extends LiveInputHistoryItem {
+  /// Validates the record before exposing it for replay.
+  LiveInputTimingHistoryItem(this.value) {
+    validate();
+  }
+
+  /// The typed timing record.
+  final ReasoningTimingItem value;
+  @override
+  Map<String, dynamic> toJson() => value.toJson();
+  @override
+  void validate() {
+    LiveInputTimingItem(value);
+  }
 }
 
 /// Branch 0 of LiveInputHistoryItem.
@@ -15557,11 +15599,9 @@ final class LiveInputHistoryItemBranch11 extends LiveInputHistoryItem {
   @override
   Object? toJson() => rawValue;
   @override
-  void validate() => _validateInputSchema(
-    {r'$ref': '#/components/schemas/ResponseConfigurationUpdateItemParam'},
-    rawValue,
-    'LiveInputHistoryItemBranch11',
-  );
+  void validate() {
+    LiveInputResponseConfigurationUpdateItemParam.fromJson(rawValue);
+  }
 
   /// Parses and validates the canonical value.
   @override
@@ -22305,7 +22345,7 @@ const Map<String, dynamic> _inputSchemas = {
         'type': 'string',
       },
     },
-    'required': ['type', 'request_id', 'approve', 'approval_request_id'],
+    'required': ['type', 'approve', 'approval_request_id'],
     'type': 'object',
   },
   'MCPListTools': {

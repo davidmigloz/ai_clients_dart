@@ -3,6 +3,122 @@ import 'package:test/test.dart';
 
 void main() {
   test(
+    'Live receives SDK approval, sparse image results and future deadlines',
+    () {
+      for (final item in <Map<String, dynamic>>[
+        {
+          'type': 'mcp_approval_response',
+          'id': 'r',
+          'approve': true,
+          'approval_request_id': 'a',
+        },
+        {
+          'type': 'reasoning_deadline',
+          'id': 'd',
+          'deadline': '2026-01-01T00:00:00Z',
+          'reason': 'future',
+        },
+        {
+          'type': 'web_search_call',
+          'id': 'w',
+          'status': 'completed',
+          'action': {'type': 'search', 'query': 'q'},
+          'results': [
+            {
+              'type': 'image_result',
+              'image_url': 'i',
+              'source_website_url': 's',
+            },
+          ],
+        },
+      ]) {
+        final frame = {
+          'type': 'response.event',
+          'event_id': 'e',
+          'event': {
+            'type': 'response.output_item.done',
+            'output_index': 0,
+            'sequence_number': 1,
+            'item': item,
+          },
+        };
+        final result =
+            LiveResponsesEvent.fromJson(frame) as LiveResponsesGranularEvent;
+        final output = (result.granularEvent as OutputItemDoneEvent).item;
+        expect(output.toJson(), item);
+        if (item['type'] == 'mcp_approval_response') {
+          expect(LiveInputItem.fromOutputItem(output).toJson(), item);
+        }
+      }
+    },
+  );
+
+  test('Live history validates reasoning on direct construction and edits', () {
+    final reason = {
+      'effort': 'high',
+      'experimental': {
+        'persistent': {'deadline': '24h'},
+      },
+    };
+    final update = {'type': 'configuration_update', 'reasoning': reason};
+    expect(() => LiveInputHistoryItem.fromJson(update), throwsFormatException);
+    expect(
+      () => LiveInputHistoryItemBranch11.fromJson(update),
+      throwsFormatException,
+    );
+    expect(
+      () =>
+          LiveInputResponseConfigurationUpdateItemParamReasoningValue.fromJson(
+            reason,
+          ),
+      throwsFormatException,
+    );
+    final valid =
+        LiveInputResponseConfigurationUpdateItemParamReasoningValue.fromJson(
+          const {'effort': 'high'},
+        );
+    expect(
+      () => valid.copyWith(experimental: reason['experimental']),
+      throwsFormatException,
+    );
+  });
+
+  test('unrecognized optional image metadata and removal reasons survive', () {
+    for (final image in <Object?>[
+      null,
+      'vendor',
+      {'context_compression': 'future'},
+    ]) {
+      final json = {
+        'image': image,
+        'input_transformations': [
+          {
+            'type': 'reasoning',
+            'action': 'removed',
+            'reason': 'future',
+            'id': 'i',
+          },
+        ],
+      };
+      final snapshot = LiveCompactResponse.fromJson(json);
+      expect(snapshot.hasImage, isTrue);
+      expect(snapshot.image, isNull);
+      expect(snapshot.inputTransformations!.single.id, 'i');
+      expect(snapshot.copyWith().toJson(), json);
+      final response = Response.fromJson({
+        ...json,
+        'id': 'r',
+        'object': 'response',
+        'created_at': 1,
+        'model': 'm',
+        'output': const <Object>[],
+      });
+      expect(response.image, isNull);
+      expect(response.copyWith().toJson()['image'], image);
+    }
+  });
+
+  test(
     'Live item replay enforces UTC dates, request-only enums and reasoning combinations',
     () {
       for (final data in <Map<String, dynamic>>[
@@ -143,6 +259,37 @@ void main() {
         isA<ComputerResultOutputItem>(),
       );
       expect(event.toJson(), frame);
+      for (final status in ['failed', 'future']) {
+        final stored = {
+          ...data,
+          'status': status,
+          'created_by': {'agent': 'id'},
+          'agent': status == 'future' ? 123 : {'agent_name': 'a', 'future': 1},
+          'output': {
+            'type': 'computer_screenshot',
+            'image_url': 'url',
+            'file_id': null,
+            'detail': 'vendor',
+          },
+          'acknowledged_safety_checks': [
+            {
+              'id': 's',
+              'message': {'key': 'x'},
+            },
+          ],
+        };
+        final nested = {
+          ...frame,
+          'event': {...frame['event']! as Map<String, dynamic>, 'item': stored},
+        };
+        final result =
+            LiveResponsesEvent.fromJson(nested) as LiveResponsesGranularEvent;
+        expect(
+          (result.granularEvent as OutputItemDoneEvent).item.toJson(),
+          stored,
+        );
+        expect(result.toJson(), nested);
+      }
     },
   );
 
@@ -164,6 +311,9 @@ void main() {
       },
       {'type': 'current_time_reminder', 'id': 'ctr', 'current_time': time},
     ]) {
+      final history =
+          LiveInputHistoryItem.fromJson(item) as LiveInputTimingHistoryItem;
+      expect(history.copyWith().toJson(), item);
       final live = LiveInputItem.fromJson(item) as LiveInputTimingItem;
       expect(live.toJson(), item);
       expect(LiveInputItem.fromItem(Item.fromJson(item)), live);

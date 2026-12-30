@@ -449,11 +449,13 @@ class ComputerScreenshotOutputContent extends OutputContent {
       'ComputerScreenshotOutputContent',
     );
     return ComputerScreenshotOutputContent(
-      imageUrl: json['image_url'] as String?,
-      fileId: json['file_id'] as String?,
-      detail: json['detail'] != null
-          ? ImageDetail.fromJson(json['detail'] as String)
+      imageUrl: json['image_url'] is String
+          ? json['image_url'] as String
           : null,
+      fileId: json['file_id'] is String ? json['file_id'] as String : null,
+      detail: ImageDetail.values
+          .where((v) => v.value == json['detail'])
+          .firstOrNull,
       promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
           ? PromptCacheBreakpointConfig.fromJson(
               json['prompt_cache_breakpoint'] as Map<String, dynamic>,

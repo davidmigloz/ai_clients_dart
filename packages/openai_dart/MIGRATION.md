@@ -9,10 +9,15 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 ## Unreleased Live context and computer result changes
 
 Add `LiveInputTimingItem` to exhaustive switches over `LiveInputItem`.
-Its `item` provides the clock call, clock result, current time reminder or
+The nested `LiveInputHistoryItem` union adds `LiveInputTimingHistoryItem`.
+The outer variant’s `item` provides the clock call, clock result, current time reminder or
 reasoning deadline. Handle `ComputerResultOutputItem` in switches over
 `OutputItem`. Read the screenshot through `result.output`. Call
 `toInputItem()` only for a replayable result with an image reference.
+
+Use `approval_request_id` for MCP decisions. The Python Live request uses
+ResponseInputItemParam, which omits the schema’s undeclared `request_id`.
+That extra key remains available when present and can now be omitted.
 
 Live uses different contracts for sending context and receiving events.
 Keep tool audio out of `response.item.create`. Use a valid UTC time in

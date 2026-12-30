@@ -410,11 +410,8 @@ final class LiveCompactResponse extends LiveJsonModel {
   bool get hasToolUsage => rawJson.containsKey('tool_usage');
 
   /// Effective image settings in the compact snapshot.
-  ResolvedImageOptions? get image => !hasImage
-      ? null
-      : ResolvedImageOptions.fromJson(
-          requireLiveObject(rawJson['image'], 'LiveCompactResponse.image'),
-        );
+  ResolvedImageOptions? get image =>
+      ResolvedImageOptions.tryParse(rawJson['image']);
 
   /// Whether image settings were reported.
   bool get hasImage => rawJson.containsKey('image');
@@ -1026,7 +1023,8 @@ const Map<String, dynamic> _snapshotFields = {
     'items': {r'$ref': '#/components/schemas/ReasoningInputTransformation'},
     'type': 'array',
   },
-  'image': {r'$ref': '#/components/schemas/ResolvedImageOptions'},
+  // Optional provider metadata is projected by ResolvedImageOptions.tryParse.
+  'image': <String, dynamic>{},
   'tool_usage': {r'$ref': '#/components/schemas/ResponseToolUsage'},
 
   'metadata': {r'$ref': '#/components/schemas/Metadata'},
@@ -1846,20 +1844,9 @@ const Map<String, dynamic> _responseSchemas = {
   // on receive, then check replay eligibility in toInputItem.
   'ComputerCallOutputStatus': {'type': 'string'},
   'ComputerCallSafetyCheckParam': {
+    // The typed parser preserves incompatible descriptive code and message values.
     'properties': {
       'id': {'type': 'string'},
-      'code': {
-        'anyOf': [
-          {'type': 'string'},
-          {'type': 'null'},
-        ],
-      },
-      'message': {
-        'anyOf': [
-          {'type': 'string'},
-          {'type': 'null'},
-        ],
-      },
     },
     'type': 'object',
     'required': ['id'],
@@ -1875,8 +1862,6 @@ const Map<String, dynamic> _responseSchemas = {
         'type': 'string',
         'enum': ['computer_screenshot'],
       },
-      'image_url': {'type': 'string'},
-      'file_id': {'type': 'string'},
     },
     'required': ['type'],
   },
@@ -1926,10 +1911,8 @@ const Map<String, dynamic> _responseSchemas = {
         'items': {r'$ref': '#/components/schemas/ComputerCallSafetyCheckParam'},
       },
       'output': {r'$ref': '#/components/schemas/ComputerScreenshotImage'},
-      'status': {
-        'type': 'string',
-        'enum': ['in_progress', 'completed', 'incomplete'],
-      },
+      // Stored results can also carry failed or a future status.
+      'status': {'type': 'string'},
     },
     'required': ['type', 'call_id', 'output'],
   },
@@ -1940,7 +1923,7 @@ const Map<String, dynamic> _responseSchemas = {
         'type': 'object',
         'properties': {
           'status': {r'$ref': '#/components/schemas/ComputerCallOutputStatus'},
-          'created_by': {'type': 'string'},
+          'created_by': <String, dynamic>{},
         },
         'required': ['id', 'status'],
       },
@@ -3647,7 +3630,7 @@ const Map<String, dynamic> _responseSchemas = {
         ],
       },
     },
-    'required': ['type', 'request_id', 'approve', 'approval_request_id'],
+    'required': ['type', 'approve', 'approval_request_id'],
   },
   'MCPApprovalResponseResource': {
     'type': 'object',
@@ -3666,7 +3649,7 @@ const Map<String, dynamic> _responseSchemas = {
         ],
       },
     },
-    'required': ['type', 'id', 'request_id', 'approve', 'approval_request_id'],
+    'required': ['type', 'id', 'approve', 'approval_request_id'],
   },
   'MCPListTools': {
     'type': 'object',
@@ -6799,10 +6782,7 @@ const Map<String, dynamic> _responseSchemas = {
     'required': ['type', 'id', 'deadline', 'reason'],
     'type': 'object',
   },
-  'ReasoningDeadlineReason': {
-    'enum': ['activated', 'turn_start', 'updated'],
-    'type': 'string',
-  },
+  'ReasoningDeadlineReason': {'type': 'string'},
   'ReplaceToolUpdateParam': {
     'additionalProperties': false,
     'properties': {
@@ -7111,13 +7091,7 @@ const Map<String, dynamic> _responseSchemas = {
         'enum': ['image_result'],
       },
     },
-    'required': [
-      'type',
-      'image_url',
-      'thumbnail_url',
-      'source_website_url',
-      'caption',
-    ],
+    'required': ['type', 'image_url', 'source_website_url'],
     'type': 'object',
   },
   'WebSearchImageSettingsParam': {
@@ -7254,16 +7228,7 @@ const Map<String, dynamic> _responseSchemas = {
     ],
     'type': 'object',
   },
-  'InputRemovalReason': {
-    'enum': [
-      'organization_mismatch',
-      'end_user_mismatch',
-      'model_mismatch',
-      'prefix_mismatch',
-      'turn_boundary',
-    ],
-    'type': 'string',
-  },
+  'InputRemovalReason': {'type': 'string'},
   'ReasoningDeadlineItemParam': {
     'properties': {
       'deadline': {'pattern': r'(Z|[+]00:00)$', 'type': 'string'},
@@ -7291,19 +7256,6 @@ const Map<String, dynamic> _responseSchemas = {
       },
     },
     'required': ['type', 'id', 'action', 'reason'],
-    'type': 'object',
-  },
-  'ResolvedImageContextCompressionEnum': {
-    'enum': ['enabled', 'disabled'],
-    'type': 'string',
-  },
-  'ResolvedImageOptions': {
-    'properties': {
-      'context_compression': {
-        r'$ref': '#/components/schemas/ResolvedImageContextCompressionEnum',
-      },
-    },
-    'required': ['context_compression'],
     'type': 'object',
   },
   'ResponseToolUsage': {

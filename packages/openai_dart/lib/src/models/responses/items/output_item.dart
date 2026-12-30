@@ -162,7 +162,7 @@ final class ComputerResultOutputItem extends OutputItem {
   ComputerCallOutputInputItem toInputItem() => result.toInputItem();
 
   @override
-  Map<String, dynamic> toJson() => result.toJson();
+  Map<String, dynamic> toJson() => responsesWireJson(this, result.toJson);
 
   @override
   String toString() => 'ComputerResultOutputItem([redacted])';

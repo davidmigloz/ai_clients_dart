@@ -927,6 +927,9 @@ class ComputerCallOutputResourceItem extends Item {
       'computer_screenshot',
       'ComputerCallOutputResourceItem.output',
     );
+    final agent = json['agent'];
+    final validAgent =
+        agent is Map<String, dynamic> && agent['agent_name'] is String;
     return ComputerCallOutputResourceItem(
       id: requireJsonString(json['id'], 'ComputerCallOutputResourceItem.id'),
       callId: requireJsonString(
@@ -934,9 +937,7 @@ class ComputerCallOutputResourceItem extends Item {
         'ComputerCallOutputResourceItem.call_id',
       ),
       output: ComputerScreenshotOutputContent.fromJson(output),
-      agent: json['agent'] == null
-          ? null
-          : AgentTag.fromJson(json['agent'] as Map<String, dynamic>),
+      agent: validAgent ? AgentTag.fromJson(agent) : null,
       status: ComputerCallOutputStatus.fromJson(
         requireJsonString(
           json['status'],
@@ -970,8 +971,8 @@ class ComputerCallOutputResourceItem extends Item {
                   ComputerCallOutputStatus.fromJson(e.value as String) ==
                       ComputerCallOutputStatus.unknown) ||
               (e.key == 'created_by' && e.value is! String) ||
-              ((e.key == 'acknowledged_safety_checks' || e.key == 'agent') &&
-                  e.value == null))
+              (e.key == 'agent' && (!validAgent || agent.length > 1)) ||
+              ((e.key == 'acknowledged_safety_checks') && e.value == null))
             e.key: e.value,
       }),
     );
@@ -1020,7 +1021,12 @@ class ComputerCallOutputResourceItem extends Item {
     'status': status == ComputerCallOutputStatus.unknown
         ? additionalProperties['status'] ?? status.toJson()
         : status.toJson(),
-    if (agent != null) 'agent': agent!.toJson(),
+    if (agent != null)
+      'agent': {
+        if (additionalProperties['agent'] case final Map<String, dynamic> raw)
+          ...raw,
+        ...agent!.toJson(),
+      },
     if (acknowledgedSafetyChecks != null)
       'acknowledged_safety_checks': acknowledgedSafetyChecks!
           .map((e) => e.toJson())

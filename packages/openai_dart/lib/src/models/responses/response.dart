@@ -369,11 +369,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
       serviceTier: json['service_tier'] is String
           ? ServiceTier.fromJson(json['service_tier'] as String)
           : null,
-      image: json['image'] == null
-          ? null
-          : ResolvedImageOptions.fromJson(
-              requireJsonObject(json['image'], 'Response.image'),
-            ),
+      image: ResolvedImageOptions.tryParse(json['image']),
       metadata: metadata is Map && metadata.values.every((v) => v is String)
           ? Map<String, String>.unmodifiable(metadata)
           : null,
