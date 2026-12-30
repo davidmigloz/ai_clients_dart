@@ -77,6 +77,7 @@ use the examples at the matching release tag.
 
 ### Tools and multimodal
 
+- Typed decoding of all six client-side memory tool commands
 - Async custom tools with running results, wait calls and late output
 - Custom tool calling with strict schemas, tool choice controls and inline changes (beta)
 - Mid-conversation tool changes: add or remove tools between turns with `tool_addition`/`tool_removal` blocks while preserving the prompt cache (beta)
@@ -508,6 +509,10 @@ final response = await client.messages.create(
   ),
 );
 ```
+
+For `MemoryTool()`, decode a completed call with `MemoryCommand.fromJson(call.input)`.
+Your application supplies storage and enforces access. Treat paths as untrusted
+and reject unknown commands. See the [offline memory example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/memory_command_example.dart).
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart)
 
@@ -2393,6 +2398,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`auto_resume_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/auto_resume_example.dart) | Bound automatic continuations and inspect joined usage (beta) |
 | [`structured_output_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart) | Typed JSON output with buffered or streamed responses |
 | [`tool_calling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart) | Tool calling with schemas |
+| [`memory_command_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/memory_command_example.dart) | Decode a client-side memory command offline |
 | [`async_tools_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/async_tools_example.dart) | Offline running, wait and completed tool results |
 | [`message_tool_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_tool_runner_example.dart) | Bounded typed custom tool loop with optional streaming and threads |
 | [`message_toolset_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_toolset_runner_example.dart) | Typed browser actions with a stub executor |
