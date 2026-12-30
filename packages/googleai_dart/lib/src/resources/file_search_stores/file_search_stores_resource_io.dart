@@ -5,6 +5,7 @@ import 'dart:io' as io;
 import 'package:http/http.dart' as http;
 
 import '../../auth/auth_provider.dart';
+import '../../client/buffered_request.dart';
 import '../../client/config.dart';
 import '../../errors/exceptions.dart';
 import '../../models/corpus/document.dart';
@@ -15,6 +16,7 @@ import '../../models/files/import_file_response.dart';
 import '../../models/files/list_file_search_stores_response.dart';
 import '../../models/files/upload_to_file_search_store_request.dart';
 import '../../models/files/upload_to_file_search_store_response.dart';
+import '../../utils/request_id.dart';
 import '../base_resource.dart';
 
 /// Resource for the FileSearchStores API (IO implementation).
@@ -333,8 +335,12 @@ class FileSearchStoresResource extends ResourceBase {
       ..headers.addAll(initiationHeaders)
       ..body = jsonEncode(requestBody);
 
-    final initiationResponse = await httpClient.send(initiationRequest);
-    final initResponse = await http.Response.fromStream(initiationResponse);
+    final initResponse = await sendBuffered(
+      httpClient,
+      initiationRequest,
+      timeout: config.timeout,
+      correlationId: generateRequestId(),
+    );
 
     if (initResponse.statusCode >= 400) {
       throw _mapHttpErrorForStreaming(initResponse);
@@ -362,15 +368,25 @@ class FileSearchStoresResource extends ResourceBase {
           ..contentLength = contentLength;
 
     // Stream the data
-    dataStream.listen(
+    final upload = dataStream.listen(
       uploadRequest.sink.add,
       onError: uploadRequest.sink.addError,
       onDone: uploadRequest.sink.close,
       cancelOnError: true,
     );
 
-    final uploadResponse = await httpClient.send(uploadRequest);
-    final finalResponse = await http.Response.fromStream(uploadResponse);
+    final http.Response finalResponse;
+    try {
+      finalResponse = await sendBuffered(
+        httpClient,
+        uploadRequest,
+        timeout: config.timeout,
+        correlationId: generateRequestId(),
+      );
+    } finally {
+      upload.cancel().ignore();
+      uploadRequest.sink.close().ignore();
+    }
 
     if (finalResponse.statusCode >= 400) {
       throw _mapHttpErrorForStreaming(finalResponse);

@@ -108,6 +108,13 @@ Future<void> main() async {
 
 Use `GoogleAIClient.fromEnvironment()` for the default `GOOGLE_GENAI_API_KEY` workflow. Switch to `GoogleAIConfig.googleAI(...)` or `GoogleAIConfig.vertexAI(...)` when you need alternate auth placement, custom headers, or Vertex-specific project routing.
 
+`GoogleAIConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`. Streaming requests time out during
+startup or when no bytes arrive for the configured interval. Each non-empty
+chunk resets the idle timer. Pausing the subscription suspends that timer.
+Automatic continuation retains one overall deadline across all hops.
+
 `apiVersion` selects the client-wide API version. Pass
 `interactionsApiVersion: ApiVersion.v1` to opt into stable Interactions on
 the Gemini Developer API while using the existing client-wide configuration
