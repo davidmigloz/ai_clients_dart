@@ -65,6 +65,9 @@ class RetryWrapper {
   /// Server wait limit for 429 responses and delay cap for 5xx responses.
   static const _serverRetryAfterMultiplier = 2;
 
+  // Longer browser timers may fire immediately due to signed 32-bit overflow.
+  static const _maxTimerDelay = Duration(milliseconds: 0x7fffffff);
+
   /// Executes an HTTP request with retry logic.
   ///
   /// The [execute] function performs the actual HTTP transport.
@@ -106,6 +109,7 @@ class RetryWrapper {
           final effectiveDelay = delay < config.retryPolicy.initialDelay
               ? config.retryPolicy.initialDelay
               : delay;
+          if (effectiveDelay > _maxTimerDelay) return response;
           await _delayWithAbortCheck(
             effectiveDelay,
             abortTrigger,
@@ -234,7 +238,10 @@ class RetryWrapper {
   Duration _computeJitteredDelay(Duration delay) {
     final jitterFactor = config.retryPolicy.jitter;
     final baseMs = delay.inMilliseconds;
-    final maxMs = config.retryPolicy.maxDelay.inMilliseconds;
+    final maxMs = min(
+      config.retryPolicy.maxDelay.inMilliseconds,
+      _maxTimerDelay.inMilliseconds,
+    );
 
     // If the base delay is already at or above the max, don't add jitter.
     // This preserves server-provided Retry-After values that may exceed

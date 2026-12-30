@@ -76,8 +76,30 @@ mixin StreamingResource on ResourceBase {
       streamedResponse = await httpClient.send(request);
 
       if (streamedResponse.statusCode >= 300) {
-        final response = await http.Response.fromStream(streamedResponse);
-        throw mapHttpError(response);
+        final fallback = rateLimitHeaders(streamedResponse);
+        if (fallback == null) {
+          throw mapHttpError(await http.Response.fromStream(streamedResponse));
+        }
+        final List<int> bytes;
+        try {
+          bytes = await http.ByteStream(
+            streamedResponse.stream.timeout(config.timeout),
+          ).toBytes();
+        } on http.RequestAbortedException {
+          rethrow;
+        } on AbortedException {
+          rethrow;
+        } catch (_) {
+          throw mapHttpError(fallback);
+        }
+        throw mapHttpError(
+          http.Response.bytes(
+            bytes,
+            streamedResponse.statusCode,
+            headers: streamedResponse.headers,
+            request: streamedResponse.request,
+          ),
+        );
       }
     } catch (e, trace) {
       _logStreamError(e, requestId);
@@ -173,6 +195,7 @@ mixin StreamingResource on ResourceBase {
     late StreamController<T> controller;
     var stopped = false;
     Timer? timer;
+    http.Response? rateLimit;
     final idle = Stopwatch();
     var requestId = generateRequestId();
 
@@ -194,6 +217,17 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void transportFailure(Object error, [StackTrace? trace]) {
+      final fallback = rateLimit;
+      if (fallback != null &&
+          error is! http.RequestAbortedException &&
+          error is! AbortedException) {
+        finish(mapHttpError(fallback), trace);
+      } else {
+        finish(error, trace);
+      }
+    }
+
     void resetTimeout() {
       timer?.cancel();
       if (stopped || controller.isPaused) return;
@@ -201,7 +235,7 @@ mixin StreamingResource on ResourceBase {
         ..reset()
         ..start();
       timer = Timer(config.timeout, () {
-        finish(
+        transportFailure(
           TimeoutException(
             message: 'Timed out waiting for stream data',
             timeout: config.timeout,
@@ -247,10 +281,11 @@ mixin StreamingResource on ResourceBase {
           return chunk;
         });
         if (response.statusCode >= 300) {
+          rateLimit = rateLimitHeaders(response);
           final errorBytes = <int>[];
           subscription = bytes.listen(
             errorBytes.addAll,
-            onError: finish,
+            onError: transportFailure,
             onDone: () {
               if (stopped) return;
               try {
@@ -290,7 +325,7 @@ mixin StreamingResource on ResourceBase {
       } catch (error, trace) {
         if (!stopped) {
           _logStreamError(error, requestId);
-          finish(error, trace);
+          transportFailure(error, trace);
         }
       }
     }

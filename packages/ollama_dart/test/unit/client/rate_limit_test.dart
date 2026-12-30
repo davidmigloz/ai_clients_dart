@@ -144,6 +144,117 @@ void main() {
     });
   }
 
+  for (final stream in [false, true]) {
+    for (final mode in ['error', 'timeout', 'abort']) {
+      test('429 body $mode with streaming=$stream', () async {
+        var attempts = 0;
+        final stop = Completer<void>();
+        final canceled = Completer<void>();
+        final body = StreamController<List<int>>(
+          onListen: () {
+            if (mode == 'abort') stop.complete();
+          },
+          onCancel: canceled.complete,
+        );
+        addTearDown(body.close);
+        body.add('{"error":"partial"}'.codeUnits);
+        if (mode == 'error') body.addError(http.ClientException('broken'));
+        final client = OllamaClient(
+          config: const OllamaConfig(
+            timeout: Duration(milliseconds: 150),
+            retryPolicy: RetryPolicy(
+              maxRetries: 1,
+              initialDelay: Duration(milliseconds: 1),
+              maxDelay: Duration(milliseconds: 10),
+            ),
+          ),
+          httpClient: MockClient.streaming((request, bytes) async {
+            attempts++;
+            if (attempts > 1) throw StateError('unexpected retry');
+            return http.StreamedResponse(
+              body.stream,
+              429,
+              headers: {'retry-after': '3600'},
+            );
+          }),
+        );
+        addTearDown(client.close);
+        final before = DateTime.now();
+        final result = stream
+            ? client.chat
+                  .createStream(request: chat, abortTrigger: stop.future)
+                  .drain<void>()
+            : client.balance.get(abortTrigger: stop.future);
+        await expectLater(
+          result,
+          throwsA(
+            mode == 'abort'
+                ? isA<AbortedException>()
+                : isA<RateLimitException>()
+                      .having(
+                        (e) => e.message,
+                        'message',
+                        isNot(contains('partial')),
+                      )
+                      .having(
+                        (e) => e.retryAfter,
+                        'deadline',
+                        predicate<DateTime>(
+                          (v) =>
+                              !v.isBefore(before.add(const Duration(hours: 1))),
+                        ),
+                      ),
+          ),
+        );
+        expect(attempts, 1);
+        await canceled.future.timeout(const Duration(seconds: 2));
+      });
+    }
+  }
+
+  test(
+    'decline 429 beyond the portable timer range even with a large budget',
+    () async {
+      var attempts = 0;
+      final client = OllamaClient(
+        config: const OllamaConfig(
+          retryPolicy: RetryPolicy(maxRetries: 1, maxDelay: Duration(days: 15)),
+        ),
+        httpClient: MockClient((req) async {
+          attempts++;
+          return http.Response('', 429, headers: {'retry-after': '2160000'});
+        }),
+      );
+      addTearDown(client.close);
+      final before = DateTime.now();
+      await expectLater(
+        runZoned(
+          () => client.balance.get(),
+          zoneSpecification: ZoneSpecification(
+            createTimer: (self, parent, zone, duration, callback) =>
+                parent.createTimer(
+                  zone,
+                  duration.inMilliseconds > 0x7fffffff
+                      ? Duration.zero
+                      : duration,
+                  callback,
+                ),
+          ),
+        ),
+        throwsA(
+          isA<RateLimitException>().having(
+            (e) => e.retryAfter,
+            'deadline',
+            predicate<DateTime>(
+              (v) => !v.isBefore(before.add(const Duration(days: 25))),
+            ),
+          ),
+        ),
+      );
+      expect(attempts, 1);
+    },
+  );
+
   test('legacy buffered ISO timestamp remains readable', () async {
     final client = OllamaClient(
       config: const OllamaConfig(retryPolicy: RetryPolicy(maxRetries: 0)),
