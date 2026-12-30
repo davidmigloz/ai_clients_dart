@@ -181,3 +181,8 @@ can retry the body on HTTP 429 unless you set `RetryPolicy(maxRetries: 0)`.
 Inspect
 `message.usage.fallbackCredit?.status` after `finalMessage()`. Never log
 a token or run tools from a refused response.
+
+When using `createThread`, select `mcp-client-2026-11-21` from the start
+if later messages may include MCP images. A continuation cannot add that
+beta. On `ValidationException`, start a new thread with the full history
+and compatible flags if the caller permits replay. Never mix MCP versions.
