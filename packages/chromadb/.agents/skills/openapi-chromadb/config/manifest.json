@@ -71,6 +71,16 @@
     }
   },
   "coverage": {
+    "evidence": {
+      "main": {
+        "global_methods": {
+          "heartbeat": "ChromaClient.health.heartbeat",
+          "reset": "ChromaClient.health.reset",
+          "get_user_identity": "ChromaClient.auth.identity",
+          "get_version": "ChromaClient.health.version"
+        }
+      }
+    },
     "excluded_paths": [],
     "excluded_tags": [],
     "priority_resources": [

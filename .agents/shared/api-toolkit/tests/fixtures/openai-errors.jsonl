@@ -807,6 +807,4 @@
 ["WorkflowParam", "lib/src/models/chatkit/chatkit_request.dart", ["Missing fromJson implementation"]]
 ["WorkflowTracingParam", "lib/src/models/chatkit/chatkit_request.dart", ["Missing fromJson implementation"]]
 ["complexity", "lib/src/models/images/image_common.dart", ["Enum fallback value ('unknown' or 'unspecified') not found"]]
-["projects", null, ["No matching resource file"]]
 ["svg", "lib/src/models/images/svg_options.dart", ["Property 'model' is required in spec but nullable in Dart"]]
-["webhook_endpoints", null, ["No matching resource file"]]

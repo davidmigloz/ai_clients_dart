@@ -22,6 +22,7 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 from . import config as toolkit_config
+from . import evidence
 from .tokens import count_tokens, format_token_count
 from .config import (
     AuthConfig,
@@ -624,10 +625,8 @@ def _compare_websocket(old_spec: dict[str, Any], new_spec: dict[str, Any]) -> di
     }
 
 
-def _coverage_gaps(config: ToolkitConfig, spec: dict[str, Any], *, resource_filter: set[str] | None = None) -> list[dict[str, Any]]:
+def _coverage_gaps(config, spec, spec_name, *, resource_filter=None):
     resources_dir = config.package_root / config.package.resources_dir
-    if not resources_dir.exists():
-        return [{"resource": "*", "reason": f"Missing resources directory: {config.package.resources_dir}"}]
 
     excluded_paths = config.manifest.coverage.get("excluded_paths", [])
     excluded_tags = set(config.manifest.coverage.get("excluded_tags", []))
@@ -657,13 +656,26 @@ def _coverage_gaps(config: ToolkitConfig, spec: dict[str, Any], *, resource_filt
             expected_resources[resource].append({"method": method.upper(), "path": path})
 
     implemented = {_normalize_coverage_resource_name(path.stem) for path in resources_dir.glob("**/*_resource.dart")}
-    gaps = []
+    operations = {
+        f"{item['method']} {item['path']}": resource
+        for resource, endpoints in expected_resources.items()
+        for item in endpoints
+    }
+    mapped, gaps = evidence.operation_checks(config, spec_name, operations, resource_filter)
+    if not resources_dir.exists() and (operations.keys() - mapped.keys()):
+        gaps.append({"resource": "*", "reason": f"Missing resources directory: {config.package.resources_dir}"})
     for resource, endpoints in sorted(expected_resources.items()):
+        endpoints = [item for item in endpoints if f"{item['method']} {item['path']}" not in mapped]
+        if not endpoints:
+            continue
         implemented_name = resource_aliases.get(resource, resource)
         alternatives = {implemented_name, implemented_name.rstrip("s"), f"{implemented_name}s"}
         if not alternatives & implemented:
             gaps.append({"resource": resource, "reason": "No matching resource file", "endpoints": endpoints})
-    return gaps
+    return gaps, {
+        "method_routes": mapped,
+        "filename_only": sorted(operations.keys() - mapped.keys()),
+    }
 
 
 def _resource_name_for_path(path: str) -> str:
@@ -1834,6 +1846,24 @@ def _sealed_parents_to_verify(selected: list[ManifestEntry], entries_for_spec: l
     return list(parents.values())
 
 
+def _schema_inventory(payload, entries):
+    """Report unbound names separately from transitively referenced components."""
+    schemas = payload.get("components", {}).get("schemas", {})
+    bound = {entry.schema_name for entry in entries} & schemas.keys()
+    pending = list(bound)
+    reachable = set(bound)
+    while pending:
+        for name in _iter_schema_refs(schemas[pending.pop()]):
+            if name in schemas and name not in reachable:
+                pending.append(name)
+                reachable.add(name)
+    return {
+        "bound_count": len(bound),
+        "nested_only": sorted(reachable - bound),
+        "unmapped": sorted(schemas.keys() - reachable),
+    }
+
+
 def _implementation_coverage_summary(entries_for_spec: list[ManifestEntry], selected: list[ManifestEntry]) -> dict[str, Any]:
     all_skipped_keys = sorted(entry.key for entry in entries_for_spec if entry.kind == "skip")
     acknowledged_keys = sorted(
@@ -1845,7 +1875,7 @@ def _implementation_coverage_summary(entries_for_spec: list[ManifestEntry], sele
         if entry.kind == "skip" and "acknowledged" not in entry.tags
     )
     return {
-        "partial_coverage": bool(unacknowledged_keys),
+        "partial_coverage": bool(all_skipped_keys),
         "manifest_entry_count": len(entries_for_spec),
         "selected_entry_count": len(selected),
         "skipped_entry_count": len(all_skipped_keys),
@@ -1883,7 +1913,14 @@ def _verify_implementation(
     issues = list(selection_issues)
     entries_for_spec = _entries_for_spec(config, spec_name)
     coverage_summary = _implementation_coverage_summary(entries_for_spec, selected)
-    if scope == "all" and coverage_summary["partial_coverage"]:
+    skip_evidence, skip_issues = evidence.alternative_checks(
+        config, spec_name, spec_payload, entries_for_spec if scope == "all" else selected, scope == "all",
+    )
+    if scope == "all" and config.manifest.surface == "openapi":
+        coverage_summary["schema_inventory"] = _schema_inventory(spec_payload, entries_for_spec)
+    coverage_summary.update(skip_evidence)
+    issues.extend(skip_issues)
+    if scope == "all" and coverage_summary["unacknowledged_skip_count"]:
         issues.append(
             _type_issue(
                 "warning",
@@ -1891,6 +1928,10 @@ def _verify_implementation(
                 f"Strict implementation verification is partial because {coverage_summary['unacknowledged_skip_count']} manifest entries are marked as kind='skip' (unacknowledged); {coverage_summary['acknowledged_skip_count']} additional skips are acknowledged",
             )
         )
+    field_evidence, field_issues = evidence.field_checks(
+        config, spec_name, entries_for_spec if scope == "all" else selected, scope == "all",
+    )
+    issues.extend(field_issues)
     parents = _sealed_parents_to_verify(selected, entries_for_spec)
     parent_references = _sealed_parent_reference_map(entries_for_spec)
     by_parent: dict[str, list[ManifestEntry]] = defaultdict(list)
@@ -1952,10 +1993,11 @@ def _verify_implementation(
         issues.extend(_verify_sealed_parent_variant_coverage(parent, spec_payload, by_parent.get(parent.key, []), all_types=config.manifest.types))
 
     coverage_gaps = []
+    operation_evidence = {}
     endpoint_action_mismatches: list[dict[str, Any]] = []
     if config.manifest.surface == "openapi" and scope in {"changed", "all"}:
         resource_filter = _changed_openapi_resources(diff) if scope == "changed" else None
-        coverage_gaps = _coverage_gaps(config, spec_payload, resource_filter=resource_filter)
+        coverage_gaps, operation_evidence = _coverage_gaps(config, spec_payload, spec_name, resource_filter=resource_filter)
         for gap in coverage_gaps:
             issues.append(_type_issue("error", gap["resource"], gap["reason"]))
         endpoint_action_mismatches = _endpoint_action_issues(config, spec_payload, resource_filter=resource_filter)
@@ -1971,6 +2013,8 @@ def _verify_implementation(
         "scope": scope,
         "selected_types": [entry.key for entry in selected],
         "enum_discovery": enum_discovery,
+        "field_evidence": field_evidence,
+        "operation_evidence": operation_evidence,
         "coverage_gaps": coverage_gaps,
         "endpoint_action_mismatches": endpoint_action_mismatches,
         "coverage_summary": coverage_summary,
@@ -3139,7 +3183,7 @@ def _resolve_schema_alias_match(
     manifest_matches = _lookup_entries(config, alias_target, spec_name)
     if len(manifest_matches) == 1:
         entry = manifest_matches[0]
-        return "matched", entry, entry.dart_class, config.resolve_package_path(entry.file), "schema_alias"
+        return "matched", entry, entry.dart_class, config.resolve_package_path(entry.file) if entry.file else None, "schema_alias"
     if len(manifest_matches) > 1:
         return "ambiguous", None, None, None, "schema_alias"
     class_matches = _resolve_audit_class_matches(class_index, alias_target)
@@ -3348,6 +3392,14 @@ def _python_member_map(node: ast.ClassDef, member_map_name: str | None) -> dict[
                 for key, value in zip(item.value.keys, item.value.values):
                     key_name = _python_name_from_expr(key)
                     value_name = _python_name_from_expr(value)
+                    # Lazy client maps use (module path, class name). Keep the
+                    # module so unrelated SDKs with the same class cannot win.
+                    if isinstance(value, ast.Tuple) and len(value.elts) == 2 and all(
+                        isinstance(part, ast.Constant) and isinstance(part.value, str)
+                        and all(name.isidentifier() for name in part.value.split("."))
+                        for part in value.elts
+                    ):
+                        value_name = ".".join(part.value for part in value.elts)
                     if key_name:
                         mapping[key_name] = value_name
                 return mapping
@@ -3509,12 +3561,28 @@ def _python_methods_for_class(
 ) -> tuple[set[str], str | None]:
     if not class_name:
         return set(), "Reference class could not be inferred"
+    module, _, class_name = class_name.rpartition(".")
     paths = class_index.get(class_name, [])
+    if module:
+        suffix = tuple(module.split("."))
+        paths = [path for path in paths if path.with_suffix("").parts[-len(suffix):] == suffix]
     if not paths:
         return set(), f"Reference class '{class_name}' was not found"
     if len(paths) > 1:
         return set(), f"Reference class '{class_name}' is ambiguous across multiple files"
-    methods = _python_public_methods_from_class(_python_top_level_classes(paths[0])[class_name])
+    path = paths[0]
+    node = _python_top_level_classes(path)[class_name]
+    methods = _python_public_methods_from_class(node)
+    # Generated wrapper classes can inherit the API from a sibling module.
+    # Only follow direct, explicit local imports in the indexed source tree.
+    bases = {base.id for base in node.bases if isinstance(base, ast.Name)}
+    for statement in _python_module(path).body:
+        if not isinstance(statement, ast.ImportFrom) or statement.level != 1 or not statement.module:
+            continue
+        source = path.parent.joinpath(*statement.module.split(".")).with_suffix(".py")
+        for alias in statement.names:
+            if (alias.asname or alias.name) in bases and source in class_index.get(alias.name, []):
+                methods.update(_python_public_methods_from_class(_python_top_level_classes(source)[alias.name]))
     return {_normalize_reference_method(method) for method in methods}, None
 
 
@@ -3573,7 +3641,7 @@ def _reference_resources_from_client_members(
         methods, error = _python_methods_for_class(class_index, class_name)
         if error:
             issues.append(_audit_issue("reference", "warning", resource_name, error))
-        resources[resource_name] = methods
+        resources.setdefault(resource_name, set()).update(methods)
     return resources, issues
 
 
@@ -3845,7 +3913,7 @@ def _run_schema_audit(
             status = "matched"
             source = "manifest"
             class_name = manifest_entry.dart_class
-            file_path = config.resolve_package_path(manifest_entry.file)
+            file_path = config.resolve_package_path(manifest_entry.file) if manifest_entry.file else None
             manifest_key = manifest_entry.key
         elif schema_name in audit.schema_aliases:
             status, alias_entry, class_name, file_path, source = _resolve_schema_alias_match(
@@ -3854,12 +3922,16 @@ def _run_schema_audit(
             if alias_entry is not None:
                 manifest_key = alias_entry.key
                 class_name = alias_entry.dart_class
-                file_path = config.resolve_package_path(alias_entry.file)
+                file_path = config.resolve_package_path(alias_entry.file) if alias_entry.file else None
         else:
             status, class_name, file_path, source = _heuristic_schema_match(schema_name, class_index)
 
+        kind = config.manifest.types[manifest_key].kind if manifest_key else None
+        if status == "matched" and not (file_path and file_path.is_file() and class_name):
+            status = "unmatched"
         item = {
             "schema_name": schema_name,
+            "manifest_kind": kind,
             "status": status,
             "source": source,
             "manifest_key": manifest_key,
@@ -3930,6 +4002,7 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
         dart_client_methods = _dart_client_method_inventory(config)
         dart_types = set(_dart_class_index(config))
 
+        method_evidence = {}
         missing_resources: list[str] = []
         missing_methods: list[dict[str, Any]] = []
         if mode == "grouped":
@@ -3950,9 +4023,11 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
                             f"Dart resource is missing reference methods: {', '.join(gaps)}",
                         )
                     )
-        else:
+        elif mode == "global":
             global_methods = reference_resources if isinstance(reference_resources, set) else set()
-            gaps = sorted(global_methods - dart_client_methods)
+            method_evidence, gaps = evidence.global_checks(config, spec_name, global_methods, dart_client_methods)
+            for stale in method_evidence["stale"]:
+                issues.append(_audit_issue("reference", "warning", stale, "Stale global method mapping"))
             if gaps:
                 missing_methods.append({"resource": "*", "methods": gaps})
                 issues.append(
@@ -3981,7 +4056,11 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
             "ref": reference.ref,
             "mode": mode,
             "reference_resource_count": len(reference_resources) if isinstance(reference_resources, dict) else 0,
-            "reference_method_count": len(reference_resources) if isinstance(reference_resources, set) else 0,
+            "reference_method_count": (len(reference_resources) if isinstance(reference_resources, set)
+                                       else sum(map(len, reference_resources.values()))),
+            "method_evidence": method_evidence,
+            "missing_method_count": sum(len(item["methods"]) for item in missing_methods),
+            "warning_count": sum(item["level"] == "warning" for item in issues),
             "reference_type_count": len(reference_types),
             "dart_resource_count": len(dart_resources),
             "dart_type_count": len(dart_types),
@@ -5787,6 +5866,8 @@ def command_review(args: Any) -> tuple[int, dict[str, Any]]:
         "diff": diff,
         "changed_types": changed_names,
         "missing_manifest_entries": missing_manifest,
+        "field_evidence": verify_payload["field_evidence"],
+        "operation_evidence": verify_payload["operation_evidence"],
         "coverage_gaps": coverage_gaps,
         "issues": issues,
         "actions": actions,

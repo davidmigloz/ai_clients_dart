@@ -116,6 +116,349 @@
     }
   },
   "coverage": {
+    "evidence": {
+      "main": {
+        "alternatives": {
+          "Connector": {
+            "category": "opaque",
+            "file": "lib/src/models/connectors/connector.dart",
+            "schemas": [
+              "ClientCapabilities",
+              "ClientTasksCapability",
+              "ClientTasksRequestsCapability",
+              "CompletionsCapability",
+              "ElicitationCapability",
+              "FormElicitationCapability",
+              "LoggingCapability",
+              "MCPPrompt",
+              "MCPResource",
+              "MCPServerAuthenticationRequirement",
+              "MCPServerCard",
+              "MCPServerCardMeta",
+              "MCPServerCardTool",
+              "MCPServerRemote",
+              "MCPServerRemoteHeader",
+              "MCPServerRepository",
+              "MCPSupportedLanguage",
+              "MCPUIToolMeta",
+              "PromptArgument",
+              "PromptsCapability",
+              "ResourcesCapability",
+              "RootsCapability",
+              "SamplingCapability",
+              "SamplingContextCapability",
+              "SamplingToolsCapability",
+              "ServerCapabilities",
+              "ServerLocale",
+              "ServerTasksCapability",
+              "ServerTasksRequestsCapability",
+              "TasksCallCapability",
+              "TasksCancelCapability",
+              "TasksCreateElicitationCapability",
+              "TasksCreateMessageCapability",
+              "TasksElicitationCapability",
+              "TasksListCapability",
+              "TasksSamplingCapability",
+              "TasksToolsCapability",
+              "ToolType",
+              "ToolsCapability",
+              "TurbineMeta",
+              "TurbineToolLocale",
+              "TurbineToolMeta",
+              "UrlElicitationCapability"
+            ],
+            "read": [
+              "server_card"
+            ],
+            "write": [
+              "server_card"
+            ],
+            "fixture": {
+              "file": "test/unit/models/connectors/connectors_models_test.dart",
+              "anchor": "server_card"
+            },
+            "sha256": "ce551d72500f164fb26d2af6c090de1d50b964c2c5ef709ee420f8364d8dd193"
+          },
+          "ToolExecutionConfiguration": {
+            "category": "inline",
+            "file": "lib/src/models/connectors/tool_execution_configuration.dart",
+            "schemas": [
+              "LogicalExpression",
+              "ToolProperties"
+            ],
+            "read": [
+              "requires_confirmation",
+              "skip_confirmation"
+            ],
+            "write": [
+              "requires_confirmation",
+              "skip_confirmation"
+            ],
+            "fixture": {
+              "file": "test/unit/models/connectors/connectors_models_test.dart",
+              "anchor": "requires_confirmation"
+            },
+            "sha256": "65523a2077f751b1aa96c71619bd09b07bed8f462fa4d32b920db3b104432915"
+          },
+          "McpConnectorTool": {
+            "category": "opaque",
+            "file": "lib/src/models/connectors/mcp_connector_tool.dart",
+            "schemas": [
+              "MCPToolMeta"
+            ],
+            "read": [
+              "_meta"
+            ],
+            "write": [
+              "_meta"
+            ],
+            "fixture": {
+              "file": "test/unit/resources/connectors/connectors_alignment_test.dart",
+              "anchor": "_meta"
+            },
+            "sha256": "cd6a81d8fe12ef2e1f63a9eb9a7e53e5d8b1da677bd48cb65ac1d7634c794f12"
+          },
+          "FeedResult": {
+            "category": "generic",
+            "file": "lib/src/models/observability/feed_result.dart",
+            "schemas": [
+              "FeedResultGetLog",
+              "FeedResultGetPipelineResult",
+              "FeedResultGetSpan",
+              "FeedResultGetSpanEvaluation",
+              "FeedResultGetTrace"
+            ],
+            "read": [
+              "cursor",
+              "next",
+              "results"
+            ],
+            "write": [
+              "cursor",
+              "next",
+              "results"
+            ],
+            "exception": "Only the common page envelope is checked here. Each resource supplies its own item codec. No single fixture exercises all type arguments.",
+            "sha256": "c0b282fc8363b9cf9a9f567304d9a92b2dcce60d1a121ae58066dc41a6c0479c"
+          },
+          "PaginatedResult": {
+            "category": "generic",
+            "file": "lib/src/models/observability/paginated_result.dart",
+            "schemas": [
+              "PaginatedResultDatasetImportTask",
+              "PaginatedResultDatasetPreview",
+              "PaginatedResultDatasetRecord",
+              "PaginatedResultEvaluationRunRecordV2Response",
+              "PaginatedResultEvaluationRunV2Response",
+              "PaginatedResultEvaluationRunV2WithRefsResponse",
+              "PaginatedResultEvaluationV2",
+              "PaginatedResultOptimization",
+              "PaginatedResultOptimizationTrialWithObservations",
+              "PaginatedResultPipeline",
+              "PaginatedResultProject",
+              "PaginatedResultScorerSummary"
+            ],
+            "read": [
+              "count",
+              "previous",
+              "next",
+              "results"
+            ],
+            "write": [
+              "count",
+              "previous",
+              "next",
+              "results"
+            ],
+            "exception": "Only the common page envelope is checked here. Each resource supplies its own item codec. No single fixture exercises all type arguments.",
+            "sha256": "467500581180122bff66e615e304555c45dbcc776df0724e20f746e89aa4ce6d"
+          },
+          "BillingBudgetWindow": {
+            "category": "shared",
+            "file": "lib/src/models/billing/spending_limits.dart",
+            "schemas": [
+              "BudgetWindowJSON"
+            ],
+            "read": [
+              "amount",
+              "counts_for",
+              "included",
+              "name",
+              "resets_at",
+              "usage_percentage",
+              "used"
+            ],
+            "write": [
+              "amount",
+              "counts_for",
+              "included",
+              "name",
+              "resets_at",
+              "usage_percentage",
+              "used"
+            ],
+            "fixture": {
+              "file": "test/unit/client/contract_refresh_test.dart",
+              "anchor": "SeatBudget.fromJson(seat).toJson()"
+            },
+            "sha256": "6aa2312551ea9ea3b45fbd15acd1c3b22238604e07b17509a12927e8e81312e6"
+          },
+          "CreateAdminLimitRequest": {
+            "category": "inline",
+            "file": "lib/src/models/admin/admin_spending.dart",
+            "schemas": [
+              "LimitAnchor",
+              "LimitPeriod",
+              "LimitProduct"
+            ],
+            "read": [
+              "anchor",
+              "period",
+              "product"
+            ],
+            "write": [
+              "anchor",
+              "period",
+              "product"
+            ],
+            "fixture": {
+              "file": "test/unit/client/december_platform_test.dart",
+              "anchor": "anchor"
+            },
+            "sha256": "e7f87b57d37536eafff5d4233996f66b15fc8aa8f7f9b438469538853b15f1c8"
+          },
+          "AdminSpendingLimit": {
+            "category": "inline",
+            "file": "lib/src/models/admin/admin_spending.dart",
+            "schemas": [
+              "Currency",
+              "LimitScope"
+            ],
+            "read": [
+              "currency",
+              "scope"
+            ],
+            "write": [
+              "currency",
+              "scope"
+            ],
+            "fixture": {
+              "file": "test/unit/client/december_platform_test.dart",
+              "anchor": "currency"
+            },
+            "sha256": "589ceec185872296ba7edcfd787fa899cde91b4f5a4b944b6bc6784242df85d7"
+          },
+          "SpendingExemptionTarget": {
+            "category": "inline",
+            "file": "lib/src/models/admin/admin_spending.dart",
+            "schemas": [
+              "ExemptionTargetType"
+            ],
+            "read": [
+              "type"
+            ],
+            "write": [
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/client/december_platform_test.dart",
+              "anchor": "spending.createExemption"
+            },
+            "sha256": "b9ee8456b186a960c0a0d437b35b3045d63d9a9fa284a824ba05319228f60611"
+          },
+          "SpendingLimitTarget": {
+            "category": "inline",
+            "file": "lib/src/models/admin/admin_spending.dart",
+            "schemas": [
+              "GroupLimitKind",
+              "LimitTargetType"
+            ],
+            "read": [
+              "group_kind",
+              "type"
+            ],
+            "write": [
+              "group_kind",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/client/december_platform_test.dart",
+              "anchor": "group_kind"
+            },
+            "sha256": "4caa9641a8503dcf0e034e7dc3696b0c65c1a4638cbbba6ab79ce73d8df39f8b"
+          }
+        },
+        "resources": {"admin": []},
+        "operations": {
+          "DELETE /v1/admin/api-keys/{key_id}": "MistralAdminClient.apiKeys.delete",
+          "DELETE /v1/admin/spending-limits/exemptions/{exemption_id}": "MistralAdminClient.spending.deleteExemption",
+          "DELETE /v1/admin/spending-limits/{limit_id}": "MistralAdminClient.spending.deleteLimit",
+          "DELETE /v1/admin/user-groups/{group_uuid}": "MistralAdminClient.groups.delete",
+          "DELETE /v1/admin/user-groups/{group_uuid}/members": "MistralAdminClient.groups.removeUsers",
+          "DELETE /v1/admin/user-groups/{group_uuid}/workspaces/{workspace_uuid}": "MistralAdminClient.groups.removeWorkspace",
+          "DELETE /v1/admin/users-invite/{invite_uuid}": "MistralAdminClient.users.deleteInvite",
+          "DELETE /v1/admin/users/{user_id}": "MistralAdminClient.users.delete",
+          "DELETE /v1/admin/workspaces/{workspace_uuid}": "MistralAdminClient.workspaces.delete",
+          "DELETE /v1/admin/workspaces/{workspace_uuid}/remove-users": "MistralAdminClient.workspaces.removeUsers",
+          "GET /v1/admin/analytics/vibe/code/usage/by_organization": "MistralAdminClient.vibeAnalytics.getCodeByOrganization",
+          "GET /v1/admin/analytics/vibe/code/usage/by_workspace": "MistralAdminClient.vibeAnalytics.getCodeByWorkspace",
+          "GET /v1/admin/analytics/vibe/work/usage/by_agent_stats": "MistralAdminClient.vibeAnalytics.getWorkByAgent",
+          "GET /v1/admin/analytics/vibe/work/usage/by_time_stats": "MistralAdminClient.vibeAnalytics.getWorkByTime",
+          "GET /v1/admin/analytics/vibe/work/usage/by_user_stats": "MistralAdminClient.vibeAnalytics.getWorkByUser",
+          "GET /v1/admin/api-keys": "MistralAdminClient.apiKeys.list",
+          "GET /v1/admin/audit-logs": "MistralAdminClient.auditLogs.list",
+          "GET /v1/admin/budget/seats": "MistralAdminClient.spending.listSeatBudgets",
+          "GET /v1/admin/rate-limit": "MistralAdminClient.usage.getRateLimits",
+          "GET /v1/admin/roles": "MistralAdminClient.roles.list",
+          "GET /v1/admin/scim/sync/{run_id}": "MistralAdminClient.scim.getRun",
+          "GET /v1/admin/spend-limit": "MistralAdminClient.usage.getSpendLimits",
+          "GET /v1/admin/spending-cap": "MistralAdminClient.spending.getCap",
+          "GET /v1/admin/spending-limits": "MistralAdminClient.spending.listLimits",
+          "GET /v1/admin/spending-limits/applied": "MistralAdminClient.spending.listAppliedLimits",
+          "GET /v1/admin/spending-limits/exemptions": "MistralAdminClient.spending.listExemptions",
+          "GET /v1/admin/spending-limits/exemptions/{exemption_id}": "MistralAdminClient.spending.getExemption",
+          "GET /v1/admin/spending-limits/{limit_id}": "MistralAdminClient.spending.getLimit",
+          "GET /v1/admin/spending-limits/{limit_id}/api-keys": "MistralAdminClient.spending.listApiKeyUsage",
+          "GET /v1/admin/spending-limits/{limit_id}/spend": "MistralAdminClient.spending.getSpend",
+          "GET /v1/admin/spending-limits/{limit_id}/users": "MistralAdminClient.spending.listUserUsage",
+          "GET /v1/admin/usage": "MistralAdminClient.usage.getMonthly",
+          "GET /v1/admin/user-groups": "MistralAdminClient.groups.list",
+          "GET /v1/admin/user-groups/{group_uuid}": "MistralAdminClient.groups.get",
+          "GET /v1/admin/user-groups/{group_uuid}/members": "MistralAdminClient.groups.listUsers",
+          "GET /v1/admin/user-groups/{group_uuid}/workspaces": "MistralAdminClient.groups.listWorkspaceAssignments",
+          "GET /v1/admin/users": "MistralAdminClient.users.list",
+          "GET /v1/admin/users-invite": "MistralAdminClient.users.listInvites",
+          "GET /v1/admin/users/{user_id}": "MistralAdminClient.users.get",
+          "GET /v1/admin/users/{user_id}/workspaces": "MistralAdminClient.users.listWorkspaces",
+          "GET /v1/admin/workspaces": "MistralAdminClient.workspaces.list",
+          "GET /v1/admin/workspaces/{workspace_uuid}/users": "MistralAdminClient.workspaces.listUsers",
+          "PATCH /v1/admin/spending-limits/{limit_id}": "MistralAdminClient.spending.updateLimit",
+          "PATCH /v1/admin/user-groups/{group_uuid}": "MistralAdminClient.groups.update",
+          "PATCH /v1/admin/user-groups/{group_uuid}/organization-role": "MistralAdminClient.groups.setOrganizationRole",
+          "PATCH /v1/admin/user-groups/{group_uuid}/workspaces/{workspace_uuid}": "MistralAdminClient.groups.updateWorkspaceAssignment",
+          "PATCH /v1/admin/users/{user_id}": "MistralAdminClient.users.update",
+          "PATCH /v1/admin/workspaces/{workspace_uuid}": "MistralAdminClient.workspaces.update",
+          "PATCH /v1/admin/workspaces/{workspace_uuid}/users": "MistralAdminClient.workspaces.upsertUsers",
+          "POST /v1/admin/api-keys": "MistralAdminClient.apiKeys.create",
+          "POST /v1/admin/scim/sync": "MistralAdminClient.scim.startSync",
+          "POST /v1/admin/spend-limit": "MistralAdminClient.usage.updateSpendLimit",
+          "POST /v1/admin/spending-cap": "MistralAdminClient.spending.updateCap",
+          "POST /v1/admin/spending-limits": "MistralAdminClient.spending.createLimit",
+          "POST /v1/admin/spending-limits/exemptions": "MistralAdminClient.spending.createExemption",
+          "POST /v1/admin/usage/query": "MistralAdminClient.usage.query",
+          "POST /v1/admin/user-groups": "MistralAdminClient.groups.create",
+          "POST /v1/admin/user-groups/{group_uuid}/members": "MistralAdminClient.groups.addUsers",
+          "POST /v1/admin/user-groups/{group_uuid}/workspaces": "MistralAdminClient.groups.assignWorkspace",
+          "POST /v1/admin/users": "MistralAdminClient.users.create",
+          "POST /v1/admin/users-invite": "MistralAdminClient.users.invite",
+          "POST /v1/admin/users/single": "MistralAdminClient.users.createSingle",
+          "POST /v1/admin/users/{user_id}/deactivate": "MistralAdminClient.users.deactivate",
+          "POST /v1/admin/users/{user_id}/reactivate": "MistralAdminClient.users.reactivate",
+          "POST /v1/admin/workspaces": "MistralAdminClient.workspaces.create",
+          "POST /v1/admin/workspaces/{workspace_uuid}/add-users": "MistralAdminClient.workspaces.addUsers"
+        }
+      }
+    },
     "excluded_paths": [
       "^/v1/admin/user-groups/provision-workspace$"
     ],
@@ -128,7 +471,7 @@
       "agents"
     ],
     "notes": {
-      "admin": "Every current Admin operation is exercised by public wire fixtures. The toolkit groups paths under admin, while the client splits them across multiple resources. The deprecated group provisioning endpoint is superseded by the current group assignment route."
+      "admin": "Every current Admin operation is exercised by public wire fixtures. The admin resource requires an exact method and route mapping for each supported operation. The deprecated group provisioning endpoint is superseded by the current group assignment route."
     },
     "expected_properties": {},
     "excluded_properties": {

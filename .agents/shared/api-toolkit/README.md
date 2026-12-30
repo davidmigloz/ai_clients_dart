@@ -24,6 +24,13 @@ Commands:
 - `scaffold` - generate schema, enum, message, config, or barrel scaffolds
 - `verify` - run implementation, export, docs, README, or combined verification
 
+### Coverage evidence
+
+Use the [verification depth guide](references/evidence.md) to configure and
+interpret split resources, acknowledged alternatives, exact field keys and
+global Python method mappings. Any skip now sets implementation
+`partial_coverage`. Inspect the separate acknowledgment and evidence counts.
+
 ### Named enum verification
 
 `verify --checks implementation --scope all` also checks unchanged named string-enum schemas against uniquely matched Dart declarations, even when no manifest entry exists. Explicit manifest mappings, schema aliases and skips retain precedence; discovery never writes the manifest. The result includes `enum_discovery` with inferred checks, unmatched schemas and explicit skips. Ambiguous matches receive a warning instead of an arbitrary selection.
