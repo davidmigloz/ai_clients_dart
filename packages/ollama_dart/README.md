@@ -713,6 +713,15 @@ Keep the client open for other calls. Cancellation stops waiting locally.
 The transport may still finish and server-side changes can persist.
 See [request cancellation with a deadline](example/error_handling_example.dart).
 
+On HTTP 429, catch `RateLimitException` before `ApiException`. Its nullable
+`retryAfter` preserves the server deadline for both buffered calls and
+streams, including HTTP dates. A past deadline needs no further wait.
+Streams never retry automatically. Buffered retries can wait up to twice
+`RetryPolicy.maxDelay` for a server hint. A longer wait stops retries
+immediately. Schedule the next request at or after the deadline. For
+unrepresentable delays the deadline is null. Check the rate limit before
+resubmitting.
+
 <details>
 <summary><b>Handle local daemon failures, retries, and streaming issues</b></summary>
 
@@ -729,10 +738,12 @@ Future<void> main() async {
 
   try {
     await client.version.get();
+  } on RateLimitException catch (error) {
+    stderr.writeln('Check limits before retrying. Deadline = ${error.retryAfter}');
   } on ApiException catch (error) {
-    stderr.writeln('Ollama API error ${error.statusCode}: ${error.message}');
+    stderr.writeln('Ollama API error ${error.statusCode}');
   } on OllamaException catch (error) {
-    stderr.writeln('Ollama client error: $error');
+    stderr.writeln('Ollama client error: ${error.runtimeType}');
   } on http.ClientException {
     stderr.writeln('Check the Ollama host and network connection.');
   } on FormatException {

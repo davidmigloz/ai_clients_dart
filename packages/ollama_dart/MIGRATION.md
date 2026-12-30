@@ -49,6 +49,41 @@ An explicit Accept header in `defaultHeaders` still takes precedence.
 
 ### Diagnostics and public types
 
+Check `RateLimitException.retryAfter` for an HTTP date as well as a delay
+in seconds. Both paths return a deadline, which may already have passed.
+Invalid signed or hexadecimal delays no longer count as integer seconds.
+Previously the client could retry a 429 early after twice
+`RetryPolicy.maxDelay`. A longer server wait now raises `RateLimitException`
+immediately. Schedule a new request at or after `retryAfter`. An integer
+delay too large to represent safely also stops retries and leaves the
+deadline null. Check rate limits before resubmitting in that case.
+Cancellation now releases a pending backoff timer immediately.
+
+```dart
+// Before
+Future<void> checkBalance(OllamaClient client) async {
+  await client.balance.get();
+}
+
+// After
+Future<void> checkBalanceOrDefer(
+  OllamaClient client,
+  void Function(DateTime) deferUntil,
+) async {
+  try {
+    await client.balance.get();
+  } on RateLimitException catch (error) {
+    final deadline = error.retryAfter;
+    if (deadline == null || !deadline.isAfter(DateTime.now())) rethrow;
+    deferUntil(deadline);
+  }
+}
+```
+
+Malformed UTF-8 or an invalid content type on an HTTP error can now yield
+the corresponding `ApiException` subtype with no body details. Catch HTTP
+errors separately from malformed successful payloads (`FormatException`).
+
 A failed abort future now cancels streaming requests as well as buffered
 requests. While waiting for headers, buffered requests report
 `AbortionStage.duringRequest` and streams report `AbortionStage.duringStream`.
