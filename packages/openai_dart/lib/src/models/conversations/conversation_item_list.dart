@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import 'conversation_item.dart';
 
 /// A paginated list of conversation items.
@@ -28,6 +29,9 @@ import 'conversation_item.dart';
 /// ```
 @immutable
 class ConversationItemList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The list of items.
   final List<ConversationItem> data;
 
@@ -45,6 +49,7 @@ class ConversationItemList {
 
   /// Creates a [ConversationItemList].
   const ConversationItemList({
+    this.rawJson = const {},
     required this.data,
     this.object = 'list',
     required this.hasMore,
@@ -55,23 +60,37 @@ class ConversationItemList {
   /// Creates a [ConversationItemList] from JSON.
   factory ConversationItemList.fromJson(Map<String, dynamic> json) {
     return ConversationItemList(
-      data: (json['data'] as List)
-          .map((e) => ConversationItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      object: json['object'] as String? ?? 'list',
-      hasMore: json['has_more'] as bool,
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
+      rawJson: freezeJsonObject(json),
+      data: responseRows(
+        json['data'],
+        'ConversationItemList.data',
+        ConversationItem.fromJson,
+      ),
+      object: responseObject(json, 'list', 'ConversationItemList'),
+      hasMore: responseHasMore(json, 'ConversationItemList'),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'ConversationItemList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'ConversationItemList',
+        nullable: true,
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'data': data.map((e) => e.toJson()).toList(),
     'object': object,
     'has_more': hasMore,
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
   };
 
   @override

@@ -2148,6 +2148,9 @@ Use `client.skills.list(limit: 10)` to find a skill and
 `client.skills.versions.list(skillId)` to inspect its versions.
 Download the selected archive with `retrieveContent`. Review the contents
 before changing the default version for other callers.
+For creation, pass one ZIP filename for an archive or up to 500 directory
+entries with relative paths. Both skill and version uploads use `files[]`
+for directory entries and `files` for a single ZIP.
 
 → [Skills example](example/skills_example.dart)
 
@@ -2313,6 +2316,10 @@ try {
   admin.close();
 }
 ```
+
+Read `bucket.allResults` to iterate mixed usage rows in server order.
+The endpoint-specific `bucket.results` getter throws on a mixed bucket
+to prevent incomplete totals.
 
 [Offline alert and reporting example](example/admin_alerts_example.dart)
 

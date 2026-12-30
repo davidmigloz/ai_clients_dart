@@ -1,4 +1,6 @@
+import '../common/json_helpers.dart';
 import 'admin_json.dart';
+import 'management.dart';
 
 /// One cursor page of report buckets.
 final class OrganizationReportPage<T extends AdminJsonValue>
@@ -8,6 +10,7 @@ final class OrganizationReportPage<T extends AdminJsonValue>
     this.hasMore,
     this.nextPage,
     this._hasCursor,
+    this.rawJson,
   ) : data = List.unmodifiable(data);
 
   /// Report buckets in this result page.
@@ -23,17 +26,19 @@ final class OrganizationReportPage<T extends AdminJsonValue>
   /// Reads a usage or cost page with its report-specific result decoder.
   factory OrganizationReportPage.fromJson(
     Map<String, dynamic> json,
-    T Function(Map<String, dynamic>) read,
-  ) {
+    T Function(Map<String, dynamic>) read, {
+    bool mixedUsage = false,
+  }) {
     adminTag(json, 'object', 'page', 'OrganizationReportPage');
     return OrganizationReportPage<T>._(
       adminList(json['data'], 'Report page data').map(
         (Object? row) => OrganizationReportBucket<T>.fromJson(
           adminObject(row, 'Report bucket'),
           read,
+          mixedUsage: mixedUsage,
         ),
       ),
-      adminBool(json['has_more'], 'Report page has_more'),
+      responseHasMore(json, 'OrganizationReportPage', cursor: 'next_page'),
       adminOptional(
         json,
         'next_page',
@@ -42,11 +47,16 @@ final class OrganizationReportPage<T extends AdminJsonValue>
         nullable: true,
       ),
       json.containsKey('next_page'),
+      adminSnapshot(json, 'Report page'),
     );
   }
 
+  /// Original fields, including response extensions.
+  final Map<String, dynamic> rawJson;
+
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': 'page',
     'data': data.map((bucket) => bucket.toJson()).toList(),
     'has_more': hasMore,
@@ -57,8 +67,12 @@ final class OrganizationReportPage<T extends AdminJsonValue>
 /// Organization costs or usage during one time interval.
 final class OrganizationReportBucket<T extends AdminJsonValue>
     extends AdminJsonValue {
-  OrganizationReportBucket._(this.startTime, this.endTime, Iterable<T> results)
-    : results = List.unmodifiable(results);
+  OrganizationReportBucket._(
+    this.startTime,
+    this.endTime,
+    Iterable<AdminJsonValue> results,
+    this.rawJson,
+  ) : allResults = List.unmodifiable(results);
 
   /// Inclusive beginning of the interval in Unix seconds.
   final int startTime;
@@ -66,31 +80,46 @@ final class OrganizationReportBucket<T extends AdminJsonValue>
   /// Exclusive end of the interval in Unix seconds.
   final int endTime;
 
-  /// Rows matching the requested grouping.
-  final List<T> results;
+  /// All rows in server order, including other usage kinds.
+  final List<AdminJsonValue> allResults;
+
+  /// Endpoint-specific rows. For a heterogeneous bucket read [allResults]
+  /// instead. Refuse to silently exclude charges from aggregates.
+  List<T> get results {
+    if (allResults.any((row) => row is! T)) {
+      throw StateError('Mixed usage bucket. Read allResults.');
+    }
+    return allResults.cast<T>();
+  }
 
   /// Reads a report bucket using its result decoder.
   factory OrganizationReportBucket.fromJson(
     Map<String, dynamic> json,
-    T Function(Map<String, dynamic>) read,
-  ) {
+    T Function(Map<String, dynamic>) read, {
+    bool mixedUsage = false,
+  }) {
     adminTag(json, 'object', 'bucket', 'OrganizationReportBucket');
     return OrganizationReportBucket<T>._(
       adminInt(json['start_time'], 'Report bucket start_time'),
       adminInt(json['end_time'], 'Report bucket end_time'),
-      adminList(
-        json['results'],
-        'Report bucket results',
-      ).map((Object? row) => read(adminObject(row, 'Report result'))),
+      adminList(json['results'], 'Report bucket results').map((Object? row) {
+        final value = adminObject(row, 'Report result');
+        return mixedUsage ? _usageResult(value) : read(value);
+      }),
+      adminSnapshot(json, 'Report bucket'),
     );
   }
 
+  /// Original fields, including response extensions.
+  final Map<String, dynamic> rawJson;
+
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': 'bucket',
     'start_time': startTime,
     'end_time': endTime,
-    'results': results.map((item) => item.toJson()).toList(),
+    'results': allResults.map((item) => item.toJson()).toList(),
   };
 }
 
@@ -108,9 +137,7 @@ final class OrganizationCostResult extends AdminJsonValue {
     amountOrNull;
     listAmount;
     modelFamily;
-    for (final field in ['line_item', 'project_id']) {
-      adminOptional(rawJson, field, field, adminString, nullable: true);
-    }
+
     userId;
     apiKeyId;
     model;
@@ -324,7 +351,7 @@ final class OrganizationCompletionUsage extends AdminJsonValue {
 }
 
 String? _reportString(Map<String, dynamic> json, String key) =>
-    adminOptional(json, key, key, adminString, nullable: true);
+    json[key] is String ? json[key] as String? : null;
 int? _reportInt(Map<String, dynamic> json, String key) =>
     adminOptional(json, key, key, adminInt, nullable: true);
 
@@ -333,4 +360,90 @@ double _reportNumber(Object? value, String context) {
     throw FormatException('$context must be a finite number');
   }
   return value.toDouble();
+}
+
+AdminJsonValue _usageResult(Map<String, dynamic> json) =>
+    switch (json['object']) {
+      'organization.usage.audio_speeches.result' =>
+        AdminUsageAudioSpeechesResult.fromJson(json),
+      'organization.usage.audio_transcriptions.result' =>
+        AdminUsageAudioTranscriptionsResult.fromJson(json),
+      'organization.usage.code_interpreter_sessions.result' =>
+        AdminUsageCodeInterpreterSessionsResult.fromJson(json),
+      'organization.usage.embeddings.result' =>
+        AdminUsageEmbeddingsResult.fromJson(json),
+      'organization.usage.file_searches.result' =>
+        AdminUsageFileSearchCallsResult.fromJson(json),
+      'organization.usage.images.result' => AdminUsageImagesResult.fromJson(
+        json,
+      ),
+      'organization.usage.moderations.result' =>
+        AdminUsageModerationsResult.fromJson(json),
+      'organization.usage.vector_stores.result' =>
+        AdminUsageVectorStoresResult.fromJson(json),
+      'organization.usage.web_searches.result' =>
+        AdminUsageWebSearchCallsResult.fromJson(json),
+      'organization.usage.completions.result' =>
+        OrganizationCompletionUsage.fromJson(json),
+      'organization.costs.result' => OrganizationUsageCost.fromJson(json),
+      _ => throw const FormatException('Unknown usage result.object'),
+    };
+
+/// A usage dimension row. Unlike a billing report, even the amount's
+/// currency and value can be supplied independently.
+final class OrganizationUsageCost extends AdminJsonValue {
+  /// Reads a sparse cost row without inferring an amount.
+  OrganizationUsageCost.fromJson(Map<String, dynamic> json)
+    : rawJson = adminSnapshot(json, 'OrganizationUsageCost') {
+    adminTag(
+      rawJson,
+      'object',
+      'organization.costs.result',
+      'OrganizationUsageCost',
+    );
+    if (rawJson.containsKey('amount')) {
+      final amount = adminObject(rawJson['amount'], 'Usage cost amount');
+      if (amount.containsKey('value')) {
+        _reportNumber(amount['value'], 'Usage cost amount.value');
+      }
+      if (amount.containsKey('currency')) {
+        adminString(amount['currency'], 'Usage cost amount.currency');
+      }
+    }
+    quantity;
+  }
+
+  /// All original dimensions, including omitted versus empty amounts.
+  final Map<String, dynamic> rawJson;
+
+  /// Numeric portion of the amount if provided.
+  num? get value => (rawJson['amount'] as Map?)?['value'] as num?;
+
+  /// Billing currency if provided.
+  String? get currency => (rawJson['amount'] as Map?)?['currency'] as String?;
+
+  /// Usage quantity.
+  num? get quantity => rawJson['quantity'] == null
+      ? null
+      : _reportNumber(rawJson['quantity'], 'Usage cost quantity');
+
+  /// Unit associated with [quantity].
+  String? get quantityUnit => _reportString(rawJson, 'quantity_unit');
+
+  /// API source used for grouping.
+  String? get apiSource => _reportString(rawJson, 'api_source');
+
+  /// Line item used for grouping.
+  String? get lineItem => _reportString(rawJson, 'line_item');
+
+  /// Project dimension.
+  String? get projectId => _reportString(rawJson, 'project_id');
+
+  /// User dimension.
+  String? get userId => _reportString(rawJson, 'user_id');
+
+  /// API key dimension.
+  String? get apiKeyId => _reportString(rawJson, 'api_key_id');
+  @override
+  Map<String, dynamic> toJson() => rawJson;
 }

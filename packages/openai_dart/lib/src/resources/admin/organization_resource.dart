@@ -972,6 +972,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         OrganizationCompletionUsage.fromJson,
+        mixedUsage: true,
       ),
       query: {
         ..._reportQuery(startTime, endTime, limit, page),
@@ -1020,6 +1021,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageAudioSpeechesResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1071,6 +1073,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageAudioTranscriptionsResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1114,6 +1117,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageCodeInterpreterSessionsResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1161,6 +1165,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageEmbeddingsResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1212,6 +1217,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageFileSearchCallsResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1278,6 +1284,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageImagesResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1330,6 +1337,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageModerationsResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1372,6 +1380,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageVectorStoresResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',
@@ -1424,6 +1433,7 @@ final class AdminUsageResource {
       (json) => OrganizationReportPage.fromJson(
         json,
         AdminUsageWebSearchCallsResult.fromJson,
+        mixedUsage: true,
       ),
       query: {
         'start_time': '$startTime',

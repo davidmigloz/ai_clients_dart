@@ -68,7 +68,7 @@ void main() {
       expect(page.toString(), contains('lastId: null'));
     });
 
-    test('preserves existing optional pagination-null normalization', () {
+    test('retains explicit null cursors until edited', () {
       final parsed = InputItemList.fromJson(const {
         'data': <Object>[],
         'object': 'list',
@@ -79,6 +79,8 @@ void main() {
       expect(parsed.firstId, isNull);
       expect(parsed.lastId, isNull);
       expect(parsed.toJson(), {
+        'first_id': null,
+        'last_id': null,
         'data': <Object>[],
         'object': 'list',
         'has_more': false,
@@ -123,11 +125,17 @@ void main() {
         } else {
           expected[key] = value;
         }
-        final parsed = InputItemList.fromJson(expected);
-
         expect(changed.toJson(), expected);
-        expect(changed, parsed);
-        expect(changed.hashCode, parsed.hashCode);
+        if (key == 'object' || key == 'last_id' && value == null) {
+          // A manual copy can represent an invalid wire page.
+          expect(() => InputItemList.fromJson(expected), throwsFormatException);
+          expect(changed.copyWith(), changed);
+          expect(changed.copyWith().hashCode, changed.hashCode);
+        } else {
+          final parsed = InputItemList.fromJson(expected);
+          expect(changed, parsed);
+          expect(changed.hashCode, parsed.hashCode);
+        }
         expect(changed, isNot(original));
         expect(changed.hashCode, isNot(original.hashCode));
         expect(original.firstId, 'cfg_1');

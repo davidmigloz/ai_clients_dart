@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/json_helpers.dart';
+
 /// A file within a container.
 ///
 /// Container files are files that have been added to a container
@@ -15,8 +17,12 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 class ContainerFile {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ContainerFile].
   const ContainerFile({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.containerId,
@@ -28,14 +34,25 @@ class ContainerFile {
 
   /// Creates a [ContainerFile] from JSON.
   factory ContainerFile.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('bytes')) {
+      throw const FormatException(
+        'ContainerFile.bytes is required but may be null',
+      );
+    }
     return ContainerFile(
-      id: json['id'] as String,
-      object: json['object'] as String? ?? 'container.file',
-      containerId: json['container_id'] as String,
-      createdAt: json['created_at'] as int,
-      bytes: json['bytes'] as int?,
-      path: json['path'] as String,
-      source: json['source'] as String?,
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'ContainerFile.id'),
+      object: responseObject(json, 'container.file', 'ContainerFile'),
+      containerId: requireJsonString(
+        json['container_id'],
+        'ContainerFile.container_id',
+      ),
+      createdAt: requireJsonInt(json['created_at'], 'ContainerFile.created_at'),
+      bytes: json['bytes'] == null
+          ? null
+          : requireJsonInt(json['bytes'], 'ContainerFile.bytes'),
+      path: requireJsonString(json['path'], 'ContainerFile.path'),
+      source: json['source'] is String ? json['source'] as String? : null,
     );
   }
 
@@ -66,11 +83,12 @@ class ContainerFile {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'container_id': containerId,
     'created_at': createdAt,
-    if (bytes != null) 'bytes': bytes,
+    'bytes': bytes,
     'path': path,
     if (source != null) 'source': source,
   };
@@ -92,8 +110,12 @@ class ContainerFile {
 /// A list of container files.
 @immutable
 class ContainerFileList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ContainerFileList].
   const ContainerFileList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -104,13 +126,26 @@ class ContainerFileList {
   /// Creates a [ContainerFileList] from JSON.
   factory ContainerFileList.fromJson(Map<String, dynamic> json) {
     return ContainerFileList(
-      object: json['object'] as String? ?? 'list',
-      data: (json['data'] as List<dynamic>)
-          .map((e) => ContainerFile.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool? ?? false,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'list', 'ContainerFileList'),
+      data: responseRows(
+        json['data'],
+        'ContainerFileList.data',
+        ContainerFile.fromJson,
+      ),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'ContainerFileList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'ContainerFileList',
+        nullable: true,
+      ),
+      hasMore: responseHasMore(json, 'ContainerFileList'),
     );
   }
 
@@ -140,10 +175,11 @@ class ContainerFileList {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'data': data.map((f) => f.toJson()).toList(),
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
     'has_more': hasMore,
   };
 
@@ -165,8 +201,12 @@ class ContainerFileList {
 /// The response from deleting a container file.
 @immutable
 class DeleteContainerFileResponse {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [DeleteContainerFileResponse].
   const DeleteContainerFileResponse({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.deleted,
@@ -175,9 +215,17 @@ class DeleteContainerFileResponse {
   /// Creates a [DeleteContainerFileResponse] from JSON.
   factory DeleteContainerFileResponse.fromJson(Map<String, dynamic> json) {
     return DeleteContainerFileResponse(
-      id: json['id'] as String,
-      object: json['object'] as String? ?? 'container.file.deleted',
-      deleted: json['deleted'] as bool,
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'DeleteContainerFileResponse.id'),
+      object: responseObject(
+        json,
+        'container.file.deleted',
+        'DeleteContainerFileResponse',
+      ),
+      deleted: requireJsonBool(
+        json['deleted'],
+        'DeleteContainerFileResponse.deleted',
+      ),
     );
   }
 
@@ -192,6 +240,7 @@ class DeleteContainerFileResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'deleted': deleted,

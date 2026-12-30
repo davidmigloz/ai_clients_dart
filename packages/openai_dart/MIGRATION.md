@@ -6,6 +6,28 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased page and upload changes
+
+Exhaustive switches on `VectorStoreStatus` need a branch for future values.
+For example, replace `VectorStoreStatus.expired => false` with
+`VectorStoreStatus.expired || VectorStoreStatus.unknown => false` when
+checking readiness, or use `store.isReady`. Read `store.rawJson['status']`
+for the original spelling. Apply the same switch migration to `VectorStoreFileStatus`,
+`FilePurpose` and `UploadStatus`. Choose a supported purpose for new uploads.
+An unfamiliar `FileObject` status now has a null
+typed view and remains in `file.rawJson`.
+
+Use `bucket.allResults` in place of `bucket.results` for mixed Admin usage
+buckets and switch on the row type before summing. The existing typed
+getter continues to work for homogeneous results. A page that promises
+another page without a usable cursor now throws `FormatException`.
+Model metadata retains explicit nulls. Use `model.copyWith(shutdownDate:
+() => null)` to clear a date and `model.copyWith()` to preserve it.
+
+For multipart test doubles expect `files[]` for directory uploads instead
+of `files`. One ZIP archive still uses `files`. Oversized arrays and
+invalid bytes now fail before the request is sent.
+
 ## Unreleased Responses changes
 
 Replace a conversation override with a typed reference. Sending both a

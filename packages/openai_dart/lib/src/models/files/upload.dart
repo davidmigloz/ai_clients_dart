@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import 'file_object.dart';
 
 /// Retention period measured from file creation.
@@ -133,8 +134,12 @@ class CreateUploadRequest {
 /// Represents an in-progress or completed upload.
 @immutable
 class Upload {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates an [Upload].
   const Upload({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.bytes,
@@ -152,16 +157,21 @@ class Upload {
       throw const FormatException('Invalid upload object');
     }
     return Upload(
-      id: json['id'] as String,
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'Upload.id'),
       object: json['object'] as String? ?? 'upload',
-      bytes: json['bytes'] as int,
-      createdAt: json['created_at'] as int,
-      filename: json['filename'] as String,
-      purpose: FilePurpose.fromJson(json['purpose'] as String),
-      status: UploadStatus.fromJson(json['status'] as String),
-      expiresAt: json['expires_at'] as int?,
+      bytes: requireJsonInt(json['bytes'], 'Upload.bytes'),
+      createdAt: requireJsonInt(json['created_at'], 'Upload.created_at'),
+      filename: requireJsonString(json['filename'], 'Upload.filename'),
+      purpose: FilePurpose.fromResponse(
+        requireJsonString(json['purpose'], 'Upload.purpose'),
+      ),
+      status: UploadStatus.fromJson(
+        requireJsonString(json['status'], 'Upload.status'),
+      ),
+      expiresAt: json['expires_at'] is int ? json['expires_at'] as int? : null,
       file: json['file'] != null
-          ? FileObject.fromJson(json['file'] as Map<String, dynamic>)
+          ? FileObject.fromJson(requireJsonObject(json['file'], 'Upload.file'))
           : null,
     );
   }
@@ -207,13 +217,18 @@ class Upload {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'bytes': bytes,
     'created_at': createdAt,
     'filename': filename,
-    'purpose': purpose.toJson(),
-    'status': status.toJson(),
+    'purpose': purpose == FilePurpose.unknown
+        ? rawJson['purpose'] ?? 'unknown'
+        : purpose.toJson(),
+    'status': status == UploadStatus.unknown
+        ? rawJson['status'] ?? 'unknown'
+        : status.toJson(),
     if (expiresAt != null) 'expires_at': expiresAt,
     if (file != null) 'file': file!.toJson(),
   };
@@ -364,16 +379,16 @@ enum UploadStatus {
   cancelled._('cancelled'),
 
   /// Upload has expired.
-  expired._('expired');
+  expired._('expired'),
+
+  /// Unrecognized response spelling preserved in the record.
+  unknown._('unknown');
 
   const UploadStatus._(this._value);
 
   /// Creates from JSON string.
   factory UploadStatus.fromJson(String json) {
-    return values.firstWhere(
-      (e) => e._value == json,
-      orElse: () => throw FormatException('Unknown status: $json'),
-    );
+    return values.firstWhere((e) => e._value == json, orElse: () => unknown);
   }
 
   final String _value;

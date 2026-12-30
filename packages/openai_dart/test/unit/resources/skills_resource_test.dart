@@ -82,7 +82,7 @@ void main() {
       expect(request.method, equals('POST'));
       expect(request.url.path, endsWith('/skills'));
       expect(request.headers['content-type'], contains('multipart/form-data'));
-      expect(request.body, contains('name="files"'));
+      expect(request.body, contains('name="files[]"'));
       expect(request.body, contains('filename="README.md"'));
     });
 

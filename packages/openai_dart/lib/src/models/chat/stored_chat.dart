@@ -7,7 +7,16 @@ import 'chat_completion.dart';
 /// A cursor page of stored completions or their original messages.
 @immutable
 final class StoredChatPage<T> {
-  const StoredChatPage._(this.data, this.firstId, this.lastId, this.hasMore);
+  const StoredChatPage._(
+    this.data,
+    this.firstId,
+    this.lastId,
+    this.hasMore,
+    this.rawJson,
+  );
+
+  /// Original page with provider extensions.
+  final Map<String, dynamic> rawJson;
 
   /// Decodes a complete page including nullable cursors on empty pages.
   factory StoredChatPage.fromJson(
@@ -29,7 +38,8 @@ final class StoredChatPage<T> {
       ),
       optionalJsonString(json, 'first_id', 'page', nullable: true),
       optionalJsonString(json, 'last_id', 'page', nullable: true),
-      json['has_more'] as bool,
+      responseHasMore(json, 'StoredChatPage'),
+      freezeJsonObject(json),
     );
   }
 
@@ -47,6 +57,7 @@ final class StoredChatPage<T> {
 
   /// Encodes the page including null cursors.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': 'list',
     'data': [
       for (final item in data)

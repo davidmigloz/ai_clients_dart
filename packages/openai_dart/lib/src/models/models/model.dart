@@ -47,7 +47,7 @@ class Model {
 
     T? takeMetadata<T extends Object>(String key) {
       final value = extra[key];
-      if (value is! T?) return null;
+      if (value is! T) return null;
       extra.remove(key);
       return value;
     }
@@ -57,7 +57,7 @@ class Model {
     final shutdownDate = takeMetadata<String>('shutdown_date');
     return Model._(
       id: requireJsonString(json['id'], 'Model.id'),
-      object: optionalJsonString(json, 'object', 'Model') ?? 'model',
+      object: responseObject(json, 'model', 'Model'),
       created: created,
       ownedBy: ownedBy,
       shutdownDate: shutdownDate,
@@ -67,6 +67,21 @@ class Model {
       ),
     );
   }
+
+  /// Copies decoded values and extensions. A callback returning null sets
+  /// an explicit wire null, while an omitted callback retains the source.
+  Model copyWith({
+    String? id,
+    int? Function()? created,
+    String? Function()? ownedBy,
+    String? Function()? shutdownDate,
+  }) => Model.fromJson({
+    ...toJson(),
+    'id': ?id,
+    if (created != null) 'created': created(),
+    if (ownedBy != null) 'owned_by': ownedBy(),
+    if (shutdownDate != null) 'shutdown_date': shutdownDate(),
+  });
 
   /// The model identifier.
   ///
@@ -94,7 +109,7 @@ class Model {
   /// The announced shutdown date as `YYYY-MM-DD`, if available.
   final String? shutdownDate;
 
-  /// Immutable provider metadata, including non-null values of `created`,
+  /// Immutable provider metadata, including nulls and values of `created`,
   /// `owned_by` and `shutdown_date` that don't match their declared types.
   final Map<String, dynamic> additionalProperties;
 
@@ -156,8 +171,38 @@ enum PageOrder {
 /// A page of models. Older providers may omit all pagination fields.
 @immutable
 class ModelList {
+  /// Original page with provider extensions.
+  final Map<String, dynamic> rawJson;
+
+  /// Copies a page without changing the cursor contract.
+  ModelList copyWith({
+    List<Model>? data,
+    String? Function()? firstId,
+    String? Function()? lastId,
+    bool? Function()? hasMore,
+  }) {
+    final more = hasMore == null ? this.hasMore : hasMore();
+    if (more == null && (firstId != null || lastId != null)) {
+      throw ArgumentError('Cursor edits require hasMore');
+    }
+    final fields = toJson()
+      ..remove('has_more')
+      ..remove('first_id')
+      ..remove('last_id');
+    return ModelList.fromJson({
+      ...fields,
+      if (data != null) 'data': data.map((m) => m.toJson()).toList(),
+      if (more != null) ...{
+        'has_more': more,
+        'first_id': firstId == null ? this.firstId : firstId(),
+        'last_id': lastId == null ? this.lastId : lastId(),
+      },
+    });
+  }
+
   /// Creates a [ModelList].
   const ModelList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -167,7 +212,7 @@ class ModelList {
 
   /// Creates a [ModelList] from JSON, defaulting an omitted `object` to `list`.
   factory ModelList.fromJson(Map<String, dynamic> json) {
-    final object = optionalJsonString(json, 'object', 'ModelList') ?? 'list';
+    final object = responseObject(json, 'list', 'ModelList');
     final data = json['data'];
     if (data is! List) {
       throw const FormatException('ModelList.data: expected a list');
@@ -183,6 +228,7 @@ class ModelList {
       }
     }
     return ModelList(
+      rawJson: freezeJsonObject(json),
       firstId: optionalJsonString(
         json,
         'first_id',
@@ -190,12 +236,14 @@ class ModelList {
         nullable: true,
       ),
       lastId: optionalJsonString(json, 'last_id', 'ModelList', nullable: true),
-      hasMore: json['has_more'] as bool?,
+      hasMore: json.containsKey('has_more')
+          ? responseHasMore(json, 'ModelList')
+          : null,
       object: object,
-      data: [
+      data: List.unmodifiable([
         for (final (index, entry) in data.indexed)
           Model.fromJson(requireJsonObject(entry, 'ModelList.data[$index]')),
-      ],
+      ]),
     );
   }
 
@@ -240,6 +288,7 @@ class ModelList {
       throw StateError('Invalid model page');
     }
     return {
+      ...rawJson,
       'object': object,
       if (hasMore != null) ...{
         'first_id': firstId,
@@ -272,8 +321,12 @@ class ModelList {
 /// The response from deleting a model.
 @immutable
 class DeleteModelResponse {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [DeleteModelResponse].
   const DeleteModelResponse({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.deleted,
@@ -282,9 +335,10 @@ class DeleteModelResponse {
   /// Creates a [DeleteModelResponse] from JSON.
   factory DeleteModelResponse.fromJson(Map<String, dynamic> json) {
     return DeleteModelResponse(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      deleted: json['deleted'] as bool,
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'DeleteModelResponse.id'),
+      object: requireJsonString(json['object'], 'DeleteModelResponse.object'),
+      deleted: requireJsonBool(json['deleted'], 'DeleteModelResponse.deleted'),
     );
   }
 
@@ -299,6 +353,7 @@ class DeleteModelResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'deleted': deleted,

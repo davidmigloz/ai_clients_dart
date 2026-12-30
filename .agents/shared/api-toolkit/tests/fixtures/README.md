@@ -39,6 +39,11 @@ other checks.
   Twelve checks cover fixed MCP and allowed-list discriminators. Two
   flag the nullable allowed-list mode, checked at the wire boundary.
 
+  The #820 page fixes replace two missing copy methods with two fixed
+  `object` reference findings. Both model copies preserve the tag through
+  `toJson`. The cost page delegates `has_more` validation to `responseHasMore`,
+  adding one reference finding (2,217 errors). See response_pages_test.dart.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
