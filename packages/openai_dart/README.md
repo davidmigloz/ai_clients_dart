@@ -1577,6 +1577,13 @@ Use beta multi-agent injection to return tool results to the owning agent. Track
 
 ### Live and Realtime
 
+Live context accepts clock and reasoning history through
+`LiveInputTimingItem`. Use `LiveInputWebSearchTool.imageSettings` to
+inspect image settings and `LiveInputWebSearchToolCall.results` to read
+search results. Compact lifecycle snapshots expose `toolUsage`, `image`
+and `inputTransformations` when supplied. Check the corresponding
+`hasToolUsage`, `hasImage` and `hasInputTransformations` before using them.
+
 <a id="how-do-i-use-the-realtime-api"></a>
 <details>
 <summary><b>How do I use the Realtime API?</b></summary>

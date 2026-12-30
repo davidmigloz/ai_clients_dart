@@ -6,6 +6,20 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Live context and computer result changes
+
+Add `LiveInputTimingItem` to exhaustive switches over `LiveInputItem`.
+Its `item` provides the clock call, clock result, current time reminder or
+reasoning deadline. Handle `ComputerResultOutputItem` in switches over
+`OutputItem`. Read the screenshot through `result.output`. Call
+`toInputItem()` only for a replayable result with an image reference.
+
+Live uses different contracts for sending context and receiving events.
+Keep tool audio out of `response.item.create`. Use a valid UTC time in
+deadline and clock records. Omit effort or pass null when enabling the
+24-hour persistent deadline. On received sessions, an unfamiliar speech
+level remains available through `unrecognizedSpeechEagerness`.
+
 ## Unreleased Realtime and streaming changes
 
 Handle sparse returned tools and rate limits before using them. For example,

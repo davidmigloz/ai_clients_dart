@@ -498,7 +498,6 @@
       "ChatModel",
       "ClickParam",
       "ComputerCallOutputStatus",
-      "ComputerToolCallOutputResource",
       "ConversationItem",
       "CreateChatCompletionRequest",
       "CreateTranscriptionRequest",

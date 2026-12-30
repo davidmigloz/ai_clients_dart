@@ -870,6 +870,9 @@ class ComputerCallOutputInputItem extends Item {
 /// A computer call output returned by the input-items resource.
 @immutable
 class ComputerCallOutputResourceItem extends Item {
+  /// Fixed discriminator of this returned computer result.
+  String get type => 'computer_call_output';
+
   /// Unmodeled fields retained on the returned record only.
   final Map<String, dynamic> additionalProperties;
 
@@ -962,6 +965,10 @@ class ComputerCallOutputResourceItem extends Item {
                 'created_by',
                 'acknowledged_safety_checks',
               }.contains(e.key) ||
+              (e.key == 'status' &&
+                  e.value is String &&
+                  ComputerCallOutputStatus.fromJson(e.value as String) ==
+                      ComputerCallOutputStatus.unknown) ||
               (e.key == 'created_by' && e.value is! String) ||
               ((e.key == 'acknowledged_safety_checks' || e.key == 'agent') &&
                   e.value == null))
@@ -1006,11 +1013,13 @@ class ComputerCallOutputResourceItem extends Item {
   @override
   Map<String, dynamic> toJson() => {
     ...additionalProperties,
-    'type': 'computer_call_output',
+    'type': type,
     'id': id,
     'call_id': callId,
     'output': output.toJson(),
-    'status': status.toJson(),
+    'status': status == ComputerCallOutputStatus.unknown
+        ? additionalProperties['status'] ?? status.toJson()
+        : status.toJson(),
     if (agent != null) 'agent': agent!.toJson(),
     if (acknowledgedSafetyChecks != null)
       'acknowledged_safety_checks': acknowledgedSafetyChecks!
@@ -1031,7 +1040,8 @@ class ComputerCallOutputResourceItem extends Item {
   }) => ComputerCallOutputResourceItem(
     additionalProperties: Map.unmodifiable({
       for (final e in additionalProperties.entries)
-        if ((e.key != 'agent' || identical(agent, unsetCopyWithValue)) &&
+        if ((e.key != 'status' || status == null) &&
+            (e.key != 'agent' || identical(agent, unsetCopyWithValue)) &&
             (e.key != 'created_by' ||
                 identical(createdBy, unsetCopyWithValue)) &&
             (e.key != 'acknowledged_safety_checks' ||

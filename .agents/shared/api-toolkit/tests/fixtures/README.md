@@ -51,6 +51,12 @@ other checks.
   Received annotations use toResponseJson. The request projection excludes
   annotations. See history_replay_test.dart and chat response metadata tests.
 
+  The #820 Live changes resolve nine web search errors and two missing
+  history user fields. The two combined copy diagnostics now concern only
+  computed outputText and retired prompt (2,201 errors). The stored computer
+  result uses the shared screenshot and safety check types. Its second
+  allOf clause requires id. See live_replay_alignment_test.dart.
+
 ## Manifest decisions
 
 `manifest_skips.json` pins the keys by skill and spec. Anthropic retains its
@@ -67,7 +73,7 @@ Acknowledgment alone does not demonstrate wire coverage.
 | Mistral | 287 | [December 30](../../../../../packages/mistralai_dart/specs/api-alignment-2026-12-30/verification.md) adds seven inline or shared codecs to the December 25 total of 280. Historical observability, campaign and Vespa contracts, nested MCP server cards and generic pages account for much of the change. PlatformResource is a transport mixin. The client, context and whoami routes belong to realtime, managed search and users respectively. |
 | Ollama | 3 | Unchanged. |
 | Open Responses | 15 | OutputItem variants and the composed WebSocket create body account for the four additions. |
-| OpenAI | 49 | Three Admin records now have bindings. Shared item unions, request-only codecs and historical multipart operations remain. |
+| OpenAI | 48 | Three Admin records and the stored computer result now have bindings. Shared item unions, request-only codecs and historical multipart operations remain. |
 
 ## Updating expectations
 
