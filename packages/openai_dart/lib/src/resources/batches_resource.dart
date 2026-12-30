@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/batches/batches.dart';
+import '../utils/file_segment.dart';
 import 'base_resource.dart';
 
 /// Resource for batch operations.
@@ -20,7 +21,7 @@ import 'base_resource.dart';
 ///   CreateBatchRequest(
 ///     inputFileId: 'file-abc123',
 ///     endpoint: BatchEndpoint.chatCompletions,
-///     completionWindow: CompletionWindow.h24,
+///     completionWindow: CompletionWindow.hours24,
 ///   ),
 /// );
 ///
@@ -57,7 +58,7 @@ class BatchesResource extends ResourceBase {
   ///   CreateBatchRequest(
   ///     inputFileId: 'file-abc123',
   ///     endpoint: BatchEndpoint.chatCompletions,
-  ///     completionWindow: CompletionWindow.h24,
+  ///     completionWindow: CompletionWindow.hours24,
   ///     metadata: {'project': 'training'},
   ///   ),
   /// );
@@ -134,7 +135,7 @@ class BatchesResource extends ResourceBase {
   /// ```
   Future<Batch> retrieve(String batchId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$batchId');
+    final url = requestBuilder.buildUrl('$_endpoint/${fileSegment(batchId)}');
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('GET', url)..headers.addAll(headers);
     final response = await interceptorChain.execute(httpRequest);
@@ -162,7 +163,9 @@ class BatchesResource extends ResourceBase {
   /// ```
   Future<Batch> cancel(String batchId) async {
     ensureNotClosed?.call();
-    final url = requestBuilder.buildUrl('$_endpoint/$batchId/cancel');
+    final url = requestBuilder.buildUrl(
+      '$_endpoint/${fileSegment(batchId)}/cancel',
+    );
     final headers = requestBuilder.buildHeaders();
     final httpRequest = http.Request('POST', url)
       ..headers.addAll(headers)

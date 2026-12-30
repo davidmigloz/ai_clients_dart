@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -12,6 +13,38 @@ BASE = '4b6357b731ae75c53836b92a1e0a49ee8a766185'
 OLD = Path('specs/api-alignment-2026-12-25')
 DIGEST = 'e66677dec7bef38f71fd8007c99fa53e7434503a3f90bb5344ac8d720ee2de41'
 RAW = '606e0154893d2d00e8b153d418c6d79ff52b93af47ea6781f83df7944c4288b1'
+
+BATCH = 'lib/src/models/batches/batch.dart'
+BINDINGS = {
+    'Batch': ('Batch', BATCH),
+    'BatchError': ('BatchError', BATCH),
+    'BatchRequestCounts': ('BatchRequestCounts', BATCH),
+    'CreateBatchRequest': ('CreateBatchRequest', BATCH),
+    'ListBatchesResponse': ('BatchList', BATCH),
+    'BatchFileExpirationAfter': ('FileExpirationAfter', 'lib/src/models/files/upload.dart'),
+}
+FIXTURES = {
+    'test/unit/resources/batch_files_test.dart': 'c29fb3d15465d428127dd155e9c4f70155fd6035fd81a9b1f810b383312f6a8c',
+    'test/unit/models/batches_test.dart': '85a94d5c9411c9658c47da3fb14aef8ef6054ecfa3c86dd33a37b582679f3bf2',
+    'test/unit/resources/responses_raw_test.dart': '599dc41dd71ee27299e77f834a10c7e6539dcbb4f2addd16fee5f23217ccbd2f',
+    'test/unit/utils/streaming_boundaries_test.dart': '74a16c0944b78c3c8ffef90bb9a3de7990f86300708404592c79634c58896730',
+}
+
+
+def promotion(types):
+    for name, (symbol, source) in BINDINGS.items():
+        row = types.get(name, {})
+        if (row.get('spec'), row.get('kind'), row.get('schema'), row.get('dart_class'),
+                row.get('file')) != ('main', 'object', name, symbol, source):
+            raise ValueError(f'Invalid mapping for {name}')
+        if not re.search(r'\bclass ' + symbol + r'\b', Path(source).read_text()):
+            raise ValueError(f'Missing {symbol} in {source}')
+    for path, digest in FIXTURES.items():
+        if hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest:
+            raise ValueError(f'Unexpected regression evidence in {path}')
+    uploads = Path('lib/src/resources/uploads_resource.dart').read_text()
+    if not re.search(r'^  Future<Upload> uploadFileChunked\(', uploads, re.M):
+        raise ValueError('Missing chunked upload helper')
 
 
 def load(data, digest):
@@ -46,6 +79,9 @@ def main():
         raise ValueError('Schema ledger mismatch')
     rows = list(ledger('surfaces.tsv'))
     types = json.loads(Path('.agents/skills/openapi-openai/config/manifest.json').read_text())['types']
+    # A detached planning run may supply the staged file before implementation.
+    if len(sys.argv) == 1 or hashlib.sha256(Path('specs/openapi.json').read_bytes()).hexdigest() == DIGEST:
+        promotion(types)
     receipt['bindings'](doc, rows, types)
     receipt['check_events'](schemas)
     print(len(rows), 'operations and webhook declarations')
