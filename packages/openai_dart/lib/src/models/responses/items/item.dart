@@ -572,10 +572,16 @@ class ComputerCallInputItem extends Item {
       ),
       action: json['action'] == null
           ? null
-          : ComputerAction.fromJson(json['action'] as Map<String, dynamic>),
-      actions: (json['actions'] as List?)
-          ?.map((e) => ComputerAction.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          : ComputerAction.fromJson(
+              requireJsonObject(json['action'], 'ComputerCallInputItem.action'),
+            ),
+      actions: json['actions'] == null
+          ? null
+          : responseRows(
+              json['actions'],
+              'ComputerCallInputItem.actions',
+              ComputerAction.fromJson,
+            ),
       pendingSafetyChecks: responseRows(
         json['pending_safety_checks'],
         'ComputerCallInputItem.pending_safety_checks',
@@ -3235,6 +3241,9 @@ class AdditionalToolsItemParam extends Item {
   final AgentTag? agent;
 
   /// A list of additional tools made available at this item.
+  ///
+  /// The writable projection rejects clock and video_read. Supply those
+  /// as top-level tools, outside replayed history.
   final List<ResponseTool> tools;
 
   /// Creates an [AdditionalToolsItemParam].
@@ -4602,6 +4611,16 @@ void _projectOutput(Map<String, dynamic> input, FunctionCallOutput output) {
   }
 }
 
+void _checkReplayTools(List<ResponseTool> tools) {
+  for (final (index, tool) in tools.indexed) {
+    if (tool is ClockTool || tool is VideoReadTool) {
+      throw FormatException(
+        'Response input tools[$index]: clock and video_read require top-level tools',
+      );
+    }
+  }
+}
+
 /// Writable projection for typed input. Raw replay remains explicit.
 extension WritableResponseItem on Item {
   /// Drops server-only attribution and checks the writable patch limits.
@@ -4632,8 +4651,12 @@ extension WritableResponseItem on Item {
         return r.toInputItem().toJson();
       case final ToolSearchCallResourceItem r:
         return r.toToolSearchCallItemParam().toJson();
+      case final AdditionalToolsItemParam r:
+        _checkReplayTools(r.tools);
+      case final ToolSearchOutputItemParam r:
+        _checkReplayTools(r.tools);
       case final ToolSearchOutputResourceItem r:
-        return r.toToolSearchOutputItemParam().toJson();
+        return r.toToolSearchOutputItemParam().toInputJson();
       case final ShellCallResourceItem r:
         return r.toShellCallInputItem().toJson();
       case final ShellCallOutputResourceItem r:

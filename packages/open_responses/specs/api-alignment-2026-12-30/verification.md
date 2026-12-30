@@ -26,7 +26,9 @@ rewrote its tag to the shorter provider alias. New events use the canonical
 tag. Parsed events preserve either tag, including after edits. Prefer
 class-based dispatch when reading both. To construct the old spelling
 explicitly, pass `useLegacyType: true`. The two tags compare differently.
-Existing const calls remain valid. Invalid explicit leaf tags and missing
+The SSE decoder uses the JSON type when a generic message header or
+the corresponding alternate summary spelling accompanies the payload.
+Other named event headers retain precedence. Existing const calls remain valid. Invalid explicit leaf tags and missing
 text payloads throw FormatException. Missing sequence numbers retain the
 existing cross-provider default.
 

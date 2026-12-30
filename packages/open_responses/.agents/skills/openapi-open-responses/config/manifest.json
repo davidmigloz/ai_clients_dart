@@ -334,7 +334,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "ToolChoiceFunction"
             },
-            "sha256": "437d19c7877991d1cf4f4ad6ad9fe3aa6dfacc08899fb3580fff24d9dd9edcd4"
+            "sha256": "2c4950fdea2feb112b2b2bc9b8057b08c0687d49f564f38792b8707ba9320505"
           },
           "ToolChoiceAllowedTools": {
             "category": "provider-compatible codec",
@@ -355,7 +355,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "ToolChoiceAllowedTools"
             },
-            "sha256": "519c971846ef7c6789ae99169c255e59b6ab8688f46092ae2c548cdd8968a1e9"
+            "sha256": "4b842146717bbf2baba22a598bca3364d197ddaba70683594fdfdaec9c0e9e69"
           },
           "InputImageContent": {
             "category": "provider-compatible codec",
@@ -399,7 +399,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "OutputTextContent"
             },
-            "sha256": "d6c7a7d32a664c934414771c40e4fcc9b0236ebb9b1aa80dfab6c0dfd97057aa"
+            "sha256": "e29f87eba5162a5cfc78e0d78c40a74515d816c5b90d5b336d934f1a4bdbe044"
           },
           "AssistantMessageItem": {
             "category": "provider-compatible codec",
@@ -822,7 +822,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Modeled as composition wrapping CreateResponseRequest (the existing CreateResponseBody mapping) rather than re-declaring all 25 allOf-inherited fields. toJson also strips the three x-openresponses-disallowed fields (background, stream, stream_options) that MUST NOT be sent in WebSocket mode."
+      "note": "Wraps CreateResponseRequest to compose the inherited CreateResponseBody fields. Serialization removes background, stream and stream_options as required in WebSocket mode."
     },
     "ToolChoice": {
       "spec": "main",
@@ -873,7 +873,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "toJson() returns Object instead of Map<String, dynamic>, which the verifier cannot inspect for serialization checks."
+      "note": "ToolChoiceFunction returns Object for compatibility with string choices. Directional evidence checks name on read and both name and the fixed type on write."
     },
     "AllowedToolsParam": {
       "spec": "main",
@@ -885,7 +885,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "toJson() returns Object instead of Map<String, dynamic>, which the verifier cannot inspect for serialization checks."
+      "note": "ToolChoiceAllowedTools returns Object for compatibility with string choices. Directional evidence checks mode and tools on read and also the fixed type on write."
     },
     "InputContent": {
       "spec": "main",
@@ -963,7 +963,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Fields annotations and logprobs are intentionally nullable for provider compatibility, though spec marks them required."
+      "note": "Annotations are required by the schema but may be absent from provider responses. Logprobs are optional. Both lists remain nullable."
     },
     "OutputContent:ReasoningTextContent": {
       "spec": "main",

@@ -558,6 +558,13 @@ final latest = await client.responses.retrieve(job.id);
 print(latest.status);
 ```
 
+Supply `ClockTool` and `VideoReadTool` in the top-level `tools` list.
+Typed history rejects those tools inside `AdditionalToolsItemParam` and
+tool search results. For a top-level function, the request serializer
+sends null for unset `strict` and `parameters`. Namespace members can
+omit those fields. When replaying computer calls, malformed coordinates
+and non-string keys raise `FormatException` during decoding.
+
 Use `client.responses.cancel(job.id)` to stop a background job. Inspect
 `ReasoningTimingOutputItem` for deadline and clock events. When the deadline
 expires, the response is incomplete with reason `reasoning_deadline_exceeded`.

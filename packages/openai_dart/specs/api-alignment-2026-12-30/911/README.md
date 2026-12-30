@@ -32,8 +32,11 @@ This checks existing diagnostics without promoting another snapshot.
 - AdditionalToolsItemParam.tools references ReplayTool. The private
   registry now uses that name. Clock and video_read are creation tools
   outside this replay union. Historical Local Shell remains readable.
-  The public branch numbers are stable. The manifest now accounts for the
-  retired branches and the four timing entries in Item. Branch 11 delegates
+  The public branch numbers are stable. The manifest records the retired branches.
+  Item.oneOf/13 through /16 cover ReasoningDeadlineItemParam,
+  CurrentTimeReminderItemParam, ClockCallItemParam and ClockCallOutputItemParam.
+  LiveInputTimingHistoryItem and LiveInputTimingItem delegate to
+  ReasoningTimingItem. These four arms remain manual. Branch 11 delegates
   configuration validation and branch 26 has a composite audio exclusion.
   Both remain manual, as do the Local Shell branches and the spread
   ImageOutputFormat registry. These are outside the 161 checked rules.
@@ -51,6 +54,28 @@ This checks existing diagnostics without promoting another snapshot.
 - The twelve previously missing exports are internal libraries. The
   verifier checks their paths, type inventories and absence from the public
   barrel. No public Dart exports or constructors changed.
+
+## Review corrections
+
+- [#914](https://github.com/davidmigloz/ai_clients_dart/issues/914)
+  covers writable history. ReplayTool and ToolSearchOutputTool both exclude
+  clock and video_read. The namespace variants differ. See Python
+  response_input_param.py, replay_tool_param.py and function_tool_param.py
+  and Node responses.ts at the pins above. The ordinary typed request path
+  now rejects creation-only tools, including projected stored search results.
+  Reading history still permits them. Top-level and replayed functions carry
+  the required nullable parameters and strict fields. Namespace members
+  retain omission. Historical missing additional_tools.role defaults to developer.
+- [#915](https://github.com/davidmigloz/ai_clients_dart/issues/915)
+  covers malformed computer actions. CoordParam requires integer x and y.
+  Modifier arrays require strings. Direct, Item and OutputItem fixtures
+  reject malformed known payloads during parsing. Historical double-click
+  omission becomes null. Parsed modifier arrays and drag paths are immutable.
+  These behaviors are covered by alternative_codecs_test.dart.
+- No public constructors or exports changed. Callers handling malformed
+  input should catch FormatException at decode time. Callers editing parsed
+  key lists should copy them first. Keep the existing 15.0.0 proposal for
+  the cumulative OpenAI changes.
 
 ## Remaining diagnostics
 

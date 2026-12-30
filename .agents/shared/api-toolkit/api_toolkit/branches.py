@@ -10,11 +10,15 @@ from .evidence import Declaration, _end, mapping, names, settings
 
 def _shape(node):
     """Drop annotations only at schema nodes. Preserve properties named 'title' etc."""
+    if not isinstance(node, dict):
+        raise ValueError("unsupported schema shape")
     result = {}
     for key, value in node.items():
         if key in {"description", "title", "default", "example", "examples", "x-oaiTypeLabel"}:
             continue
         if key == "properties":
+            if not isinstance(value, dict):
+                raise ValueError("expected properties map")
             value = {name: _shape(prop) for name, prop in value.items()}
         elif key in ("oneOf", "allOf", "anyOf"):
             value = [_shape(arm) for arm in value]
@@ -70,7 +74,7 @@ def _registry(text, code):
     for i, char in enumerate(masked):
         if not depth and i in literal:
             match = key_pattern.match(masked, i)
-            if match:
+            if match and (not masked[:i].strip() or masked[:i].rstrip().endswith(",")):
                 key = literal[i]
                 if key in result:
                     raise ValueError(f"duplicate registry entry {key}")
@@ -106,6 +110,12 @@ def _check(child, parent, shape):
         r"_snapshotInputValue\(\s*value\s*,\s*,?\s*\)\s*\{\s*validate\(\);\s*\}"
     )):
         return "missing validated snapshot constructor"
+    if not list(child._members(r"\bfinal\s+Object\?\s+rawValue\s*;")):
+        return "missing final snapshot field"
+    if not list(child._members(
+        rf"\b{symbol}\s+copyWith\(\s*\{{\s*Object\? value\s*=\s*liveUnset\s*,?\s*\}}\s*\)"
+    )):
+        return "missing copy sentinel"
     if not list(child._members(r"\bget\s+value\s*=>[^;]*\brawValue\b")):
         return "missing value getter"
     if not re.fullmatch(r"=>\s*rawValue\s*;", child.method("toJson")):

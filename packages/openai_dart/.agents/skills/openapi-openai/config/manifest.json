@@ -417,7 +417,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "AdditionalToolsItemParam"
             },
-            "sha256": "652047f02863a67559bed246ebfda14f6d7470de151e264fdea58b5c9c176dfa"
+            "sha256": "aa5def4b801bda1d32eade8bbd22c908a562cf1a92d4aabf918cf38f7b2a4ca1"
           },
           "ClickAction": {
             "category": "shared codec",
@@ -442,7 +442,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "click"
             },
-            "sha256": "82cc3fd9c9f3badb92ef756e9c6e5724ac7a18c4b885cb15660593ad60d93b94"
+            "sha256": "5a9606a0a875262ecfe74ee32f13f3bccf8d4aa559ac573ead15f07006f11c9b"
           },
           "DoubleClickAction": {
             "category": "shared codec",
@@ -465,7 +465,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "double_click"
             },
-            "sha256": "7e75e8e9c9c2f136c4325db5e52edefc813f610480c076c38640334751e5aaf6"
+            "sha256": "373c1b8bb86aa9e72ddf6112255108bf3611fb830d9063419d5203fc7f5453ac"
           },
           "DragAction": {
             "category": "shared codec",
@@ -486,7 +486,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "drag"
             },
-            "sha256": "60f44ec6cc826d2d65c91c53cf8705fd418eefe6ae800dc4b1e6b535c67e6d96"
+            "sha256": "84b209a232aacfc94f8e83ffe91462b83a63051a2adff4a2b76daf6ad9b85c4d"
           },
           "MoveAction": {
             "category": "shared codec",
@@ -509,7 +509,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "move"
             },
-            "sha256": "de141531239e5cfd848dc7639e83000cbd966bc27cb71472d65b91fd93cdcd6a"
+            "sha256": "54b2423264a6b40158434e5d2c2c280fe7ad45e83ecc5f4d6841cb5333a7a628"
           },
           "ScrollAction": {
             "category": "shared codec",
@@ -536,7 +536,7 @@
               "file": "test/unit/models/alternative_codecs_test.dart",
               "anchor": "scroll"
             },
-            "sha256": "f0b3c675ea43a84fa4138173cd8c5ccc06a085b8ad76a02cfc40cd29462ddeb6"
+            "sha256": "cc17f91cb59ab0397991c82af4a46dfbce88494609ec44b86ae077d7ccacdee5"
           }
         },
         "scalar_enums": [
@@ -837,7 +837,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Input item variant of the skip parent union Item."
+      "note": "The input codec emits the fixed developer role, including for historical omission. Writable replay excludes creation-only clock and video_read tools. Function schemas include nullable parameters and strict."
     },
     "AuditLog": {
       "spec": "main",
@@ -1845,7 +1845,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec ClickParam maps to Dart ClickAction. Keys property added."
+      "note": "The action union owns the discriminator. ClickAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "ComputerCallOutputStatus": {
       "spec": "main",
@@ -1985,7 +1985,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Keys property added."
+      "note": "The action union owns the discriminator. A historical omission of keys becomes explicit null on serialization as required for double_click."
     },
     "DragParam": {
       "spec": "main",
@@ -1996,7 +1996,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec DragParam maps to Dart DragAction. Keys property added."
+      "note": "The action union owns the discriminator. DragAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "FileDetailEnum": {
       "spec": "main",
@@ -2069,7 +2069,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec MoveParam maps to Dart MoveAction. Keys property added."
+      "note": "The action union owns the discriminator. MoveAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "OutputItem": {
       "spec": "main",
@@ -2091,7 +2091,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Spec ScrollParam maps to Dart ScrollAction. Keys property added."
+      "note": "The action union owns the discriminator. ScrollAction checks coordinates and optional keyboard modifiers. Omitted or null keys are omitted on write."
     },
     "VideoCharacterResource": {
       "spec": "main",
@@ -7866,7 +7866,7 @@
       "dart_class": "LiveInputItem",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "InputItem",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested. Source InputItem exclusive oneOf overlaps EasyInputMessage/Item and typeless nullable references. Admission validates an exact declared branch; strict root witnesses and branch-only overlap compatibility are separately classified, without rewriting canonical exclusivity."
+      "note": "LiveInputTimingItem handles timing records through ReasoningTimingItem. Admission validates a declared branch. InputItem alternatives can overlap, including EasyInputMessage and Item, and typeless nullable references."
     },
     "LiveInputMessage": {
       "spec": "main",
@@ -7907,7 +7907,7 @@
       "dart_class": "LiveInputHistoryItem",
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
-      "note": "Actual adopted canonical InputItem-closure component. Validating immutable typed adapter preserves every declared field, nullable/omitted presence and finite future metadata; known malformed values remain contextual safe errors. Serialized-value getter/copy/value contracts are public-fixture tested."
+      "note": "The four timing arms at Item.oneOf/13 through /16 delegate to LiveInputTimingHistoryItem and ReasoningTimingItem. Review these separately from the numbered branch validators."
     },
     "LiveInputItemReferenceParam": {
       "spec": "main",
@@ -9047,7 +9047,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/11; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Item.oneOf/11 uses LiveInputResponseConfigurationUpdateItemParam for delegated validation."
     },
     "LiveInputHistoryItemBranch12": {
       "spec": "main",
@@ -9182,7 +9182,7 @@
       "file": "lib/src/models/live/live_input_item.dart",
       "schema": "Item",
       "parent": "LiveInputHistoryItem",
-      "note": "Typed value adapter for actual #/components/schemas/Item/oneOf/28; the typed value property serializes directly as the canonical branch. This is a Dart union wrapper, not a fabricated component."
+      "note": "Item.oneOf/28 combines CustomToolCallOutput with an audio exclusion. Validation is delegated and requires manual review."
     },
     "LiveInputHistoryItemBranch27": {
       "spec": "main",

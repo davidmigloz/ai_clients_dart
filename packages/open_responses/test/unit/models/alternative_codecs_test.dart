@@ -24,11 +24,19 @@ void main() {
       ],
     ];
     final body = StringBuffer();
+    final expected = <Map<String, dynamic>>[];
     for (final event in events) {
-      body
-        ..writeln('event: ${event["type"]}')
-        ..writeln('data: ${jsonEncode(event)}')
-        ..writeln();
+      final tag = event['type']! as String;
+      final alternate = tag.contains('_text')
+          ? tag.replaceFirst('_text', '')
+          : tag.replaceFirst('summary.', 'summary_text.');
+      for (final header in [tag, 'message', alternate, null]) {
+        if (header != null) body.writeln('event: $header');
+        body
+          ..writeln('data: ${jsonEncode(event)}')
+          ..writeln();
+        expected.add(event);
+      }
     }
     body
       ..writeln('data: [DONE]')
@@ -52,7 +60,7 @@ void main() {
         input: ResponseTextInput('hello'),
       ),
     );
-    expect(await stream.map((event) => event.toJson()).toList(), events);
+    expect(await stream.map((event) => event.toJson()).toList(), expected);
   });
 
   test('ReasoningSummaryPartAddedEvent', () {

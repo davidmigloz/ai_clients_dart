@@ -2200,9 +2200,15 @@ def _parse_exports(config: ToolkitConfig, path: Path, visited: set[Path]) -> set
     code, literals = _dart_code_and_literals(read_text(path), mark_strings=True)
     exported: set[Path] = set()
     package = f"package:{config.package.name}/"
+    values = dict(literals)
     for directive in re.finditer(r"\bexport\s+@[^;]*;", code):
-        for pos, uri in literals:
-            if not directive.start() < pos < directive.end() or not uri.endswith(".dart"):
+        # URI literals may be adjacent. Ignore comparison strings inside
+        # conditional export tests and include every possible target.
+        for group in re.finditer(r"(?:\bexport|\))\s*((?:@\s*)+)", directive[0]):
+            positions = (directive.start() + group.start(1) + m.start()
+                         for m in re.finditer("@", group[1]))
+            uri = unquote("".join(values.get(pos, "") for pos in positions))
+            if not uri.endswith(".dart"):
                 continue
             if uri.startswith(package):
                 target = config.package_root / "lib" / uri[len(package):]

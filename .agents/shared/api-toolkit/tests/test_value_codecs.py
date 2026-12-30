@@ -39,10 +39,16 @@ class ValueTests(unittest.TestCase):
             for source in (
                 "export 'package:openai_dart/src/models/private/helper.dart';",
                 'export "private/helper.dart" show Snapshot;',
+                "export 'private/' 'helper.dart';",
+                "export 'private/%68elper.dart';",
+                "export 'stub.dart' if (dart.library.io) 'private/helper.dart';",
             ):
                 public.write_text(source)
                 self.assertIn("exported", operations._verify_exports(config)[1]["issues"][0]["message"])
-            public.write_text("class Public {}")
+            public.write_text(
+                "export 'stub.dart' if (dart.library.io == 'private/helper.dart') 'other.dart';"
+            )
+            self.assertEqual(operations._verify_exports(config)[0], 0)
             helper.write_text("class Snapshot {} class Surprise {}")
             self.assertEqual(operations._verify_exports(config)[0], 1)
             helper.unlink()
@@ -91,6 +97,9 @@ const Map<String, dynamic> _inputSchemas = {
                 ("'InputFidelity', rawValue", "'Wrong', rawValue"),
                 ("'string'", "'integer'"),
                 ("extends LiveEasyInputMessageContentValue", "extends Other"),
+                ("final Object? rawValue;", "Object? rawValue;"),
+                ("value = liveUnset", "value = null"),
+                ("'InputFidelity':", "if (false) 'InputFidelity':"),
                 ("validate();", "/* validate(); */"),
                 ("=> rawValue;", "=> null;"),
                 ("identical(value, liveUnset)", "true"),
@@ -110,3 +119,5 @@ const Map<String, dynamic> _inputSchemas = {
         raw = {"properties": {"title": {"const": "fixed", "description": "note"}},
                "maxProperties": 2, "title": "Object"}
         self.assertEqual(branches._shape(raw), expected)
+        with self.assertRaises(ValueError):
+            branches._shape({"properties": {"any": True}})
