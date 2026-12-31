@@ -1,3 +1,49 @@
+## 12.0.0
+
+> [!CAUTION]
+> This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+
+You can resume paused Messages and run Managed Agents on Amazon Bedrock. For [Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide) and [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide), use adaptive thinking and preserve signed thinking blocks between turns. Check the type of `stopDetails` before treating a stop as a refusal.
+
+- **BREAKING** **FIX**: Handle missing GitHub tokens and memory hashes ([#887](https://github.com/davidmigloz/ai_clients_dart/issues/887)). ([1e738137](https://github.com/davidmigloz/ai_clients_dart/commit/1e738137d3be45271d6eb4fd31d08b88353410ca))
+- **BREAKING** **FEAT**: Use the stable plugin and telemetry endpoints by default ([#808](https://github.com/davidmigloz/ai_clients_dart/issues/808)). ([335cff60](https://github.com/davidmigloz/ai_clients_dart/commit/335cff6059b3327a66027637feb641b63e055087))
+- **BREAKING** **FEAT**: Handle managed tool permissions ([#806](https://github.com/davidmigloz/ai_clients_dart/issues/806)). ([2816bff5](https://github.com/davidmigloz/ai_clients_dart/commit/2816bff54aa8fe2786695dcca0d8ee1e3c362765))
+- **BREAKING** **FEAT**: Handle images in MCP tool results ([#804](https://github.com/davidmigloz/ai_clients_dart/issues/804)). ([ec251fe9](https://github.com/davidmigloz/ai_clients_dart/commit/ec251fe9d02007d2ab4f4fc1fa8c671316c4ba05))
+- **BREAKING** **FEAT**: Report asynchronous tool results and handle the wait tool ([#801](https://github.com/davidmigloz/ai_clients_dart/issues/801)). ([8da87da8](https://github.com/davidmigloz/ai_clients_dart/commit/8da87da8193737b835642bf27ac7ed142cb2cbed))
+- **BREAKING** **FEAT**: Decode key and storage webhook events ([#800](https://github.com/davidmigloz/ai_clients_dart/issues/800)). ([7a17c4d4](https://github.com/davidmigloz/ai_clients_dart/commit/7a17c4d4d677a69f7d604fed9a72dd36485b53ac))
+- **BREAKING** **FEAT**: Expose resource IDs on deletion receipts ([#794](https://github.com/davidmigloz/ai_clients_dart/issues/794)). ([c5c8edc3](https://github.com/davidmigloz/ai_clients_dart/commit/c5c8edc376835637f1949184f0762dec2ac2cd86))
+- **BREAKING** **FEAT**: Resume Messages and select linked customer billing ([#782](https://github.com/davidmigloz/ai_clients_dart/issues/782)). ([6e609543](https://github.com/davidmigloz/ai_clients_dart/commit/6e6095435c2b40461b0ad354c22b585c1f047728))
+- **BREAKING** **FEAT**: Separate incomplete stream output ([#777](https://github.com/davidmigloz/ai_clients_dart/issues/777)). ([c195acdf](https://github.com/davidmigloz/ai_clients_dart/commit/c195acdfe62bc90864b99a473d2a3770874a20ed))
+- **BREAKING** **FEAT**: Handle Claude generation stop details ([#772](https://github.com/davidmigloz/ai_clients_dart/issues/772)). ([b860dd2f](https://github.com/davidmigloz/ai_clients_dart/commit/b860dd2fa2c38c5e3574f443e8ee8f4486e9e63e))
+- **FEAT**: Decode memory tool commands ([#888](https://github.com/davidmigloz/ai_clients_dart/issues/888)). ([0ed69a88](https://github.com/davidmigloz/ai_clients_dart/commit/0ed69a888cad8036932513bc1706e81bbc40a66a))
+- **FEAT**: Ship agent skills with the package ([#837](https://github.com/davidmigloz/ai_clients_dart/issues/837)). ([db6ff262](https://github.com/davidmigloz/ai_clients_dart/commit/db6ff2623b8a87046186edb3b6b0c1a8a42faaf6))
+- **FEAT**: Poll remote Compliance sessions ([#832](https://github.com/davidmigloz/ai_clients_dart/issues/832)). ([5830073e](https://github.com/davidmigloz/ai_clients_dart/commit/5830073ec4aeb6630997c4c4de8ceda5d036d65b))
+- **FEAT**: Support profile attestations ([#831](https://github.com/davidmigloz/ai_clients_dart/issues/831)). ([43de90e4](https://github.com/davidmigloz/ai_clients_dart/commit/43de90e4e4cdba713bcf2378b7a9563f7ca300a0))
+- **FEAT**: Expose workspace privacy and spend status ([#830](https://github.com/davidmigloz/ai_clients_dart/issues/830)). ([a73ef1e4](https://github.com/davidmigloz/ai_clients_dart/commit/a73ef1e41b5d9209758d4d1ed6987e41694dd419))
+- **FEAT**: Report projects and tag dimensions ([#829](https://github.com/davidmigloz/ai_clients_dart/issues/829)). ([940a8870](https://github.com/davidmigloz/ai_clients_dart/commit/940a88707b137905ddd4ee234b0a9e17c856314a))
+- **FEAT**: Add Compliance case review ([#827](https://github.com/davidmigloz/ai_clients_dart/issues/827)). ([efdbd842](https://github.com/davidmigloz/ai_clients_dart/commit/efdbd842c90d5b0715715c5f92758c4419969de5))
+- **FEAT**: Add storage and profile controls ([#824](https://github.com/davidmigloz/ai_clients_dart/issues/824)). ([4b3acbc3](https://github.com/davidmigloz/ai_clients_dart/commit/4b3acbc322963e9a4af56a0df7ec96f409925b18))
+- **FEAT**: Manage Claude Tag access bundles ([#823](https://github.com/davidmigloz/ai_clients_dart/issues/823)). ([254f296e](https://github.com/davidmigloz/ai_clients_dart/commit/254f296ec6afb95eb032a97c218b23e40080d4e2))
+- **FEAT**: Manage Enterprise connector requests ([#819](https://github.com/davidmigloz/ai_clients_dart/issues/819)). ([02eac4de](https://github.com/davidmigloz/ai_clients_dart/commit/02eac4de2647c6cfc2f2ce548924ac53b7deebe5))
+- **FEAT**: Add Academy and organization settings ([#818](https://github.com/davidmigloz/ai_clients_dart/issues/818)). ([520fc6b1](https://github.com/davidmigloz/ai_clients_dart/commit/520fc6b1db36f332435bed44c2f1b57900a5d59a))
+- **FEAT**: Add Bedrock sessions and event streams ([#816](https://github.com/davidmigloz/ai_clients_dart/issues/816)). ([976b265f](https://github.com/davidmigloz/ai_clients_dart/commit/976b265fe81015696491c2218dfe2bd699ac7a39))
+- **FEAT**: Manage Bedrock agent definitions ([#814](https://github.com/davidmigloz/ai_clients_dart/issues/814)). ([1a5af067](https://github.com/davidmigloz/ai_clients_dart/commit/1a5af06787a8f53d24ebc5e948ae147e90c03acc))
+- **FEAT**: Add Bedrock Managed Agents memory ([#812](https://github.com/davidmigloz/ai_clients_dart/issues/812)). ([d47e9e6b](https://github.com/davidmigloz/ai_clients_dart/commit/d47e9e6b1320d775f54f58011c73ac1842e4b0ed))
+- **FEAT**: Support Bedrock Runtime token counts ([#807](https://github.com/davidmigloz/ai_clients_dart/issues/807)). ([a672302e](https://github.com/davidmigloz/ai_clients_dart/commit/a672302ec36499058faf8bf7e25d41768e75a386))
+- **FEAT**: Limit billable message continuations with `AutoResume` ([#792](https://github.com/davidmigloz/ai_clients_dart/issues/792)). ([ca0ecb2e](https://github.com/davidmigloz/ai_clients_dart/commit/ca0ecb2e353b1d24e5e21f45e4da553e39e378f4))
+- **FEAT**: Resume paused message threads ([#787](https://github.com/davidmigloz/ai_clients_dart/issues/787)). ([16450c6e](https://github.com/davidmigloz/ai_clients_dart/commit/16450c6e78b4c96e1a77b1e72560892b64d60359))
+- **FIX**: Preserve explicit resets in Messages requests ([#900](https://github.com/davidmigloz/ai_clients_dart/issues/900)). ([e7a9166b](https://github.com/davidmigloz/ai_clients_dart/commit/e7a9166ba43a178759c1f6c64c3517d5822a1148))
+- **FIX**: Copy edited JSON maps on web ([#898](https://github.com/davidmigloz/ai_clients_dart/issues/898)). ([aa996848](https://github.com/davidmigloz/ai_clients_dart/commit/aa996848398be720520d391b9049f81db725f22c))
+- **FIX**: Redact vault and MCP credentials in diagnostics ([#890](https://github.com/davidmigloz/ai_clients_dart/issues/890)). ([22694e6b](https://github.com/davidmigloz/ai_clients_dart/commit/22694e6b2ee6b10606c63a505e6ffa421b01bbc4))
+- **FIX**: Compare nested tool JSON by value ([#885](https://github.com/davidmigloz/ai_clients_dart/issues/885)). ([69da8bca](https://github.com/davidmigloz/ai_clients_dart/commit/69da8bca5c8d0777c6c3d506bd6d6357838e6dee))
+- **FIX**: Keep the MCP image beta header across thread turns ([#869](https://github.com/davidmigloz/ai_clients_dart/issues/869)). ([311f8953](https://github.com/davidmigloz/ai_clients_dart/commit/311f8953f757dc066a7a92df3bb59aad35ee37a1))
+- **FIX**: Preserve multiline SSE error fields ([#865](https://github.com/davidmigloz/ai_clients_dart/issues/865)). ([7a736d2f](https://github.com/davidmigloz/ai_clients_dart/commit/7a736d2f43fdad39ec0ea38142edba7a9f196c68))
+- **FIX**: Preserve fallback credit in Messages ([#863](https://github.com/davidmigloz/ai_clients_dart/issues/863)). ([be0e1b43](https://github.com/davidmigloz/ai_clients_dart/commit/be0e1b43ee6b2a8d4c16768e0a74572d5863951a))
+- **FIX**: Preserve configured agent betas ([#833](https://github.com/davidmigloz/ai_clients_dart/issues/833)). ([73556cee](https://github.com/davidmigloz/ai_clients_dart/commit/73556cee8b40656d1d424e1d3c474c1e16d19c90))
+- **DOCS**: Check that streams finish before building the final message ([#867](https://github.com/davidmigloz/ai_clients_dart/issues/867)). ([45c23e86](https://github.com/davidmigloz/ai_clients_dart/commit/45c23e8638810e2f5f692901283644d962b3b57f))
+- **DOCS**: Explain how to migrate Messages to Claude 5.6 ([#834](https://github.com/davidmigloz/ai_clients_dart/issues/834)). ([5c82b037](https://github.com/davidmigloz/ai_clients_dart/commit/5c82b037b4bc7c8c65c74372133112a90508e529))
+- **TEST**: Check the bundled agent skills and examples offline ([#841](https://github.com/davidmigloz/ai_clients_dart/issues/841)). ([996576f1](https://github.com/davidmigloz/ai_clients_dart/commit/996576f16af6cda37d0d89ea1b3aa7c53f386280))
+
 ## 11.0.0
 
 > [!CAUTION]

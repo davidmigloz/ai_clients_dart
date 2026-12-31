@@ -6,7 +6,11 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Migrating from 9.0.0 (unreleased)
+## Migrating from v9.x to v10.0.0
+
+Update client implementations and move Voice Agent updates to the backend. Check error handlers that read JSON from exception messages.
+
+### 1) Update client implementations
 
 If you implement `MistralClient` directly, add getters for `webFilters`,
 `studioSessions` and `workspaceSecrets`. To test a workflow without
@@ -20,7 +24,7 @@ final client = MyClientFake();
 final client = MistralClient.withApiKey('offline', httpClient: mock);
 ```
 
-### Validation, usage and audit changes
+### 2) Validation, usage and audit changes
 
 For JSON errors without a recognized message, `ApiException.message` now
 reports the HTTP status. Read `ManagedSearchQueryException.errors` for
@@ -31,10 +35,9 @@ reflected inputs. Error logs identify the exception type and request ID.
 Add cases for new Admin actors, audit events, targets, API zones and
 `TriggerState.deactivatedByMistral` to exhaustive switches. Audit resource
 overrides must accept the two optional ID filters. The deprecated v1
-timestamp pagination can skip or repeat tied events. The v2 cursor
-contract remains undocumented.
+timestamp pagination can skip or repeat tied events. The API documentation does not specify how v2 cursors work.
 
-For current billing responses use the server's inclusion flag. Display
+Read `budget.included` to check whether the subscription includes the budget. Display
 merged API and Vibe allowances once. Keep null handling for older payloads.
 
 ```dart
@@ -62,8 +65,7 @@ final connector = VoiceAgentCustomConnector(connectorId: id);
 
 Supply at least one selector on destination writes. Correct invalid
 header values or slugs before retrying. Incomplete text and image
-moderation chunks now throw a format error. For inference 422s inspect
-`error.validationError` before using legacy `error.details`.
+moderation chunks now throw a format error.
 
 Update stored JSON expectations for empty OCR image arrays and required
 nullable keys in OCR, observability and current library documents.
@@ -72,7 +74,7 @@ webhook creators default to user on older responses. Serializing those
 responses adds `creator_type`. Historical Admin seat summaries and
 `BillingBudget` serialize `merged: false` when the field was absent.
 
-### Deprecated calls and filters
+### 3) Deprecated calls and filters
 
 - Move `admin.usage.getSpendLimits()` to `admin.spending.getCap()` and
   `updateSpendLimit` to `admin.spending.updateCap` with
@@ -91,7 +93,7 @@ responses adds `creator_type`. Historical Admin seat summaries and
 - For workflow lists pass `deploymentStatus: 'active'` in place of
   `activeOnly: true`. For deployments use top-level build settings.
 
-### Other changes since 9.0.0
+### 4) Update sharing, skill and processing checks
 
 Library sharing supports `EntityType.group`. Include it in exhaustive
 switches. Sharing responses compare the target type, UUID and user ID as
@@ -108,12 +110,16 @@ trigger states, webhook providers, evaluation operators and pass statistics.
 Add `destinations` to Observability mocks and cover the new workflow,
 Search, prompt and scorer methods.
 
+### 5) Sort scores and configure workers
+
 Score sorting now accepts arbitrary metric keys. Change
 `ScoreSortInput(evaluatorName: 'quality', metric: NumericScoreMetric.avg)`
 to `ScoreSortInput(evaluatorName: 'quality', metric: 'avg')`. Custom metric
 names survive serialization. Use top-level deployment build fields in
 place of `backendSpec` on current platforms. Supply a single source per
 worker, such as a repository, archive or prebuilt image.
+
+### 6) Update API keys, connector access and service accounts
 
 Update mocks for `MistralClient.apiKeys`, `MistralClient.watermarking`,
 `MistralAdminClient.spending` and
@@ -135,6 +141,8 @@ Use `serviceAccounts.suspend` and `resume` to control access. Updating
 Listing accounts now supplies the required offset and limit (0 and 100 by
 default). Use a lowercase slug for new accounts and reserve the `agent-`
 prefix for agent accounts.
+
+### 7) Send Voice Agent updates through the backend
 
 Voice Agent updates now go through the authenticated backend. The old
 LiveKit update RPC only works with compatible legacy rooms. Session close
@@ -179,6 +187,12 @@ String updatedLabel(TransferDestination target) => switch (target) {
   UnknownTransferDestination() => 'other',
 };
 ```
+
+### 8) Set the timeout for requests and streams
+
+Each HTTP attempt now has its own timeout, including the time to read the response body. For streams, each nonempty chunk resets the idle timer. Increase `MistralConfig.timeout` if the server needs more time to send the first chunk.
+
+---
 
 ## Migrating from v8.x to v9.0.0
 

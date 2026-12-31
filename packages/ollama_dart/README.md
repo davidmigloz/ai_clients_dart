@@ -68,7 +68,7 @@ Requires Dart 3.12 or later. The dependency below installs the published release
 
 ```yaml
 dependencies:
-  ollama_dart: ^5.0.0
+  ollama_dart: ^6.0.0
 ```
 
 ```dart

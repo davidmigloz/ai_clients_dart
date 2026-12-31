@@ -1,3 +1,23 @@
+## 10.0.0
+
+> [!CAUTION]
+> This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+
+You can use [Voxtral 3.1](https://docs.mistral.ai/resources/release-notes/2026-12-21-voxtral-3-1-audio-family) for audio and [check watermarks](https://docs.mistral.ai/inference/watermarking) on text and media. Send Voice Agent updates through the authenticated backend. Review [connector access](https://docs.mistral.ai/resources/release-notes/2026-12-14-connectors-workspace-scoping-and-marketplace) before workspace restrictions take effect.
+
+- **BREAKING** **FEAT**: Validate Voice requests and expose billing allowances and API error details ([#889](https://github.com/davidmigloz/ai_clients_dart/issues/889)) ([#877](https://github.com/davidmigloz/ai_clients_dart/issues/877)). ([3360895b](https://github.com/davidmigloz/ai_clients_dart/commit/3360895b2d031e0f6e8e77efacb4e97932ac5f60))
+- **BREAKING** **FEAT**: Add web filters and Studio sessions ([#886](https://github.com/davidmigloz/ai_clients_dart/issues/886)) ([#881](https://github.com/davidmigloz/ai_clients_dart/issues/881)). ([3f15a19c](https://github.com/davidmigloz/ai_clients_dart/commit/3f15a19c9f0a06b28eec8e5d59a42a4b5c4457ce))
+- **BREAKING** **FEAT**: Share libraries with groups and reject duplicate skill aliases ([#803](https://github.com/davidmigloz/ai_clients_dart/issues/803)) ([#754](https://github.com/davidmigloz/ai_clients_dart/issues/754)). ([648b89bd](https://github.com/davidmigloz/ai_clients_dart/commit/648b89bd6c7e179f33c03f7a07c20e61f600aeec))
+- **BREAKING** **FEAT**: Stream run history and manage OTLP exports ([#797](https://github.com/davidmigloz/ai_clients_dart/issues/797)) ([#753](https://github.com/davidmigloz/ai_clients_dart/issues/753)). ([e42d7780](https://github.com/davidmigloz/ai_clients_dart/commit/e42d77808d4353c29782c02c565c36827a8e17b5))
+- **BREAKING** **FEAT**: Manage spending and connector access ([#789](https://github.com/davidmigloz/ai_clients_dart/issues/789)) ([#752](https://github.com/davidmigloz/ai_clients_dart/issues/752)). ([b80797ef](https://github.com/davidmigloz/ai_clients_dart/commit/b80797ef974e8f6943ef62f0e273353cd9ef1077))
+- **BREAKING** **FEAT**: Mark generated output and support Voxtral 3.1 ([#784](https://github.com/davidmigloz/ai_clients_dart/issues/784)) ([#751](https://github.com/davidmigloz/ai_clients_dart/issues/751)). ([8dd7b103](https://github.com/davidmigloz/ai_clients_dart/commit/8dd7b1036633e2428cca72b211e0f4d3b182ddce))
+- **FEAT**: Ship agent skills with the package ([#839](https://github.com/davidmigloz/ai_clients_dart/issues/839)). ([a684afa3](https://github.com/davidmigloz/ai_clients_dart/commit/a684afa36687c5f753dfa19c372c7e00cf0ba2be))
+- **FIX**: Deprecate the old spending cap, agent list and library update methods ([#893](https://github.com/davidmigloz/ai_clients_dart/issues/893)) ([#892](https://github.com/davidmigloz/ai_clients_dart/issues/892)). ([611d5aeb](https://github.com/davidmigloz/ai_clients_dart/commit/611d5aeb9c0e5bc04bdb81048e575a71b417670d))
+- **FIX**: Enforce request and streaming timeouts ([#847](https://github.com/davidmigloz/ai_clients_dart/issues/847)). ([564f2733](https://github.com/davidmigloz/ai_clients_dart/commit/564f2733babff333e667eea0097b7c048f4632da))
+- **TEST**: Test how Chat and embedding responses decode model fields ([#921](https://github.com/davidmigloz/ai_clients_dart/issues/921)). ([82098231](https://github.com/davidmigloz/ai_clients_dart/commit/82098231d4859737592f87bd994c01026d896851))
+- **TEST**: Check alternative JSON encodings in Mistral fixtures ([#910](https://github.com/davidmigloz/ai_clients_dart/issues/910)). ([bc269e1a](https://github.com/davidmigloz/ai_clients_dart/commit/bc269e1a981a1a80b0fb4664754153e03d34cb04))
+- **TEST**: Check the bundled agent skills and examples offline ([#841](https://github.com/davidmigloz/ai_clients_dart/issues/841)). ([996576f1](https://github.com/davidmigloz/ai_clients_dart/commit/996576f16af6cda37d0d89ea1b3aa7c53f386280))
+
 ## 9.0.0
 
 > [!CAUTION]

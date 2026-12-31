@@ -32,7 +32,7 @@ Dart client for the **[Anthropic API](https://platform.claude.com/docs/en/api/ov
 Requires Dart 3.12 or later. Set `ANTHROPIC_API_KEY` to your API key or `ANTHROPIC_AUTH_TOKEN` to a scoped OAuth access token. See the [Migration Guide](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md) for upgrade instructions.
 
 ```sh
-dart pub add anthropic_sdk_dart
+dart pub add 'anthropic_sdk_dart:^12.0.0'
 ```
 
 ```dart
@@ -299,7 +299,7 @@ Future<void> main() async {
 
 For Claude Sonnet 5.6 the default effort is medium. Allow enough output tokens
 for thinking and the answer. Switching from an earlier model can also change
-history, tool and retention requirements. See the [5.6 migration checklist](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md#move-messages-to-claude-56).
+history, tool and retention requirements. See the [5.6 migration checklist](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md#2-move-messages-to-claude-56).
 
 Use `client.messages.createWithResponse(...)` when you need the HTTP
 status or provider identifiers from a successful response. Read

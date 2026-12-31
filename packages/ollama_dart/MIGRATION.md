@@ -6,9 +6,11 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Migrating from v5.x (unreleased)
+## Migrating from v5.x to v6.0.0
 
-### Buffered cancellation and replay
+Update resource overrides to accept cancellation. Check that streams finish before you save generated output.
+
+### 1) Forward cancellation and handle developer messages
 
 Existing calls and typed tear-offs keep working. If you implement or override
 `chat.create`, `completions.generate`, `embeddings.create`, `version.get` or
@@ -47,19 +49,17 @@ snapshots to lowercase. Unknown and absent roles keep their old fallbacks.
 Native NDJSON requests now send `Accept: application/x-ndjson` by default.
 An explicit Accept header in `defaultHeaders` still takes precedence.
 
-### Diagnostics and public types
+### 2) Handle rate limits and transport errors
 
 Check `RateLimitException.retryAfter` for an HTTP date as well as a delay
 in seconds. Both paths return a deadline, which may already have passed.
 Invalid signed or hexadecimal delays no longer count as integer seconds.
-Previously the client could retry a 429 early after twice
-`RetryPolicy.maxDelay`. A longer visible 429 wait now raises
-`RateLimitException` without retrying. HTTP waits over 2,147,483,647 ms
+If the server requests a wait longer than twice `RetryPolicy.maxDelay`,
+the client now throws `RateLimitException` instead of retrying early. HTTP waits over 2,147,483,647 ms
 also stop retries to prevent browser timer overflow. Schedule a new request at or after `retryAfter`. An integer
 delay too large to represent safely also stops retries and leaves the
 deadline null. Check rate limits before resubmitting in that case.
-Cross-origin browsers may hide Retry-After. If normal backoff without a
-visible hint is unacceptable, set `RetryPolicy(maxRetries: 0)`.
+Cross-origin browsers may hide Retry-After. To disable all automatic retries, set `RetryPolicy(maxRetries: 0)`.
 If a 429 body stalls or fails after headers arrive, handle the received
 rate limit instead of a timeout or transport failure. Partial error text
 is discarded. Caller cancellation still takes precedence and releases
@@ -90,21 +90,20 @@ Malformed UTF-8 or an invalid content type on an HTTP error can now yield
 the corresponding `ApiException` subtype with no body details. Catch HTTP
 errors separately from malformed successful payloads (`FormatException`).
 
-A failed abort future now cancels streaming requests as well as buffered
-requests. While waiting for headers, buffered requests report
+If the abort future fails, the client now cancels both buffered and streaming requests. While waiting for headers, buffered requests report
 `AbortionStage.duringRequest` and streams report `AbortionStage.duringStream`.
 Streamed HTTP errors preserve nested audio
 details. The public library now exports the resource classes, `AbortionStage`,
 `RequestMetadata` and `ResponseMetadata`. Use a prefixed import if those names
 conflict with other clients.
 
-### Metadata responses
+### 3) Metadata responses
 
 `ErrorResponse` and `VersionResponse` gain `copyWith` with a nullable
 `Object?` override for the corresponding field. Update custom implementers
 and regenerate mocks. Constructors and decoding are unchanged.
 
-### Model inspection and generation options
+### 4) Model inspection and generation options
 
 Existing const calls, constructor tear-offs and the joined license remain valid.
 Custom implementations of `ShowResponse` must add `List<String>? licenses`,
@@ -123,7 +122,7 @@ A single stop string now travels as a one-element array to match the server
 decoder. Keep existing factories and stored JSON. Update request snapshots
 that expected a scalar at `options.stop` or `parameters.stop`.
 
-### System One JSON values
+### 5) System One JSON values
 
 Nemotron accepts scalar state and instructions and can return structured
 score labels. Include `SystemOneScalarContent` in exhaustive switches.
@@ -150,13 +149,13 @@ Object? value(SystemOneContent content) => switch (content) {
 };
 ```
 
-### Verbose speech recognition
+### 6) Verbose speech recognition
 
 Serializing a verbose transcript with task and duration now includes
 `segments: null` for silence. Plain text and JSON responses still serialize
 with only `text`. Update snapshots that omitted the verbose key.
 
-### Stream completion
+### 7) Stream completion
 
 Previously a truncated stream could finish silently. Keep partial output separate
 until the stream completes. Handle `StreamException` on clean EOF without completion and
@@ -168,7 +167,7 @@ JSON lines, which invalidate a preceding create success if no final success foll
 Custom resource implementations overriding `streamRequest` should accept the
 optional `isTerminal` predicate and `waitForEof` flag.
 
-### Host, account and HTTP behavior
+### 8) Host, account and HTTP behavior
 
 Regenerate implementations and mocks for `OllamaClient.whoami` and
 `AuthenticationException.signinUrl`. Web search and fetch responses now
@@ -186,6 +185,8 @@ longer carry query parameters or user information. For transport exceptions
 with a sensitive URI, catch `http.ClientException` from `package:http/http.dart`.
 The SDK replaces the raw message and URI and may drop platform-specific
 subtypes such as `SocketException` to protect credentials.
+
+---
 
 ## Migrating from v4.x to v5.0.0
 

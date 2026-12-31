@@ -6,12 +6,14 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Migrating from v14.x
+## Migrating from v14.x to v15.0.0
 
-### Schema and model calls
+Update exhaustive switches for new schema types, image formats and interaction steps. Move Duplex calls to the Live Interactions API.
 
-SchemaType now includes JSON null. Add a branch to exhaustive switches.
-For example, replace the previous fallback for an unrecognized type.
+### 1) Schema and model calls
+
+`SchemaType` now includes JSON null. Add a branch to exhaustive switches.
+Distinguish JSON null from an unknown type.
 
 ```dart
 // Before
@@ -27,22 +29,21 @@ String describeType(SchemaType type) => switch (type) {
 
 Projectless Cloud configuration continues to work for supported Interactions
 calls. Use a scoped client for model requests. The client now rejects an
-incomplete model route before sending it. Implementations of ModelsResource
-must implement computeTokens. Overrides of extended copyWith methods need
+incomplete model route before sending it. Add `computeTokens` to implementations of `ModelsResource`. Overrides of extended `copyWith` methods need
 the new optional named parameters.
 
 Generic operation GETs now honor the configured API version, including
 `client.getOperation`. Pass the full name returned by the service. For
 Vertex Veo predictions keep using `models.fetchPredictOperation`.
 
-### GenerateContent image format
+### 2) GenerateContent image format
 
 Add `ImageResponseFormatMimeType.imagePng` to exhaustive switches. A stored
 `IMAGE_PNG` now decodes to that value instead of `unspecified`. Use it on
 supported Developer v1beta models. Interactions uses a separate enum and
 the MIME string `image/png`.
 
-### Live context updates
+### 3) Live context updates
 
 On supported Developer v1beta sessions, `sendContextUpdate()` now sends
 a frame. Callers that caught `UnsupportedError` to detect the backend
@@ -50,7 +51,7 @@ should check the client configuration instead. Constrained connections
 use v1beta even when the configured REST version is v1. Omitted tools stay
 in place and an empty tool list clears them.
 
-### Interaction steps and image formats
+### 4) Interaction steps and image formats
 
 Add `SystemInputStep` and `ImageAnnotationDelta` to exhaustive switches
 on `InteractionStep` and `StepDeltaData`. Older versions decoded these as
@@ -66,31 +67,37 @@ bool isSystem(InteractionStep step) => step is SystemInputStep;
 
 Handle `InteractionImageResponseFormatSize.size8k` and
 `InteractionImageResponseFormatMimeType.imagePng`. For transparent images
-omit the MIME type or request PNG. Implementations of InteractionsResource
-must accept the optional cacheControl parameter on create and createStream.
+omit the MIME type or request PNG. Implementations of `InteractionsResource`
+must accept the optional `cacheControl` parameter on `create` and `createStream`.
 
-### Managed agents
+### 5) Managed agents
 
-Implementations of AgentsResource must expose `templates`, implement
+Implementations of `AgentsResource` must expose `templates`, implement
 `update` and accept the optional `template` filter on `list`. On Developer
 v1beta, pass `environment` when creating an agent. Read the provisioned
 `environmentId` from the response. Pin template versions explicitly
 when agents must keep using the same configuration.
 
-### Live sessions
+### 6) Live sessions
 
 For Duplex, replace `client.createLiveClient().connect(model: 'gemini-live-duplex-1')`
 with `client.interactions.live` on Developer v1beta. Use a scoped token in
-browsers. Classes implementing InteractionsResource must expose the live
+browsers. Classes implementing `InteractionsResource` must expose the `live`
 getter. Existing BidiGenerateContent sessions keep their own auth and setup.
 
 `AudioTranscriptionConfig.disabled().copyWith(enabled: null)` still preserves
 false. Pass `enabled: true` to re-enable explicitly or call `resetEnabled()`
 to restore the default and omit the persisted flag.
 
-Google shut down Lyria RealTime on December 15, 2026. Remove hosted calls
+Google set December 15, 2026 as the shutdown date for Lyria RealTime. Remove hosted calls
 to `createLiveMusicClient()`. The deprecated API accepts a custom gateway
 for existing implementations. There is no automatic conversion to Lyria 4.
+
+### 7) Set the timeout for requests and streams
+
+Each HTTP attempt now has its own timeout, including the time to read the response body. For streams, each nonempty chunk resets the idle timer. Increase `GoogleAIConfig.timeout` if the server needs more time to send the first chunk.
+
+---
 
 ## Migrating from v13.x to v14.0.0
 

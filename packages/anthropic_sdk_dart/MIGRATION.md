@@ -6,9 +6,11 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Migrating from 11.x to the next major version
+## Migrating from v11.x to v12.0.0
 
-### Separate manual fallback credit from automatic resumption
+Messages can stop for reasons other than refusal. Check the stop details before you reuse output, and review tool permissions before you run a Managed Agents tool.
+
+### 1) Separate manual fallback credit from automatic resumption
 
 A manual redemption cannot use a fallback chain, enabled resumption or
 thread continuation. Conflicts now raise `ValidationException` before
@@ -16,9 +18,8 @@ dispatch. Use a full request within five minutes. A thread token is
 single-use. Only the first logical send or stream on a thread handle
 uses the credit, even if it fails. A buffered send can retry the same
 body on HTTP 429. Configure `RetryPolicy(maxRetries: 0)` to prevent this.
-A later send can be billed at the normal price. Start a new
-handle to explicitly redeem a valid credit. For token counting omit the
-credit, including on Bedrock.
+Later sends can cost the full price. To redeem another valid credit, start a new thread handle.
+Omit the credit when you count tokens, including on Bedrock.
 Automatic helpers leave resumption off for the redemption request.
 
 ```dart
@@ -40,12 +41,10 @@ This example assumes the original call used only the fallback beta and
 the token permits an unchanged conversation on the chosen model. Preserve
 other required beta headers. See the [redemption rules](https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption).
 
-### Move Messages to Claude 5.6
+### 2) Move Messages to Claude 5.6
 
-The client still defaults to API version `2026-10-21`. You can still select
-`AnthropicConfig.legacyApiVersion` for `2023-06-01`. The client sends the
-model ID you choose. Changing the version header does not restore model
-features that have been removed.
+The default API version is `2026-10-21`. Select
+`AnthropicConfig.legacyApiVersion` for `2023-06-01`. Changing the version header cannot restore features that the model no longer supports.
 
 ```dart
 // Before, with up-front thinking disabled on Sonnet 5.5
@@ -60,7 +59,7 @@ final before = MessageCreateRequest(
 // After, allow headroom for adaptive thinking on Sonnet 5.6
 final after = MessageCreateRequest(
   model: 'claude-sonnet-5-6',
-  messages: before.messages,
+  messages: [InputMessage.user('Summarize this report.')],
   maxTokens: 2048,
 );
 ```
@@ -79,7 +78,7 @@ final after = MessageCreateRequest(
   keywords. Check for `StopReason.schemaEnforcementFailed` before using
   the output. Handle context-window limits and recheck batch output limits.
 - For `claude-opus-5-6`, confirm 30-day retention or eligibility for zero
-  data retention. At the December 2026 cutoff, Opus 5.6 fast mode is
+  data retention. In December 2026, Opus 5.6 fast mode is
   available on Claude Models on Google Cloud. For Google-managed Sonnet
   5.6, use a global or multi-region endpoint.
 - Claude API retired Sonnet 4.5 on November 30, 2026 and removed fast mode
@@ -92,7 +91,7 @@ See the [Sonnet guide](https://platform.claude.com/docs/en/models/sonnet-5-6/mig
 [Opus guide](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide)
 and [model retirements](https://platform.claude.com/docs/en/about-claude/model-deprecations).
 
-### Update plugin scan checks and telemetry credentials
+### 3) Update plugin scan checks and telemetry credentials
 
 Plugins, marketplaces and telemetry destinations now use the generally
 available endpoints by default. The scan reason keeps the spelling that
@@ -113,7 +112,7 @@ on telemetry requests. Read `destination.deliveryHealth.traces.lastError`.
 The original flat getters also work with both formats. Replace Console keys
 in write workflows with admin service account tokens scoped to `org:admin`.
 
-### Choose the Bedrock counting endpoint explicitly
+### 4) Choose the Bedrock counting endpoint explicitly
 
 Runtime now accepts `messages.countTokens` and sends it to AWS CountTokens.
 If you previously caught a local `UnsupportedError` to select Mantle,
@@ -135,7 +134,7 @@ return client.messages.countTokens(request);
 Runtime now sends `userProfileId` in invocation JSON. It ignores that
 argument on counts and ignores workspace selection on both paths.
 
-### Check Managed Agents custom tool permissions
+### 5) Check Managed Agents custom tool permissions
 
 Regenerate implementations and mocks of the changed custom tool, session,
 deployment and event classes for their new optional fields. Include media
@@ -161,12 +160,12 @@ result for the same ID. Supply the correct `type` when decoding custom
 tools, custom calls and confirmation parameters. Only send `allow` or
 `deny` and omit `denyMessage` unless denying.
 
-### Read mixed MCP results
+### 6) Read mixed MCP results
 
 Add `MCPToolResultMixedContent` to exhaustive switches over
 `MCPToolResultContent` and update mocks of `MCPToolResultInputBlock` with
 the `items` getter. String and text-only responses keep their original types.
-Use `mcp-client-2026-11-21` alone among MCP flags when requesting images.
+When you request images, use `mcp-client-2026-11-21` as the only MCP flag.
 
 ```dart
 // Before
@@ -176,6 +175,8 @@ if (result.content case MCPToolResultBlocksContent(:final blocks)) {
 
 // After
 switch (result.content) {
+  case null:
+    break;
   case MCPToolResultStringContent(:final text):
     print(text);
   case MCPToolResultBlocksContent(:final blocks):
@@ -192,7 +193,7 @@ switch (result.content) {
 }
 ```
 
-### Handle the wait tool in exhaustive switches
+### 7) Handle the wait tool in exhaustive switches
 
 Add a `WaitTool` branch to switches over `BuiltInTool`. Regenerate
 implementations or mocks of `ModelCapabilities` and `ToolResultInputBlock`
@@ -211,7 +212,7 @@ final result = ToolResultInputBlock.text(
 );
 ```
 
-### Prefer resource identifiers in deletion responses
+### 8) Prefer resource identifiers in deletion responses
 
 Claude now returns resource-specific IDs. Existing `id` getters and
 constructors continue to work. A decoded receipt retains the original
@@ -227,7 +228,7 @@ final id = (await client.messages.batches.deleteBatch(batchId)).id;
 final id = (await client.messages.batches.deleteBatch(batchId)).messageBatchId;
 ```
 
-### Handle external key and storage webhooks
+### 9) Handle external key and storage webhooks
 
 Add `WebhookExternalResourceEventData` to exhaustive event switches.
 `OrganizationWebhookEventType` now includes `externalKeyFailed`,
@@ -261,7 +262,7 @@ decoders for historical fixtures. Use `session.status_terminated`,
 `session.status_idled` and `session.status_run_started` for current status
 changes. There is no direct replacement for the created or pending events.
 
-### Update request overrides and thinking display switches
+### 10) Update request overrides and thinking display switches
 
 Handle `ThinkingDisplayMode.titles` in exhaustive switches. Regenerate mocks
 for `MessageCreateRequest` and `TokenCountRequest`. Implementations must add
@@ -276,7 +277,7 @@ final request = MessageCreateRequest(model: model, messages: history, maxTokens:
 final resumable = request.copyWith(resumption: const Resumption.enabled());
 ```
 
-### Handle stops beyond refusals
+### 11) Handle stops beyond refusals
 
 The beta API can return stop details for any stop reason. Message, delta
 and accumulator getters now return `StopDetails?`. Refusal getters remain
@@ -300,7 +301,7 @@ check can leave invalid JSON. Inspect the raw text and avoid dispatching
 tool calls from that output. Treat continuation tokens as sensitive.
 
 
-### Update response and stream event implementations
+### 12) Update response and stream event implementations
 
 Existing constructors still work. Implementations and mocks of `Message`,
 `ContentBlockDeltaEvent` and `ContentBlockStopEvent` need the new nullable
@@ -327,10 +328,9 @@ ContentBlockStopEvent copyWith({int? index, Object? incomplete = _unset}) =>
     );
 ```
 
-### Handle optional mount credentials and memory hashes
+### 13) Handle optional mount credentials and memory hashes
 
-The public API allows public GitHub mounts without credentials. Keep providing a
-token for private repositories. Both `GitHubRepositoryResourceParams.authorizationToken`
+You can mount a public GitHub repository without credentials. Private repositories still require a token. Both `GitHubRepositoryResourceParams.authorizationToken`
 and `ContentSha256Precondition.contentSha256` now return `String?` to represent
 omission. When copying these objects, omit the argument to retain the current
 value. Passing `null` now clears it. For conditional memory writes supply the
@@ -349,6 +349,8 @@ const publicMount = GitHubRepositoryResourceParams(
   url: 'https://github.com/davidmigloz/ai_clients_dart',
 );
 ```
+
+---
 
 ## Migrating from v10.x to v11.0.0
 

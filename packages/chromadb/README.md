@@ -55,7 +55,7 @@ Requires Dart 3.12 or later. See the [Migration Guide](MIGRATION.md) for upgrade
 
 ```yaml
 dependencies:
-  chromadb: ^2.0.0
+  chromadb: ^2.0.1
 ```
 
 ```dart

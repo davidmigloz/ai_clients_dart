@@ -71,7 +71,7 @@ Requires Dart 3.12 or later. See the [Migration Guide](MIGRATION.md) for upgrade
 
 ```yaml
 dependencies:
-  open_responses: ^0.7.0
+  open_responses: ^0.8.0
 ```
 
 ```dart
@@ -183,7 +183,7 @@ Future<void> main() async {
 For provider-specific status strings, read `response.statusValue`. Use
 `response.status` for known cases. Typed creation requires model and input
 and validates closed configuration choices and the 1–128 allowed-tool limit.
-See [request and status migration](MIGRATION.md#unreleased-request-and-status-changes).
+See [request and status migration](MIGRATION.md#2-read-provider-statuses-and-validate-request-options).
 
 ### How do I stream events?
 

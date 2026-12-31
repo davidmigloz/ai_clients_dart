@@ -6,12 +6,15 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Unreleased audit corrections
+## Migrating from v0.7.x to v0.8.0
+
+Stream events can contain more than output text. Check the part type before you display a message or replay a reasoning summary.
+
+### 1) Check schemas and function names before reuse
 
 - Check `JsonSchemaFormat.hasSchema` before using a response format for
-  another request. A returned null exposes an empty map for compatibility
-  and serializes back to null. Supply a real schema before submitting.
-  Likewise, a returned function choice without a name has `hasName == false`.
+  another request. If the service returns null, the getter returns an empty map. The client serializes it as null. Supply a real schema before submitting.
+  A returned function choice without a name has `hasName == false`.
 - Requests validate tool and schema names, call IDs, metadata limits and
   assistant content. Use output text or refusal for assistant input.
   Replay omits output log probabilities. Returned functions and reasoning
@@ -19,15 +22,15 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 - Input images may omit the source. Editing another field preserves
   the difference between absent and null URLs. Regenerate affected mocks.
 
-## Unreleased request and status changes
+### 2) Read provider statuses and validate request options
 
-Use `statusValue` for the original open status string on a response or input
+Use `statusValue` for the original status string on a response or input
 message. A future status still maps to the typed unknown fallback. Values
 with different raw statuses now compare unequal. Nested function and
 structured output schemas compare by JSON content. Regenerate mocks for
 the affected models.
 
-Creation rejects empty allowed-tool lists, lists longer than 128, and
+The client rejects empty allowed-tool lists, lists longer than 128, and
 fallback values for include, truncation, verbosity and reasoning settings.
 Choose a supported value or omit the option. Optional unknown assistant
 phases, image detail and function statuses are omitted from input.
@@ -41,9 +44,9 @@ final String status = response.status.toJson();
 final String status = response.statusValue;
 ```
 
-## Unreleased content part changes
+### 3) Handle input parts and reasoning summaries
 
-ContentPartAddedEvent and ContentPartDoneEvent can carry plain text and
+`ContentPartAddedEvent` and `ContentPartDoneEvent` can carry plain text and
 input parts. Use the common interface and narrow to the type you need.
 
 ```dart
@@ -75,8 +78,14 @@ ReasoningInputItem? replay(ReasoningItem item) {
 }
 ```
 
-Regenerate mocks that implement ReasoningSummaryContent. Input video remains
+Regenerate mocks that implement `ReasoningSummaryContent`. Input video remains
 valid in messages and is excluded from content part events.
+
+### 4) Set the timeout for requests and streams
+
+Each HTTP attempt now has its own timeout, including the time to read the response body. For streams, each nonempty chunk resets the idle timer. Increase `OpenResponsesConfig.timeout` if the server needs more time to send the first chunk.
+
+---
 
 ## Migrating from v0.6.x to v0.7.0
 

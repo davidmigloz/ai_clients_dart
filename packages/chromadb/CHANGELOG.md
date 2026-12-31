@@ -1,3 +1,10 @@
+## 2.0.1
+
+Collection reads now load `Include.data` from record URIs. Pass a `dataLoader` to the collection before you request data with `get`, `peek` or `query`. The client now cancels timed-out requests without closing the shared HTTP client.
+
+- **FIX**: Load included data from record URIs ([#842](https://github.com/davidmigloz/ai_clients_dart/issues/842)). ([62c4549f](https://github.com/davidmigloz/ai_clients_dart/commit/62c4549f1ddd47c14f1cef9b61828dbba58063a9))
+- **FIX**: Abort timed-out HTTP requests without closing the shared client ([#849](https://github.com/davidmigloz/ai_clients_dart/issues/849)). ([cccb8059](https://github.com/davidmigloz/ai_clients_dart/commit/cccb80598e138f9e5ee830644cdc11a0423b15ff))
+
 ## 2.0.0
 
 > [!CAUTION]

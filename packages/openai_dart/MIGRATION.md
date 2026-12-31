@@ -6,37 +6,55 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Unreleased audit corrections
+## Migrating from v14.x to v15.0.0
 
-- Embeddings requested with `EmbeddingEncodingFormat.base64` now decode
-  into read-only float32 values. Copy the list before editing. The wire
-  representation is preserved. Equality includes vector contents and encoding.
-- Use `Prediction.parts([TextContentPart(text: 'prefix')])` for ordered
-  Chat text parts. Allowed tool modes are auto and required. Supply a
-  single transcription language or a nonempty language list. For
-  gpt-transcribe and gpt-live-transcribe use the list form.
-- Returned Realtime sessions retain historical prompt data. Saved prompts
-  remain retired on requests. Historical Assistants ranking defaults to
-  auto when omitted. Evals distinguish returned schema from item_schema
-  and retain stored completions. Review exhaustive switches and collection
-  keys that rely on the former equality behavior.
-- Regenerate mocks of vector store resources and affected models. File
-  creation accepts an optional abort trigger. Polling accepts an optional
-  maxWait duration. Timeout stops polling and leaves server work intact.
+Check for missing fields when reading stored responses. Before you replay a tool call, verify that it has the fields the API requires for a new request.
 
-## Unreleased Chat, uploads and Realtime changes
+### 1) Update model pagination and stored Chat overrides
+
+Calls such as `client.models.list()` and existing const constructors still
+work. Custom implementations and overrides need the additional named
+arguments and members. The old signature could only return the first page.
+
+```dart
+// Before
+abstract class Catalog implements ModelsResource {
+  @override
+  Future<ModelList> list({Future<void>? abortTrigger});
+}
+
+// After
+abstract class PagedCatalog implements ModelsResource {
+  @override
+  Future<ModelList> list({
+    int? limit,
+    PageOrder? order,
+    String? after,
+    Future<void>? abortTrigger,
+  });
+}
+```
+
+Implementers of `ModelList` must expose nullable `firstId`, `lastId` and
+`hasMore`. Legacy lists omit all three. Stored Chat adds `list`, `retrieve`,
+`listMessages`, `update` and `delete` to `ChatCompletionsResource`. If you
+implement `ChatCompletion`, expose `Map<String, dynamic> additionalProperties` and `Map<String, String>? metadata` and add
+`Object? metadata` to `copyWith`. Explicit null clears the copied metadata.
+Equality now includes metadata and additional response fields. Regenerate affected mocks.
+
+### 2) Handle custom Chat tools and missing session expiry
 
 - Chat now accepts custom tools alongside functions. Existing function
   definitions and calls keep their non-null function getters. On a custom
   variant, access `custom` first. Reading its `function` throws `StateError`.
-  Regenerate mocks implementing Tool, ToolCall or ToolCallDelta.
+  Regenerate mocks for `Tool`, `ToolCall` and `ToolCallDelta`.
 - A decoded nested Chat JSON schema can omit its schema and strict flag.
   An omitted schema exposes an empty map. An absent or null strict flag
   exposes false. Serialization preserves those wire distinctions. Direct
   construction still defaults to strict mode.
 - `RealtimeTranscriptionSessionCreateResponse.expiresAt` is now nullable.
   Treat null as an unspecified session expiry. The enclosing client secret
-  still has its own expiry. Passing null to copyWith clears session expiry.
+  still has its own expiry. Passing null to `copyWith` clears session expiry.
 - Files and upload creation reject output-only purposes. For instance, use
   `FilePurpose.batch` to submit input for a batch. Keep `batchOutput` for
   returned files and list filters.
@@ -54,104 +72,9 @@ final String name = call.custom?.name ?? call.function.name;
 final int? expiry = session.expiresAt;
 ```
 
-## Unreleased Responses history changes
+Use `rawAnnotations` for provider-specific annotations on assistant messages and streamed deltas. Update mocks for the new getter. The typed `annotations` list keeps the objects from a mixed array.
 
-Web search history can omit status or contain future action and result
-variants. Inspect these records with `item.toJson()`. Before replay via
-`ResponseInput.items` or Conversations, supply a known status. Missing or
-unknown statuses throw `FormatException`. Provider-specific actions and results
-pass through as before.
-Image results include the required nullable thumbnail and caption keys on
-replay. For example, replace `ResponseInput.items([partial])` with
-`ResponseInput.items([complete])` after retrieving the complete call.
-
-Typed MCP list replay now requires each `input_schema` to be a JSON object.
-Supply `annotations` as an object, null or omit it. Incompatible values throw
-`FormatException` during replay. Received records remain readable. Function
-calls omit unrecognized optional statuses on replay. Apply Patch calls and
-results retain unrelated metadata on inspection and omit the opposite
-variant's `output` or `operation` on submission.
-
-Stored `additional_tools` records retain their original role. Use
-`item.toJson()` for inspection. Typed replay through `toInputJson()` accepts
-only the developer role. Conversation function tools retain required
-nullable `parameters` and `strict` keys. File search ranking options now
-retain `hybrid_search` with both numeric weights. Supply both weights when
-constructing `HybridSearchOptions`. Prefer `ReasoningConfig.summary` for new
-requests. The legacy `generate_summary` key round-trips independently through
-`generateSummary`. Regenerate mocks implementing these classes to include
-the new getters.
-
-`InputImageContent` and `InputFileContent` preserve unrecognized metadata
-in `rawJson`. Use `toResponseJson()` for the original representation. New
-requests omit unreadable optional metadata and unsupported received cache
-markers. Stored function results keep provider fields in `toJson()`.
-Use `toInputJson()` when submitting them again.
-Invalid identifiers, conflicting tags and malformed result payloads now
-raise `FormatException`. A historical custom result may omit its status.
-Returned images can lack a source when image URLs were excluded. Keep
-them for display or inspection. Supply a file ID or URL before replay.
-Message and custom tool image projections supply the documented auto
-detail when a required detail is unavailable. Intermediate Chat chunks
-now retain an explicit null usage field, which distinguishes them from
-empty chunks in equality checks. Use `copyWith(usage: null)` to omit it.
-Regenerate mocks that implement the affected content, result or legacy
-function message classes to pick up the new getters and copy methods.
-
-## Unreleased ChatKit and model copy changes
-
-Handle `ChatSessionStatus.unknown` in exhaustive switches. The original
-string is available as `session.unrecognizedStatus`. A ChatKit thread or item page
-now raises `FormatException` if it promises another page without a usable
-`last_id`. Check the field or row index in the exception.
-
-New `copyWith` methods retain omitted arguments. Classes that implement a
-model interface directly must provide the new members. Regenerate mocks
-when applicable. For vector store updates, `copyWith(name: null)` requests
-an explicit null. To omit the key entirely use
-`copyWith(name: null, clearName: false)`. A new name cancels a previous clear.
-For optional search settings, passing null removes the key.
-Received page copies are local snapshots. A copy does not fetch another page.
-
-## Unreleased Live context and computer result changes
-
-Add `LiveInputTimingItem` to exhaustive switches over `LiveInputItem`.
-The nested `LiveInputHistoryItem` union adds `LiveInputTimingHistoryItem`.
-The outer variant’s `item` provides the clock call, clock result, current time reminder or
-reasoning deadline. Handle `ComputerResultOutputItem` in switches over
-`OutputItem`. Read the screenshot through `result.output`. Call
-`toInputItem()` only for a replayable result with an image reference.
-
-Use `approval_request_id` for MCP decisions. The Python Live request uses
-ResponseInputItemParam, which omits the schema’s undeclared `request_id`.
-That extra key remains available when present and can now be omitted.
-
-Live uses different contracts for sending context and receiving events.
-Keep tool audio out of `response.item.create`. Use a valid UTC time in
-deadline and clock records. Omit effort or pass null when enabling the
-24-hour persistent deadline. On received sessions, an unfamiliar speech
-level remains available through `unrecognizedSpeechEagerness`.
-
-## Unreleased Realtime and streaming changes
-
-Handle sparse returned tools and rate limits before using them. For example,
-change `String name = tool.name` to `final name = tool.name` and check for
-null. Both `RealtimeTool.type` and `name`, all four `RateLimit` fields and
-`RealtimeError.type` and `message` are nullable. Use `toRequestJson()`
-to validate a tool before sending it. A partial received function definition
-can lack a name. Normal Realtime errors still require a type and message.
-
-Streamed `TopLogProb.token` and `logprob` can arrive separately.
-Guard both before displaying an alternative. Completed alternatives require
-both fields. Known Responses events reject an explicit null sequence number except
-for historical annotation-added frames. Those retain the distinction
-between omission and null. Unknown event payloads remain opaque.
-
-Use `event.toJson()['type']` for the received Realtime spelling. The typed
-event still exposes the historical name. Session updates retain extensions
-on event replay. Use the request models when sending a new configuration.
-
-## Unreleased history changes
+### 3) Decode legacy Chat messages and stored tool calls
 
 Add cases to exhaustive switches for `LegacyFunctionMessage` in Chat,
 `ToolHistoryItem` in Responses inputs, `AssistantRefusalContent` in message
@@ -164,8 +87,7 @@ and check `approve == false` for denials.
 
 Returned message records require an ID and a content array. Use
 `Item.fromJson` for scalar input messages and `Item.fromResourceJson` for
-retrieved records. Typed submission applies the existing return-to-input
-checks for shell, computer, tool search and video records. An incomplete
+retrieved records. The SDK validates shell, computer, tool search and video records before replay. An incomplete
 legacy function call fails when converting a stream to a final completion.
 
 Use `SystemMessage.parts`, `DeveloperMessage.parts`, `ToolMessage.parts`
@@ -175,30 +97,49 @@ require an ID, model and choices. Inspect `choice.logprobs?.tokens` and
 `choice.logprobs?.topLogprobs` for the parallel arrays. Chat logprobs
 continue to use `content` and `refusal`.
 
-## Unreleased page and upload changes
+### 4) Read partial Responses from compatible providers
 
-Exhaustive switches on `VectorStoreStatus` need a branch for future values.
-For example, replace `VectorStoreStatus.expired => false` with
-`VectorStoreStatus.expired || VectorStoreStatus.unknown => false` when
-checking readiness, or use `store.isReady`. Read `store.rawJson['status']`
-for the original spelling. Apply the same switch migration to `VectorStoreFileStatus`,
-`FilePurpose` and `UploadStatus`. Choose a supported purpose for new uploads.
-An unfamiliar `FileObject` status now has a null
-typed view and remains in `file.rawJson`.
+`Response.createdAt` is now `num?` so providers can return fractional Unix
+seconds without losing precision. `MessageOutputItem.id` is now `String?`.
+Check for null before using either value. Passing null to the corresponding
+`copyWith` parameter now clears the field. Omit the argument to retain it.
 
-Use `bucket.allResults` in place of `bucket.results` for mixed Admin usage
-buckets and switch on the row type before summing. The existing typed
-getter continues to work for homogeneous results. A usage or cost report
-that promises another page without a usable `next_page` cursor now throws
-`FormatException`. Other Admin lists such as audit logs can still omit IDs.
-Model metadata retains explicit nulls. Use `model.copyWith(shutdownDate:
-() => null)` to clear a date and `model.copyWith()` to preserve it.
+```dart
+// Before
+final time = DateTime.fromMillisecondsSinceEpoch(response.createdAt * 1000);
 
-For multipart test doubles expect `files[]` for directory uploads instead
-of `files`. One ZIP archive still uses `files`. Oversized arrays and
-invalid bytes now fail before the request is sent.
+// After
+final seconds = response.createdAt;
+final time = seconds == null
+    ? null
+    : DateTime.fromMicrosecondsSinceEpoch((seconds * 1000000).round());
+```
 
-## Unreleased Responses changes
+Missing `output` decodes to an empty list. Use `response.rawJson` to detect
+omission. An explicit null still fails for HTTP and SSE. Terminal WebSocket
+events retain their existing fallback.
+
+Add `createRaw` and `createStreamRaw` to mocks implementing `ResponsesResource`.
+Overrides of `Response.copyWith` and `MessageOutputItem.copyWith` must accept
+`Object?` for `createdAt` and `id`, respectively. Overrides of `SseParser.parse`
+and `StreamingResource.streamSseEvents` must accept the named parameter
+`bool strictJson = false`.
+
+### 5) Resume a stored response stream
+
+Existing calls to `responses.retrieve(id)` still return one response.
+Add `retrieveStream` to mocks implementing `ResponsesResource`. Overrides
+of `streamSseEventsForRequest` must accept optional `additionalHeaders`
+and `includeEventType` arguments. Response IDs now occupy one path segment.
+
+```dart
+// Before, checking current state
+final state = await client.responses.retrieve(id);
+// After, resuming a stored event stream
+final events = client.responses.retrieveStream(id, startingAfter: lastSequence);
+```
+
+### 6) Choose one conversation history and restrict MCP access
 
 Replace a conversation override with a typed reference. Sending both a
 conversation and a previous response ID now fails before a typed request
@@ -252,29 +193,88 @@ diagnostics for those HTTP responses also omit private data. Application-defined
 interceptors, transport traces, raw payloads and explicit error fields may
 still expose them.
 
-## Unreleased Batch and upload changes
+### 7) Validate stored items before replay
 
-Add `BatchStatus.unknown` to exhaustive switches. Unrecognized statuses now
-decode to that value. Use `batch.statusValue` for the original spelling.
-The SDK keeps the existing const constructors. Update implementations and
-mocks for `UploadsResource.uploadFileChunked`, the Batch copy methods, and
-the new request and response fields. The new helper requires a byte stream
-and an exact positive byte count. The individual upload methods remain available.
+Web search history can omit status or contain future action and result
+variants. Inspect these records with `item.toJson()`. Before replay via
+`ResponseInput.items` or Conversations, supply a known status. Missing or
+unknown statuses throw `FormatException`. Provider-specific actions and results
+pass through as before.
+Image results include the required nullable thumbnail and caption keys on
+replay. Retrieve the complete call before you pass it to `ResponseInput.items`.
 
-Decoded batch pages, error lists and metadata are unmodifiable. Copy them
-before editing. Request and error equality now includes all fields.
-Page equality includes pagination and ordered batch identities. Batch identity
-still uses the ID. A malformed required value now raises `FormatException`.
+Typed MCP list replay now requires each `input_schema` to be a JSON object.
+Omit `annotations`, pass null or supply a JSON object. Incompatible values throw
+`FormatException` during replay. Received records remain readable. Function
+calls omit unrecognized optional statuses on replay. Apply Patch calls and
+results retain unrelated metadata on inspection and omit the opposite
+variant's `output` or `operation` on submission.
 
-```dart
-// Before
-page.data.removeWhere((job) => job.isFailed);
+Stored `additional_tools` records retain their original role. Use
+`item.toJson()` for inspection. Typed replay through `toInputJson()` accepts
+only the developer role. Conversation function tools retain required
+nullable `parameters` and `strict` keys. File search ranking options now
+retain `hybrid_search` with both numeric weights. Supply both weights when
+constructing `HybridSearchOptions`. Prefer `ReasoningConfig.summary` for new
+requests. The legacy `generate_summary` key round-trips independently through
+`generateSummary`. Regenerate mocks implementing these classes to include
+the new getters.
 
-// After
-final remaining = page.data.where((job) => !job.isFailed).toList();
-```
+`InputImageContent` and `InputFileContent` preserve unrecognized metadata
+in `rawJson`. Use `toResponseJson()` for the original representation. New
+requests omit unreadable optional metadata and unsupported received cache
+markers. Stored function results keep provider fields in `toJson()`.
+Use `toInputJson()` when submitting them again.
+Invalid identifiers, conflicting tags and malformed result payloads now
+raise `FormatException`. A historical custom result may omit its status.
+Returned images can lack a source when image URLs were excluded. Keep
+them for display or inspection. Supply a file ID or URL before replay.
+Message and custom tool image projections supply the documented auto
+detail when a required detail is unavailable. Intermediate Chat chunks
+now retain an explicit null usage field, which distinguishes them from
+empty chunks in equality checks. Use `copyWith(usage: null)` to omit it.
+Regenerate mocks that implement the affected content, result or legacy
+function message classes to pick up the new getters and copy methods.
 
-## Unreleased Realtime HTTP
+### 8) Handle named tool results and Apply Patch items
+
+Function results can identify a tool by name. Replace `dispatch(item.callId)`
+with `if (item.callId case final id?) dispatch(id)` and handle a missing ID
+using `item.name` where appropriate. This affects `FunctionCallOutputItem`
+and `ConversationFunctionCallOutputItem`. A null call ID now clears it in
+`copyWith`. Custom tool input results also expose `status`.
+
+Add `createdBy` to function and custom tool result implementations and `caller` to stored Conversation results. Typed writes omit server attribution. Handle `ResponseToolChoiceApplyPatch` in tool choice switches.
+
+Update exhaustive switches on `ResponseTool` for `ApplyPatchTool`, on `Item`
+for `ApplyPatchItem`, and on `ConversationItem` for `ConversationApplyPatchItem`.
+On `OutputItem`, handle `ConfigurationUpdateOutputItem`, `FunctionResultOutputItem`
+and `ApplyPatchOutputItem` before the unknown case. Existing call patterns
+for requests remain valid. External implementations of configuration items
+and copy methods must include `tools`. Implementations of stored function
+results also need `namespace` and `typedOutput`. Equality now compares stored
+result content. Result diagnostics redact output.
+
+### 9) Read partial Realtime tools and stream events
+
+Handle sparse returned tools and rate limits before using them. For example,
+change `String name = tool.name` to `final name = tool.name` and check for
+null. Both `RealtimeTool.type` and `name`, all four `RateLimit` fields and
+`RealtimeError.type` and `message` are nullable. Use `toRequestJson()`
+to validate a tool before sending it. A partial received function definition
+can lack a name. Normal Realtime errors still require a type and message.
+
+Streamed `TopLogProb.token` and `logprob` can arrive separately.
+Guard both before displaying an alternative. Completed alternatives require
+both fields. Known Responses events reject an explicit null sequence number except
+for historical annotation-added frames. Those retain the distinction
+between omission and null. Unknown event payloads remain opaque.
+
+Use `event.toJson()['type']` for the received Realtime spelling. The typed
+event still exposes the historical name. Session updates retain extensions
+on event replay. Use the request models when sending a new configuration.
+
+### 10) Update Realtime session requests and SIP calls
 
 Handle nullable `RealtimeClientSecretCreateRequest.session` and
 `RealtimeSessionCreateRequest.model` when reading requests. Omission uses
@@ -290,7 +290,7 @@ Session types must match their request family. Use `created_at` and
 for `createWithResponse` and `createSdp`. Default SIP acceptance sends the
 realtime discriminator and hangup sends an empty body.
 
-## Unreleased Realtime events
+### 11) Handle Realtime notifications and retrieval
 
 Extend exhaustive switches on `RealtimeEvent` with `RealtimeNotification`.
 Its 17 concrete variants cover completed and retrieved items, audio timeouts,
@@ -317,7 +317,106 @@ and accept the optional `String? responseId` on `cancelResponse`. Omit it
 for the existing cancellation behavior. Keep the optional event ID within
 512 characters on both operations.
 
-## Unreleased Vector Stores
+### 12) Handle Live timing items and computer results
+
+Add `LiveInputTimingItem` to exhaustive switches over `LiveInputItem`.
+The nested `LiveInputHistoryItem` union adds `LiveInputTimingHistoryItem`.
+The outer variant’s `item` provides the clock call, clock result, current time reminder or
+reasoning deadline. Handle `ComputerResultOutputItem` in switches over
+`OutputItem`. Read the screenshot through `result.output`. Call
+`toInputItem()` only for a replayable result with an image reference.
+
+Use `approval_request_id` for MCP decisions. You can omit `request_id`. The client preserves it on received records.
+
+Live uses different contracts for sending context and receiving events.
+Keep tool audio out of `response.item.create`. Use a valid UTC time in
+deadline and clock records. Omit effort or pass null when enabling the
+24-hour persistent deadline. On received sessions, an unfamiliar speech
+level remains available through `unrecognizedSpeechEagerness`.
+
+### 13) Handle Live video and transcription updates
+
+Handle `LiveDelegationVideoDelta` in exhaustive Live server event switches.
+A previous `UnknownLiveServerEvent` check for `session.delegation.video.delta`
+becomes `if (event is LiveDelegationVideoDelta) collect(event)`. New fields
+and copy arguments cover speech eagerness, output gain, delegated audio,
+video frame counts, video seconds and webhook app data. Update external
+implementations of the affected Live models and connections. Older session
+snapshots may omit resolved speech eagerness.
+
+Replace a manual `connection.send({'type': 'transcription_session.update', ...})`
+with `connection.updateTranscriptionSession(config)`. Implementers of
+`RealtimeConnection` must add this method. The connection must be opened
+with transcription intent.
+
+### 14) Handle missing file sizes and HTTP redirects
+
+File size can be unknown. Replace `file.bytes > 0` with
+`(file.bytes ?? 0) > 0` if treating unknown as empty is appropriate.
+Include `FileStatus.deleted` in exhaustive switches. Implementers of
+`FilesResource` must add `content`, `waitForProcessing` and the optional
+`FileExpirationAfter? expiresAfter` argument on upload. Implementers of
+`CreateUploadRequest` need the matching getter. `FileList` adds nullable
+`firstId`, `lastId` and `hasMore`. Equality now compares the ordered
+file identifiers and pagination fields. Upload request equality also
+includes purpose, MIME type and expiration. Part requests now compare bytes
+and completion requests compare the ordered IDs and checksum.
+
+Point `OpenAIConfig.baseUrl` at the final destination. For example, replace
+a redirecting `https://proxy.example/alias` with the trusted
+`https://proxy.example/v1`. HTTP redirects now stop at the original host
+to keep credentials and uploads local to that destination. Streaming
+requests can time out during startup or while reading an HTTP error.
+A server retry stop takes precedence over retryable status codes.
+
+Generation and audio streams now raise `RequestTimeoutException` if no bytes arrive within the timeout. Each nonempty chunk resets the timer. Pausing the subscription pauses the timer.
+
+### 15) Check file statuses, page cursors and upload fields
+
+Exhaustive switches on `VectorStoreStatus` need a branch for future values.
+For example, replace `VectorStoreStatus.expired => false` with
+`VectorStoreStatus.expired || VectorStoreStatus.unknown => false` when
+checking readiness, or use `store.isReady`. Read `store.rawJson['status']`
+for the original spelling. Apply the same switch migration to `VectorStoreFileStatus`,
+`FilePurpose` and `UploadStatus`. Choose a supported purpose for new uploads.
+An unfamiliar `FileObject` status now has a null
+typed view and remains in `file.rawJson`.
+
+Use `bucket.allResults` in place of `bucket.results` for mixed Admin usage
+buckets and switch on the row type before summing. The existing typed
+getter continues to work for homogeneous results. A usage or cost report
+that promises another page without a usable `next_page` cursor now throws
+`FormatException`. Other Admin lists such as audit logs can still omit IDs.
+Model metadata retains explicit nulls. Use `model.copyWith(shutdownDate:
+() => null)` to clear a date and `model.copyWith()` to preserve it.
+
+For multipart test doubles expect `files[]` for directory uploads instead
+of `files`. One ZIP archive still uses `files`. Oversized arrays and
+invalid bytes now fail before the request is sent.
+
+### 16) Copy batch results before editing
+
+Add `BatchStatus.unknown` to exhaustive switches. Unrecognized statuses now
+decode to that value. Use `batch.statusValue` for the original spelling.
+The SDK keeps the existing const constructors. Update implementations and
+mocks for `UploadsResource.uploadFileChunked`, the Batch copy methods, and
+the new request and response fields. The new helper requires a byte stream
+and an exact positive byte count. The individual upload methods remain available.
+
+Decoded batch pages, error lists and metadata are unmodifiable. Copy them
+before editing. Request and error equality now includes all fields.
+Page equality includes pagination and ordered batch identities. Batch identity
+still uses the ID. A malformed required value now raises `FormatException`.
+
+```dart
+// Before
+page.data.removeWhere((job) => job.isFailed);
+
+// After
+final remaining = page.data.where((job) => !job.isFailed).toList();
+```
+
+### 17) Update Vector Store imports and mocks
 
 Vector Stores and chunking models are exported from the main library.
 Keep the Assistants import for historical Assistants types. Prefix imports
@@ -338,27 +437,39 @@ strategy sets `hasOtherChunking` on the file. Request equality now compares
 serialized fields, including file IDs and attributes. Invalid expiry and
 chunking values fail before dispatch.
 
-## Unreleased files and HTTP behavior
+### 18) Copy embeddings before editing and check request options
 
-File size can be unknown. Replace `file.bytes > 0` with
-`(file.bytes ?? 0) > 0` if treating unknown as empty is appropriate.
-Include `FileStatus.deleted` in exhaustive switches. Implementers of
-`FilesResource` must add `content`, `waitForProcessing` and the optional
-`FileExpirationAfter? expiresAfter` argument on upload. Implementers of
-`CreateUploadRequest` need the matching getter. `FileList` adds nullable
-`firstId`, `lastId` and `hasMore`. Equality now compares the ordered
-file identifiers and pagination fields. Upload request equality also
-includes purpose, MIME type and expiration. Part requests now compare bytes
-and completion requests compare the ordered IDs and checksum.
+- Embeddings requested with `EmbeddingEncodingFormat.base64` now decode
+  into read-only float32 values. Copy the list before editing. The SDK preserves the original encoding. Equality includes vector contents and encoding.
+- Use `Prediction.parts([TextContentPart(text: 'prefix')])` for ordered
+  Chat text parts. Allowed tool modes are auto and required. Supply a
+  single transcription language or a nonempty language list. For
+  `gpt-transcribe` and `gpt-live-transcribe` use the list form.
+- Returned Realtime sessions retain historical prompt data. Saved prompts
+  remain retired on requests. Historical Assistants ranking defaults to
+  auto when omitted. Evals distinguish returned `schema` from `item_schema`
+  and retain stored completions. Review exhaustive switches and collection
+  keys that rely on the former equality behavior.
+- Regenerate mocks of vector store resources and affected models. File
+  creation accepts an optional abort trigger. Polling accepts an optional
+  `maxWait` duration. If the deadline expires, the server continues processing the files.
 
-Point `OpenAIConfig.baseUrl` at the final destination. For example, replace
-a redirecting `https://proxy.example/alias` with the trusted
-`https://proxy.example/v1`. HTTP redirects now stop at the original host
-to keep credentials and uploads local to that destination. Streaming
-requests can time out during startup or while reading an HTTP error.
-A server retry stop takes precedence over retryable status codes.
+### 19) Check ChatKit pages and clear optional fields
 
-## Unreleased ChatKit
+Handle `ChatSessionStatus.unknown` in exhaustive switches. The original
+string is available as `session.unrecognizedStatus`. A ChatKit thread or item page
+now raises `FormatException` if it promises another page without a usable
+`last_id`. Check the field or row index in the exception.
+
+New `copyWith` methods retain omitted arguments. Classes that implement a
+model interface directly must provide the new members. Regenerate mocks
+when applicable. For vector store updates, `copyWith(name: null)` requests
+an explicit null. To omit the key entirely use
+`copyWith(name: null, clearName: false)`. A new name cancels a previous clear.
+For optional search settings, passing null removes the key.
+Received page copies are local snapshots. A copy does not fetch another page.
+
+### 20) Update ChatKit expiry and thread fixtures
 
 Session expiry still takes seconds. Serialized requests now send
 `{"expires_after":{"anchor":"created_at","seconds":300}}` for a 300-second
@@ -378,76 +489,15 @@ if (item.type == 'user_message') print(item.id);
 if (item.isUserMessage) print(item.id);
 ```
 
-## Unreleased Responses compatibility
+### 21) Update Admin report filters and costs
 
-`Response.createdAt` is now `num?` so providers can return fractional Unix
-seconds without losing precision. `MessageOutputItem.id` is now `String?`.
-Check for null before using either value. Passing null to the corresponding
-`copyWith` parameter now clears the field. Omit the argument to retain it.
-
-```dart
-// Before
-final time = DateTime.fromMillisecondsSinceEpoch(response.createdAt * 1000);
-
-// After
-final seconds = response.createdAt;
-final time = seconds == null
-    ? null
-    : DateTime.fromMicrosecondsSinceEpoch((seconds * 1000000).round());
-```
-
-Missing `output` decodes to an empty list. Use `response.rawJson` to detect
-omission. An explicit null still fails for HTTP and SSE. Terminal WebSocket
-events retain their existing fallback.
-
-Add `createRaw` and `createStreamRaw` to mocks implementing `ResponsesResource`.
-Overrides of `Response.copyWith` and `MessageOutputItem.copyWith` must accept
-`Object?` for `createdAt` and `id`, respectively. Overrides of `SseParser.parse`
-and `StreamingResource.streamSseEvents` must accept the named parameter
-`bool strictJson = false`.
-
-## Unreleased Responses retrieval
-
-Existing calls to `responses.retrieve(id)` still return one response.
-Add `retrieveStream` to mocks implementing `ResponsesResource`. Overrides
-of `streamSseEventsForRequest` must accept optional `additionalHeaders`
-and `includeEventType` arguments. Response IDs now occupy one path segment.
-
-```dart
-// Before, checking current state
-final state = await client.responses.retrieve(id);
-// After, resuming a stored event stream
-final events = client.responses.retrieveStream(id, startingAfter: lastSequence);
-```
-
-## Unreleased Responses tools
-
-Function results can identify a tool by name. Replace `dispatch(item.callId)`
-with `if (item.callId case final id?) dispatch(id)` and handle a missing ID
-using `item.name` where appropriate. This affects `FunctionCallOutputItem`
-and `ConversationFunctionCallOutputItem`. A null call ID now clears it in
-`copyWith`. Custom tool input results also expose `status`.
-
-Add `createdBy` to function and custom tool result implementations and `caller` to stored Conversation results. Typed writes omit server attribution. Handle `ResponseToolChoiceApplyPatch` in tool choice switches.
-
-Update exhaustive switches on `ResponseTool` for `ApplyPatchTool`, on `Item`
-for `ApplyPatchItem`, and on `ConversationItem` for `ConversationApplyPatchItem`.
-On `OutputItem`, handle `ConfigurationUpdateOutputItem`, `FunctionResultOutputItem`
-and `ApplyPatchOutputItem` before the unknown case. Existing call patterns
-for requests remain valid. External implementations of configuration items
-and copy methods must include `tools`. Implementations of stored function
-results also need `namespace` and `typedOutput`. Equality now compares stored
-result content. Result diagnostics redact output.
-
-## Unreleased Admin reporting
-
-Report arrays follow the official SDK wire fixtures. Update mock servers and
+Update mock servers and
 proxies to read `group_by[]` and `project_ids[]` in place of bare array names.
 Single values such as `page` remain unbracketed. Sparse cost rows can omit
 the amount. When inspecting dimensions use `row.amountOrNull?.value` in
 place of `row.amount.value` and keep missing amounts distinct from zero.
 
-## Unreleased image edits
+### 22) Continue image edits from a saved request
 
 Existing callers can still pass a list of images. To reuse a saved edit,
 change `ImageEditJsonRequest(images: refs, prompt: prompt)` to
@@ -456,7 +506,7 @@ use `copyWith(previousRequestId: id, reuseStoredImages: true)` to drop the
 local references. Passing `images: null` to the copy keeps the prior list.
 
 Implementers of `GeneratedImage`, `ImageEditRequest` and `ImageEditJsonRequest`
-need a nullable String getter for `encryptedEditState`. Multipart requests also gain `List<ImageEditFile> additionalImages` and its copy argument. The JSON request also
+need a nullable `String` getter for `encryptedEditState`. Multipart requests also gain `List<ImageEditFile> additionalImages` and its copy argument. The JSON request also
 adds nullable `String? previousRequestId` and `bool? store`. `ImageResponse`
 adds `String? requestId` from the HTTP header, which participates in equality
 and is absent from body JSON. Include the new fields in copy overrides with
@@ -464,54 +514,7 @@ the same nullable clearing convention. For example, change
 `copyWith({List<ImageReference>? images, ...})` to include
 `bool reuseStoredImages = false` and the three optional field arguments.
 
-## Unreleased Live and Realtime
-
-Handle `LiveDelegationVideoDelta` in exhaustive Live server event switches.
-A previous `UnknownLiveServerEvent` check for `session.delegation.video.delta`
-becomes `if (event is LiveDelegationVideoDelta) collect(event)`. New fields
-and copy arguments cover speech eagerness, output gain, delegated audio,
-video frame counts, video seconds and webhook app data. Update external
-implementations of the affected Live models and connections. Older session
-snapshots may omit resolved speech eagerness.
-
-Replace a manual `connection.send({'type': 'transcription_session.update', ...})`
-with `connection.updateTranscriptionSession(config)`. Implementers of
-`RealtimeConnection` must add this method. The connection must be opened
-with transcription intent.
-
-## Unreleased changes since 14.0.0
-
-Calls such as `client.models.list()` and existing const constructors still
-work. Custom implementations and overrides need the additional named
-arguments and members. The old signature could only return the first page.
-
-```dart
-// Before
-abstract class Catalog implements ModelsResource {
-  @override
-  Future<ModelList> list({Future<void>? abortTrigger});
-}
-
-// After
-abstract class PagedCatalog implements ModelsResource {
-  @override
-  Future<ModelList> list({
-    int? limit,
-    PageOrder? order,
-    String? after,
-    Future<void>? abortTrigger,
-  });
-}
-```
-
-Implementers of `ModelList` must expose nullable `firstId`, `lastId` and
-`hasMore`. Legacy lists omit all three. Stored Chat adds `list`, `retrieve`,
-`listMessages`, `update` and `delete` to `ChatCompletionsResource`. If you
-implement `ChatCompletion`, expose `Map<String, dynamic> additionalProperties` and `Map<String, String>? metadata` and add
-`Object? metadata` to `copyWith`. Explicit null clears the copied metadata.
-Metadata and additional response fields now participate in value equality. Regenerate affected mocks.
-
-## Unreleased Managed Agents
+### 23) Handle inherited agent environments and outcome events
 
 A session can inherit its environment. Replace `request.environment.type`
 with `request.environment?.type` and handle omission. Implementers of
@@ -528,6 +531,8 @@ A percentage notification does not imply the budget was exhausted.
 Add the asynchronous action webhook to envelope switches and both
 `agentSessionAsyncActionRequested` and `agentFleetFinished` to project
 subscription switches. Fleet delivery still uses the unknown-event path.
+
+---
 
 ## Migrating from v13.x to v14.0.0
 

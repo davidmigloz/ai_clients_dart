@@ -1,3 +1,16 @@
+## 0.8.0
+
+> [!CAUTION]
+> This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+
+Use `statusValue` to read the exact status a provider returned. Stream events can now carry input parts and plain text, so check the part type before reading it as output. If a provider hides a schema, supply it before you reuse the response format.
+
+- **BREAKING** **FEAT**: Check for hidden schemas and validate metadata before replay ([#926](https://github.com/davidmigloz/ai_clients_dart/issues/926)). ([f14ed01e](https://github.com/davidmigloz/ai_clients_dart/commit/f14ed01e81fc95fb636d1f17a9cb57a1acf35292))
+- **BREAKING** **FEAT**: Preserve provider status strings and validate allowed tool lists ([#923](https://github.com/davidmigloz/ai_clients_dart/issues/923)). ([b52b9dce](https://github.com/davidmigloz/ai_clients_dart/commit/b52b9dce02a5ce24d6b4090dce166370cd534475))
+- **BREAKING** **FIX**: Decode text and input parts in content events and reasoning summaries ([#919](https://github.com/davidmigloz/ai_clients_dart/issues/919)). ([ae5f166f](https://github.com/davidmigloz/ai_clients_dart/commit/ae5f166f0db94634f344ab8c69d0cc472649a8d0))
+- **FIX**: Preserve reasoning summary event types when copying or serializing events ([#913](https://github.com/davidmigloz/ai_clients_dart/issues/913)). ([d94d5cbe](https://github.com/davidmigloz/ai_clients_dart/commit/d94d5cbef733fe537b7acc8dfb93984b31b09e59))
+- **FIX**: Enforce request and streaming timeouts ([#846](https://github.com/davidmigloz/ai_clients_dart/issues/846)). ([c4d014ce](https://github.com/davidmigloz/ai_clients_dart/commit/c4d014ceab29b10b556627cc8b8b3d00e1ba5775))
+
 ## 0.7.0
 
 > [!CAUTION]

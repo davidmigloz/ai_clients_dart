@@ -1,3 +1,20 @@
+## 15.0.0
+
+> [!CAUTION]
+> This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+
+Use `client.interactions.live` for [Live Interactions](https://aistudio.google.com/docs/live-api/live-interactions) and [Duplex](https://aistudio.google.com/docs/live-api/duplex) over WebSocket or WebRTC. You can request PNG images and update the context of an active Live session. Add cases for PNG, system input steps and image annotations to exhaustive switches.
+
+- **BREAKING** **FEAT**: Request PNG images and update context during Live sessions ([#884](https://github.com/davidmigloz/ai_clients_dart/issues/884)) ([#796](https://github.com/davidmigloz/ai_clients_dart/issues/796)). ([fde8c483](https://github.com/davidmigloz/ai_clients_dart/commit/fde8c4837ed40a57af1a071843bf680d3d8263f2))
+- **BREAKING** **FEAT**: Support Live Interactions and Duplex ([#791](https://github.com/davidmigloz/ai_clients_dart/issues/791)) ([#760](https://github.com/davidmigloz/ai_clients_dart/issues/760)) ([#728](https://github.com/davidmigloz/ai_clients_dart/issues/728)). ([2207cb77](https://github.com/davidmigloz/ai_clients_dart/commit/2207cb77655535d7b20a6b490842a36efee8d8fd))
+- **BREAKING** **FEAT**: Support system steps and image annotations ([#786](https://github.com/davidmigloz/ai_clients_dart/issues/786)) ([#759](https://github.com/davidmigloz/ai_clients_dart/issues/759)). ([ad577da5](https://github.com/davidmigloz/ai_clients_dart/commit/ad577da535df31272a5b5237ede4dfb74b6a2c11))
+- **BREAKING** **FEAT**: Control cache writes, identify image masks and count tokens on Vertex AI ([#781](https://github.com/davidmigloz/ai_clients_dart/issues/781)) ([#757](https://github.com/davidmigloz/ai_clients_dart/issues/757)). ([6a363bf3](https://github.com/davidmigloz/ai_clients_dart/commit/6a363bf34d0c57d1fab9935961592c5920a1976e))
+- **FEAT**: Ship agent skills with the package ([#840](https://github.com/davidmigloz/ai_clients_dart/issues/840)). ([4078916e](https://github.com/davidmigloz/ai_clients_dart/commit/4078916ebc0f0671a14b30740a8af0689487e7af))
+- **FEAT**: Manage templates and update agents ([#778](https://github.com/davidmigloz/ai_clients_dart/issues/778)) ([#758](https://github.com/davidmigloz/ai_clients_dart/issues/758)). ([d6da0424](https://github.com/davidmigloz/ai_clients_dart/commit/d6da042465244d2869c1948818db2dbda06b9e5e))
+- **FIX**: Enforce request and streaming timeouts ([#848](https://github.com/davidmigloz/ai_clients_dart/issues/848)). ([789f1d53](https://github.com/davidmigloz/ai_clients_dart/commit/789f1d533359fae7e6208c848d46e02ee842c5e5))
+- **FIX**: Use the configured API version when polling operations ([#798](https://github.com/davidmigloz/ai_clients_dart/issues/798)) ([#761](https://github.com/davidmigloz/ai_clients_dart/issues/761)) ([#726](https://github.com/davidmigloz/ai_clients_dart/issues/726)) ([#727](https://github.com/davidmigloz/ai_clients_dart/issues/727)). ([d5739245](https://github.com/davidmigloz/ai_clients_dart/commit/d57392450ed3a037c80f2d33e6a42528fc06c998))
+- **TEST**: Check the bundled agent skills and examples offline ([#841](https://github.com/davidmigloz/ai_clients_dart/issues/841)). ([996576f1](https://github.com/davidmigloz/ai_clients_dart/commit/996576f16af6cda37d0d89ea1b3aa7c53f386280))
+
 ## 14.0.0
 
 > [!CAUTION]

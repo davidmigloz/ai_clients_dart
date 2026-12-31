@@ -1,3 +1,20 @@
+## 6.0.0
+
+> [!CAUTION]
+> This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
+
+You can cancel buffered requests, including during retry delays. Add `MessageRole.developer` to exhaustive switches. If a stream requires a final event and closes without one, the client now throws `StreamException`.
+
+- **BREAKING** **FIX**: Respect rate-limit deadlines and cancel backoff ([#909](https://github.com/davidmigloz/ai_clients_dart/issues/909)) ([#905](https://github.com/davidmigloz/ai_clients_dart/issues/905)). ([4907c0f9](https://github.com/davidmigloz/ai_clients_dart/commit/4907c0f9251be71cedb013138c9b0d6d5ebbb342))
+- **BREAKING** **FEAT**: Cancel buffered calls and add developer roles ([#907](https://github.com/davidmigloz/ai_clients_dart/issues/907)) ([#904](https://github.com/davidmigloz/ai_clients_dart/issues/904)). ([a0201c65](https://github.com/davidmigloz/ai_clients_dart/commit/a0201c65d7b435a1c5564d64fb93832915dd8242))
+- **BREAKING** **FEAT**: Preserve nested audio errors and null segments in silent transcripts ([#747](https://github.com/davidmigloz/ai_clients_dart/issues/747)). ([9fb85e9d](https://github.com/davidmigloz/ai_clients_dart/commit/9fb85e9d6cabb2b94ea98050b7a789fc0160cece))
+- **BREAKING** **FEAT**: Expose daemon identity and enforce timeouts ([#746](https://github.com/davidmigloz/ai_clients_dart/issues/746)). ([19644896](https://github.com/davidmigloz/ai_clients_dart/commit/19644896f1d500696745410603ba7bec81729fa5))
+- **BREAKING** **FIX**: Report interrupted streams and cancel idle response bodies ([#745](https://github.com/davidmigloz/ai_clients_dart/issues/745)). ([4689522d](https://github.com/davidmigloz/ai_clients_dart/commit/4689522d61ffa04bdf22439d6ecbcf379fd3347f))
+- **BREAKING** **FEAT**: Support structured System One decisions ([#770](https://github.com/davidmigloz/ai_clients_dart/issues/770)). ([ceeab4d4](https://github.com/davidmigloz/ai_clients_dart/commit/ceeab4d465737d81dcf0de8519842e90bb231acb))
+- **BREAKING** **FEAT**: Read individual license layers and send stop strings as arrays ([#723](https://github.com/davidmigloz/ai_clients_dart/issues/723)). ([97ff90c9](https://github.com/davidmigloz/ai_clients_dart/commit/97ff90c91e3ffcca3d702bec96adfa0ed97d5503))
+- **FEAT**: Ship agent skills with the package ([#838](https://github.com/davidmigloz/ai_clients_dart/issues/838)). ([153f3b11](https://github.com/davidmigloz/ai_clients_dart/commit/153f3b11600f4c4c8ea8f798cf1fe0e7901f985c))
+- **FIX**: Check both tool results in the calculator example ([#841](https://github.com/davidmigloz/ai_clients_dart/issues/841)). ([996576f1](https://github.com/davidmigloz/ai_clients_dart/commit/996576f16af6cda37d0d89ea1b3aa7c53f386280))
+
 ## 5.0.0
 
 > [!CAUTION]
