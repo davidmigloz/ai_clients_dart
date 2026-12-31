@@ -49,11 +49,12 @@ DEAD_SPEC_KEYS = {
 
 FIXTURES = Path(__file__).with_name("fixtures")
 EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
-# These are failing verifier runs. Keep their exact diagnostics visible and
-# reject additions, removals and substitutions. See fixtures/README.md.
-ERROR_BASELINES = {
-    "open_responses/openapi-open-responses": "open-responses-errors.jsonl",
-    "openai_dart/openapi-openai": "openai-errors.jsonl",
+# Independently pin every reviewed diagnostic and its disposition. The
+# package rules are human-readable. These fingerprints never feed the CLI.
+REVIEWED = {
+    "openai_dart/openapi-openai": [1440, "0407920fc5ce3c3ca43f25b0824577a74ef1e1dba2361950409af61131f8f4e9"],
+    "open_responses/openapi-open-responses": [1, "931c2b69ae6bc278a9b119886528210324600b9498c8a0ba86790348ff8e6198"],
+    "mistralai_dart/openapi-mistral": [2, "34f5bb5cda006e1ea3b4c903b8a37688b68273a44cb88a960de66413c03db48d"],
 }
 OPENAI_INTERNAL_MODELS = [
     "lib/src/models/admin/admin_json.dart",
@@ -578,23 +579,20 @@ class MigratedSkillContractTests(unittest.TestCase):
         results = payload["results"]
         checks = ["implementation", "exports", "docs", "readme", "consistency"] if full else ["implementation"]
         self.assertCountEqual(results, checks)
-        expected_errors = []
-        if label in ERROR_BASELINES:
-            for line in (FIXTURES / ERROR_BASELINES[label]).read_text().splitlines():
-                name, file, messages = json.loads(line)
-                for message in messages:
-                    expected_errors.append((name, file, message))
         expected_internal = OPENAI_INTERNAL_MODELS if full and label == "openai_dart/openapi-openai" else []
-        expected_failures = ["implementation"] if expected_errors else []
-        self.assertEqual(exit_code, int(bool(expected_failures)))
-        self.assertEqual(payload["summary"]["failing_checks"], expected_failures)
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(payload["summary"]["failing_checks"], [])
         for check in checks:
-            errors = [
-                (issue["name"], _diagnostic_path(issue.get("file")), issue["message"])
-                for issue in results[check].get("issues", [])
-                if issue["level"] == "error"
-            ]
-            self.assertCountEqual(errors, expected_errors if check == "implementation" else [], msg=check)
+            errors = [issue for issue in results[check].get("issues", []) if issue["level"] == "error"]
+            self.assertEqual(errors, [], msg=check)
+        reviewed = sorted(
+            [row["name"], _diagnostic_path(row["file"]), row["message"], row["basis"]]
+            for row in results["implementation"].get("reviewed_diagnostics", [])
+        )
+        if label in REVIEWED:
+            self.assertEqual([len(reviewed), sha256(json.dumps(reviewed).encode()).hexdigest()], REVIEWED[label])
+        else:
+            self.assertFalse(reviewed)
         if full:
             exports = [_diagnostic_path(path) for path in results["exports"]["missing_exports"]]
             self.assertEqual(exports, [])

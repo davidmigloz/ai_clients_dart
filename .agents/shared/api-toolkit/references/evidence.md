@@ -128,3 +128,61 @@ check rejects missing files, changed type inventories, manifest use and
 any transitive export of those files, even with show/hide restrictions.
 This is a file boundary. It does not inventory individual functions or
 establish public visibility of every symbol in exported files.
+
+## Reviewed model diagnostics
+
+Use `coverage.evidence.<spec>.reviewed_models` only after a wire review.
+The default remains strict. A reviewed record preserves the raw error
+in `implementation.reviewed_diagnostics` along with its basis, explanation
+and related unit suites. The summary distinguishes reviewed occurrences
+from errors that still block verification. An empty changed selection
+does not exercise the reviews. Full verification checks all groups,
+including entries that stopped producing a finding.
+
+Group models by the exact package-relative Dart file in `sources`. Each
+group has a list of unit `tests`, a `models` map and a `sha256`. Model keys
+are manifest keys. Within each model, map each specific convention to
+a key in `reasons`. The conventions are as follows.
+
+- `nullable:wire_key` covers a required non-null field represented by a
+  nullable member. Check provider reads and typed writes separately.
+- `property:wire_key` covers a key represented elsewhere.
+- `method:fromJson`, `method:toJson` and `method:copyWith` cover an absent
+  local method. For an existing method use its name followed by a colon
+  and the complete sorted, comma-and-space separated list of missing
+  field references, such as `toJson:createdAt, id`.
+- `fallback` covers the enum fallback convention. Missing enum members
+  always fail. `non-object` covers a binding with no extractable flat
+  properties, including historical branches. Review the actual union,
+  scalar or retained codec before recording it.
+
+The review binds the active schema graph, manifest entries, exact
+diagnostic rules, reasons, Dart source and listed fixtures. The lexical
+dependency walk follows ordinary literal Dart imports, exports and parts
+within the package and relative test helpers. Conditional imports, code
+generation, external packages and dynamic dispatch still need independent
+review. A suite link identifies related tests. It cannot prove that every
+field executes or that the provider accepts the request.
+
+A changed group fails closed. Inspect its diff, recheck every affected
+direction, run the tests and remove obsolete rules. After review, inspect
+the proposed digest for one file from the toolkit directory with Python.
+Use the actual config directory, spec name and package-relative file.
+
+```python
+import json
+from pathlib import Path
+from api_toolkit.config import load_toolkit_config
+from api_toolkit.reviews import ReviewInputs
+
+config = load_toolkit_config(Path(config_dir))
+payload = json.loads(config.canonical_spec_path(spec_name).read_text())
+review = config.manifest.coverage["evidence"][spec_name]["reviewed_models"]
+print(ReviewInputs(config, payload).digest(
+    file, review["sources"][file], review["reasons"], config.manifest.types,
+))
+```
+
+Record only reviewed changes. Run all scopes again and compare the
+complete raw identities, including any removed diagnostics. Never update
+a fingerprint solely to repair a failing check.

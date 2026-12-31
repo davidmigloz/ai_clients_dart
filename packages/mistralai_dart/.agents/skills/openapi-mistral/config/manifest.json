@@ -118,6 +118,27 @@
   "coverage": {
     "evidence": {
       "main": {
+        "reviewed_models": {
+          "reasons": {
+            "usage": "Sparse provider responses can omit usage. Preserve missing usage and round-trip supplied counts."
+          },
+          "sources": {
+            "lib/src/models/chat/chat_completion_response.dart": {
+              "sha256": "ace335e24d1788ad8ba699a8362c889e602a5ee1ac94223eed0482eb9c2c1e23",
+              "tests": ["test/unit/models/chat/chat_completion_response_test.dart"],
+              "models": {
+                "ChatCompletionResponse": {"nullable:usage": "usage"}
+              }
+            },
+            "lib/src/models/embeddings/embedding_response.dart": {
+              "sha256": "04969acd11705c5056133fd95807918f977e0185fcb62ef944dbf27774e950a0",
+              "tests": ["test/unit/models/embeddings/embedding_response_test.dart"],
+              "models": {
+                "EmbeddingResponse": {"nullable:usage": "usage"}
+              }
+            }
+          }
+        },
         "alternatives": {
           "Connector": {
             "category": "opaque",

@@ -420,6 +420,7 @@ void main() {
           {
             'type': 'agent.session.outcome.$stage',
             'event_id': stage,
+            'obfuscation': 'padding',
             'session_id': 's',
             'outcome_id': 'goal',
           },
@@ -449,6 +450,7 @@ void main() {
         {
           'type': 'agent.session.budget_consumed_percentage',
           'event_id': 'spent',
+          'obfuscation': 'padding',
           'session_id': 's',
           'threshold_percentage': 80,
           'spend_control': {'currency': 'usd', 'limit': 20},
@@ -471,6 +473,7 @@ void main() {
       ]) {
         final data = await stream.toList();
         expect(data.map((e) => e.toJson()), events);
+        expect(data.map((e) => e.obfuscation), everyElement('padding'));
         expect(data.whereType<UnknownAgentSessionEvent>(), isEmpty);
         expect(
           data

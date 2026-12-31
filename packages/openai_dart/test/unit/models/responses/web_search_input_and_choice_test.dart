@@ -27,6 +27,71 @@ void main() {
     ],
   };
   group('WebSearchCallItem', () {
+    test('sparse and future history remains readable but cannot be sent', () {
+      for (final status in [null, 'future']) {
+        final history = {
+          'type': 'web_search_call',
+          'id': 'ws',
+          'status': ?status,
+        };
+        final output = WebSearchCallOutputItem.fromJson(history);
+        expect(output.toJson(), history);
+        expect(ResponseInput.fromOutputItems([history]).toJson(), [history]);
+        for (final item in [
+          Item.fromResourceJson(history),
+          output.toWebSearchCallItem(),
+          ConversationWebSearchCallItem.fromJson(history).toWebSearchCallItem(),
+        ]) {
+          expect(item.toInputJson, throwsFormatException);
+          expect(ResponseInput.items([item]).toJson, throwsFormatException);
+          expect(
+            ItemsCreateRequest(items: [item]).toJson,
+            throwsFormatException,
+          );
+        }
+      }
+    });
+    test(
+      'typed replay emits required nullable image keys without editing history',
+      () {
+        final image = (json['results']! as List<Map<String, Object>>).first;
+        final history = {
+          ...json,
+          'results': [image],
+        };
+        final item = WebSearchCallItem.fromJson(history);
+        final expected = {
+          ...history,
+          'results': [
+            {...image, 'caption': null, 'thumbnail_url': null},
+          ],
+        };
+        expect(ResponseInput.items([item]).toJson(), [expected]);
+        expect(ItemsCreateRequest(items: [item]).toJson(), {
+          'items': [expected],
+        });
+        expect(item.toJson(), history);
+        expect(item.copyWith().toInputJson(), expected);
+        expect(item.copyWith(status: null).toInputJson, throwsFormatException);
+      },
+    );
+    test('all five statuses allow replay without an action', () {
+      for (final status in [
+        'in_progress',
+        'searching',
+        'completed',
+        'failed',
+        'incomplete',
+      ]) {
+        final history = {
+          'id': 'ws',
+          'type': 'web_search_call',
+          'status': status,
+          'results': null,
+        };
+        expect(Item.fromJson(history).toInputJson(), history);
+      }
+    });
     test(
       'parses canonical input and resource branches with full value contracts',
       () {

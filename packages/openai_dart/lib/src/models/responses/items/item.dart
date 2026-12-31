@@ -30,6 +30,7 @@ import '../websocket/websocket_json_helpers.dart';
 import 'output_item.dart'
     show
         ImageGenerationCallOutputItem,
+        McpListToolsOutputItem,
         OutputItem,
         ReasoningSummaryContent,
         ShellCallAction,
@@ -4564,8 +4565,9 @@ final class ApplyPatchItem extends Item {
 
   /// Status of the call or result.
   String get status => _json['status'] as String;
-  Map<String, dynamic>? get _operation =>
-      _json['operation'] as Map<String, dynamic>?;
+  Map<String, dynamic>? get _operation => type == 'apply_patch_call'
+      ? _json['operation'] as Map<String, dynamic>
+      : null;
 
   /// The requested create_file, update_file or delete_file operation.
   String? get operation => _operation?['type'] as String?;
@@ -4577,7 +4579,8 @@ final class ApplyPatchItem extends Item {
   String? get diff => _operation?['diff'] as String?;
 
   /// Optional client report.
-  String? get output => _json['output'] as String?;
+  String? get output =>
+      type == 'apply_patch_call_output' ? _json['output'] as String? : null;
 
   /// Agent on the beta multi-agent protocol.
   AgentTag? get agent => _json['agent'] == null
@@ -4666,11 +4669,51 @@ void _checkReplayTools(List<ResponseTool> tools) {
 /// Writable projection for typed input. Raw replay remains explicit.
 extension WritableResponseItem on Item {
   /// Drops server-only attribution and checks the writable patch limits.
+  /// MCP descriptors require object input schemas and object or null annotations.
+  /// Unknown optional function call statuses are omitted.
+  /// Web search replay requires a known status. Provider action and result
+  /// variants pass through unchanged. Use [Item.toJson] for inspection.
   Map<String, dynamic> toInputJson() {
     if (this case final ConfigurationUpdateItemResponse stored) {
       return stored.toConfigurationUpdateItem().toJson();
     }
     switch (this) {
+      case ToolHistoryItem(output: McpListToolsOutputItem(:final tools)):
+        for (final (index, tool) in tools.indexed) {
+          final context = 'mcp_list_tools.tools[$index]';
+          requireJsonObject(tool.inputSchema, '$context.input_schema');
+          if (tool.annotations != null) {
+            requireJsonObject(tool.annotations, '$context.annotations');
+          }
+        }
+      case final WebSearchCallItem r:
+        if (r.status == null || r.status == WebSearchCallStatus.unknown) {
+          throw const FormatException(
+            'WebSearchCallItem.status: expected a known status',
+          );
+        }
+        return {
+          'type': r.type,
+          'id': r.id,
+          'status': r.status!.toJson(),
+          'agent': ?r.agent?.toJson(),
+          'action': ?r.action?.toJson(),
+          if (r.results != null || r.sendNullResults)
+            'results': r.results
+                ?.map(
+                  (result) => switch (result) {
+                    UnknownWebSearchResult() ||
+                    WebSearchTextResult() => result.toJson(),
+                    // A sparse received snapshot may omit both required nullable keys.
+                    WebSearchImageResult() => {
+                      ...result.toJson(),
+                      'thumbnail_url': result.thumbnailUrl,
+                      'caption': result.caption,
+                    },
+                  },
+                )
+                .toList(),
+        };
       case final FunctionCallOutputItem r:
         final typed = r.additionalProperties.isEmpty
             ? ({...r.toJson()}..remove('created_by'))
@@ -4746,10 +4789,17 @@ extension WritableResponseItem on Item {
         ..remove('status');
     }
     if (this is ApplyPatchItem) {
-      return ApplyPatchItem.fromJson({...json}..remove('created_by')).toJson();
+      final input = {...json}
+        ..remove('created_by')
+        ..remove(json['type'] == 'apply_patch_call' ? 'output' : 'operation');
+      return ApplyPatchItem.fromJson(input).toJson();
     }
     if (this is FunctionCallItem || this is ToolHistoryItem) {
-      return {...json}..remove('created_by');
+      final input = {...json}..remove('created_by');
+      if (this case FunctionCallItem(status: ItemStatus.unknown)) {
+        input.remove('status');
+      }
+      return input;
     }
     return json;
   }
