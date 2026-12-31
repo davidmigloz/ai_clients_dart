@@ -664,7 +664,7 @@ class ContentPartAddedEvent extends StreamingEvent {
     'item_id': itemId,
     'output_index': outputIndex,
     'content_index': contentIndex,
-    'part': part.toJson(),
+    'part': _eventPartJson(part),
   };
 
   /// Creates a copy with replaced values.
@@ -752,7 +752,7 @@ class ContentPartDoneEvent extends StreamingEvent {
     'item_id': itemId,
     'output_index': outputIndex,
     'content_index': contentIndex,
-    'part': part.toJson(),
+    'part': _eventPartJson(part),
   };
 
   /// Creates a copy with replaced values.
@@ -2281,4 +2281,12 @@ class UnknownEvent extends StreamingEvent {
 
   @override
   String toString() => 'UnknownEvent(rawType: $rawType)';
+}
+
+// Messages allow input_video, but part events use the narrower response union.
+// Validate the wire tag as MessageContentPart is an open interface.
+Map<String, dynamic> _eventPartJson(MessageContentPart part) {
+  final json = part.toJson();
+  MessageContentPart.fromJson(json);
+  return json;
 }

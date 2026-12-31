@@ -32,7 +32,12 @@ const Map<String, Object> _message = {
   'status': 'completed',
   'phase': 'commentary',
   'content': [
-    {'type': 'output_text', 'text': 'ok', 'annotations': <Object>[]},
+    {
+      'type': 'output_text',
+      'text': 'ok',
+      'annotations': <Object>[],
+      'logprobs': <Object>[],
+    },
   ],
 };
 
@@ -64,6 +69,12 @@ void main() {
   });
 
   test('AdditionalTools', () {
+    const output = AdditionalToolsOutputItem(
+      id: 'tool-id',
+      role: MessageRole.tool,
+      tools: [FunctionTool(name: 'f')],
+    );
+    expect(output.toJson(), _tools);
     final roles = (schemas['MessageRole'] as Map)['enum'] as List;
     expect(roles, isNotEmpty);
     for (final role in roles) {
@@ -113,6 +124,19 @@ void main() {
     );
   });
   test('ItemField', () {
+    final compact = ResponseCompaction.fromJson(const {
+      'object': 'response.compaction',
+      'id': 'cmp',
+      'created_at': 1,
+      'output': [_message, _tools],
+      'usage': {'input_tokens': 2, 'output_tokens': 1, 'total_tokens': 3},
+    });
+    final message = compact.output.first as MessageOutputItem;
+    expect((message.content.single as OutputTextContent).text, 'ok');
+    expect(
+      (compact.output.last as AdditionalToolsOutputItem).role,
+      MessageRole.tool,
+    );
     expect(OutputItem.fromJson(_tools), isA<AdditionalToolsOutputItem>());
     expect(OutputItem.fromJson(_tools).toJson(), _tools);
   });
@@ -147,7 +171,83 @@ void main() {
       ),
     );
   });
+  test('legacy summary presence and unknown spellings survive replay', () {
+    for (final value in [null, 'concise', 'future']) {
+      final request = {
+        'input': 'hi',
+        'model': 'm',
+        'reasoning': {'generate_summary': value},
+      };
+      expect(CreateResponseRequest.fromJson(request).toJson(), request);
+    }
+    expect(
+      () => ReasoningConfig.fromJson(const {'generate_summary': true}),
+      throwsFormatException,
+    );
+    final response = Response.fromJson(const {
+      'id': 'r',
+      'reasoning': {'summary': 'auto', 'generate_summary': true},
+    });
+    expect(response.reasoning!.generateSummary, isNull);
+    expect(response.reasoning!.summary, ReasoningSummary.auto);
+    expect((response.toJson()['reasoning'] as Map)['generate_summary'], isTrue);
+  });
+
+  test(
+    'stored incompatible ranking extensions remain readable but cannot be sent',
+    () {
+      final rows = [
+        for (final invalid in [
+          true,
+          null,
+          'text',
+          {
+            'nested': [1],
+          },
+        ])
+          {
+            ..._tools,
+            'role': 'developer',
+            'tools': [
+              {
+                'type': 'file_search',
+                'vector_store_ids': ['vs'],
+                'ranking_options': {'ranker': 'auto', 'hybrid_search': invalid},
+              },
+            ],
+          },
+        {..._tools, 'role': 'developer'},
+      ];
+      final page = InputItemList.fromJson({
+        'object': 'list',
+        'data': rows,
+        'has_more': false,
+      });
+      expect(page.data.map((item) => item.toJson()), rows);
+      expect(page.data.last.toInputJson(), rows.last);
+      for (final row in rows.take(rows.length - 1)) {
+        final stored = Item.fromResourceJson(row) as AdditionalToolsItemParam;
+        final tool = stored.tools.single as FileSearchTool;
+        expect(tool.rankingOptions!.ranker, 'auto');
+        expect(tool.rankingOptions!.hybridSearch, isNull);
+        expect(tool.toRequestJson, throwsFormatException);
+        expect(stored.toInputJson, throwsFormatException);
+        expect(ConversationItem.fromJson(row).toJson(), row);
+        expect(OutputItem.fromJson(row).toJson(), row);
+      }
+    },
+  );
+
   test('invalid hybrid weights fail at the codec', () {
+    const invalidTool = FileSearchTool(
+      rankingOptions: FileSearchRankingOptions(
+        hybridSearch: HybridSearchOptions(
+          embeddingWeight: double.nan,
+          textWeight: double.infinity,
+        ),
+      ),
+    );
+    expect(invalidTool.toRequestJson, throwsFormatException);
     for (final invalid in [
       null,
       <String, dynamic>{},

@@ -118,6 +118,8 @@ def verify(config, spec, payload, coverage, discovery):
             raise ToolkitError(f"Invalid contract inventory for {kind}")
         source, calls = "", {}
         if kind != "historical":
+            if not isinstance(rule.get("file"), str) or not rule["file"].strip():
+                raise ToolkitError(f"Missing unit test path for {kind}")
             file = config.resolve_package_path(rule["file"])
             if not file.is_relative_to(config.package_root / "test/unit") or not file.name.endswith("_test.dart"):
                 raise ToolkitError(f"Expected a unit test for {kind}")

@@ -55,9 +55,13 @@ def main(report):
                  "lib/src/models/common/response_format.dart",
                  "Spec union 'TextResponseFormatConfiguration' has member 'TextResponseFormatJsonSchema' "
                  "not in 'ResponseFormat' discriminator mapping"] += 1
-        bases["representation"] += 1
+        for key in ("embedding_weight", "text_weight"):
+            expected["implementation", "info", "BetaHybridSearchOptions",
+                     "lib/src/models/responses/tools/response_tool.dart",
+                     f"Property '{key}' is typed as 'num' but spec suggests 'double'"] += 1
+        bases["representation"] += 3
         bases["contextual-union"] += 1
-    if actual != expected or actual.total() != (2747 if contracts else 2745):
+    if actual != expected or actual.total() != (2749 if contracts else 2745):
         raise SystemExit(f"New {actual - expected}\nRemoved {expected - actual}")
     if results["exports"]["missing_exports"] or len(results["exports"]["internal_models"]) != 12:
         raise SystemExit("Internal model boundary changed")

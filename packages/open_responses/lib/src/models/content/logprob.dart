@@ -81,7 +81,8 @@ class LogProb {
           listsEqual(topLogprobs, other.topLogprobs);
 
   @override
-  int get hashCode => Object.hash(token, logprob, bytes, topLogprobs);
+  int get hashCode =>
+      Object.hash(token, logprob, listHash(bytes), listHash(topLogprobs));
 
   @override
   String toString() =>
@@ -145,7 +146,7 @@ class TopLogProb {
           listsEqual(bytes, other.bytes);
 
   @override
-  int get hashCode => Object.hash(token, logprob, bytes);
+  int get hashCode => Object.hash(token, logprob, listHash(bytes));
 
   @override
   String toString() =>

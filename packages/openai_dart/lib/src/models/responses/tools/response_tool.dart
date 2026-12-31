@@ -1128,7 +1128,7 @@ class FileSearchTool extends ResponseTool {
       vectorStoreIds: (json['vector_store_ids'] as List?)?.cast<String>(),
       maxNumResults: json['max_num_results'] as int?,
       rankingOptions: json['ranking_options'] != null
-          ? FileSearchRankingOptions.fromJson(
+          ? FileSearchRankingOptions._fromTool(
               json['ranking_options'] as Map<String, dynamic>,
             )
           : null,
@@ -1146,6 +1146,16 @@ class FileSearchTool extends ResponseTool {
     if (rankingOptions != null) 'ranking_options': rankingOptions!.toJson(),
     if (filters != null) 'filters': filters!.toJson(),
   };
+
+  @override
+  Map<String, dynamic> toRequestJson() {
+    if (rankingOptions?._providerFields.isNotEmpty ?? false) {
+      throw const FormatException(
+        'FileSearchRankingOptions.hybrid_search: expected two numeric weights',
+      );
+    }
+    return toJson();
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -1199,10 +1209,23 @@ class HybridSearchOptions {
   }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'embedding_weight': embeddingWeight,
-    'text_weight': textWeight,
-  };
+  Map<String, dynamic> toJson() {
+    if (!embeddingWeight.isFinite || !textWeight.isFinite) {
+      throw const FormatException('Expected finite hybrid search weights');
+    }
+    return {'embedding_weight': embeddingWeight, 'text_weight': textWeight};
+  }
+
+  /// Creates a copy with replaced weights.
+  HybridSearchOptions copyWith({num? embeddingWeight, num? textWeight}) =>
+      HybridSearchOptions(
+        embeddingWeight: embeddingWeight ?? this.embeddingWeight,
+        textWeight: textWeight ?? this.textWeight,
+      );
+
+  @override
+  String toString() =>
+      'HybridSearchOptions(embeddingWeight: $embeddingWeight, textWeight: $textWeight)';
 
   @override
   bool operator ==(Object other) =>
@@ -1231,7 +1254,28 @@ class FileSearchRankingOptions {
     this.ranker,
     this.scoreThreshold,
     this.hybridSearch,
-  });
+  }) : _providerFields = const {};
+
+  final Map<String, dynamic> _providerFields;
+
+  FileSearchRankingOptions._provider(Map<String, dynamic> json)
+    : ranker = json['ranker'] as String?,
+      scoreThreshold = (json['score_threshold'] as num?)?.toDouble(),
+      hybridSearch = null,
+      _providerFields = freezeFiniteJsonObject({
+        'hybrid_search': json['hybrid_search'],
+      }, 'FileSearchRankingOptions');
+
+  // Returned tools may use this new optional key for incompatible data.
+  // Retain it for history, but never project it into a typed request.
+  factory FileSearchRankingOptions._fromTool(Map<String, dynamic> json) {
+    try {
+      return FileSearchRankingOptions.fromJson(json);
+    } on FormatException {
+      if (!json.containsKey('hybrid_search')) rethrow;
+      return FileSearchRankingOptions._provider(json);
+    }
+  }
 
   /// Creates a [FileSearchRankingOptions] from JSON.
   factory FileSearchRankingOptions.fromJson(Map<String, dynamic> json) {
@@ -1251,6 +1295,7 @@ class FileSearchRankingOptions {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ..._providerFields,
     if (ranker != null) 'ranker': ranker,
     if (hybridSearch != null) 'hybrid_search': hybridSearch!.toJson(),
     if (scoreThreshold != null) 'score_threshold': scoreThreshold,
@@ -1263,10 +1308,16 @@ class FileSearchRankingOptions {
           runtimeType == other.runtimeType &&
           ranker == other.ranker &&
           hybridSearch == other.hybridSearch &&
+          mapsDeepEqual(_providerFields, other._providerFields) &&
           scoreThreshold == other.scoreThreshold;
 
   @override
-  int get hashCode => Object.hash(ranker, scoreThreshold, hybridSearch);
+  int get hashCode => Object.hash(
+    ranker,
+    scoreThreshold,
+    hybridSearch,
+    mapDeepHashCode(_providerFields),
+  );
 
   @override
   String toString() =>

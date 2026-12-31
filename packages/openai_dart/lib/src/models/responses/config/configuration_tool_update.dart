@@ -204,6 +204,9 @@ final class ConfigurationToolEntry {
 
   Map<String, dynamic> _toRequestJson() {
     final value = _json['definition'];
+    if (value is Map<String, dynamic> && value['type'] == 'file_search') {
+      definition!.toRequestJson();
+    }
     if (value is Map<String, dynamic> &&
         (value['type'] == 'web_search_preview' ||
             value['type'] == 'web_search_preview_2025_03_11')) {

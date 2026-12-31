@@ -118,7 +118,8 @@ class OutputTextContent extends OutputContent {
           listsEqual(logprobs, other.logprobs);
 
   @override
-  int get hashCode => Object.hash(text, annotations, logprobs);
+  int get hashCode =>
+      Object.hash(text, listHash(annotations), listHash(logprobs));
 
   @override
   String toString() =>

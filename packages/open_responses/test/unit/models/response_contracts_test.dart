@@ -5,7 +5,25 @@ import '../../fixtures/responses.dart';
 
 const _parts = <Map<String, dynamic>>[
   {'type': 'input_text', 'text': 'prompt'},
-  {'type': 'output_text', 'text': 'answer', 'annotations': <Object>[]},
+  {
+    'type': 'output_text',
+    'text': 'answer',
+    'annotations': <Object>[],
+    'logprobs': [
+      {
+        'token': 'a',
+        'logprob': -1.0,
+        'bytes': [97],
+        'top_logprobs': [
+          {
+            'token': 'b',
+            'logprob': -2.0,
+            'bytes': [98],
+          },
+        ],
+      },
+    ],
+  },
   {'type': 'text', 'text': 'plain'},
   {'type': 'summary_text', 'text': 'summary'},
   {'type': 'reasoning_text', 'text': 'thought'},
@@ -50,6 +68,13 @@ void main() {
       {'type': 'reasoning', 'id': 'r', 'summary': _parts, 'content': _parts},
       {'type': 'compaction', 'id': 'c', 'encrypted_content': 'opaque'},
     ];
+    expect(entries.map((entry) => OutputItem.fromJson(entry).runtimeType), [
+      MessageOutputItem,
+      FunctionCallOutputItemResponse,
+      FunctionCallOutputResponseItem,
+      ReasoningItem,
+      CompactionOutputItem,
+    ]);
     for (final entry in entries) {
       final item = OutputItem.fromJson(entry);
       expect(item.toJson(), entry);
@@ -64,6 +89,10 @@ void main() {
     expect(response.outputText, 'answerplain');
     final image = result.content.whereType<InputImageContent>().single;
     expect(image.copyWith().toJson(), _partsImage);
+    expect(
+      image.copyWith(imageUrl: 'url').copyWith(imageUrl: null).toJson(),
+      _partsImage,
+    );
     expect(image.copyWith(imageUrl: 'url').toJson()['image_url'], 'url');
     expect(
       const InputImageContent.file('id').toJson(),
@@ -85,12 +114,26 @@ void main() {
             'part': part,
           };
           final decoded = StreamingEvent.fromJson(event);
+          final copied = switch (decoded) {
+            ContentPartAddedEvent() when !summary && verb == 'added' =>
+              decoded.copyWith().part,
+            ContentPartDoneEvent() when !summary && verb == 'done' =>
+              decoded.copyWith().part,
+            ReasoningSummaryPartAddedEvent() when summary && verb == 'added' =>
+              decoded.copyWith().part!.part,
+            ReasoningSummaryPartDoneEvent() when summary && verb == 'done' =>
+              decoded.copyWith().part.part,
+            _ => fail('Unexpected event type'),
+          };
+          expect(copied.toJson(), part);
+          expect({decoded}.contains(StreamingEvent.fromJson(event)), isTrue);
           expect(decoded.toJson(), event);
           expect(StreamingEvent.fromJson(decoded.toJson()), decoded);
         }
       }
       final parsed = ReasoningSummaryContent.fromJson(part);
       expect(parsed.part.toJson(), part);
+      expect({parsed}.contains(ReasoningSummaryContent.fromJson(part)), isTrue);
       final input = ReasoningInputItem(summary: [parsed]);
       if (part['type'] == 'summary_text') {
         expect(input.toJson()['summary'], [part]);
@@ -103,6 +146,32 @@ void main() {
           throwsFormatException,
         );
       }
+    }
+  });
+
+  test('content events cannot serialize video even after a copy', () {
+    const video = InputVideoContent(videoUrl: 'video');
+    const added = ContentPartAddedEvent(
+      sequenceNumber: 1,
+      itemId: 'm',
+      outputIndex: 0,
+      contentIndex: 0,
+      part: video,
+    );
+    const done = ContentPartDoneEvent(
+      sequenceNumber: 2,
+      itemId: 'm',
+      outputIndex: 0,
+      contentIndex: 0,
+      part: video,
+    );
+    for (final event in [
+      added,
+      done,
+      added.copyWith(part: video),
+      done.copyWith(part: video),
+    ]) {
+      expect(event.toJson, throwsFormatException);
     }
   });
 

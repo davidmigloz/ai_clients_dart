@@ -45,7 +45,8 @@ codecs for compatible servers and historical records.
 - Dispatch checks cover Item (30 arms, 29 tags), ItemResource (36, 35),
   OutputItem (35, 35), ItemField (27, 27), ConversationItem (27, 27) and
   ChatCompletionRequestMessage (6, 6). Message variants can share a tag.
-  ItemField is orphaned. Literal labels and representative public fixtures
+  ItemField is used by CompactResource.output on POST /responses/compact.
+  The ResponseCompaction fixture asserts decoded content and tool roles. Literal labels and representative public fixtures
   do not prove every branch, discriminator constraint or nested value.
 - Chat and Responses requests compose fields from other schemas. Named tool
   choices share a serializer. Token counts and multipart audio are transport
@@ -60,7 +61,10 @@ codecs for compatible servers and historical records.
 
 [Issue #917](https://github.com/davidmigloz/ai_clients_dart/issues/917)
 covers stored AdditionalTools, function schema keys, hybrid weights and
-reasoning settings. Compare Python responses/response_item.py,
+reasoning settings. Incompatible legacy values stay in the response wire
+snapshot. Unknown strings and explicit nulls survive request projection.
+Incompatible hybrid settings in returned tools remain available for
+inspection and cannot be sent by typed replay. Compare Python responses/response_item.py,
 responses/file_search_tool_param.py and shared_params/reasoning.py with
 Node responses/responses.ts and shared.ts at the pins above. Stored items
 allow all MessageRole values, while AdditionalToolsItemParam accepts only
@@ -72,17 +76,19 @@ independent of summary. See the [migration guide](../../MIGRATION.md).
 
 ## Residual diagnostics
 
-The full command still exits 1 with 1,674 errors, 395 warnings, 540 hints
+The full command still exits 1 with 1,674 errors, 395 warnings, 542 hints
 and 138 sibling warnings. Relative to the [previous ledger](../api-alignment-2026-12-30/911/README.md),
-the generate_summary hint reflects a typed string choice. The schema map
+the generate_summary hint reflects a typed string choice. Two hybrid
+weight hints suggest double. Dart num preserves integer and fractional
+values, both valid under JSON Schema number. The schema map
 hint moved to the correct flat JsonSchemaFormat codec. The one extra warning
 comes from shared text and JSON-object alternatives. The verifier infers
 that Chat ResponseFormat should also contain the flat Responses JSON schema.
 Chat nests its schema under json_schema. TextFormat owns the flat variant.
 The two contracts should remain separate. Changed scope selects no schemas.
 
-The inventory has 1,659 bound, 654 nested-only and the same 369 separately
-audited unmapped names. The schema and reference audits report 858 and 103
+The inventory has 1,660 bound, 653 nested-only and the same 369 separately
+audited unmapped names. The schema and reference audits report 857 and 103
 warnings respectively. All nine managed inputs were checked in both scopes.
 Run the [previous full verification commands](../api-alignment-2026-12-30/911/README.md#remaining-diagnostics)
 and both Dart fixtures after any codec or manifest edit. Fixture presence

@@ -108,6 +108,9 @@ void main() {
     (v) => admin.OrganizationCostResult.fromJson({
       'object': 'organization.costs.result',
       'completion_window': v,
+      'amount': const {'value': 1.25, 'currency': 'usd'},
+      'line_item': 'line',
+      'project_id': 'project',
     }).toJson()['completion_window'],
   );
   enumCase(
@@ -178,6 +181,7 @@ void main() {
     'FileSearchRanker',
     (v) => history.FileSearchRankingOptions.fromJson({
       'ranker': v,
+      'score_threshold': 0.1,
     }).toJson()['ranker'],
   );
   enumCase('BetaRankerVersionType', (v) {
@@ -201,6 +205,7 @@ void main() {
   enumCase(
     'BetaComputerEnvironment',
     (v) => ComputerUseTool.fromJson({
+      'type': 'computer_use_preview',
       'environment': v,
       'display_width': 20,
       'display_height': 10,
@@ -382,24 +387,31 @@ void main() {
     return group.tasks.single.type;
   });
 
-  String patch(String value) => ApplyPatchItem.fromJson({
-    'type': 'apply_patch_call',
-    'call_id': 'c',
-    'status': value,
-    'operation': const {'type': 'delete_file', 'path': 'file'},
-  }).status;
-  String result(String value) => ApplyPatchItem.fromJson({
-    'type': 'apply_patch_call_output',
-    'call_id': 'c',
-    'status': value,
-    'output': 'ok',
-  }).status;
+  String patch(String value, {bool returned = true}) =>
+      ApplyPatchItem.fromJson({
+        if (returned) 'id': 'patch',
+        'type': 'apply_patch_call',
+        'call_id': 'c',
+        'status': value,
+        'operation': const {'type': 'delete_file', 'path': 'file'},
+      }, returned: returned).status;
+  String result(String value, {bool returned = true}) =>
+      ApplyPatchItem.fromJson({
+        if (returned) 'id': 'patch',
+        'type': 'apply_patch_call_output',
+        'call_id': 'c',
+        'status': value,
+        'output': 'ok',
+      }, returned: returned).status;
   enumCase('ApplyPatchCallStatus', patch);
   enumCase('ApplyPatchCallOutputStatus', result);
   enumCase('BetaApplyPatchCallStatus', patch);
   enumCase('BetaApplyPatchCallOutputStatus', result);
-  enumCase('BetaApplyPatchCallStatusParam', patch);
-  enumCase('BetaApplyPatchCallOutputStatusParam', result);
+  enumCase('BetaApplyPatchCallStatusParam', (v) => patch(v, returned: false));
+  enumCase(
+    'BetaApplyPatchCallOutputStatusParam',
+    (v) => result(v, returned: false),
+  );
   String? deadline(String value) => ReasoningTimingItem.fromJson({
     'type': 'reasoning_deadline',
     'id': 'r',

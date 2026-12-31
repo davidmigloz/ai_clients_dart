@@ -99,3 +99,16 @@ class ContractSuiteTests(unittest.TestCase):
         self.rules["enums"]["file"] = "test/integration/test.dart"
         with self.assertRaises(ToolkitError):
             self.verify()
+
+    def test_missing_fixture_path(self):
+        self.load()
+        for kind in ("enums", "skips"):
+            rule = self.rules[kind]
+            original = rule.pop("file")
+            with self.assertRaises(ToolkitError):
+                self.verify()
+            for value in (None, " ", 12):
+                rule["file"] = value
+                with self.assertRaises(ToolkitError):
+                    self.verify()
+            rule["file"] = original

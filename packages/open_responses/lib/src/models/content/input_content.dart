@@ -169,21 +169,17 @@ class InputImageContent extends InputContent {
     Object? fileId = unsetCopyWithValue,
     Object? detail = unsetCopyWithValue,
   }) {
-    if (_nullUrl && (imageUrl == unsetCopyWithValue || imageUrl == null)) {
-      return InputImageContent._nullUrl(
-        detail == unsetCopyWithValue ? this.detail : detail as ImageDetail?,
-        fileId == unsetCopyWithValue ? this.fileId : fileId as String?,
-      );
+    final url = imageUrl == unsetCopyWithValue
+        ? this.imageUrl
+        : imageUrl as String?;
+    final id = fileId == unsetCopyWithValue ? this.fileId : fileId as String?;
+    final level = detail == unsetCopyWithValue
+        ? this.detail
+        : detail as ImageDetail?;
+    if (url == null && (id == null || _nullUrl)) {
+      return InputImageContent._nullUrl(level, id);
     }
-    return InputImageContent(
-      imageUrl: imageUrl == unsetCopyWithValue
-          ? this.imageUrl
-          : imageUrl as String?,
-      fileId: fileId == unsetCopyWithValue ? this.fileId : fileId as String?,
-      detail: detail == unsetCopyWithValue
-          ? this.detail
-          : detail as ImageDetail?,
-    );
+    return InputImageContent(imageUrl: url, fileId: id, detail: level);
   }
 
   @override

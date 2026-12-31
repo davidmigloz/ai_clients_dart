@@ -4654,6 +4654,7 @@ void _projectOutput(Map<String, dynamic> input, FunctionCallOutput output) {
 
 void _checkReplayTools(List<ResponseTool> tools) {
   for (final (index, tool) in tools.indexed) {
+    if (tool is FileSearchTool) tool.toRequestJson();
     if (tool is ClockTool || tool is VideoReadTool) {
       throw FormatException(
         'Response input tools[$index]: clock and video_read require top-level tools',

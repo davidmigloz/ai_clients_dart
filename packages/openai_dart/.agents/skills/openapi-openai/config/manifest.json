@@ -640,7 +640,7 @@
                 "type"
               ]
             },
-            "sha256": "cfab91fbfd64675820a205dde44877ef7f5cf1664a38c2eba40de637221cb5e4"
+            "sha256": "5257210f5e8d808e44ad26b33281cbfe6241b2f3dec22931c650ec40e682f84a"
           },
           "enums": {
             "file": "test/unit/models/enum_carriers_test.dart",
@@ -696,7 +696,7 @@
               "WebSearchContextSize": "WebSearchOptions",
               "_RawAudioFormatType": "audio"
             },
-            "sha256": "c6dcdff192eb61ea6da75ee7d212ec694dfdf9598880853b93b4fd00fe6a9101"
+            "sha256": "9b5f5ced91eeeb931f4bcc27a4dac7089826d9be5f9e255711c5819654822503"
           }
         }
       }
@@ -949,7 +949,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Orphan spec union unreferenced by any endpoint; shares the OutputItem shape. AdditionalTools variant added."
+      "note": "CompactResource.output members use OutputItem.fromJson through ResponseCompaction. The response union also handles additional output tags."
     },
     "AdditionalTools": {
       "spec": "main",
@@ -18796,6 +18796,14 @@
       "file": "lib/src/models/responses/config/item_status.dart",
       "schema": "BetaMessageStatus",
       "note": "Beta compact message output uses the Responses ItemStatus enum. The Threads MessageStatus is unrelated."
+    },
+    "BetaHybridSearchOptions": {
+      "spec": "main",
+      "kind": "object",
+      "dart_class": "HybridSearchOptions",
+      "file": "lib/src/models/responses/tools/response_tool.dart",
+      "schema": "BetaHybridSearchOptions",
+      "note": "Responses file search weights. The Live input adapter remains an independent binding."
     }
   }
 }
