@@ -1,7 +1,11 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
+import '../common/prompt_cache_breakpoint.dart';
 import '../responses/content/annotation.dart';
+import '../responses/content/input_content.dart' show FileInputDetail;
+import '../responses/content/logprob.dart';
 
 /// Content within a conversation item.
 ///
@@ -14,7 +18,7 @@ sealed class ConversationContent {
 
   /// Creates a [ConversationContent] from JSON.
   factory ConversationContent.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = requireJsonString(json['type'], 'ConversationContent.type');
     return switch (type) {
       'input_text' => ConversationInputTextContent.fromJson(json),
       'input_image' => ConversationInputImageContent.fromJson(json),
@@ -25,7 +29,7 @@ sealed class ConversationContent {
       'summary_text' => ConversationSummaryTextContent.fromJson(json),
       'reasoning_text' => ConversationReasoningTextContent.fromJson(json),
       'image_url' => ConversationImageUrlContent.fromJson(json),
-      _ => ConversationUnknownContent(type: type, data: json),
+      _ => ConversationUnknownContent(type: type, data: freezeJsonObject(json)),
     };
   }
 
@@ -36,37 +40,73 @@ sealed class ConversationContent {
 /// Input text content in a conversation.
 @immutable
 class ConversationInputTextContent extends ConversationContent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The text content.
   final String text;
 
+  /// Returned `prompt_cache_breakpoint` field when present.
+  final PromptCacheBreakpointConfig? promptCacheBreakpoint;
+
   /// Creates a [ConversationInputTextContent].
-  const ConversationInputTextContent({required this.text});
+  const ConversationInputTextContent({
+    this.promptCacheBreakpoint,
+    required this.text,
+  }) : rawJson = const {};
+
+  const ConversationInputTextContent._({
+    this.promptCacheBreakpoint,
+    required this.rawJson,
+    required this.text,
+  });
 
   /// Creates a [ConversationInputTextContent] from JSON.
-  factory ConversationInputTextContent.fromJson(Map<String, dynamic> json) {
-    return ConversationInputTextContent(text: json['text'] as String);
+  factory ConversationInputTextContent.fromJson(Map<String, dynamic> source) {
+    final json = freezeJsonObject(source);
+    return ConversationInputTextContent._(
+      rawJson: json,
+      promptCacheBreakpoint: json['prompt_cache_breakpoint'] == null
+          ? null
+          : PromptCacheBreakpointConfig.fromJson(
+              requireJsonObject(
+                json['prompt_cache_breakpoint'],
+                'prompt_cache_breakpoint',
+              ),
+            ),
+      text: requireJsonString(
+        json['text'],
+        'ConversationInputTextContent.text',
+      ),
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'input_text', 'text': text};
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          'prompt_cache_breakpoint': ?promptCacheBreakpoint?.toJson(),
+          'type': 'input_text',
+          'text': text,
+        };
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
       other is ConversationInputTextContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text;
-
+      mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => text.hashCode;
-
+  int get hashCode => mapDeepHashCode(toJson());
   @override
-  String toString() => 'ConversationInputTextContent(text: $text)';
+  String toString() =>
+      'ConversationInputTextContent(text: [${text.length} chars])';
 }
 
 /// Input image content in a conversation.
 @immutable
 class ConversationInputImageContent extends ConversationContent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The image URL.
   final String? imageUrl;
 
@@ -76,16 +116,38 @@ class ConversationInputImageContent extends ConversationContent {
   /// The detail level for the image.
   final String? detail;
 
+  /// Returned `prompt_cache_breakpoint` field when present.
+  final PromptCacheBreakpointConfig? promptCacheBreakpoint;
+
   /// Creates a [ConversationInputImageContent].
   const ConversationInputImageContent({
+    this.promptCacheBreakpoint,
+    this.imageUrl,
+    this.fileId,
+    this.detail,
+  }) : rawJson = const {};
+
+  const ConversationInputImageContent._({
+    this.promptCacheBreakpoint,
+    required this.rawJson,
     this.imageUrl,
     this.fileId,
     this.detail,
   });
 
   /// Creates a [ConversationInputImageContent] from JSON.
-  factory ConversationInputImageContent.fromJson(Map<String, dynamic> json) {
-    return ConversationInputImageContent(
+  factory ConversationInputImageContent.fromJson(Map<String, dynamic> source) {
+    final json = freezeJsonObject(source);
+    return ConversationInputImageContent._(
+      rawJson: json,
+      promptCacheBreakpoint: json['prompt_cache_breakpoint'] == null
+          ? null
+          : PromptCacheBreakpointConfig.fromJson(
+              requireJsonObject(
+                json['prompt_cache_breakpoint'],
+                'prompt_cache_breakpoint',
+              ),
+            ),
       imageUrl: json['image_url'] as String?,
       fileId: json['file_id'] as String?,
       detail: json['detail'] as String?,
@@ -93,33 +155,32 @@ class ConversationInputImageContent extends ConversationContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'input_image',
-    if (imageUrl != null) 'image_url': imageUrl,
-    if (fileId != null) 'file_id': fileId,
-    if (detail != null) 'detail': detail,
-  };
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          'prompt_cache_breakpoint': ?promptCacheBreakpoint?.toJson(),
+          'type': 'input_image',
+          if (imageUrl != null) 'image_url': imageUrl,
+          if (fileId != null) 'file_id': fileId,
+          if (detail != null) 'detail': detail,
+        };
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
       other is ConversationInputImageContent &&
-          runtimeType == other.runtimeType &&
-          imageUrl == other.imageUrl &&
-          fileId == other.fileId &&
-          detail == other.detail;
-
+      mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => Object.hash(imageUrl, fileId, detail);
-
+  int get hashCode => mapDeepHashCode(toJson());
   @override
-  String toString() =>
-      'ConversationInputImageContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail)';
+  String toString() => 'ConversationInputImageContent([redacted])';
 }
 
 /// Input file content in a conversation.
 @immutable
 class ConversationInputFileContent extends ConversationContent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The file ID.
   final String? fileId;
 
@@ -129,16 +190,57 @@ class ConversationInputFileContent extends ConversationContent {
   /// The file data as a data URL (e.g., `data:application/pdf;base64,<data>`).
   final String? fileData;
 
+  /// Returned `prompt_cache_breakpoint` field when present.
+  final PromptCacheBreakpointConfig? promptCacheBreakpoint;
+
+  /// Returned `file_url` field when present.
+  final String? fileUrl;
+
+  /// Returned `detail` field when present.
+  final FileInputDetail? detail;
+
   /// Creates a [ConversationInputFileContent].
   const ConversationInputFileContent({
+    this.detail,
+    this.fileUrl,
+    this.promptCacheBreakpoint,
+    this.fileId,
+    this.filename,
+    this.fileData,
+  }) : rawJson = const {};
+
+  const ConversationInputFileContent._({
+    this.detail,
+    this.fileUrl,
+    this.promptCacheBreakpoint,
+    required this.rawJson,
     this.fileId,
     this.filename,
     this.fileData,
   });
 
   /// Creates a [ConversationInputFileContent] from JSON.
-  factory ConversationInputFileContent.fromJson(Map<String, dynamic> json) {
-    return ConversationInputFileContent(
+  factory ConversationInputFileContent.fromJson(Map<String, dynamic> source) {
+    final json = freezeJsonObject(source);
+    return ConversationInputFileContent._(
+      rawJson: json,
+      detail: json['detail'] is String
+          ? FileInputDetail.fromJson(json['detail'] as String)
+          : null,
+      fileUrl: optionalJsonString(
+        json,
+        'file_url',
+        'ConversationInputFileContent',
+        nullable: true,
+      ),
+      promptCacheBreakpoint: json['prompt_cache_breakpoint'] == null
+          ? null
+          : PromptCacheBreakpointConfig.fromJson(
+              requireJsonObject(
+                json['prompt_cache_breakpoint'],
+                'prompt_cache_breakpoint',
+              ),
+            ),
       fileId: json['file_id'] as String?,
       filename: json['filename'] as String?,
       fileData: json['file_data'] as String?,
@@ -146,74 +248,99 @@ class ConversationInputFileContent extends ConversationContent {
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'input_file',
-    if (fileId != null) 'file_id': fileId,
-    if (filename != null) 'filename': filename,
-    if (fileData != null) 'file_data': fileData,
-  };
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          'detail': ?detail?.toJson(),
+          'file_url': ?fileUrl,
+          'prompt_cache_breakpoint': ?promptCacheBreakpoint?.toJson(),
+          'type': 'input_file',
+          if (fileId != null) 'file_id': fileId,
+          if (filename != null) 'filename': filename,
+          if (fileData != null) 'file_data': fileData,
+        };
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
       other is ConversationInputFileContent &&
-          runtimeType == other.runtimeType &&
-          fileId == other.fileId &&
-          filename == other.filename &&
-          fileData == other.fileData;
-
+      mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => Object.hash(fileId, filename, fileData);
-
+  int get hashCode => mapDeepHashCode(toJson());
   @override
-  String toString() =>
-      'ConversationInputFileContent(fileId: $fileId, filename: $filename)';
+  String toString() => 'ConversationInputFileContent([redacted])';
 }
 
 /// Output text content in a conversation.
 @immutable
 class ConversationOutputTextContent extends ConversationContent {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// The text content.
   final String text;
 
   /// Annotations for the text.
   final List<Annotation>? annotations;
 
+  /// Returned `logprobs` field when present.
+  final List<LogProb>? logprobs;
+
   /// Creates a [ConversationOutputTextContent].
-  const ConversationOutputTextContent({required this.text, this.annotations});
+  const ConversationOutputTextContent({
+    this.logprobs,
+    required this.text,
+    this.annotations,
+  }) : rawJson = const {};
+
+  const ConversationOutputTextContent._({
+    this.logprobs,
+    required this.rawJson,
+    required this.text,
+    this.annotations,
+  });
 
   /// Creates a [ConversationOutputTextContent] from JSON.
-  factory ConversationOutputTextContent.fromJson(Map<String, dynamic> json) {
-    return ConversationOutputTextContent(
-      text: json['text'] as String,
-      annotations: (json['annotations'] as List?)
-          ?.map((e) => Annotation.fromJson(e as Map<String, dynamic>))
-          .toList(),
+  factory ConversationOutputTextContent.fromJson(Map<String, dynamic> source) {
+    final json = freezeJsonObject(source);
+    return ConversationOutputTextContent._(
+      rawJson: json,
+      logprobs: json['logprobs'] == null
+          ? null
+          : responseRows(json['logprobs'], 'logprobs', LogProb.fromJson),
+      text: requireJsonString(
+        json['text'],
+        'ConversationOutputTextContent.text',
+      ),
+      annotations: json['annotations'] == null
+          ? null
+          : responseRows(
+              json['annotations'],
+              'annotations',
+              Annotation.fromJson,
+            ),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'output_text',
-    'text': text,
-    if (annotations != null)
-      'annotations': annotations!.map((e) => e.toJson()).toList(),
-  };
+  Map<String, dynamic> toJson() => rawJson.isNotEmpty
+      ? rawJson
+      : {
+          'logprobs': ?logprobs?.map((e) => e.toJson()).toList(),
+          'type': 'output_text',
+          'text': text,
+          if (annotations != null)
+            'annotations': annotations!.map((e) => e.toJson()).toList(),
+        };
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
       other is ConversationOutputTextContent &&
-          runtimeType == other.runtimeType &&
-          text == other.text &&
-          listsEqual(annotations, other.annotations);
-
+      mapsDeepEqual(toJson(), other.toJson());
   @override
-  int get hashCode => Object.hash(text, annotations);
-
+  int get hashCode => mapDeepHashCode(toJson());
   @override
   String toString() =>
-      'ConversationOutputTextContent(text: $text, annotations: $annotations)';
+      'ConversationOutputTextContent(text: [${text.length} chars])';
 }
 
 /// Refusal content in a conversation.
@@ -244,7 +371,8 @@ class ConversationRefusalContent extends ConversationContent {
   int get hashCode => refusal.hashCode;
 
   @override
-  String toString() => 'ConversationRefusalContent(refusal: $refusal)';
+  String toString() =>
+      'ConversationRefusalContent(refusal: [${refusal.length} chars])';
 }
 
 /// Simple text content (used in some conversation contexts).
@@ -275,7 +403,7 @@ class ConversationTextContent extends ConversationContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ConversationTextContent(text: $text)';
+  String toString() => 'ConversationTextContent(text: [${text.length} chars])';
 }
 
 /// Summary text content from reasoning output.
@@ -306,7 +434,8 @@ class ConversationSummaryTextContent extends ConversationContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ConversationSummaryTextContent(text: $text)';
+  String toString() =>
+      'ConversationSummaryTextContent(text: [${text.length} chars])';
 }
 
 /// Reasoning text content from reasoning models.
@@ -337,7 +466,8 @@ class ConversationReasoningTextContent extends ConversationContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ConversationReasoningTextContent(text: $text)';
+  String toString() =>
+      'ConversationReasoningTextContent(text: [${text.length} chars])';
 }
 
 /// Image URL content for conversation items.
@@ -379,8 +509,7 @@ class ConversationImageUrlContent extends ConversationContent {
   int get hashCode => Object.hash(url, detail);
 
   @override
-  String toString() =>
-      'ConversationImageUrlContent(url: $url, detail: $detail)';
+  String toString() => 'ConversationImageUrlContent([redacted])';
 }
 
 /// Unknown content type (for forward compatibility).

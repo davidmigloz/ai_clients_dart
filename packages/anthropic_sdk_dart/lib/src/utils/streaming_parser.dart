@@ -9,7 +9,10 @@ class SseParser {
   /// Parses a byte stream into SSE events.
   ///
   /// Returns a stream of parsed JSON objects from SSE data lines.
-  /// [strictJson] reports malformed data frames and ignores plain-text pings.
+  /// [strictJson] reports malformed nonempty data frames and ignores
+  /// plain-text pings. Error events preserve raw text including blank lines.
+  /// For compatible servers, an unnamed
+  /// `[DONE]` record ends the stream at the record boundary or EOF.
   Stream<Map<String, dynamic>> parse(
     Stream<List<int>> bytes, {
     bool strictJson = false,
@@ -36,6 +39,7 @@ class _SseSink implements EventSink<String> {
   final EventSink<Map<String, dynamic>> _output;
   final bool _strictJson;
   final _data = StringBuffer();
+  bool _hasData = false;
   String? _event;
   bool _closed = false;
 
@@ -44,37 +48,56 @@ class _SseSink implements EventSink<String> {
   @override
   void add(String line) {
     if (_closed) return;
-    if (line.startsWith('event:')) {
-      _event = line.substring(6).trim();
-    } else if (line.startsWith('data:')) {
-      final data = line.substring(5).trim();
-      if (data == '[DONE]' && _event != 'error') {
-        close();
-        return;
-      }
-      if (_data.isNotEmpty) _data.write('\n');
-      _data.write(data);
-    } else if (line.isEmpty) {
+    if (line.isEmpty) {
       _flush();
-      _event = null;
+      return;
+    }
+    final colon = line.indexOf(':');
+    final field = colon < 0 ? line : line.substring(0, colon);
+    if (field != 'data' && field != 'event') return;
+    final value = colon < 0
+        ? ''
+        : line.substring(
+            line.startsWith(' ', colon + 1) ? colon + 2 : colon + 1,
+          );
+    if (field == 'event') {
+      _event = value.isEmpty ? null : value;
+    } else {
+      if (_hasData) _data.write('\n');
+      _data.write(value);
+      _hasData = true;
     }
   }
 
   void _flush() {
-    if (_data.isEmpty && (!_strictJson || _event != 'error')) return;
-    final data = _data.toString();
+    final event = _event;
+    _event = null;
+    if (!_hasData && (!_strictJson || event != 'error')) return;
+    _hasData = false;
+    var data = _data.toString();
     _data.clear();
+    // Some compatible servers append the marker directly after a JSON
+    // object. Only accept that form if the preceding object decodes.
+    const suffix = '\n[DONE]';
+    final marker = event == null && data.endsWith(suffix);
+    if (event == null && data == '[DONE]') {
+      _finish();
+      return;
+    }
+    if (marker) data = data.substring(0, data.length - suffix.length);
+    if (data.isEmpty && event != 'error' && !marker) return;
     try {
       final json = jsonDecode(data);
       if (json is! Map<String, dynamic>) {
         throw const FormatException('Expected a JSON object in the SSE frame');
       }
-      if (_event != null) json['_event'] = _event;
+      if (event != null) json['_event'] = event;
       _output.add(json);
+      if (marker) _finish();
     } on FormatException catch (error, stackTrace) {
-      if (_event == 'error') {
+      if (event == 'error') {
         _output.add({'_event': 'error', '_rawData': data, 'type': 'error'});
-      } else if (_strictJson && _event != 'ping') {
+      } else if (_strictJson && event != 'ping') {
         _output.addError(error, stackTrace);
       }
     }
@@ -92,8 +115,13 @@ class _SseSink implements EventSink<String> {
   @override
   void close() {
     if (_closed) return;
-    _closed = true;
     _flush();
+    _finish();
+  }
+
+  void _finish() {
+    if (_closed) return;
+    _closed = true;
     _output.close();
   }
 }

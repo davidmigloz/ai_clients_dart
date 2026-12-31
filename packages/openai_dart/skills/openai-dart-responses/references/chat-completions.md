@@ -90,6 +90,11 @@ Future<String> chatStream(
 }
 ```
 
+Read provider-specific response fields from `additionalProperties` on a
+completion or stream event. Use `message.rawAnnotations` or
+`delta.rawAnnotations` when a provider sends annotations outside the usual
+array of objects. Keep those fields out of outgoing messages.
+
 ## Return tool results
 
 Preserve the assistant call message before sending results. Pair each
@@ -137,7 +142,7 @@ Future<String> checkStock(OpenAIClient client, String model) async {
     if (choice.finishReason != FinishReason.toolCalls || round == 4) break;
     messages.add(choice.message);
     for (final call in calls) {
-      if (call.function.name != 'stock') throw StateError('Unknown tool');
+      if (call.custom != null || call.function.name != 'stock') throw StateError('Unknown tool');
       final args = jsonDecode(call.function.arguments);
       if (args is! Map<String, dynamic> || args.length != 1 || args['sku'] != 'A1') {
         throw const FormatException('Invalid stock arguments');
@@ -151,3 +156,26 @@ Future<String> checkStock(OpenAIClient client, String model) async {
   throw StateError('Unexpected finish or tool round limit');
 }
 ```
+
+## Multipart message history
+
+Read `parts` before flattening system, developer, tool or assistant messages.
+Use the named `.parts` factories for text arrays. An assistant refusal is a
+single refusal part. Preserve historical `function_call` records via
+`AssistantMessage.functionCall` and `LegacyFunctionMessage`.
+
+
+## Free-form Chat tools
+
+Use `Tool.custom(definition: ChatCustomToolDefinition(name: 'lookup'))`
+and `ToolChoice.custom('lookup')` with a compatible model. In each returned
+call, check `call.custom` before reading `call.function`. Custom inputs are
+raw strings. Validate the tool name and input against your own allowed
+operations. Never execute arbitrary model text. ChatStreamAccumulator
+combines fragments by call index when the provider supports custom deltas.
+
+## Prediction and allowed tools
+
+Use `Prediction.content(text)` for a string or `Prediction.parts(parts)`
+for a nonempty iterable of TextContentPart values. ToolChoice.allowedTools
+accepts auto or required. To disable tools choose ToolChoice.none() instead.

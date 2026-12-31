@@ -118,11 +118,11 @@ class OutputTextContent extends OutputContent {
           listsEqual(logprobs, other.logprobs);
 
   @override
-  int get hashCode => Object.hash(text, annotations, logprobs);
+  int get hashCode =>
+      Object.hash(text, listHash(annotations), listHash(logprobs));
 
   @override
-  String toString() =>
-      'OutputTextContent(text: $text, annotations: $annotations, logprobs: $logprobs)';
+  String toString() => 'OutputTextContent(text: [${text.length} chars])';
 }
 
 /// Reasoning text content from reasoning models.
@@ -153,7 +153,7 @@ class ReasoningTextContent extends OutputContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ReasoningTextContent(text: $text)';
+  String toString() => 'ReasoningTextContent(text: [${text.length} chars])';
 }
 
 /// Refusal content when model declines to respond.
@@ -189,7 +189,7 @@ class RefusalContent extends OutputContent {
   int get hashCode => refusal.hashCode;
 
   @override
-  String toString() => 'RefusalContent(refusal: $refusal)';
+  String toString() => 'RefusalContent(refusal: [${refusal.length} chars])';
 }
 
 /// Summary text content from reasoning models.
@@ -220,5 +220,5 @@ class SummaryTextContent extends OutputContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'SummaryTextContent(text: $text)';
+  String toString() => 'SummaryTextContent(text: [${text.length} chars])';
 }

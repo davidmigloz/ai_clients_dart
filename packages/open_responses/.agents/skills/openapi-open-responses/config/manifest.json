@@ -106,7 +106,461 @@
     "excluded_properties": {
       "global": []
     },
-    "excluded_resources": []
+    "excluded_resources": [],
+    "evidence": {
+      "main": {
+        "reviewed_audits": {"schema": "186c9ce7b57f8a71c029930d8b0e57cae3bec5f30cf5f51954b5890800b75792", "reference": "0fb604914198cd293bf4d11facc01442235fd35b8341cd101f27cfb31b544785"},
+        "reviewed_models": {
+          "reasons": {
+            "error-type": "Compatible providers return explicit null. Preserve it separately from omitted type and reject malformed non-strings."
+          },
+          "sources": {
+            "lib/src/models/response/error_payload.dart": {
+              "sha256": "c7ba057b21040ec7390afadc3a77d6788ec48d1517bf4db2cc01f6c242bc18ff",
+              "tests": ["test/unit/models/nullable_error_test.dart", "test/unit/models/schema_values_test.dart"],
+              "models": {
+                "ErrorPayload": {"nullable:type": "error-type"}
+              }
+            }
+          }
+        },
+        "reviewed_advisories": {
+          "reasons": {
+            "call-status": "Calls use ItemStatus and results use FunctionCallStatus. Both support in_progress, completed and incomplete.",
+            "encrypted": "Compaction requires encrypted content. Reasoning can omit it.",
+            "item-reference": "Only an item reference in this comparison requires an ID. The other item types permit omission.",
+            "json-map": "The value is represented by a JSON map. The schema name need not be a Dart class.",
+            "logprobs": "Omitted log probabilities default to an empty list. Empty lists serialize as omission.",
+            "open-status": "Unfamiliar provider statuses survive editing and replay through statusValue.",
+            "provider-tier": "ServiceTier retains open provider tier strings.",
+            "representation": "The binding uses a shared or domain-specific Dart type. The component name alone cannot determine a field type.",
+            "request-required": "Typed creation intentionally requires model and input even where the schema permits sparse provider requests.",
+            "sequence": "The collection uses the public Dart element type for this context. Check the item codec and the enclosing list.",
+            "string-choice": "The Dart choice or value object encodes its wire spelling as a string.",
+            "summary": "Diagnostic summaries may omit wire fields. Keep the payload in the codec and avoid logging its contents."
+          },
+          "fixtures": {
+            "lib/src/models/content/input_content.dart": ["test/unit/models/audit_contracts_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/items/item.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/items/output_item.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/request/create_response_request.dart": ["test/unit/models/audit_contracts_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/request_compatibility_test.dart"],
+            "lib/src/models/request/reasoning_config.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/request/text_config.dart": ["test/unit/models/audit_contracts_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/request_compatibility_test.dart"],
+            "lib/src/models/response/response_resource.dart": ["test/unit/models/audit_contracts_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/streaming/streaming_event.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/responses_resource_test.dart"],
+            "lib/src/models/tools/tool.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/request_compatibility_test.dart"],
+            "lib/src/models/tools/tool_choice.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/audit_contracts_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"]
+          },
+          "implementation": {
+            "AllowedToolsParam": {"sha256": "e48645f218bb3941b12974218878c759022dd2eb714726af1f596bb394fc3941", "rules": {"type:tools": "sequence"}},
+            "AssistantMessageItemParam": {"sha256": "142d078caf829f142687fb8b4692bd583e206e3161b3114a8ceee8d3c813e401", "rules": {"type:phase": "string-choice", "type:role": "string-choice", "type:status": "open-status"}},
+            "CreateResponseBody": {"sha256": "6f88604024218bfdc3a47831f7b391f3cd53ecfc618f35d0011123cd87b42bcb", "rules": {"optional:input": "request-required", "optional:model": "request-required", "type:include": "sequence", "type:tools": "sequence"}},
+            "DeveloperMessageItemParam": {"sha256": "446176d904fe87bf3adbec72231123fe9da78bf10dd7d2a00b4758ce72278a10", "rules": {"type:status": "open-status"}},
+            "FunctionToolParam": {"sha256": "55b5132a2f2af022b2132142033884e12ae495391d3efa33afe2816765ef1ba0", "rules": {"type:parameters": "json-map"}},
+            "InputFileContentParam": {"sha256": "2f80889b248a874f9ff39a6b1a8b11a59dc16941ee1074c0698d6b65d154b34b", "rules": {"toString": "summary"}},
+            "InputVideoContent": {"sha256": "e0a259c3f2df29818fdb5d23f9d6f43c60170b8b5a23a433b8b258e3f98fd4ca", "rules": {"toString": "summary"}},
+            "Message": {"sha256": "652b05a63da18c1f90e81531954460a078c37aa2363bba72d86847bb9db6591e", "rules": {"type:phase": "string-choice"}},
+            "ReasoningItemParam": {"sha256": "67df8d32a9fc06b2bdb05211cefe90f5edd9469fd279e4858702c118cb5c60fd", "rules": {"type:summary": "sequence"}},
+            "ReasoningParam": {"sha256": "f0a63c1be25a2a78a82f5aea0e361cc99feaf388b24fc785805db4d0e557d17f", "rules": {"type:effort": "representation"}},
+            "ResponseOutputTextDeltaStreamingEvent": {"sha256": "bb1df99b9eb6d77fb6db576d2b224f9262e0f1129714d136a65725c836c971b9", "rules": {"optional:logprobs": "logprobs"}},
+            "ResponseOutputTextDoneStreamingEvent": {"sha256": "6dfec69711937091e4729d24679b319c28f829a9da3553c250d8099309143f6b", "rules": {"optional:logprobs": "logprobs"}},
+            "ResponseResource": {"sha256": "590b908df2801c7f41f7054591a73ccdab678efbbc31533fe601bd8933b52b83", "rules": {"type:service_tier": "provider-tier", "type:status": "open-status"}},
+            "SystemMessageItemParam": {"sha256": "2182a1fa16763ef9c46480334307b7bfc3e4abccda888da5be356f4765acda38", "rules": {"type:status": "open-status"}},
+            "TextParam": {"sha256": "d130190f451b614ab74cca779f80095d54fa09687b9557c02c202f5ae6b45fbf", "rules": {"type:format": "representation"}},
+            "UserMessageItemParam": {"sha256": "949382addf2982a3e819e4d4c234f1a4f69b921f3a02fac7bb8c1cd21c8369f7", "rules": {"type:status": "open-status"}}
+          },
+          "consistency": {
+            "ItemParam": {"sha256": "24c60d1ba53557bf5b6563b689ab835045e0009a930747d56bb45cd502f4d556", "rules": {"nullability:encryptedContent": "encrypted", "nullability:id": "item-reference", "types:status": "call-status"}}
+          }
+        },
+        "alternatives": {
+          "ResponseResource": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/response/response_resource.dart",
+            "schemas": [
+              "ResponseResource"
+            ],
+            "read": [
+              "background",
+              "completed_at",
+              "created_at",
+              "error",
+              "frequency_penalty",
+              "id",
+              "incomplete_details",
+              "instructions",
+              "max_output_tokens",
+              "max_tool_calls",
+              "metadata",
+              "model",
+              "object",
+              "output",
+              "parallel_tool_calls",
+              "presence_penalty",
+              "previous_response_id",
+              "prompt_cache_key",
+              "reasoning",
+              "safety_identifier",
+              "service_tier",
+              "status",
+              "store",
+              "temperature",
+              "text",
+              "tool_choice",
+              "tools",
+              "top_logprobs",
+              "top_p",
+              "truncation",
+              "usage"
+            ],
+            "write": [
+              "background",
+              "completed_at",
+              "created_at",
+              "error",
+              "frequency_penalty",
+              "id",
+              "incomplete_details",
+              "instructions",
+              "max_output_tokens",
+              "max_tool_calls",
+              "metadata",
+              "model",
+              "object",
+              "output",
+              "parallel_tool_calls",
+              "presence_penalty",
+              "previous_response_id",
+              "prompt_cache_key",
+              "reasoning",
+              "safety_identifier",
+              "service_tier",
+              "status",
+              "store",
+              "temperature",
+              "text",
+              "tool_choice",
+              "tools",
+              "top_logprobs",
+              "top_p",
+              "truncation",
+              "usage"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "ResponseResource"
+            },
+            "sha256": "96948db4e67dfd132cbaa0de455043ca109edf1417b9a18df196d8479cab7ca4"
+          },
+          "LogProb": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/content/logprob.dart",
+            "schemas": [
+              "LogProb"
+            ],
+            "read": [
+              "bytes",
+              "logprob",
+              "token",
+              "top_logprobs"
+            ],
+            "write": [
+              "bytes",
+              "logprob",
+              "token",
+              "top_logprobs"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "LogProb"
+            },
+            "sha256": "eca9800e420c610ac485045ffb4cbf917a582d23c312b8837bb39a2f5743579d"
+          },
+          "TopLogProb": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/content/logprob.dart",
+            "schemas": [
+              "TopLogProb"
+            ],
+            "read": [
+              "bytes",
+              "logprob",
+              "token"
+            ],
+            "write": [
+              "bytes",
+              "logprob",
+              "token"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "TopLogProb"
+            },
+            "sha256": "2f0b2a7c9d748b518977863a4e3bb8e92215343e3df1eabd4645c376217327bc"
+          },
+          "ReasoningSummaryPartAddedEvent": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/streaming/streaming_event.dart",
+            "schemas": [
+              "ResponseReasoningSummaryPartAddedStreamingEvent"
+            ],
+            "read": [
+              "item_id",
+              "output_index",
+              "part",
+              "sequence_number",
+              "summary_index"
+            ],
+            "write": [
+              "item_id",
+              "output_index",
+              "part",
+              "sequence_number",
+              "summary_index",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "ReasoningSummaryPartAddedEvent"
+            },
+            "sha256": "1639a778ae0803d1545fc0e59b394e0938221fd57ce5863ecbf3dc9a50bba952"
+          },
+          "ReasoningSummaryDeltaEvent": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/streaming/streaming_event.dart",
+            "schemas": [
+              "ResponseReasoningSummaryDeltaStreamingEvent"
+            ],
+            "read": [
+              "delta",
+              "item_id",
+              "obfuscation",
+              "output_index",
+              "sequence_number",
+              "summary_index"
+            ],
+            "write": [
+              "delta",
+              "item_id",
+              "obfuscation",
+              "output_index",
+              "sequence_number",
+              "summary_index",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "ReasoningSummaryDeltaEvent"
+            },
+            "sha256": "474b9fc2c40fe47a88775f411a5128d64475782d0308b1b57e06d4475d90657a"
+          },
+          "ReasoningSummaryDoneEvent": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/streaming/streaming_event.dart",
+            "schemas": [
+              "ResponseReasoningSummaryDoneStreamingEvent"
+            ],
+            "read": [
+              "item_id",
+              "output_index",
+              "sequence_number",
+              "summary_index",
+              "text"
+            ],
+            "write": [
+              "item_id",
+              "output_index",
+              "sequence_number",
+              "summary_index",
+              "text",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "ReasoningSummaryDoneEvent"
+            },
+            "sha256": "f43fadec04602b9aa9b02c67215607801284f398f56c3d25a1dc12da222b6bad"
+          },
+          "ToolChoiceFunction": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/tools/tool_choice.dart",
+            "schemas": [
+              "SpecificFunctionParam"
+            ],
+            "read": [
+              "name"
+            ],
+            "write": [
+              "name",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "ToolChoiceFunction"
+            },
+            "sha256": "2c4950fdea2feb112b2b2bc9b8057b08c0687d49f564f38792b8707ba9320505"
+          },
+          "ToolChoiceAllowedTools": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/tools/tool_choice.dart",
+            "schemas": [
+              "AllowedToolsParam"
+            ],
+            "read": [
+              "mode",
+              "tools"
+            ],
+            "write": [
+              "mode",
+              "tools",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "ToolChoiceAllowedTools"
+            },
+            "sha256": "4b842146717bbf2baba22a598bca3364d197ddaba70683594fdfdaec9c0e9e69"
+          },
+          "InputImageContent": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/content/input_content.dart",
+            "schemas": [
+              "InputImageContent"
+            ],
+            "read": [
+              "detail",
+              "image_url"
+            ],
+            "write": [
+              "detail",
+              "image_url",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "InputImageContent"
+            },
+            "sha256": "cc152b2b7dd0d5bcfa328180bd754a01e7f0ad0acada93e9dc76e5d552370522"
+          },
+          "OutputTextContent": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/content/output_content.dart",
+            "schemas": [
+              "OutputTextContent"
+            ],
+            "read": [
+              "annotations",
+              "logprobs",
+              "text"
+            ],
+            "write": [
+              "annotations",
+              "logprobs",
+              "text",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "OutputTextContent"
+            },
+            "sha256": "e29f87eba5162a5cfc78e0d78c40a74515d816c5b90d5b336d934f1a4bdbe044"
+          },
+          "AssistantMessageItem": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/items/item.dart",
+            "schemas": [
+              "AssistantMessageItemParam"
+            ],
+            "read": [
+              "content",
+              "id",
+              "phase",
+              "status"
+            ],
+            "write": [
+              "content",
+              "id",
+              "phase",
+              "role",
+              "status",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "AssistantMessageItem"
+            },
+            "sha256": "66de0980425992d8a0691b28038b0bb5d5dab5c9b7cae8b79649c47ee94e9658"
+          },
+          "MessageOutputItem": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/items/output_item.dart",
+            "schemas": [
+              "Message"
+            ],
+            "read": [
+              "content",
+              "id",
+              "phase",
+              "role",
+              "status"
+            ],
+            "write": [
+              "content",
+              "id",
+              "phase",
+              "role",
+              "status",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "MessageOutputItem"
+            },
+            "sha256": "0dfedc88894be6e8039dcc5019227451fafa3c5b700d65e32bc16cd551da4c6a"
+          },
+          "CompactionOutputItem": {
+            "category": "provider-compatible codec",
+            "file": "lib/src/models/items/output_item.dart",
+            "schemas": [
+              "CompactionBody"
+            ],
+            "read": [
+              "created_by",
+              "encrypted_content",
+              "id"
+            ],
+            "write": [
+              "created_by",
+              "encrypted_content",
+              "id",
+              "type"
+            ],
+            "fixture": {
+              "file": "test/unit/models/alternative_codecs_test.dart",
+              "anchor": "CompactionOutputItem"
+            },
+            "sha256": "f2363478bc31f70d3fdd7122b94b90da6031e428d8d8b0208d4be2bae4d466fd"
+          }
+        },
+        "contract_suites": {
+          "skips": {
+            "file": "test/unit/models/response_contracts_test.dart",
+            "cases": {
+              "ItemField": "OutputItem",
+              "WebSocketResponseCreateEvent": "WebSocketResponseCreateEvent"
+            },
+            "dispatch": {
+              "ItemField": [
+                "OutputItem",
+                "fromJson",
+                "type"
+              ]
+            },
+            "sha256": "eacef97df74320c12d262e631e05db4178757aded8a807c92e6c36c9bd5dba51"
+          }
+        }
+      }
+    }
   },
   "types": {
     "ResponseResource": {
@@ -115,7 +569,9 @@
       "dart_class": "ResponseResource",
       "file": "lib/src/models/response/response_resource.dart",
       "schema": "ResponseResource",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Intentionally nullable fields for provider compatibility: many spec-required properties (created_at, model, output, tools, etc.) are nullable in Dart to handle partial responses from various providers."
     },
     "CreateResponseBody": {
@@ -169,7 +625,9 @@
       "dart_class": "LogProb",
       "file": "lib/src/models/content/logprob.dart",
       "schema": "LogProb",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Fields bytes and top_logprobs are intentionally nullable for defensive parsing across providers, though spec marks them required."
     },
     "TopLogProb": {
@@ -178,7 +636,9 @@
       "dart_class": "TopLogProb",
       "file": "lib/src/models/content/logprob.dart",
       "schema": "TopLogProb",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Field bytes is intentionally nullable for defensive parsing across providers, though spec marks it required."
     },
     "StreamingEvent": {
@@ -211,8 +671,8 @@
           "ResponseReasoningDoneStreamingEvent": "response.reasoning.done",
           "ResponseReasoningSummaryPartAddedStreamingEvent": "response.reasoning_summary_part.added",
           "ResponseReasoningSummaryPartDoneStreamingEvent": "response.reasoning_summary_part.done",
-          "ResponseReasoningSummaryDeltaStreamingEvent": "response.reasoning_summary.delta",
-          "ResponseReasoningSummaryDoneStreamingEvent": "response.reasoning_summary.done",
+          "ResponseReasoningSummaryDeltaStreamingEvent": "response.reasoning_summary_text.delta",
+          "ResponseReasoningSummaryDoneStreamingEvent": "response.reasoning_summary_text.done",
           "ErrorStreamingEvent": "error"
         }
       },
@@ -382,7 +842,9 @@
       "file": "lib/src/models/streaming/streaming_event.dart",
       "schema": "ResponseReasoningSummaryPartAddedStreamingEvent",
       "parent": "StreamingEvent",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Field part is intentionally nullable for provider compatibility, though spec marks it required."
     },
     "ResponseReasoningSummaryPartDoneStreamingEvent": {
@@ -400,7 +862,9 @@
       "file": "lib/src/models/streaming/streaming_event.dart",
       "schema": "ResponseReasoningSummaryDeltaStreamingEvent",
       "parent": "StreamingEvent",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Fields item_id, output_index, summary_index are intentionally nullable for provider compatibility, though spec marks them required."
     },
     "ResponseReasoningSummaryDoneStreamingEvent": {
@@ -410,7 +874,9 @@
       "file": "lib/src/models/streaming/streaming_event.dart",
       "schema": "ResponseReasoningSummaryDoneStreamingEvent",
       "parent": "StreamingEvent",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Fields item_id, output_index, summary_index are intentionally nullable for provider compatibility, though spec marks them required."
     },
     "ErrorStreamingEvent": {
@@ -434,8 +900,10 @@
       "dart_class": "WebSocketResponseCreateEvent",
       "file": "lib/src/models/streaming/websocket_event.dart",
       "schema": "WebSocketResponseCreateEvent",
-      "tags": ["acknowledged"],
-      "note": "Modeled as composition wrapping CreateResponseRequest (the existing CreateResponseBody mapping) rather than re-declaring all 25 allOf-inherited fields. toJson also strips the three x-openresponses-disallowed fields (background, stream, stream_options) that MUST NOT be sent in WebSocket mode."
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Wraps CreateResponseRequest to compose the inherited CreateResponseBody fields. Serialization removes background, stream and stream_options as required in WebSocket mode."
     },
     "ToolChoice": {
       "spec": "main",
@@ -483,8 +951,10 @@
       "file": "lib/src/models/tools/tool_choice.dart",
       "schema": "SpecificFunctionParam",
       "parent": "ToolChoice",
-      "tags": ["acknowledged"],
-      "note": "toJson() returns Object instead of Map<String, dynamic>, which the verifier cannot inspect for serialization checks."
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "ToolChoiceFunction returns Object for compatibility with string choices. Directional evidence checks name on read and both name and the fixed type on write."
     },
     "AllowedToolsParam": {
       "spec": "main",
@@ -493,8 +963,10 @@
       "file": "lib/src/models/tools/tool_choice.dart",
       "schema": "AllowedToolsParam",
       "parent": "ToolChoice",
-      "tags": ["acknowledged"],
-      "note": "toJson() returns Object instead of Map<String, dynamic>, which the verifier cannot inspect for serialization checks."
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "ToolChoiceAllowedTools returns Object for compatibility with string choices. Directional evidence checks mode and tools on read and also the fixed type on write."
     },
     "InputContent": {
       "spec": "main",
@@ -527,7 +999,9 @@
       "file": "lib/src/models/content/input_content.dart",
       "schema": "InputImageContent",
       "parent": "InputContent",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Field detail is intentionally nullable for ergonomics (spec default is auto). Also has extension field fileId not in spec."
     },
     "InputFileContentParam": {
@@ -567,8 +1041,10 @@
       "file": "lib/src/models/content/output_content.dart",
       "schema": "OutputTextContent",
       "parent": "OutputContent",
-      "tags": ["acknowledged"],
-      "note": "Fields annotations and logprobs are intentionally nullable for provider compatibility, though spec marks them required."
+      "tags": [
+        "acknowledged"
+      ],
+      "note": "Annotations are required by the schema but may be absent from provider responses. Logprobs are optional. Both lists remain nullable."
     },
     "OutputContent:ReasoningTextContent": {
       "spec": "main",
@@ -729,7 +1205,9 @@
       "file": "lib/src/models/items/item.dart",
       "schema": "AssistantMessageItemParam",
       "parent": "MessageItem",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Content uses broader OutputContent than spec's 2 types (output_text, refusal). Also supports ReasoningTextContent and SummaryTextContent extensions."
     },
     "FunctionCallItemParam": {
@@ -763,7 +1241,9 @@
       "file": "lib/src/models/items/item.dart",
       "schema": "ReasoningItemParam",
       "parent": "Item",
-      "excluded_properties": ["content"]
+      "excluded_properties": [
+        "content"
+      ]
     },
     "CompactionSummaryItemParam": {
       "spec": "main",
@@ -790,7 +1270,9 @@
       "dart_class": "OutputItem",
       "file": "lib/src/models/items/output_item.dart",
       "schema": "ItemField",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "ItemField is the response-side union (Message, FunctionCall, FunctionCallOutput, ReasoningBody, CompactionBody) used by ResponseResource.output and CompactResource.output. Mapped to the OutputItem sealed hierarchy."
     },
     "Message": {
@@ -799,7 +1281,9 @@
       "dart_class": "MessageOutputItem",
       "file": "lib/src/models/items/output_item.dart",
       "schema": "Message",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Message is the response-side message item. Mapped to the existing MessageOutputItem under OutputItem."
     },
     "CompactionBody": {
@@ -809,7 +1293,9 @@
       "file": "lib/src/models/items/output_item.dart",
       "schema": "CompactionBody",
       "parent": "OutputItem",
-      "tags": ["acknowledged"],
+      "tags": [
+        "acknowledged"
+      ],
       "note": "Mapped as OutputItem variant. The spec 'type' property is a constant discriminator emitted by toJson, not stored as a Dart field."
     },
     "OutputItem:CompactionOutputItem": {

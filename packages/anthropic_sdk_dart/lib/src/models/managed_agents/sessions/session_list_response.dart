@@ -29,9 +29,11 @@ class ListSessionsResponse {
   /// Creates a [ListSessionsResponse] from JSON.
   factory ListSessionsResponse.fromJson(Map<String, dynamic> json) {
     return ListSessionsResponse(
-      data: (json['data'] as List)
-          .map((e) => Session.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      data: !json.containsKey('data')
+          ? const []
+          : (json['data'] as List)
+                .map((e) => Session.fromJson(e as Map<String, dynamic>))
+                .toList(),
       nextPage: json['next_page'] as String?,
       prevPage: json['prev_page'] as String?,
     );

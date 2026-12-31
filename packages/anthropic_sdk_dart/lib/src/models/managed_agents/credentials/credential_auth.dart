@@ -140,7 +140,7 @@ class McpOauthAuthResponse extends CredentialAuth {
   String toString() =>
       'McpOauthAuthResponse('
       'type: $type, '
-      'mcpServerUrl: $mcpServerUrl, '
+      'mcpServerUrl: [redacted], '
       'expiresAt: $expiresAt, '
       'refresh: $refresh)';
 }
@@ -195,7 +195,7 @@ class StaticBearerAuthResponse extends CredentialAuth {
 
   @override
   String toString() =>
-      'StaticBearerAuthResponse(type: $type, mcpServerUrl: $mcpServerUrl)';
+      'StaticBearerAuthResponse(type: $type, mcpServerUrl: [redacted])';
 }
 
 /// Environment variable credential details.
@@ -311,7 +311,8 @@ class UnknownCredentialAuth extends CredentialAuth {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownCredentialAuth(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownCredentialAuth(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -405,7 +406,7 @@ class McpOauthRefreshResponse {
   String toString() =>
       'McpOauthRefreshResponse('
       'clientId: $clientId, '
-      'tokenEndpoint: $tokenEndpoint, '
+      'tokenEndpoint: [redacted], '
       'tokenEndpointAuth: $tokenEndpointAuth, '
       'resource: $resource, '
       'scope: $scope)';
@@ -582,7 +583,8 @@ class UnknownTokenEndpointAuthResponse extends TokenEndpointAuthResponse {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownTokenEndpointAuthResponse(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownTokenEndpointAuthResponse(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -733,8 +735,8 @@ class McpOauthCreateParams extends CredentialCreateAuth {
   String toString() =>
       'McpOauthCreateParams('
       'type: $type, '
-      'accessToken: $accessToken, '
-      'mcpServerUrl: $mcpServerUrl, '
+      'accessToken: [redacted], '
+      'mcpServerUrl: [redacted], '
       'expiresAt: $expiresAt, '
       'refresh: $refresh)';
 }
@@ -803,8 +805,8 @@ class StaticBearerCreateParams extends CredentialCreateAuth {
   String toString() =>
       'StaticBearerCreateParams('
       'type: $type, '
-      'token: $token, '
-      'mcpServerUrl: $mcpServerUrl)';
+      'token: [redacted], '
+      'mcpServerUrl: [redacted])';
 }
 
 /// Parameters for creating an environment variable credential.
@@ -937,7 +939,8 @@ class UnknownCredentialCreateAuth extends CredentialCreateAuth {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownCredentialCreateAuth(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownCredentialCreateAuth(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -1047,8 +1050,8 @@ class McpOauthRefreshParams {
   String toString() =>
       'McpOauthRefreshParams('
       'clientId: $clientId, '
-      'refreshToken: $refreshToken, '
-      'tokenEndpoint: $tokenEndpoint, '
+      'refreshToken: [redacted], '
+      'tokenEndpoint: [redacted], '
       'tokenEndpointAuth: $tokenEndpointAuth, '
       'resource: $resource, '
       'scope: $scope)';
@@ -1169,7 +1172,7 @@ class TokenEndpointAuthBasicParam extends TokenEndpointAuthParam {
 
   @override
   String toString() =>
-      'TokenEndpointAuthBasicParam(type: $type, clientSecret: $clientSecret)';
+      'TokenEndpointAuthBasicParam(type: $type, clientSecret: [redacted])';
 }
 
 /// Token endpoint uses POST body authentication with client credentials.
@@ -1222,7 +1225,7 @@ class TokenEndpointAuthPostParam extends TokenEndpointAuthParam {
 
   @override
   String toString() =>
-      'TokenEndpointAuthPostParam(type: $type, clientSecret: $clientSecret)';
+      'TokenEndpointAuthPostParam(type: $type, clientSecret: [redacted])';
 }
 
 /// Unrecognized token endpoint auth type (preserves raw JSON).
@@ -1253,7 +1256,8 @@ class UnknownTokenEndpointAuthParam extends TokenEndpointAuthParam {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownTokenEndpointAuthParam(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownTokenEndpointAuthParam(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -1395,7 +1399,7 @@ class McpOauthUpdateParams extends CredentialUpdateAuth {
   String toString() =>
       'McpOauthUpdateParams('
       'type: $type, '
-      'accessToken: $accessToken, '
+      'accessToken: [redacted], '
       'expiresAt: $expiresAt, '
       'refresh: $refresh)';
 }
@@ -1451,7 +1455,8 @@ class StaticBearerUpdateParams extends CredentialUpdateAuth {
   int get hashCode => Object.hash(type, token);
 
   @override
-  String toString() => 'StaticBearerUpdateParams(type: $type, token: $token)';
+  String toString() =>
+      'StaticBearerUpdateParams(type: $type, token: [redacted])';
 }
 
 /// Parameters for updating an environment variable credential.
@@ -1580,7 +1585,8 @@ class UnknownCredentialUpdateAuth extends CredentialUpdateAuth {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownCredentialUpdateAuth(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownCredentialUpdateAuth(rawJson: ${rawJson.length} fields)';
 }
 
 // ============================================================================
@@ -1659,7 +1665,7 @@ class McpOauthRefreshUpdateParams {
   @override
   String toString() =>
       'McpOauthRefreshUpdateParams('
-      'refreshToken: $refreshToken, '
+      'refreshToken: [redacted], '
       'scope: $scope, '
       'tokenEndpointAuth: $tokenEndpointAuth)';
 }
@@ -1750,7 +1756,7 @@ class TokenEndpointAuthBasicUpdateParam extends TokenEndpointAuthUpdateParam {
   String toString() =>
       'TokenEndpointAuthBasicUpdateParam('
       'type: $type, '
-      'clientSecret: $clientSecret)';
+      'clientSecret: [redacted])';
 }
 
 /// Updated POST body authentication parameters for the token endpoint.
@@ -1810,7 +1816,7 @@ class TokenEndpointAuthPostUpdateParam extends TokenEndpointAuthUpdateParam {
   String toString() =>
       'TokenEndpointAuthPostUpdateParam('
       'type: $type, '
-      'clientSecret: $clientSecret)';
+      'clientSecret: [redacted])';
 }
 
 /// Unrecognized token endpoint auth update type (preserves raw JSON).
@@ -1843,5 +1849,6 @@ class UnknownTokenEndpointAuthUpdateParam extends TokenEndpointAuthUpdateParam {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownTokenEndpointAuthUpdateParam(rawJson: $rawJson)';
+  String toString() =>
+      'UnknownTokenEndpointAuthUpdateParam(rawJson: ${rawJson.length} fields)';
 }

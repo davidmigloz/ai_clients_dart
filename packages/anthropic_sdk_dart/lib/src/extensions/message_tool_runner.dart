@@ -39,7 +39,7 @@ final class RunnableMessageTool<T> {
     required T Function(Map<String, dynamic> input) decode,
     required FutureOr<MessageToolResult> Function(T input, MessageToolCall call)
     run,
-  }) : definition = Tool.fromJson(deepUnmodifiableMap(definition.toJson())),
+  }) : definition = _snapshotTool(definition),
        _invoke = ((call, admitHandler) async {
          final input = decode(call.toolUse.input);
          // A synchronous decoder can signal cancellation before returning.
@@ -157,6 +157,30 @@ const Set<String> _browserOptionalMembers = {
   'read_network',
 };
 
+// Keep registration immutable even when model decoders return mutable copies.
+Tool _snapshotTool(Tool definition) {
+  final schema = definition.inputSchema;
+  return definition.copyWith(
+    inputSchema: schema.copyWith(
+      properties: schema.properties == null
+          ? null
+          : deepUnmodifiableMap(schema.properties!),
+      required: schema.required == null
+          ? null
+          : List<String>.unmodifiable(schema.required!),
+      extra: schema.extra == null ? null : deepUnmodifiableMap(schema.extra!),
+    ),
+    allowedCallers: definition.allowedCallers == null
+        ? null
+        : List<String>.unmodifiable(definition.allowedCallers!),
+    inputExamples: definition.inputExamples == null
+        ? null
+        : List<Map<String, dynamic>>.unmodifiable(
+            definition.inputExamples!.map(deepUnmodifiableMap),
+          ),
+  );
+}
+
 BuiltInTool _copyToolset(BuiltInTool definition) {
   final type = switch (definition) {
     BrowserToolset() => 'browser_toolset_20260801',
@@ -268,7 +292,9 @@ extension MessageToolRunner on MessagesResource {
   /// Its extra requests are billed separately. [onEvent] sees raw events
   /// for each request and [onTurn] sees the joined result. Token and timeout
   /// limits stop the run by default. Manual pause_turn continuations count
-  /// against [maxIterations].
+  /// against [maxIterations]. A credit retry skips implicit resumption.
+  /// If [useThread] is set, later turns can enable it only when the thread
+  /// started with the resumption beta. Thread beta headers must stay fixed.
   ///
   /// [maxIterations] caps assistant iterations. A tool call in the last
   /// allowed response is returned pending so a side effect cannot run without
@@ -359,9 +385,17 @@ extension MessageToolRunner on MessagesResource {
     final activeBetas = autoResume != null && useThread
         ? <String>{
             ..._effectiveBetas(betas).where((beta) => beta.isNotEmpty),
-            'resumption-2026-10-08',
+            // Redemption must keep the original betas.
+            if (configured.fallbackCreditToken == null) 'resumption-2026-10-08',
           }.toList()
         : List<String>.of(betas);
+    // Never change a thread's fixed beta set to enable resumption after
+    // redemption. Stateless requests can opt in on a later eligible turn.
+    final canEnableResumption =
+        autoResume != null &&
+        (!useThread ||
+            activeBetas.contains('resumption-2026-10-08') ||
+            configured.serverTimeoutMinutes != null);
     final thread = useThread
         ? createThread(
             configured,
@@ -403,7 +437,7 @@ extension MessageToolRunner on MessagesResource {
     for (var iteration = 1; ; iteration++) {
       abort.check();
       final current = settings.copyWith(messages: history);
-      final params = autoResume != null ? enableResumption(current) : current;
+      final params = canEnableResumption ? enableResumption(current) : current;
       if (thread != null &&
           autoResume != null &&
           current.resumption == null &&
@@ -682,9 +716,13 @@ MessageCreateRequest _compactionRequest(
   fallbacks: switch (request.fallbacks) {
     FallbacksList(:final fallbacks) => FallbacksParam.list([
       for (final fallback in fallbacks)
-        fallback.copyWith(
-          outputConfig: fallback.outputConfig?.copyWith(format: null),
-        ),
+        // Preserve whole resets. Strip format keys from objects only.
+        if (fallback.outputConfig == null)
+          fallback
+        else
+          fallback.copyWith(
+            outputConfig: fallback.outputConfig!.copyWith(format: null),
+          ),
     ]),
     final fallback => fallback,
   },
@@ -785,7 +823,7 @@ List<ToolDefinition>? _toolDefinitions(
         added.remove(tool.definition.name) == null) {
       throw ArgumentError('The request has conflicting definitions for a tool');
     }
-    definitions.add(ToolDefinition.fromJson(deepUnmodifiableMap(json)));
+    definitions.add(ToolDefinition.custom(_snapshotTool(Tool.fromJson(json))));
   }
   return [
     ...definitions,

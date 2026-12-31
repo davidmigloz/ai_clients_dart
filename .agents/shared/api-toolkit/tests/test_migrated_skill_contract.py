@@ -49,18 +49,25 @@ DEAD_SPEC_KEYS = {
 
 FIXTURES = Path(__file__).with_name("fixtures")
 EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
-# These are failing verifier runs. Keep their exact diagnostics visible and
-# reject additions, removals and substitutions. See fixtures/README.md.
-ERROR_BASELINES = {
-    "open_responses/openapi-open-responses": "open-responses-errors.jsonl",
-    "openai_dart/openapi-openai": "openai-errors.jsonl",
+# Independently pin every reviewed diagnostic and its disposition. The
+# package rules are human-readable. These fingerprints never feed the CLI.
+REVIEWED = {
+    "openai_dart/openapi-openai": [1440, "18b7fe28fe8463cd7f5ddb97e57291aab6d65ebc4521e81e78e93f8a8f855d7b"],
+    "open_responses/openapi-open-responses": [1, "931c2b69ae6bc278a9b119886528210324600b9498c8a0ba86790348ff8e6198"],
+    "mistralai_dart/openapi-mistral": [2, "34f5bb5cda006e1ea3b4c903b8a37688b68273a44cb88a960de66413c03db48d"],
 }
-OPENAI_MISSING_EXPORTS = [
+ADVISORIES = {
+    ("openai_dart/openapi-openai", "implementation"): (908, "5513a602e1ff980e0f79a2caf39485d7235318c787b2d9cec9af9b6c064aea6d"),
+    ("openai_dart/openapi-openai", "consistency"): (138, "35daf8e9564da2a7c386d15e96c4730aef5dc0db46d6ee236324a92b06db1713"),
+    ("open_responses/openapi-open-responses", "implementation"): (22, "471d540196c9e09ec36a07fe5df46057bab0957a9dc5336b612e00c234231b0a"),
+    ("open_responses/openapi-open-responses", "consistency"): (3, "3ddfce962ce881c764b6f0cba10cdbcca7d36a528a71baf074afe7c99446faef"),
+}
+OPENAI_INTERNAL_MODELS = [
     "lib/src/models/admin/admin_json.dart",
     "lib/src/models/audio/audio_json_helpers.dart",
     "lib/src/models/audio/audio_upload_helpers.dart",
     "lib/src/models/audio/file_audio_json_helpers.dart",
-    "lib/src/models/chat/chat_annotations.dart",
+    "lib/src/models/chat/chat_response_metadata.dart",
     "lib/src/models/containers/container_json_helpers.dart",
     "lib/src/models/decisions/decision_helpers.dart",
     "lib/src/models/images/image_json_helpers.dart",
@@ -578,28 +585,33 @@ class MigratedSkillContractTests(unittest.TestCase):
         results = payload["results"]
         checks = ["implementation", "exports", "docs", "readme", "consistency"] if full else ["implementation"]
         self.assertCountEqual(results, checks)
-        expected_errors = []
-        if label in ERROR_BASELINES:
-            for line in (FIXTURES / ERROR_BASELINES[label]).read_text().splitlines():
-                name, file, messages = json.loads(line)
-                for message in messages:
-                    expected_errors.append((name, file, message))
-        expected_exports = OPENAI_MISSING_EXPORTS if full and label == "openai_dart/openapi-openai" else []
-        expected_failures = ["implementation"] if expected_errors else []
-        if expected_exports:
-            expected_failures.append("exports")
-        self.assertEqual(exit_code, int(bool(expected_failures)))
-        self.assertEqual(payload["summary"]["failing_checks"], expected_failures)
+        expected_internal = OPENAI_INTERNAL_MODELS if full and label == "openai_dart/openapi-openai" else []
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(payload["summary"]["failing_checks"], [])
         for check in checks:
-            errors = [
-                (issue["name"], _diagnostic_path(issue.get("file")), issue["message"])
-                for issue in results[check].get("issues", [])
-                if issue["level"] == "error"
-            ]
-            self.assertCountEqual(errors, expected_errors if check == "implementation" else [], msg=check)
+            errors = [issue for issue in results[check].get("issues", []) if issue["level"] == "error"]
+            self.assertEqual(errors, [], msg=check)
+            rows = sorted(
+                [r["name"], _diagnostic_path(r.get("file")), r["level"], r["message"], r["basis"]]
+                for r in results[check].get("reviewed_advisories", [])
+            )
+            if (label, check) in ADVISORIES:
+                self.assertEqual((len(rows), sha256(json.dumps(rows).encode()).hexdigest()), ADVISORIES[label, check])
+                self.assertFalse(results[check]["issues"])
+            else:
+                self.assertFalse(rows)
+        reviewed = sorted(
+            [row["name"], _diagnostic_path(row["file"]), row["message"], row["basis"]]
+            for row in results["implementation"].get("reviewed_diagnostics", [])
+        )
+        if label in REVIEWED:
+            self.assertEqual([len(reviewed), sha256(json.dumps(reviewed).encode()).hexdigest()], REVIEWED[label])
+        else:
+            self.assertFalse(reviewed)
         if full:
             exports = [_diagnostic_path(path) for path in results["exports"]["missing_exports"]]
-            self.assertCountEqual(exports, expected_exports)
+            self.assertEqual(exports, [])
+            self.assertCountEqual(results["exports"]["internal_models"], expected_internal)
 
     def test_diagnostic_paths_preserve_identity_across_platforms(self) -> None:
         self.assertIsNone(_diagnostic_path(None))
@@ -633,12 +645,33 @@ class MigratedSkillContractTests(unittest.TestCase):
 
     def _assert_skip_summary(self, label: str, spec_name: str, payload: dict) -> None:
         summary = payload["results"]["implementation"]["coverage_summary"]
+        implementation = payload["results"]["implementation"]
+        if label == "openai_dart/openapi-openai":
+            self.assertEqual(len(implementation["value_codecs"]), 161)
+            self.assertEqual(summary["alternative_count"], 6)
+            self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 44)
+            self.assertEqual(len(implementation["enum_discovery"]["fixture_enum_carriers"]), 50)
+            self.assertFalse(implementation["enum_discovery"]["unmatched_enum_schemas"])
+            self.assertEqual(len(summary["fixture_skips"]), 26)
+            self.assertEqual(len(summary["historical_skips"]), 7)
+            self.assertFalse(summary["unverified_skips"])
+        if label == "open_responses/openapi-open-responses":
+            self.assertEqual(summary["alternative_count"], 13)
+            self.assertEqual(len(summary["fixture_skips"]), 2)
+            self.assertFalse(summary["unverified_skips"])
+            self.assertFalse(implementation["enum_discovery"]["unmatched_enum_schemas"])
+            self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 14)
         keys = summary["skipped_keys"]
         if label == "anthropic_sdk_dart/openapi-anthropic":
             self._assert_anthropic_skips(keys)
         else:
             self.assertEqual(keys, EXPECTED_SKIPS[label][spec_name])
-        self.assertIs(summary["partial_coverage"], False)
+        self.assertIs(summary["partial_coverage"], bool(keys))
+        self.assertEqual(summary["direct_count"], summary["selected_entry_count"])
+        self.assertCountEqual([
+            *summary["alternatives"], *summary.get("fixture_skips", {}),
+            *summary.get("historical_skips", {}), *summary["unverified_skips"],
+        ], keys)
         self.assertEqual(summary["skipped_entry_count"], len(keys))
         self.assertEqual(summary["acknowledged_skip_count"], len(keys))
         self.assertEqual(summary["unacknowledged_skip_count"], 0)

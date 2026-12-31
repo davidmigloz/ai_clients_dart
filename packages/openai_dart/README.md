@@ -231,7 +231,8 @@ Responses listing/token counting and WebSockets are unsupported and fail locally
 Do not supply OpenAI auth, organization/project or custom auth headers.
 
 The request timeout includes token acquisition and response headers; buffered HTTP
-also retains its normal body timeout. SSE has no whole-stream deadline: use an
+also retains its normal body timeout. After successful SSE headers, the timeout
+applies to idle gaps between chunks. To stop an active stream, use an
 abort trigger or cancel its subscription. Late timed-out/aborted token results
 cannot dispatch a request; the application still owns cancellation of any work
 inside its callback. Redirect following is disabled. Closing the client promptly aborts provider work,
@@ -279,6 +280,19 @@ Start with the Responses API for a model call and its output. Expand a topic for
 
 ### Responses API
 
+For stored file and image inputs, use `toResponseJson()` to inspect the
+received metadata and `toJson()` to build a typed request. A stored
+`FunctionResultOutputItem` exposes the result through `result`. Use
+`result.toInputJson()` for writable fields and keep `toJson()` for the
+received record. Avoid logging these records because they can contain file
+data and tool results.
+
+For Web Search history, replay a complete call with a known status through
+`ResponseInput.items`. Provider-specific actions and results pass through.
+Use `item.toJson()` to inspect partial calls without resubmitting them.
+Typed MCP tool list replay requires object input schemas. Tool annotations
+can be objects, null or absent.
+
 <a id="how-do-i-create-a-response"></a>
 <details>
 <summary><b>How do I create a response?</b></summary>
@@ -306,6 +320,57 @@ Future<void> main() async {
 ```
 
 → [Full example](example/responses_example.dart)
+
+</details>
+
+<a id="how-do-i-continue-a-conversation"></a>
+<details>
+<summary><b>How do I continue a conversation and limit an MCP server's tools?</b></summary>
+
+When reading input history, inspect `ToolHistoryItem.output` for typed
+file search, code interpreter, compaction and MCP records. New approval
+responses can omit their ID. Check `approve` explicitly so a denial remains
+distinct from a missing decision. Use `ResponseInput.items` for resubmission
+so server-only attribution stays out of function calls.
+
+Use an existing conversation ID to load its history and append a completed
+turn. Pass the same reference to token counting as `conversationParam`.
+Use `previousResponseId` on its own for a chain of responses.
+
+```dart
+final turn = CreateResponseRequest(
+  model: 'gpt-6.2-sol',
+  conversation: ConversationParam.id(conversation.id),
+  input: const ResponseInput.text('Which manual applies?'),
+  tools: const [
+    McpTool(
+      serverLabel: 'docs',
+      serverUrl: 'https://docs.example.invalid/mcp',
+      allowedToolsFilter: McpToolFilter(toolNames: ['lookup']),
+      requireApproval: 'always',
+    ),
+  ],
+);
+final reply = await client.responses.create(turn);
+```
+
+Replace the example URL with a trusted server. For models released after
+September 1, 2026, `connectorId` is deprecated. Use `serverUrl` or `tunnelId`.
+Send `authorization` or
+`headers` only from a secure backend. Never log the JSON. Access and tool
+support depend on the model and account. A read-only annotation is a server
+hint. Review calls before allowing them to run.
+To require a remote call, set `toolChoice` to
+`ResponseToolChoice.mcp(serverLabel: 'docs', name: 'lookup')`. For a hosted
+tool use a supported type such as `ResponseToolChoice.hosted('file_search')`
+with a configured file search tool. For mixed lists, set
+`ResponseToolChoiceAllowedTools.mode` to `ToolChoiceMode.auto` or
+`ToolChoiceMode.required`. Inspect `reply.conversation`
+and `reply.completedAt` on completion. If a returned tool list, selection
+or text configuration cannot be represented completely, its typed property
+is null and the original remains in `reply.rawJson`.
+
+→ [Offline conversation and filtered approval example](example/responses_conversation_example.dart)
 
 </details>
 
@@ -360,6 +425,35 @@ final history = ResponseInput.fromOutputItems(
 Responses creation methods also accept `extraBody` for top-level provider
 options. An extra field replaces the equivalent typed field, including when
 its value is null. The resource manages the `stream` key.
+
+A compatible host can omit `created_at` or a message `id`. Check
+`response.createdAt` and `message.id` for null. Creation times retain fractional
+Unix seconds when present. An omitted `output` gives
+an empty list. Use `response.rawJson.containsKey('output')` to check whether
+the host sent it.
+
+If your adapter already builds and parses JSON, pass the full request map
+to `createRaw` or `createStreamRaw`. Omit `stream` from the map.
+
+```dart
+final body = {'model': 'gpt-6.2-sol', 'input': 'Hello'};
+final reply = await client.responses.createRaw(body);
+print(reply['output']);
+
+// For a separate streaming request
+await for (final event in client.responses.createStreamRaw(body)) {
+  print(event['type']);
+}
+```
+
+The streaming method yields each JSON object, including inline error events.
+It skips SSE blocks without data and stops at `[DONE]`. An explicit empty
+`data:` field on its own fails JSON decoding with `FormatException`.
+HTTP errors throw `ApiException`.
+Both methods accept `beta` and `abortTrigger`. The client timeout covers a
+buffered attempt, stream startup, and idle gaps between response bytes.
+After successful headers, each non-empty chunk resets the timer, including
+SSE comments. Pausing the subscription suspends the idle timer.
 
 [Responses example](example/responses_example.dart)
 
@@ -469,6 +563,13 @@ final job = await client.responses.create(
 final latest = await client.responses.retrieve(job.id);
 print(latest.status);
 ```
+
+Supply `ClockTool` and `VideoReadTool` in the top-level `tools` list.
+Typed history rejects those tools inside `AdditionalToolsItemParam` and
+tool search results. For a top-level function, the request serializer
+sends null for unset `strict` and `parameters`. Namespace members can
+omit those fields. When replaying computer calls, malformed coordinates
+and non-string keys raise `FormatException` during decoding.
 
 Use `client.responses.cancel(job.id)` to stop a background job. Inspect
 `ReasoningTimingOutputItem` for deadline and clock events. When the deadline
@@ -801,6 +902,12 @@ for (final completion in page.data) {
 }
 ```
 
+For free-form Chat tools, use `Tool.custom` with a
+`ChatCustomToolDefinition`. Check `call.custom` before using `call.function`.
+A custom call carries raw text. Validate the name and input before dispatch.
+The accumulator supports indexed custom fragments on providers that emit
+them. See the [offline Chat custom tool example](example/chat_custom_tool_example.dart).
+
 → [Full example](example/chat_example.dart)
 
 For an OpenAI-compatible provider, pass provider-specific fields using the per-call `extraBody` argument on `create`, `createStream`, or `createStreamWithAccumulator`.
@@ -816,6 +923,16 @@ final response = await client.chat.completions.create(
 ```
 
 Extra fields become top-level JSON keys. On a collision, the extra value replaces the full serialized value. The `stream` key is reserved for the SDK.
+
+If the provider uses an unexpected type for `created`, `system_fingerprint`,
+`service_tier` or `provider`, read the original value from
+`completion.additionalProperties` or `event.additionalProperties`. The typed
+field returns null. This also applies to stored completion `metadata` with
+non-string values.
+
+On assistant messages and streamed deltas, `annotations` contains the objects
+from the provider's array. Use `rawAnnotations` for the original value,
+including non-object entries. Replaying a message omits response annotations.
 
 </details>
 
@@ -1052,6 +1169,33 @@ For a recording-based voice, keep using `CustomVoiceCreateRequest` with a consen
 
 ### Files, batches, and model evaluation
 
+<a id="how-do-i-upload-and-wait-for-vector-store-files"></a>
+<details>
+<summary><b>How do I upload and wait for vector store files?</b></summary>
+
+Use `client.vectorStores.files.uploadAndPoll` for one file. For a batch,
+supply named records containing filenames and byte lists. Existing IDs
+come first, followed by newly uploaded files in input order.
+
+```dart
+final batch = await client.vectorStores.fileBatches.uploadAndPoll(
+  storeId,
+  files: [(filename: 'notes.txt', bytes: bytes)],
+  maxConcurrency: 3,
+  maxWait: const Duration(minutes: 2),
+);
+print(batch.fileCounts.failed);
+```
+
+Check the returned status and counts. Keep byte buffers unchanged during
+upload. A timeout limits polling after attachment. It skips new reads and
+allows in-flight reads to finish. Already uploaded files remain available
+if another upload fails. Use `createAndPoll` for existing file IDs.
+
+→ [Offline search example](example/vector_stores_example.dart)
+
+</details>
+
 <a id="how-do-i-search-vector-stores"></a>
 <details>
 <summary><b>How do I search vector stores?</b></summary>
@@ -1117,6 +1261,13 @@ then check the returned status for failure or deletion. Pass a list page's
 `lastId` to `after` if `hasMore == true`. Files and completed uploads
 accept a creation-relative expiration from one hour to thirty days.
 
+For a byte stream, pass a `CreateUploadRequest` with the exact size to
+`client.uploads.uploadFileChunked(request, data: stream)`. The helper
+uploads up to 64 MiB per part in sequence. It attempts cancellation if
+the source or a part fails. Use a stream that starts on subscription.
+Apply a timeout to the source if it can stall. Use the individual
+create, addPart and complete methods when you need the pending upload ID.
+
 → [Full example](example/files_example.dart) · [Large uploads](example/uploads_example.dart)
 
 </details>
@@ -1125,7 +1276,16 @@ accept a creation-relative expiration from one hour to thirty days.
 <details>
 <summary><b>How do I use batch processing?</b></summary>
 
-Use `client.batches.create` to submit a JSONL input file for asynchronous processing. Retrieve the batch status and output file when it completes.
+Upload a JSONL file with `FilePurpose.batch`, then submit its ID to
+`client.batches.create`. Set `CreateBatchRequest.outputExpiresAfter` to
+`FileExpirationAfter(seconds: 86400)` to retain each output or error file
+for one day from its creation. This setting leaves the input file unchanged.
+
+Use `client.batches.retrieve(id)` to check `batch.statusValue` and the output
+file ID. When available, `batch.model` identifies the processing model.
+`batch.usage` includes input, cached, output, reasoning and total token counts.
+Older jobs can omit usage. Use `batch.additionalProperties` to inspect
+unrecognized fields from compatible providers.
 
 → [Full example](example/batches_example.dart)
 
@@ -1470,9 +1630,21 @@ Use beta multi-agent injection to return tool results to the owning agent. Track
 
 ### Live and Realtime
 
+Live context accepts clock and reasoning history through
+`LiveInputTimingItem`. Use `LiveInputWebSearchTool.imageSettings` to
+inspect image settings and `LiveInputWebSearchToolCall.results` to read
+search results. Compact lifecycle snapshots expose `toolUsage`, `image`
+and `inputTransformations` when supplied. Check the corresponding
+`hasToolUsage`, `hasImage` and `hasInputTransformations` before using them.
+
 <a id="how-do-i-use-the-realtime-api"></a>
 <details>
 <summary><b>How do I use the Realtime API?</b></summary>
+
+To replay received events, use `event.toJson()`. It preserves the received
+audio and text event names. Check optional rate-limit counters, partial
+function names and transcription error details for null. A tool needs its
+full definition before it can be used in a request.
 
 For transcription, open `client.realtime.connect(intent: 'transcription')`.
 Use `connection.updateTranscriptionSession` with a
@@ -1514,7 +1686,7 @@ Future<void> main() async {
         } else if (event is realtime.ResponseDoneEvent) {
           break;
         } else if (event is realtime.ErrorEvent) {
-          throw StateError(event.error.message);
+          throw StateError('Realtime returned an error.');
         }
       }
     } finally {
@@ -2047,6 +2219,9 @@ Use `client.skills.list(limit: 10)` to find a skill and
 `client.skills.versions.list(skillId)` to inspect its versions.
 Download the selected archive with `retrieveContent`. Review the contents
 before changing the default version for other callers.
+For creation, pass one ZIP filename for an archive or up to 500 directory
+entries with relative paths. Both skill and version uploads use `files[]`
+for directory entries and `files` for a single ZIP.
 
 → [Skills example](example/skills_example.dart)
 
@@ -2075,6 +2250,10 @@ final threads = await client.chatkit.threads.list(user: userId);
 Pass a lifetime of 1 to 600 seconds. Use `client.chatkit.threads.items.list(threadId)`
 to inspect messages, widget definitions, client tool calls and tasks.
 Older unprefixed items still expose the original JSON and category helpers.
+Read an unfamiliar session status through `session.unrecognizedStatus`.
+Page readers check the continuation cursor whenever more rows are promised.
+Use `copyWith` for local edits. For example, `thread.copyWith(title: null)`
+clears the title and retains unrelated fields.
 
 → [ChatKit example](example/chatkit_example.dart)
 
@@ -2213,6 +2392,10 @@ try {
 }
 ```
 
+Read `bucket.allResults` to iterate mixed usage rows in server order.
+The endpoint-specific `bucket.results` getter throws on a mixed bucket
+to prevent incomplete totals.
+
 [Offline alert and reporting example](example/admin_alerts_example.dart)
 
 </details>
@@ -2303,7 +2486,10 @@ Use `client.models.list(limit: 100, order: PageOrder.desc)`. While
 `page.hasMore == true`, pass `after: page.lastId` and keep the same order.
 Legacy servers may omit pagination. When listing or retrieval returns
 a shutdown date, read it from
-`Model.shutdownDate` in `YYYY-MM-DD` format.
+`Model.shutdownDate` in `YYYY-MM-DD` format. If a compatible provider sends
+`shutdown_date`, `created` or `owned_by` with an unexpected type, the typed
+field is null. You can still read the original value from
+`model.additionalProperties`, and `model.toJson()` preserves it.
 
 - Reusable prompt objects and Agent Builder retired on November 30, 2026.
   Move prompt content into application code and follow the Agent Builder
@@ -2376,7 +2562,8 @@ requests and streams use a single attempt. Server retry hints are exposed as
 A server stop header (`x-should-retry: false`) prevents replay, including
 when a buffered read ends early. The configured timeout covers each
 buffered attempt and the SSE handshake through any HTTP error body.
-Successful SSE streams can outlive that deadline. Configure the final
+Active streams can run longer than the timeout. A gap without response bytes
+for the configured duration ends the stream with `RequestTimeoutException`. Configure the final
 API URL directly because automatic HTTP redirects are disabled.
 
 → [Full example](example/error_handling_example.dart) · [Retry and quota example](example/retry_guidance_example.dart)
@@ -2403,6 +2590,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [conversations_example.dart](example/conversations_example.dart) | Conversations API for state management |
 | [chat_example.dart](example/chat_example.dart) | Chat completions, multi-turn conversations, and legacy cache retention |
 | [streaming_example.dart](example/streaming_example.dart) | Content streaming, detailed final usage, and obfuscation controls |
+| [chat_custom_tool_example.dart](example/chat_custom_tool_example.dart) | Offline Chat custom grammar, streamed raw input and validated lookup |
 | [tool_calling_example.dart](example/tool_calling_example.dart) | Function calling with tool definitions |
 | [vision_example.dart](example/vision_example.dart) | Image analysis with vision models |
 | [decisions_example.dart](example/decisions_example.dart) | Typed Decisions questions, refusals, usage, and inline images |
@@ -2449,8 +2637,8 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [workload_exchange_example.dart](example/workload_exchange_example.dart) | **Offline.** Native service account authentication with a mock issuer |
 | [vector_stores_example.dart](example/vector_stores_example.dart) | **Offline.** Search files by attribute and read matches |
 | [files_example.dart](example/files_example.dart) | File upload and management |
-| [uploads_example.dart](example/uploads_example.dart) | Large file multipart uploads |
-| [batches_example.dart](example/batches_example.dart) | Batch processing for async jobs |
+| [uploads_example.dart](example/uploads_example.dart) | Sequential multipart uploads from a byte stream |
+| [batches_example.dart](example/batches_example.dart) | Batch expiry, model and token usage for async jobs |
 | [fine_tuning_example.dart](example/fine_tuning_example.dart) | Legacy fine-tuning job management |
 | [evals_example.dart](example/evals_example.dart) | Legacy Evals reference for compatible backends |
 | [models_example.dart](example/models_example.dart) | Model listing, retrieval and announced shutdown dates |
@@ -2482,6 +2670,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [tool_search_example.dart](example/tool_search_example.dart) | **Offline.** client tool-search continuation with the original call ID and complete discovered definitions |
 | [web_search_controls_example.dart](example/web_search_controls_example.dart) | Local GA filters, image results, sources, and REST/SSE parsing without API calls |
 | [reasoning_replay_example.dart](example/reasoning_replay_example.dart) | **Offline.** typed reasoning and function history replay with opaque state and original ordering |
+| [responses_conversation_example.dart](example/responses_conversation_example.dart) | **Offline.** count input tokens, continue a conversation and filter MCP tools and approvals |
 | [configuration_updates_example.dart](example/configuration_updates_example.dart) | **Offline.** change reasoning effort and tools during a conversation |
 | [prompt_cache_example.dart](example/prompt_cache_example.dart) | Responses prewarming, comparison diagnostics, and narrow Chat cache options |
 | [responses_cache_usage_example.dart](example/responses_cache_usage_example.dart) | Offline 30m/12h cache boundaries and separate hosted-tool usage |

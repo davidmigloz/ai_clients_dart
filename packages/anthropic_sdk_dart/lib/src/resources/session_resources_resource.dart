@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import '../errors/response_error.dart';
@@ -7,6 +5,7 @@ import '../models/managed_agents/resources/session_resource.dart';
 import '../models/managed_agents/resources/session_resource_params.dart';
 import '../utils/path_segment.dart';
 import 'base_resource.dart';
+import 'managed_agent_request.dart';
 
 /// Beta header for the Managed Agents API.
 const _betaHeader = 'managed-agents-2026-04-01';
@@ -41,9 +40,8 @@ class SessionResourcesResource extends ResourceBase {
       '/v1/sessions/${encodePathSegment(sessionId, 'sessionId')}/resources',
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -130,9 +128,8 @@ class SessionResourcesResource extends ResourceBase {
       '/${encodePathSegment(resourceId, 'resourceId')}',
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,

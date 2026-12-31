@@ -31,6 +31,7 @@ import 'svg_options.dart';
 class ImageResponse {
   /// Creates an [ImageResponse].
   ImageResponse({
+    Map<String, dynamic> additionalProperties = const {},
     required this.created,
     this.requestId,
     required List<GeneratedImage> data,
@@ -43,7 +44,8 @@ class ImageResponse {
     this.svgUsage,
     this.safetyIdentifier,
     this.model,
-  }) : data = List<GeneratedImage>.unmodifiable(data) {
+  }) : additionalProperties = freezeJsonObject(additionalProperties),
+       data = List<GeneratedImage>.unmodifiable(data) {
     if (!hasData && data.isNotEmpty) {
       throw const FormatException(
         'ImageResponse: absent data cannot contain images',
@@ -61,31 +63,43 @@ class ImageResponse {
       );
     }
     return ImageResponse(
+      additionalProperties: Map.of(json)
+        ..removeWhere(
+          (key, value) =>
+              value != null &&
+              const {
+                'created',
+                'data',
+                'usage',
+                'svg_usage',
+                'safety_identifier',
+              }.contains(key),
+        ),
       safetyIdentifier: readImageSafetyIdentifier(json, 'ImageResponse'),
-      model: optionalJsonString(json, 'model', 'ImageResponse'),
+      model: json['model'] is String ? json['model'] as String : null,
       created: requireJsonInt(json['created'], 'ImageResponse.created'),
       hasData: json.containsKey('data'),
-      data: (dataJson as List? ?? const [])
-          .map(
-            (e) => GeneratedImage.fromJson(
-              requireJsonObject(e, 'ImageResponse.data'),
-            ),
-          )
-          .toList(),
-      background: json['background'] != null
+      data: responseRows(
+        dataJson ?? const <Object>[],
+        'ImageResponse.data',
+        GeneratedImage.fromJson,
+      ),
+      background: json['background'] is String
           ? ImageBackground.fromJson(json['background'] as String)
           : null,
-      outputFormat: json['output_format'] != null
+      outputFormat: json['output_format'] is String
           ? ImageOutputFormat.fromJson(json['output_format'] as String)
           : null,
-      quality: json['quality'] != null
+      quality: json['quality'] is String
           ? ImageQuality.fromJson(json['quality'] as String)
           : null,
-      size: json['size'] != null
+      size: json['size'] is String
           ? ImageSize.fromJson(json['size'] as String)
           : null,
       usage: json['usage'] != null
-          ? ImagesUsage.fromJson(json['usage'] as Map<String, dynamic>)
+          ? ImagesUsage.fromJson(
+              requireJsonObject(json['usage'], 'ImageResponse.usage'),
+            )
           : null,
       svgUsage: json['svg_usage'] == null
           ? null
@@ -98,6 +112,9 @@ class ImageResponse {
   /// HTTP x-request-id, if exposed. Use this to continue a saved JSON edit.
   /// This transport metadata is absent from the JSON body.
   final String? requestId;
+
+  /// Response extensions and original descriptive metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// The Unix timestamp when the images were created.
   final int created;
@@ -148,13 +165,23 @@ class ImageResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'created': created,
     'model': ?model,
     if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
     if (hasData) 'data': data.map((i) => i.toJson()).toList(),
-    if (background != null) 'background': background!.toJson(),
-    if (outputFormat != null) 'output_format': outputFormat!.toJson(),
-    if (quality != null) 'quality': quality!.toJson(),
+    if (background != null &&
+        (background != ImageBackground.unknown ||
+            additionalProperties['background'] is! String))
+      'background': background!.toJson(),
+    if (outputFormat != null &&
+        (outputFormat != ImageOutputFormat.unknown ||
+            additionalProperties['output_format'] is! String))
+      'output_format': outputFormat!.toJson(),
+    if (quality != null &&
+        (quality != ImageQuality.unknown ||
+            additionalProperties['quality'] is! String))
+      'quality': quality!.toJson(),
     if (size != null) 'size': size!.toJson(),
     if (usage != null) 'usage': usage!.toJson(),
     if (svgUsage != null) 'svg_usage': svgUsage!.toJson(),
@@ -175,6 +202,23 @@ class ImageResponse {
     Object? usage = unsetCopyWithValue,
     Object? svgUsage = unsetCopyWithValue,
   }) => ImageResponse(
+    additionalProperties: Map.of(additionalProperties)
+      ..removeWhere(
+        (key, _) => switch (key) {
+          'background' => !identical(background, unsetCopyWithValue),
+          'quality' => !identical(quality, unsetCopyWithValue),
+          'output_format' => !identical(outputFormat, unsetCopyWithValue),
+          'size' => !identical(size, unsetCopyWithValue),
+          'model' => !identical(model, unsetCopyWithValue),
+          'usage' => !identical(usage, unsetCopyWithValue),
+          'svg_usage' => !identical(svgUsage, unsetCopyWithValue),
+          'safety_identifier' => !identical(
+            safetyIdentifier,
+            unsetCopyWithValue,
+          ),
+          _ => false,
+        },
+      ),
     requestId: copyImageValue<String>(
       requestId,
       this.requestId,
@@ -265,23 +309,46 @@ class ImageResponse {
 class GeneratedImage {
   /// Creates a [GeneratedImage].
   const GeneratedImage({
+    this.additionalProperties = const {},
     this.encryptedEditState,
     this.url,
     this.b64Json,
     this.revisedPrompt,
   });
 
+  /// Unmodeled fields, explicit nulls and incompatible descriptive metadata.
+  final Map<String, dynamic> additionalProperties;
+
   /// Creates a [GeneratedImage] from JSON.
   factory GeneratedImage.fromJson(Map<String, dynamic> json) {
     return GeneratedImage(
-      url: json['url'] as String?,
-      b64Json: json['b64_json'] as String?,
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+                'url',
+                'b64_json',
+                'revised_prompt',
+                'encrypted_edit_state',
+              }.contains(e.key) ||
+              e.value == null ||
+              (e.key == 'revised_prompt' && e.value is! String))
+            e.key: e.value,
+      }),
+      url: optionalJsonString(json, 'url', 'GeneratedImage', nullable: true),
+      b64Json: optionalJsonString(
+        json,
+        'b64_json',
+        'GeneratedImage',
+        nullable: true,
+      ),
       encryptedEditState: optionalJsonString(
         json,
         'encrypted_edit_state',
         'GeneratedImage',
       ),
-      revisedPrompt: json['revised_prompt'] as String?,
+      revisedPrompt: json['revised_prompt'] is String
+          ? json['revised_prompt'] as String
+          : null,
     );
   }
 
@@ -310,6 +377,7 @@ class GeneratedImage {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (url != null) 'url': url,
     if (b64Json != null) 'b64_json': b64Json,
     'encrypted_edit_state': ?encryptedEditState,
@@ -333,12 +401,38 @@ class GeneratedImage {
   @override
   String toString() {
     if (hasUrl) {
-      final preview = url!.length > 50 ? '${url!.substring(0, 50)}...' : url!;
-      return 'GeneratedImage(url: $preview)';
+      return 'GeneratedImage(url: [${url!.length} chars])';
     }
     if (hasBase64) return 'GeneratedImage(b64_json: ${b64Json!.length} chars)';
     return 'GeneratedImage()';
   }
+
+  /// Copies this value, retaining fields that are omitted.
+  GeneratedImage copyWith({
+    Object? encryptedEditState = unsetCopyWithValue,
+    Object? url = unsetCopyWithValue,
+    Object? b64Json = unsetCopyWithValue,
+    Object? revisedPrompt = unsetCopyWithValue,
+  }) => GeneratedImage(
+    additionalProperties: freezeJsonObject({
+      for (final e in additionalProperties.entries)
+        if ((e.key != 'revised_prompt' ||
+                identical(revisedPrompt, unsetCopyWithValue)) &&
+            (e.key != 'url' || identical(url, unsetCopyWithValue)) &&
+            (e.key != 'b64_json' || identical(b64Json, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
+    encryptedEditState: identical(encryptedEditState, unsetCopyWithValue)
+        ? this.encryptedEditState
+        : encryptedEditState as String?,
+    url: identical(url, unsetCopyWithValue) ? this.url : url as String?,
+    b64Json: identical(b64Json, unsetCopyWithValue)
+        ? this.b64Json
+        : b64Json as String?,
+    revisedPrompt: identical(revisedPrompt, unsetCopyWithValue)
+        ? this.revisedPrompt
+        : revisedPrompt as String?,
+  );
 }
 
 /// Token usage for a GPT image generation or edit request.

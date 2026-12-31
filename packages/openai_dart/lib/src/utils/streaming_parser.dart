@@ -33,9 +33,11 @@ class SseParser {
   /// The stream ends when `[DONE]` is received or the input stream ends.
   ///
   /// With [includeEventType], named events add the SSE name as `_event`.
+  /// With [strictJson], report invalid or non-object data as a [FormatException].
   Stream<Map<String, dynamic>> parse(
     Stream<List<int>> bytes, {
     bool includeEventType = true,
+    bool strictJson = false,
   }) {
     return parseRaw(bytes).expand((event) {
       if (event.isDone) return const <Map<String, dynamic>>[];
@@ -45,6 +47,9 @@ class SseParser {
           json['_event'] = event.event;
         }
         return [json];
+      }
+      if (strictJson) {
+        throw const FormatException('SSE data: expected a JSON object');
       }
       if (event.event == 'error') {
         return [
@@ -60,6 +65,12 @@ class SseParser {
   }
 
   /// Parses raw SSE fields, preserving the event type and unparsed data.
+  ///
+  /// Blocks without a data field are ignored. Explicitly empty data fields
+  /// count as lines, including at EOF. Only the optional first space after
+  /// the data colon is removed. A standalone `[DONE]` ends delivery at
+  /// the record boundary. A complete JSON object immediately followed
+  /// by a final marker line is also accepted for older providers.
   ///
   /// Pause and cancellation reach the byte stream directly, even while no
   /// complete event is available. Buffered events drain before normal cleanup.
@@ -138,17 +149,36 @@ class _SseEventSink implements EventSink<String> {
 
   final EventSink<SseEvent> _sink;
   final _data = StringBuffer();
+  bool _hasData = false;
   String? _event;
   String? _id;
   int? _retry;
   bool _closed = false;
 
   void _flush() {
-    if (_data.isNotEmpty) {
-      _sink.add(
-        SseEvent(event: _event, data: _data.toString(), id: _id, retry: _retry),
-      );
+    if (_hasData) {
+      final data = _data.toString();
       _data.clear();
+      _hasData = false;
+      // Preserve the historical missing separator after a complete object.
+      // Never accept a marker that precedes other data in the same record.
+      const suffix = '\n[DONE]';
+      final candidate = data.endsWith(suffix)
+          ? SseEvent(
+              event: _event,
+              data: data.substring(0, data.length - suffix.length),
+              id: _id,
+              retry: _retry,
+            )
+          : null;
+      if (data == '[DONE]' || candidate?.json != null) {
+        if (candidate != null) _sink.add(candidate);
+        _sink.add(const SseEvent(event: 'done', data: '[DONE]'));
+        _closed = true;
+        _sink.close();
+        return;
+      }
+      _sink.add(SseEvent(event: _event, data: data, id: _id, retry: _retry));
     }
     _event = null;
     _id = null;
@@ -160,16 +190,13 @@ class _SseEventSink implements EventSink<String> {
     if (_closed) return;
     if (line.startsWith('event:')) {
       _event = line.substring(6).trim();
-    } else if (line.startsWith('data:')) {
-      final data = line.substring(5).trim();
-      if (data == '[DONE]') {
-        _flush();
-        _sink.add(const SseEvent(event: 'done', data: '[DONE]'));
-        close();
-      } else {
-        if (_data.isNotEmpty) _data.write('\n');
-        _data.write(data);
-      }
+    } else if (line == 'data' || line.startsWith('data:')) {
+      final data = line == 'data'
+          ? ''
+          : line.substring(line.startsWith('data: ') ? 6 : 5);
+      if (_hasData) _data.write('\n');
+      _data.write(data);
+      _hasData = true;
     } else if (line.startsWith('id:')) {
       _id = line.substring(3).trim();
     } else if (line.startsWith('retry:')) {
@@ -191,8 +218,9 @@ class _SseEventSink implements EventSink<String> {
   @override
   void close() {
     if (_closed) return;
-    _closed = true;
     _flush();
+    if (_closed) return;
+    _closed = true;
     _sink.close();
   }
 }

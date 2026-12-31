@@ -518,7 +518,13 @@ void main() {
   test(
     'redemption is initial-only and a returned container is reused',
     () async {
-      for (final useThread in [false, true]) {
+      for (final (useThread, automatic, preselected) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+        (true, true, true),
+      ]) {
         httpClient
           ..reset()
           ..queueJsonResponse({
@@ -537,11 +543,42 @@ void main() {
           ),
           tools: [_calculator((_, _) => MessageToolResult.text('6'))],
           useThread: useThread,
+          betas: [
+            'fallback-credit-2026-07-01',
+            if (preselected) 'resumption-2026-10-08',
+          ],
+          autoResume: automatic ? AutoResume(maxResumes: 1) : null,
         );
         expect(result.message.stopReason, StopReason.endTurn);
         final first = _body(httpClient.requests.first);
         final last = _body(httpClient.requests.last);
         expect(first['fallback_credit_token'], 'credit-fixture');
+        expect(first, isNot(contains('resumption')));
+        expect(
+          httpClient.requests.first.headers['anthropic-beta'],
+          preselected
+              ? contains('resumption-2026-10-08')
+              : isNot(contains('resumption-2026-10-08')),
+        );
+        if (useThread) {
+          expect(last['thread'], {
+            'type': 'continue',
+            'previous_message_id': 'msg_tools',
+          });
+          expect(
+            httpClient.requests.last.headers['anthropic-beta'],
+            httpClient.requests.first.headers['anthropic-beta'],
+          );
+        }
+        if (automatic && (!useThread || preselected)) {
+          expect(last['resumption'], {'type': 'enabled'});
+          expect(
+            httpClient.requests.last.headers['anthropic-beta'],
+            contains('resumption-2026-10-08'),
+          );
+        } else {
+          expect(last, isNot(contains('resumption')));
+        }
         expect(last, isNot(contains('fallback_credit_token')));
         expect(last['container'], 'container_fixture');
         expect(result.thread?.params.fallbackCreditToken, isNull);
@@ -1198,6 +1235,11 @@ void main() {
       ),
       fallbacks: const FallbacksParam.list([
         FallbackConfigV2(model: 'claude-opus-5-5', outputConfig: output),
+        FallbackConfigV2(model: 'claude-opus-5', clearOutputConfig: true),
+        FallbackConfigV2(
+          model: 'claude-sonnet-5',
+          outputConfig: OutputConfig(clearFormat: true, clearEffort: true),
+        ),
       ]),
     );
     const summary = {
@@ -1243,6 +1285,11 @@ void main() {
       {
         'model': 'claude-opus-5-5',
         'output_config': {'effort': 'low'},
+      },
+      {'model': 'claude-opus-5', 'output_config': null},
+      {
+        'model': 'claude-sonnet-5',
+        'output_config': {'effort': null},
       },
     ]);
     expect(sidecar['messages'], [

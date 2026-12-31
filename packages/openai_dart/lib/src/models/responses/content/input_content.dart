@@ -3,10 +3,14 @@ import 'dart:convert';
 import 'package:meta/meta.dart';
 
 import '../../chat/content_part.dart' show ImageDetail;
+import '../../common/copy_with_sentinel.dart';
+import '../../common/equality_helpers.dart';
 import '../../common/json_helpers.dart';
 import '../../common/prompt_cache_breakpoint.dart';
 import '../responses_wire_data.dart';
-import 'output_content.dart' show InputAudioOutputContent;
+import 'annotation.dart';
+import 'logprob.dart';
+import 'output_content.dart' show InputAudioOutputContent, OutputTextContent;
 import 'responses_audio_format.dart';
 import 'responses_video.dart';
 
@@ -143,19 +147,32 @@ class InputTextContent extends InputContent {
   final PromptCacheBreakpointConfig? promptCacheBreakpoint;
 
   /// Creates an [InputTextContent].
-  const InputTextContent(this.text, {this.promptCacheBreakpoint});
+  const InputTextContent(this.text, {this.promptCacheBreakpoint})
+    : rawJson = const {};
+
+  const InputTextContent._received(
+    this.text,
+    this.promptCacheBreakpoint,
+    this.rawJson,
+  );
+
+  /// Received metadata, kept separately from the typed request.
+  final Map<String, dynamic> rawJson;
 
   /// Creates an [InputTextContent] from JSON.
   factory InputTextContent.fromJson(Map<String, dynamic> json) {
-    return InputTextContent(
-      json['text'] as String,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+    const context = 'InputTextContent';
+    requireJsonType(json, 'input_text', context);
+    return InputTextContent._received(
+      requireJsonString(json['text'], 'InputTextContent.text'),
+      PromptCacheBreakpointConfig.fromResponse(json['prompt_cache_breakpoint']),
+      freezeFiniteJsonObject(json, context),
     );
   }
+
+  /// Original received representation, including unsupported cache markers.
+  Map<String, dynamic> toResponseJson() =>
+      rawJson.isEmpty ? toJson() : {...rawJson};
 
   @override
   Map<String, dynamic> toJson() => {
@@ -177,8 +194,7 @@ class InputTextContent extends InputContent {
   int get hashCode => Object.hash(text, promptCacheBreakpoint);
 
   @override
-  String toString() =>
-      'InputTextContent(text: $text, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputTextContent(text: [${text.length} chars])';
 }
 
 /// Text content for assistant messages.
@@ -194,28 +210,60 @@ class AssistantTextContent extends InputContent {
   final String text;
 
   /// Creates an [AssistantTextContent].
-  const AssistantTextContent(this.text);
+  const AssistantTextContent(
+    this.text, {
+    this.annotations,
+    this.logprobs,
+    this.additionalProperties = const {},
+  });
+
+  /// Unknown output fields and explicit nulls.
+  final Map<String, dynamic> additionalProperties;
+
+  /// Original output annotations.
+  final List<Annotation>? annotations;
+
+  /// Original output token scores.
+  final List<LogProb>? logprobs;
 
   /// Creates an [AssistantTextContent] from JSON.
   factory AssistantTextContent.fromJson(Map<String, dynamic> json) {
-    return AssistantTextContent(json['text'] as String);
+    final out = OutputTextContent.fromJson(json);
+    return AssistantTextContent(
+      out.text,
+      additionalProperties: freezeJsonObject(
+        Map.of(json)..removeWhere(
+          (k, v) =>
+              v != null &&
+              const {'text', 'type', 'annotations', 'logprobs'}.contains(k),
+        ),
+      ),
+      annotations: out.annotations,
+      logprobs: out.logprobs,
+    );
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'output_text', 'text': text};
+  Map<String, dynamic> toJson() => {
+    ...additionalProperties,
+    'type': 'output_text',
+    'text': text,
+    'annotations': ?annotations?.map((e) => e.toJson()).toList(),
+    'logprobs': ?logprobs?.map((e) => e.toJson()).toList(),
+  };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AssistantTextContent &&
           runtimeType == other.runtimeType &&
-          text == other.text;
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => text.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
-  String toString() => 'AssistantTextContent(text: $text)';
+  String toString() => 'AssistantTextContent(text: [${text.length} chars])';
 }
 
 /// Image content via URL or file ID.
@@ -239,7 +287,8 @@ class InputImageContent extends InputContent {
     this.fileId,
     this.detail,
     this.promptCacheBreakpoint,
-  }) : assert(
+  }) : rawJson = const {},
+       assert(
          imageUrl != null || fileId != null,
          'Either imageUrl or fileId must be provided',
        );
@@ -249,7 +298,8 @@ class InputImageContent extends InputContent {
     String url, {
     this.detail,
     this.promptCacheBreakpoint,
-  }) : imageUrl = url,
+  }) : rawJson = const {},
+       imageUrl = url,
        fileId = null;
 
   /// Creates an [InputImageContent] from a file ID.
@@ -257,34 +307,65 @@ class InputImageContent extends InputContent {
     String id, {
     this.detail,
     this.promptCacheBreakpoint,
-  }) : imageUrl = null,
+  }) : rawJson = const {},
+       imageUrl = null,
        fileId = id;
+
+  const InputImageContent._received({
+    required this.rawJson,
+    required this.fileId,
+    required this.detail,
+    required this.promptCacheBreakpoint,
+    required this.imageUrl,
+  });
 
   /// Creates an [InputImageContent] from JSON.
   factory InputImageContent.fromJson(Map<String, dynamic> json) {
-    return InputImageContent(
-      imageUrl: json['image_url'] as String?,
-      fileId: json['file_id'] as String?,
-      detail: json['detail'] != null
-          ? ImageDetail.fromJson(json['detail'] as String)
-          : null,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+    const context = 'InputImageContent';
+    requireJsonType(json, 'input_image', context);
+    final fileId = optionalJsonString(json, 'file_id', context, nullable: true);
+    final imageUrl = optionalJsonString(
+      json,
+      'image_url',
+      context,
+      nullable: true,
+    );
+    return InputImageContent._received(
+      imageUrl: imageUrl,
+      detail: ImageDetail.values
+          .where((v) => v.value == json['detail'])
+          .firstOrNull,
+      fileId: fileId,
+      rawJson: freezeFiniteJsonObject(json, context),
+      promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
+        json['prompt_cache_breakpoint'],
+      ),
     );
   }
 
+  /// Original received value, including unfamiliar fields excluded from requests.
+  final Map<String, dynamic> rawJson;
+
+  /// Replays the original representation. Use [toJson] for the typed request.
+  Map<String, dynamic> toResponseJson() =>
+      rawJson.isEmpty ? toJson() : {...rawJson};
+
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'input_image',
-    if (imageUrl != null) 'image_url': imageUrl,
-    if (fileId != null) 'file_id': fileId,
-    if (detail != null) 'detail': detail!.toJson(),
-    if (promptCacheBreakpoint != null)
-      'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (imageUrl == null && fileId == null) {
+      throw const FormatException(
+        'InputImageContent.image_url or file_id is required',
+      );
+    }
+    return {
+      'type': 'input_image',
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (fileId != null) 'file_id': fileId,
+      if (detail != null) 'detail': detail!.toJson(),
+      if (promptCacheBreakpoint != null)
+        'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -301,13 +382,15 @@ class InputImageContent extends InputContent {
       Object.hash(imageUrl, fileId, detail, promptCacheBreakpoint);
 
   @override
-  String toString() =>
-      'InputImageContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputImageContent([redacted])';
 }
 
 /// File content via URL, file ID, or base64-encoded data.
 @immutable
 class InputFileContent extends InputContent {
+  /// Fixed content or item discriminator.
+  String get type => 'input_file';
+
   /// The file URL.
   final String? fileUrl;
 
@@ -337,7 +420,7 @@ class InputFileContent extends InputContent {
     this.filename,
     this.detail,
     this.promptCacheBreakpoint,
-  });
+  }) : rawJson = const {};
 
   /// Creates an [InputFileContent] from a URL.
   const InputFileContent.url(
@@ -345,7 +428,8 @@ class InputFileContent extends InputContent {
     this.filename,
     this.detail,
     this.promptCacheBreakpoint,
-  }) : fileUrl = url,
+  }) : rawJson = const {},
+       fileUrl = url,
        fileId = null,
        fileData = null;
 
@@ -355,7 +439,8 @@ class InputFileContent extends InputContent {
     this.filename,
     this.detail,
     this.promptCacheBreakpoint,
-  }) : fileUrl = null,
+  }) : rawJson = const {},
+       fileUrl = null,
        fileId = id,
        fileData = null;
 
@@ -371,27 +456,47 @@ class InputFileContent extends InputContent {
     this.filename,
     this.detail,
     this.promptCacheBreakpoint,
-  }) : fileUrl = null,
+  }) : rawJson = const {},
+       fileUrl = null,
        fileId = null,
        fileData = 'data:$mediaType;base64,$data';
 
+  const InputFileContent._received({
+    required this.rawJson,
+    required this.fileId,
+    required this.detail,
+    required this.promptCacheBreakpoint,
+    required this.fileUrl,
+    required this.fileData,
+    required this.filename,
+  });
+
   /// Creates an [InputFileContent] from JSON.
   factory InputFileContent.fromJson(Map<String, dynamic> json) {
-    return InputFileContent(
-      fileUrl: json['file_url'] as String?,
-      fileId: json['file_id'] as String?,
-      fileData: json['file_data'] as String?,
-      filename: json['filename'] as String?,
-      detail: json['detail'] != null
+    const context = 'InputFileContent';
+    requireJsonType(json, 'input_file', context);
+    final fileId = optionalJsonString(json, 'file_id', context, nullable: true);
+    return InputFileContent._received(
+      fileUrl: optionalJsonString(json, 'file_url', context, nullable: true),
+      fileData: optionalJsonString(json, 'file_data', context, nullable: true),
+      filename: json['filename'] is String ? json['filename'] as String : null,
+      detail: json['detail'] is String
           ? FileInputDetail.fromJson(json['detail'] as String)
           : null,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+      fileId: fileId,
+      rawJson: freezeFiniteJsonObject(json, context),
+      promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
+        json['prompt_cache_breakpoint'],
+      ),
     );
   }
+
+  /// Original received value, including unfamiliar fields excluded from requests.
+  final Map<String, dynamic> rawJson;
+
+  /// Replays the original representation. Use [toJson] for the typed request.
+  Map<String, dynamic> toResponseJson() =>
+      rawJson.isEmpty ? toJson() : {...rawJson};
 
   @override
   Map<String, dynamic> toJson() => {
@@ -400,7 +505,8 @@ class InputFileContent extends InputContent {
     if (fileId != null) 'file_id': fileId,
     if (fileData != null) 'file_data': fileData,
     if (filename != null) 'filename': filename,
-    if (detail != null) 'detail': detail!.toJson(),
+    if (detail != null && detail != FileInputDetail.unknown)
+      'detail': detail!.toJson(),
     if (promptCacheBreakpoint != null)
       'prompt_cache_breakpoint': promptCacheBreakpoint!.toJson(),
   };
@@ -428,8 +534,52 @@ class InputFileContent extends InputContent {
   );
 
   @override
-  String toString() =>
-      'InputFileContent(fileUrl: $fileUrl, fileId: $fileId, fileData: $fileData, filename: $filename, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputFileContent([redacted])';
+
+  /// Replaces selected fields. Null removes an optional value from the copy.
+  InputFileContent copyWith({
+    Object? fileUrl = unsetCopyWithValue,
+    Object? fileId = unsetCopyWithValue,
+    Object? fileData = unsetCopyWithValue,
+    Object? filename = unsetCopyWithValue,
+    Object? detail = unsetCopyWithValue,
+    Object? promptCacheBreakpoint = unsetCopyWithValue,
+  }) {
+    final edited = toResponseJson();
+    void replace(String key, Object? value) {
+      if (identical(value, unsetCopyWithValue)) return;
+      if (value == null) {
+        edited.remove(key);
+      } else {
+        edited[key] = value;
+      }
+    }
+
+    replace('file_url', fileUrl);
+    replace('file_id', fileId);
+    replace('file_data', fileData);
+    replace(
+      'filename',
+      identical(filename, unsetCopyWithValue) ? filename : filename as String?,
+    );
+    if (detail == FileInputDetail.unknown) {
+      throw ArgumentError.value(
+        detail,
+        'detail',
+        'Expected a writable file detail',
+      );
+    }
+    if (!identical(detail, unsetCopyWithValue)) {
+      replace('detail', (detail as FileInputDetail?)?.toJson());
+    }
+    if (!identical(promptCacheBreakpoint, unsetCopyWithValue)) {
+      replace(
+        'prompt_cache_breakpoint',
+        (promptCacheBreakpoint as PromptCacheBreakpointConfig?)?.toJson(),
+      );
+    }
+    return InputFileContent.fromJson(edited);
+  }
 }
 
 /// Video content via URL.
@@ -463,7 +613,7 @@ class InputVideoContent extends InputContent {
   int get hashCode => videoUrl.hashCode;
 
   @override
-  String toString() => 'InputVideoContent(videoUrl: $videoUrl)';
+  String toString() => 'InputVideoContent([redacted])';
 }
 
 /// A screenshot of a computer, used as input for the computer use tool.
@@ -549,8 +699,7 @@ class ComputerScreenshotContent extends InputContent {
       Object.hash(imageUrl, fileId, detail, promptCacheBreakpoint);
 
   @override
-  String toString() =>
-      'ComputerScreenshotContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'ComputerScreenshotContent([redacted])';
 }
 
 /// Opaque encrypted content that the Responses API decrypts inside trusted
@@ -588,7 +737,8 @@ class EncryptedContent extends InputContent {
   int get hashCode => encryptedContent.hashCode;
 
   @override
-  String toString() => 'EncryptedContent(encryptedContent: $encryptedContent)';
+  String toString() =>
+      'EncryptedContent(encryptedContent: [${encryptedContent.length} chars])';
 }
 
 /// Detail level for file inputs.
@@ -626,4 +776,21 @@ enum FileInputDetail {
 
   /// Converts to JSON.
   String toJson() => value;
+}
+
+/// A refusal replayed as assistant message history.
+@immutable
+final class AssistantRefusalContent extends InputContent {
+  /// Creates a refusal.
+  const AssistantRefusalContent(this.refusal);
+
+  /// Refusal text.
+  final String refusal;
+  @override
+  Map<String, dynamic> toJson() => {'type': 'refusal', 'refusal': refusal};
+  @override
+  bool operator ==(Object other) =>
+      other is AssistantRefusalContent && other.refusal == refusal;
+  @override
+  int get hashCode => refusal.hashCode;
 }

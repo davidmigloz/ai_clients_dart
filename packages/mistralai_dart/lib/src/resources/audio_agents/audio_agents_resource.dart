@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../models/audio_agents/audio_agent.dart';
 import '../../models/audio_agents/audio_session.dart';
 import '../base_resource.dart';
+import 'voice_tool_validation.dart';
 
 /// Versioned audio agent configurations and their recorded sessions.
 final class AudioAgentsResource extends _AudioAgentResource {
@@ -176,7 +177,10 @@ abstract class _AudioAgentResource extends ResourceBase {
               },
             ),
           );
-    if (body != null) request.body = jsonEncode(body);
+    if (body != null) {
+      validateVoiceTools(body);
+      request.body = jsonEncode(body);
+    }
     return interceptorChain.execute(request);
   }
 }

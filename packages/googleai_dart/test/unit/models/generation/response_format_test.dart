@@ -43,6 +43,23 @@ void main() {
       expect(restored.imageSize, ImageResponseFormatImageSize.twoK);
     });
 
+    test('PNG survives decoding and copying with its GenerateContent tag', () {
+      const wire = {
+        'responseFormat': {
+          'image': {'mimeType': 'IMAGE_PNG'},
+        },
+      };
+      final decoded = GenerationConfig.fromJson(wire);
+      final image = decoded.responseFormat!.image!;
+      expect(image.mimeType, ImageResponseFormatMimeType.imagePng);
+      expect(decoded.copyWith().toJson(), wire);
+      expect(image.copyWith(mimeType: null).toJson(), isEmpty);
+      expect(
+        ImageResponseFormat.fromJson({'mimeType': 'IMAGE_FUTURE'}).mimeType,
+        ImageResponseFormatMimeType.unspecified,
+      );
+    });
+
     test('TextResponseFormat round-trips with schema', () {
       const text = TextResponseFormat(
         mimeType: TextResponseFormatMimeType.applicationJson,

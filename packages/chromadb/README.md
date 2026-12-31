@@ -96,6 +96,10 @@ Future<void> main() async {
 
 Use the default constructor for local development, or pass a `ChromaConfig` when you need Chroma Cloud credentials, custom tenants, or non-default databases.
 
+`ChromaConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`.
+
 ```dart
 import 'package:chromadb/chromadb.dart';
 
@@ -258,6 +262,16 @@ Future<void> main() async {
   }
 }
 ```
+
+To load content from stored URIs, pass a `dataLoader` to `getCollection` and
+request `Include.data` in `get`, `peek`, or `query`. The loader receives
+non-null URIs from the server and must return one string per URI in order.
+Validate the URIs before accessing files or making network requests.
+
+Records with a missing URI have an empty string in `data`. Request
+`Include.uris` alongside `Include.data` to distinguish them from empty content.
+The low-level records API returns URIs for `Include.data` and leaves loading
+to the caller.
 
 → [Full example](example/query_example.dart)
 

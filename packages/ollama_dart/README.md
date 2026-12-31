@@ -201,6 +201,10 @@ final response = await client.chat.create(
 );
 ```
 
+For trusted application instructions, use `const ChatMessage.developer('Answer briefly.')` with a compatible renderer. Ollama v0.40.26 handles this role separately on Flint and maps it to system for Inkling2 and NemoChonk. Other renderers may ignore it. Check support before relying on it, including in the cloud.
+
+Known roles in stored chat history decode case-insensitively and serialize in lowercase. Validate roles against your own allowlist before decoding. Use `ChatMessage.user` for untrusted input. Unknown roles in request history still fall back to user.
+
 → [Full example](example/chat_example.dart)
 
 </details>
@@ -243,7 +247,7 @@ Thinking values are model-defined; use a value returned by `thinking.values`. `p
 <details>
 <summary><b>How do I stream local model output?</b></summary>
 
-Streaming uses Ollama's NDJSON response format and works well for terminals and live Flutter widgets. This is the fastest way to surface partial output from a local model.
+Native NDJSON streams default to `Accept: application/x-ndjson` unless you configure an Accept header. Use partial output for previews in terminals and live Flutter widgets.
 
 The final event (`done == true`) carries token and timing metrics, including nullable `promptEvalCachedCount`. Chunks can contain multiple tokens; use the final `evalCount` for generated token usage. `promptEvalDuration` measures uncached prompt evaluation.
 
@@ -702,6 +706,30 @@ Omit `maxResults` or send zero for three results. The service caps larger reques
 
 ## Error Handling
 
+To cancel one request, pass a `Future<void>` as `abortTrigger` and complete it
+when the user stops the operation. Buffered calls including `chat.create`,
+`embeddings.create` and `models.pull` now accept it too. Catch `AbortedException`.
+Keep the client open for other calls. Cancellation stops waiting locally.
+The transport may still finish and server-side changes can persist.
+See [request cancellation with a deadline](example/error_handling_example.dart).
+
+On HTTP 429, catch `RateLimitException` before `ApiException`. Its nullable
+`retryAfter` preserves the server deadline when the client can read the
+header, including HTTP dates on both buffered calls and streams. A past
+deadline needs no further wait. If a 429 body stalls or fails after headers
+arrive, the client discards partial text and retains the retry guidance.
+Streams never retry automatically. Buffered retries can wait up to twice
+`RetryPolicy.maxDelay` for a server hint, subject to a portable timer
+limit of 2,147,483,647 ms. A longer 429 wait stops automatic retries. Schedule the next request at or after the deadline. For
+unrepresentable delays the deadline is null. Check the rate limit before
+resubmitting.
+
+Cross-origin browser requests can hide `Retry-After`. A trusted proxy can
+[expose the response header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers)
+with `Access-Control-Expose-Headers: Retry-After`. Otherwise the deadline
+can be null and normal backoff applies. Set `RetryPolicy(maxRetries: 0)`
+if retrying without server guidance would be unsafe.
+
 <details>
 <summary><b>Handle local daemon failures, retries, and streaming issues</b></summary>
 
@@ -718,10 +746,12 @@ Future<void> main() async {
 
   try {
     await client.version.get();
+  } on RateLimitException catch (error) {
+    stderr.writeln('Check limits before retrying. Deadline = ${error.retryAfter}');
   } on ApiException catch (error) {
-    stderr.writeln('Ollama API error ${error.statusCode}: ${error.message}');
+    stderr.writeln('Ollama API error ${error.statusCode}');
   } on OllamaException catch (error) {
-    stderr.writeln('Ollama client error: $error');
+    stderr.writeln('Ollama client error: ${error.runtimeType}');
   } on http.ClientException {
     stderr.writeln('Check the Ollama host and network connection.');
   } on FormatException {

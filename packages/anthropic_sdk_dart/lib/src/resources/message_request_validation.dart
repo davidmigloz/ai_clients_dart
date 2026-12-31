@@ -105,6 +105,26 @@ Never _reject(String field, String advice) {
 /// Connector version for tool results with base64 images.
 const mcpImageBeta = 'mcp-client-2026-11-21';
 
+/// Match the serialized input, including forward-compatible raw blocks.
+bool requiresMcpImageBeta(Object? messages) {
+  if (messages is! Iterable<Object?>) return false;
+  for (final message in messages) {
+    if (message case {'content': final List<Object?> blocks}) {
+      for (final block in blocks) {
+        if (block case {
+          'type': 'mcp_tool_result',
+          'content': final List<Object?> items,
+        }) {
+          if (items.any((item) => item is Map && item['type'] == 'image')) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /// Add selectors only for explicitly requested beta fields, preserving
 /// effective caller headers. Batch items share the same header.
 void applyMessageOptions(
@@ -114,20 +134,24 @@ void applyMessageOptions(
 }) {
   final required = <String>{};
   void inspect(Map<String, dynamic> params, {bool batch = false}) {
-    if (params['messages'] case final List<Object?> messages) {
-      for (final message in messages) {
-        if (message case {'content': final List<Object?> blocks}) {
-          for (final block in blocks) {
-            if (block case {
-              'type': 'mcp_tool_result',
-              'content': final List<Object?> items,
-            }) {
-              if (items.any((item) => item is Map && item['type'] == 'image')) {
-                required.add(mcpImageBeta);
-              }
-            }
-          }
-        }
+    if (requiresMcpImageBeta(params['messages'])) required.add(mcpImageBeta);
+    // A credit redeems a previous refusal with a full request. The
+    // resumption beta uses its own token for cross-model continuation.
+    if (!batch && params.containsKey('fallback_credit_token')) {
+      final conflict = switch (params) {
+        _ when countTokens => 'token counting',
+        {'resumption': {'type': 'enabled'}} => 'enabled resumption',
+        {'thread': {'type': 'continue'}} => 'thread continuation',
+        {'fallbacks': _} => 'server-side fallback',
+        _ => null,
+      };
+      if (conflict != null) {
+        throw ValidationException(
+          message: 'Cannot combine fallback_credit_token with $conflict',
+          fieldErrors: {
+            'fallback_credit_token': ['Incompatible with $conflict'],
+          },
+        );
       }
     }
     // Batch errors are per item. Continuations inherit thread tools.
@@ -202,18 +226,70 @@ void applyMessageOptions(
 }
 
 /// Opaque tokens that services may echo in response diagnostics.
-Set<String> messageDiagnosticTokens(Map<String, dynamic> body) => {
-  if (body['resumption'] case {
-    'token': final String token,
-  } when token.isNotEmpty)
-    token,
-  if (body['requests'] case final List<Object?> requests)
-    for (final item in requests)
-      if (item case {
-        'params': {'resumption': {'token': final String token}},
-      } when token.isNotEmpty)
-        token,
-};
+Set<String> messageDiagnosticTokens(Map<String, dynamic> body) {
+  final tokens = <String>{};
+  void inspectTool(Object? item) {
+    if (item case {'authorization_token': final String token}) {
+      tokens.add(token);
+    }
+    if (item case {'server_definition': {'url': final String url}}) {
+      tokens.add(url);
+    }
+  }
+
+  void inspectChange(Object? change) {
+    if (change case {
+      'tool': {
+        'type': 'tool_definition',
+        'definition': final Object definition,
+      },
+    }) {
+      inspectTool(definition);
+    }
+  }
+
+  void inspect(Map<String, dynamic> params) {
+    if (params['mcp_servers'] case final List<Object?> servers) {
+      for (final server in servers) {
+        inspectTool(server);
+        if (server case {'url': final String url}) tokens.add(url);
+      }
+    }
+    if (params['tools'] case final List<Object?> tools) {
+      tools.forEach(inspectTool);
+    }
+    // Inspect only tool-change envelopes, never arbitrary tool input or metadata.
+    if (params['messages'] case final List<Object?> messages) {
+      for (final message in messages) {
+        if (message case {'content': final List<Object?> blocks}) {
+          for (final block in blocks) {
+            inspectChange(block);
+            if (block case {'tool_changes': final List<Object?> changes}) {
+              changes.forEach(inspectChange);
+            }
+          }
+        }
+      }
+    }
+    if (params['resumption'] case {'token': final String token}) {
+      tokens.add(token);
+    }
+    switch (params['fallback_credit_token']) {
+      case final String token || {'token': final String token}:
+        tokens.add(token);
+    }
+  }
+
+  inspect(body);
+  if (body['requests'] case final List<Object?> requests) {
+    for (final item in requests) {
+      if (item case {'params': final Map<String, dynamic> params}) {
+        inspect(params);
+      }
+    }
+  }
+  return tokens..remove('');
+}
 
 void _validateRunningResults(Map<String, dynamic> params) {
   if (params['thread'] case {'type': 'continue'}) return;

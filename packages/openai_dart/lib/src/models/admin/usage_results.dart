@@ -22,34 +22,14 @@ final class AdminUsageAudioSpeechesResult extends _Record {
         'AdminUsageAudioSpeechesResult.numModelRequests',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageAudioSpeechesResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageAudioSpeechesResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageAudioSpeechesResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      model = adminOptional(
-        json,
-        'model',
-        'AdminUsageAudioSpeechesResult.model',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      model = json['model'] is String ? json['model'] as String? : null {
     if (object != 'organization.usage.audio_speeches.result') {
       throw const FormatException(
         'Invalid AdminUsageAudioSpeechesResult.object',
@@ -101,34 +81,14 @@ final class AdminUsageAudioTranscriptionsResult extends _Record {
         'AdminUsageAudioTranscriptionsResult.numModelRequests',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageAudioTranscriptionsResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageAudioTranscriptionsResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageAudioTranscriptionsResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      model = adminOptional(
-        json,
-        'model',
-        'AdminUsageAudioTranscriptionsResult.model',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      model = json['model'] is String ? json['model'] as String? : null {
     if (object != 'organization.usage.audio_transcriptions.result') {
       throw const FormatException(
         'Invalid AdminUsageAudioTranscriptionsResult.object',
@@ -174,13 +134,9 @@ final class AdminUsageCodeInterpreterSessionsResult extends _Record {
         'AdminUsageCodeInterpreterSessionsResult.numSessions',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageCodeInterpreterSessionsResult.projectId',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null {
     if (object != 'organization.usage.code_interpreter_sessions.result') {
       throw const FormatException(
         'Invalid AdminUsageCodeInterpreterSessionsResult.object',
@@ -220,34 +176,14 @@ final class AdminUsageEmbeddingsResult extends _Record {
         'AdminUsageEmbeddingsResult.numModelRequests',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageEmbeddingsResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageEmbeddingsResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageEmbeddingsResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      model = adminOptional(
-        json,
-        'model',
-        'AdminUsageEmbeddingsResult.model',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      model = json['model'] is String ? json['model'] as String? : null {
     if (object != 'organization.usage.embeddings.result') {
       throw const FormatException('Invalid AdminUsageEmbeddingsResult.object');
     }
@@ -291,34 +227,16 @@ final class AdminUsageFileSearchCallsResult extends _Record {
         'AdminUsageFileSearchCallsResult.numRequests',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageFileSearchCallsResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageFileSearchCallsResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageFileSearchCallsResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      vectorStoreId = adminOptional(
-        json,
-        'vector_store_id',
-        'AdminUsageFileSearchCallsResult.vectorStoreId',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      vectorStoreId = json['vector_store_id'] is String
+          ? json['vector_store_id'] as String?
+          : null {
     if (object != 'organization.usage.file_searches.result') {
       throw const FormatException(
         'Invalid AdminUsageFileSearchCallsResult.object',
@@ -367,48 +285,16 @@ final class AdminUsageImagesResult extends _Record {
         'AdminUsageImagesResult.numModelRequests',
         adminInt,
       )!,
-      source = adminOptional(
-        json,
-        'source',
-        'AdminUsageImagesResult.source',
-        adminString,
-        nullable: true,
-      ),
-      size = adminOptional(
-        json,
-        'size',
-        'AdminUsageImagesResult.size',
-        adminString,
-        nullable: true,
-      ),
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageImagesResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageImagesResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageImagesResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      model = adminOptional(
-        json,
-        'model',
-        'AdminUsageImagesResult.model',
-        adminString,
-        nullable: true,
-      ) {
+      source = json['source'] is String ? json['source'] as String? : null,
+      size = json['size'] is String ? json['size'] as String? : null,
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      model = json['model'] is String ? json['model'] as String? : null {
     if (object != 'organization.usage.images.result') {
       throw const FormatException('Invalid AdminUsageImagesResult.object');
     }
@@ -464,34 +350,14 @@ final class AdminUsageModerationsResult extends _Record {
         'AdminUsageModerationsResult.numModelRequests',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageModerationsResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageModerationsResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageModerationsResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      model = adminOptional(
-        json,
-        'model',
-        'AdminUsageModerationsResult.model',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      model = json['model'] is String ? json['model'] as String? : null {
     if (object != 'organization.usage.moderations.result') {
       throw const FormatException('Invalid AdminUsageModerationsResult.object');
     }
@@ -535,13 +401,9 @@ final class AdminUsageVectorStoresResult extends _Record {
         'AdminUsageVectorStoresResult.usageBytes',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageVectorStoresResult.projectId',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null {
     if (object != 'organization.usage.vector_stores.result') {
       throw const FormatException(
         'Invalid AdminUsageVectorStoresResult.object',
@@ -563,13 +425,9 @@ final class AdminUsageVectorStoresResult extends _Record {
 final class AdminUsageWebSearchCallsResult extends _Record {
   /// Validates the wire fields and snapshots nested data.
   AdminUsageWebSearchCallsResult.fromJson(super.json)
-    : apiSource = adminOptional(
-        json,
-        'api_source',
-        'AdminUsageWebSearchCallsResult.apiSource',
-        adminString,
-        nullable: true,
-      ),
+    : apiSource = json['api_source'] is String
+          ? json['api_source'] as String?
+          : null,
       object = adminRequired(
         json,
         'object',
@@ -588,41 +446,17 @@ final class AdminUsageWebSearchCallsResult extends _Record {
         'AdminUsageWebSearchCallsResult.numRequests',
         adminInt,
       )!,
-      projectId = adminOptional(
-        json,
-        'project_id',
-        'AdminUsageWebSearchCallsResult.projectId',
-        adminString,
-        nullable: true,
-      ),
-      userId = adminOptional(
-        json,
-        'user_id',
-        'AdminUsageWebSearchCallsResult.userId',
-        adminString,
-        nullable: true,
-      ),
-      apiKeyId = adminOptional(
-        json,
-        'api_key_id',
-        'AdminUsageWebSearchCallsResult.apiKeyId',
-        adminString,
-        nullable: true,
-      ),
-      model = adminOptional(
-        json,
-        'model',
-        'AdminUsageWebSearchCallsResult.model',
-        adminString,
-        nullable: true,
-      ),
-      contextLevel = adminOptional(
-        json,
-        'context_level',
-        'AdminUsageWebSearchCallsResult.contextLevel',
-        adminString,
-        nullable: true,
-      ) {
+      projectId = json['project_id'] is String
+          ? json['project_id'] as String?
+          : null,
+      userId = json['user_id'] is String ? json['user_id'] as String? : null,
+      apiKeyId = json['api_key_id'] is String
+          ? json['api_key_id'] as String?
+          : null,
+      model = json['model'] is String ? json['model'] as String? : null,
+      contextLevel = json['context_level'] is String
+          ? json['context_level'] as String?
+          : null {
     if (object != 'organization.usage.web_searches.result') {
       throw const FormatException(
         'Invalid AdminUsageWebSearchCallsResult.object',

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../auth/request_auth.dart';
 import '../errors/response_error.dart';
 import '../models/managed_agents/credentials/create_credential_params.dart';
 import '../models/managed_agents/credentials/credential.dart';
@@ -43,9 +44,8 @@ class VaultCredentialsResource extends ResourceBase {
       '/v1/vaults/${encodePathSegment(vaultId, 'vaultId')}/credentials',
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    _encodeCredential(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -132,9 +132,8 @@ class VaultCredentialsResource extends ResourceBase {
       '/${encodePathSegment(credentialId, 'credentialId')}',
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    _encodeCredential(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -226,4 +225,32 @@ class VaultCredentialsResource extends ResourceBase {
 
     return decodeApiJsonResponse(response, CredentialValidation.fromJson);
   }
+}
+
+// Only inspect authentication fields. Metadata and display names are not
+// credentials and can contain ordinary diagnostic text.
+void _encodeCredential(http.Request request, Map<String, dynamic> body) {
+  request.body = jsonEncode(body);
+  final values = <String>{};
+  void inspect(Object? object) {
+    if (object is! Map) return;
+    for (final key in const [
+      'access_token',
+      'refresh_token',
+      'client_secret',
+      'token',
+      'secret_value',
+      'mcp_server_url',
+      'token_endpoint',
+    ]) {
+      if (object[key] case final String value when value.isNotEmpty) {
+        values.add(value);
+      }
+    }
+    inspect(object['refresh']);
+    inspect(object['token_endpoint_auth']);
+  }
+
+  inspect(body['auth']);
+  withRequestDiagnosticCredentials(request, values);
 }

@@ -75,6 +75,13 @@ void main() {
         'Hi there!',
       );
       expect(response.usage, isNotNull);
+      expect(response.toJson()['usage'], containsPair('prompt_tokens', 5));
+
+      final sparse = ChatCompletionResponse.fromJson(
+        {...json}..remove('usage'),
+      );
+      expect(sparse.usage, isNull);
+      expect(sparse.copyWith().toJson(), isNot(contains('usage')));
     });
 
     test('serializes to JSON', () {

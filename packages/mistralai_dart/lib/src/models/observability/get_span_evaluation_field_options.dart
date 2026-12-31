@@ -21,7 +21,7 @@ class GetSpanEvaluationFieldOptions {
       );
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {if (options != null) 'options': options};
+  Map<String, dynamic> toJson() => {'options': options};
 
   /// Creates a copy with replaced values.
   GetSpanEvaluationFieldOptions copyWith({

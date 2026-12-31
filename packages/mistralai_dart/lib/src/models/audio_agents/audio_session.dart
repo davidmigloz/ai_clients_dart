@@ -783,10 +783,10 @@ class AmazonConnectContact {
   /// The fixed type discriminator.
   String get type => 'amazon_connect';
 
-  /// The called_number field.
+  /// Legacy called number. Current Amazon Connect sessions omit it.
   final String? calledNumber;
 
-  /// The caller_number field.
+  /// Legacy caller number. Current Amazon Connect sessions omit it.
   final String? callerNumber;
 
   /// The channel field.

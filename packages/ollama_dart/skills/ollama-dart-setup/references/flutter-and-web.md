@@ -22,7 +22,10 @@ Never fix reachability by exposing the daemon on every interface.
 2. In browsers check [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
    and preflight for the exact scheme, host and port. Review
    [OLLAMA_ORIGINS](https://docs.ollama.com/faq) with the operator.
-   Avoid wildcards. CORS cannot authenticate clients.
+   Avoid wildcards. CORS cannot authenticate clients. For rate-limit
+   deadlines, a trusted cross-origin server or proxy must expose the
+   response header with `Access-Control-Expose-Headers: Retry-After`.
+   See `ollama-dart-error-handling` for retry policy choices.
 3. Check [mixed content](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Mixed_content)
    separately. HTTPS pages can block HTTP fetches. Loopback can receive
    special treatment. Browser local network restrictions may still apply.

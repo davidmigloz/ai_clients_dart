@@ -1,7 +1,8 @@
-import 'dart:convert';
+import 'dart:async' as async;
 
 import 'package:http/http.dart' as http;
 
+import '../errors/error_body.dart';
 import '../errors/exceptions.dart';
 import 'interceptor.dart';
 
@@ -16,7 +17,35 @@ class ErrorInterceptor implements Interceptor {
     InterceptorNext next,
   ) async {
     final startTime = DateTime.now();
-    final response = await next(context);
+    final http.Response response;
+    try {
+      response = await next(context);
+    } catch (error) {
+      // A transport may include the entire request in its exception.
+      // Sanitize after retries but before the logging interceptor sees it.
+      if (!context.redactErrorBody) rethrow;
+      const message = 'Sensitive Mistral request failed.';
+      if (error is StateError) throw StateError(message);
+      throw switch (error) {
+        async.TimeoutException() => async.TimeoutException(
+          message,
+          error.duration,
+        ),
+        TimeoutException() => TimeoutException(
+          message: message,
+          timeout: error.timeout,
+          elapsed: error.elapsed,
+        ),
+        AbortedException() => AbortedException(
+          message: message,
+          correlationId:
+              context.metadata['correlationId'] as String? ?? 'unknown',
+          timestamp: error.timestamp,
+          stage: error.stage,
+        ),
+        _ => http.ClientException(message),
+      };
+    }
 
     // Check for error status codes
     if (response.statusCode >= 400) {
@@ -56,7 +85,10 @@ class ErrorInterceptor implements Interceptor {
     // Parse error message from response body
     final (message, details) = context.redactErrorBody
         ? ('HTTP ${response.statusCode} error', const <Object>[])
-        : _parseErrorBody(response.body);
+        : parseErrorBody(
+            response.body,
+            unknownJsonMessage: 'HTTP ${response.statusCode} error',
+          );
 
     // Handle authentication errors
     if (response.statusCode == 401) {
@@ -88,43 +120,6 @@ class ErrorInterceptor implements Interceptor {
       requestMetadata: requestMetadata,
       responseMetadata: responseMetadata,
     );
-  }
-
-  /// Parses error message and details from response body.
-  (String, List<Object>) _parseErrorBody(String body) {
-    if (body.isEmpty) {
-      return ('Unknown error', []);
-    }
-
-    try {
-      final json = jsonDecode(body);
-      if (json is Map<String, dynamic>) {
-        // Mistral error format: {"message": "...", "request_id": "..."}
-        // or {"detail": "..."} for validation errors
-        final message = json['message'] as String?;
-        if (message != null) {
-          return (message, [json]);
-        }
-
-        final detail = json['detail'];
-        if (detail is String) {
-          return (detail, [json]);
-        }
-        if (detail is Map<String, dynamic> && detail['message'] is String) {
-          return (detail['message'] as String, [json]);
-        }
-        if (detail is List) {
-          // Validation error details
-          return ('Validation error', [json]);
-        }
-
-        // Fallback to body
-        return (body, []);
-      }
-      return (body, []);
-    } catch (_) {
-      return (body, []);
-    }
   }
 
   /// Parses Retry-After header.

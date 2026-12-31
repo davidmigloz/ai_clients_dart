@@ -74,7 +74,17 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     },
     (json) {
       final cleaned = json.withoutEventType();
-      final eventType = json.sseEventType ?? cleaned['type'] as String?;
+      final header = json.sseEventType;
+      final payload = cleaned['type'];
+      // A generic SSE envelope carries no discriminator. For equivalent
+      // summary names keep the spelling in the provider's JSON payload.
+      final eventType =
+          payload is String &&
+              (header == '' ||
+                  header == 'message' ||
+                  _sameSummary(header, payload))
+          ? payload
+          : header ?? payload as String?;
       if (eventType != null) cleaned['type'] = eventType;
       return StreamingEvent.fromJson(cleaned);
     },
@@ -126,4 +136,16 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       jsonDecode(response.body) as Map<String, dynamic>,
     );
   }
+}
+
+bool _sameSummary(String? header, String payload) {
+  for (final suffix in const ['delta', 'done']) {
+    final canonical = 'response.reasoning_summary_text.$suffix';
+    final alias = 'response.reasoning_summary.$suffix';
+    if ((header == canonical && payload == alias) ||
+        (header == alias && payload == canonical)) {
+      return true;
+    }
+  }
+  return false;
 }

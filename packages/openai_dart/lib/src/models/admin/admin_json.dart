@@ -6,7 +6,8 @@ import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
-export '../common/copy_with_sentinel.dart' show unsetCopyWithValue;
+export '../common/copy_with_sentinel.dart'
+    show copyListValue, copyMapValue, unsetCopyWithValue;
 
 /// Immutable Admin wire values with complete value semantics and private text.
 @immutable

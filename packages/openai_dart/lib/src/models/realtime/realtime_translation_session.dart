@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
+import '../common/json_helpers.dart';
 import 'realtime_audio_config.dart';
 import 'realtime_client_secret.dart' show ExpiresAfter;
 import 'realtime_enums.dart';
@@ -411,8 +412,20 @@ class RealtimeTranslationSessionAudio {
 /// output language.
 @immutable
 class RealtimeTranslationSession {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [RealtimeTranslationSession].
   const RealtimeTranslationSession({
+    required this.id,
+    required this.type,
+    required this.expiresAt,
+    required this.model,
+    required this.audio,
+  }) : rawJson = const {};
+  const RealtimeTranslationSession._received({
+    required this.rawJson,
+
     required this.id,
     required this.type,
     required this.expiresAt,
@@ -422,6 +435,9 @@ class RealtimeTranslationSession {
 
   /// Creates from JSON.
   factory RealtimeTranslationSession.fromJson(Map<String, dynamic> json) {
+    if (json['type'] != 'translation') {
+      throw const FormatException('Expected translation session.type');
+    }
     if (json['id'] == null ||
         json['type'] == null ||
         json['expires_at'] == null ||
@@ -432,7 +448,8 @@ class RealtimeTranslationSession {
         '(id, type, expires_at, model, audio)',
       );
     }
-    return RealtimeTranslationSession(
+    return RealtimeTranslationSession._received(
+      rawJson: freezeJsonObject(json),
       id: json['id'] as String,
       type: json['type'] as String,
       expiresAt: json['expires_at'] as int,
@@ -459,13 +476,19 @@ class RealtimeTranslationSession {
   final RealtimeTranslationSessionAudio audio;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'type': type,
-    'expires_at': expiresAt,
-    'model': model,
-    'audio': audio.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (type != 'translation') {
+      throw const FormatException('Expected translation session.type');
+    }
+    return {
+      ...rawJson,
+      'id': id,
+      'type': type,
+      'expires_at': expiresAt,
+      'model': model,
+      'audio': rawJson['audio'] ?? audio.toJson(),
+    };
+  }
 
   /// Returns a copy with the given fields replaced.
   RealtimeTranslationSession copyWith({
@@ -474,7 +497,11 @@ class RealtimeTranslationSession {
     int? expiresAt,
     String? model,
     RealtimeTranslationSessionAudio? audio,
-  }) => RealtimeTranslationSession(
+  }) => RealtimeTranslationSession._received(
+    rawJson: Map.unmodifiable({
+      for (final e in rawJson.entries)
+        if (e.key != 'audio' || audio == null) e.key: e.value,
+    }),
     id: id ?? this.id,
     type: type ?? this.type,
     expiresAt: expiresAt ?? this.expiresAt,

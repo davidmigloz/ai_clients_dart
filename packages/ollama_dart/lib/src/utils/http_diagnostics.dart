@@ -2,6 +2,33 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+/// Retain rate-limit guidance if the error body breaks or stalls.
+///
+/// Never interpret partial bytes as a complete server error.
+http.Response? rateLimitHeaders(http.StreamedResponse response) =>
+    response.statusCode == 429
+    ? http.Response.bytes(
+        const [],
+        response.statusCode,
+        headers: response.headers,
+        request: response.request,
+        isRedirect: response.isRedirect,
+        persistentConnection: response.persistentConnection,
+        reasonPhrase: response.reasonPhrase,
+      )
+    : null;
+
+/// Keep the HTTP status and headers when an error body cannot be decoded.
+///
+/// Do not infer sign-in links or other details from damaged text.
+String errorResponseBody(http.Response response) {
+  try {
+    return response.body;
+  } on FormatException {
+    return '';
+  }
+}
+
 const _sensitive = [
   'authorization',
   'token',

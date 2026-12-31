@@ -9,6 +9,7 @@ import '../models/managed_agents/agents/create_agent_params.dart';
 import '../models/managed_agents/agents/update_agent_params.dart';
 import '../utils/path_segment.dart';
 import 'base_resource.dart';
+import 'managed_agent_request.dart';
 
 /// Beta header for the Managed Agents API.
 const _betaHeader = 'managed-agents-2026-04-01';
@@ -38,9 +39,8 @@ class AgentsResource extends ResourceBase {
     ensureNotClosed?.call();
     final url = requestBuilder.buildUrl('/v1/agents');
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,
@@ -136,9 +136,8 @@ class AgentsResource extends ResourceBase {
       '/v1/agents/${encodePathSegment(agentId, 'agentId')}',
     );
     final headers = requiredBetaHeaders(this, _betaHeader);
-    final httpRequest = http.Request('POST', url)
-      ..headers.addAll(headers)
-      ..body = jsonEncode(request.toJson());
+    final httpRequest = http.Request('POST', url)..headers.addAll(headers);
+    encodeManagedAgentRequest(httpRequest, request.toJson());
 
     final response = await interceptorChain.execute(
       httpRequest,

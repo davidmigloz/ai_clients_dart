@@ -12,7 +12,10 @@ class RetryPolicy {
   /// Initial delay before first retry.
   final Duration initialDelay;
 
-  /// Maximum delay between retries.
+  /// Maximum delay for exponential backoff.
+  ///
+  /// Visible server hints can extend this to twice the limit. Longer 429 hints
+  /// stop automatic retries so callers can reschedule.
   final Duration maxDelay;
 
   /// Jitter factor (0.0 - 1.0).

@@ -1,10 +1,11 @@
-import 'dart:async';
+import 'dart:async' hide TimeoutException;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
 import '../auth/auth_provider.dart';
+import '../errors/error_body.dart';
 import '../errors/exceptions.dart';
 import '../utils/request_id.dart';
 import '../utils/streaming_parser.dart';
@@ -127,8 +128,12 @@ mixin StreamingResource on ResourceBase {
     var correlationId = generateRequestId();
     late StreamController<T> controller;
 
+    Timer? deadline;
+    var readingBody = false;
+
     Future<void> cancel({bool abortTransport = true}) {
       finished = true;
+      deadline?.cancel();
       if (abortTransport && !nativeAbort.isCompleted) nativeAbort.complete();
       return cancellation ??= Future<void>.sync(() => subscription?.cancel());
     }
@@ -145,7 +150,25 @@ mixin StreamingResource on ResourceBase {
       unawaited(controller.close());
     }
 
+    void armDeadline() {
+      deadline?.cancel();
+      if (finished || (readingBody && controller.isPaused)) return;
+      deadline = Timer(
+        config.timeout,
+        () => finish(
+          TimeoutException(
+            message: readingBody
+                ? 'Stream idle timeout'
+                : 'Streaming request timed out',
+            timeout: config.timeout,
+            elapsed: config.timeout,
+          ),
+        ),
+      );
+    }
+
     Future<void> run() async {
+      armDeadline();
       try {
         ensureNotClosed?.call();
         final request = createRequest();
@@ -191,7 +214,13 @@ mixin StreamingResource on ResourceBase {
             },
           );
         } else {
-          subscription = parseEvents(response.stream).listen(
+          readingBody = true;
+          armDeadline();
+          final bytes = response.stream.map((chunk) {
+            if (chunk.isNotEmpty) armDeadline();
+            return chunk;
+          });
+          subscription = parseEvents(bytes).listen(
             (event) {
               if (finished) return;
               try {
@@ -238,8 +267,14 @@ mixin StreamingResource on ResourceBase {
         );
         unawaited(run());
       },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
+      onPause: () {
+        if (readingBody) deadline?.cancel();
+        subscription?.pause();
+      },
+      onResume: () {
+        if (readingBody) armDeadline();
+        subscription?.resume();
+      },
       onCancel: () {
         // Local cancellation must not wait for a supplied client's cleanup.
         cancel(abortTransport: !finished).ignore();
@@ -332,25 +367,18 @@ mixin StreamingResource on ResourceBase {
   /// Maps an HTTP error response to a [MistralException].
   MistralException mapHttpError(http.Response response) {
     final statusCode = response.statusCode;
-    var message = 'HTTP $statusCode error';
-
-    try {
-      final errorDetails = jsonDecode(response.body);
-      if (errorDetails is Map<String, dynamic>) {
-        // Mistral error format: {"message": "...", "request_id": "..."}
-        message =
-            errorDetails['message']?.toString() ??
-            errorDetails['detail']?.toString() ??
-            message;
-      }
-    } catch (_) {
-      if (response.body.isNotEmpty && response.body.length < 200) {
-        message = response.body;
-      }
-    }
+    final (parsed, details) = parseErrorBody(
+      response.body,
+      unknownJsonMessage: 'HTTP $statusCode error',
+    );
+    final message =
+        details.isEmpty &&
+            (response.body.isEmpty || response.body.length >= 200)
+        ? 'HTTP $statusCode error'
+        : parsed;
 
     if (statusCode == 401) {
-      return AuthenticationException(message: message);
+      return AuthenticationException(message: message, details: details);
     }
 
     if (statusCode == 429) {
@@ -367,16 +395,24 @@ mixin StreamingResource on ResourceBase {
         statusCode: statusCode,
         message: message,
         retryAfter: retryAfter,
+        details: details,
       );
     }
 
-    return ApiException(statusCode: statusCode, message: message);
+    return ApiException(
+      statusCode: statusCode,
+      message: message,
+      details: details,
+    );
   }
 
   /// Logs a streaming error.
   void _logStreamError(Object error, String requestId) {
     if (config.logLevel.value <= Level.SEVERE.value) {
-      Logger('Mistral.HTTP').severe('STREAM ERROR [$requestId] $error', error);
+      // Neither attach nor stringify exceptions that may reflect caller data.
+      Logger(
+        'Mistral.HTTP',
+      ).severe('STREAM ERROR [$requestId] ${errorSummary(error)}');
     }
   }
 
@@ -402,8 +438,6 @@ mixin StreamingResource on ResourceBase {
     } else {
       message = 'Unknown stream error';
     }
-
-    Logger('Mistral.HTTP').warning('Inline stream error: $message');
 
     final cleanJson = Map<String, dynamic>.from(json)
       ..remove('_event')

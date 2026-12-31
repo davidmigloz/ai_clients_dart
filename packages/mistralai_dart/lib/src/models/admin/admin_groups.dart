@@ -163,7 +163,7 @@ class AdminUserGroup {
     required this.uuid,
   });
 
-  /// Optional description of the user group.
+  /// Empty when unset on current servers. Historical replies may use null.
   final String? description;
 
   /// Whether the group is managed by an external system.

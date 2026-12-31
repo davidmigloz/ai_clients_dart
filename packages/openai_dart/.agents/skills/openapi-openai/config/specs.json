@@ -16,7 +16,40 @@
             "path": "src/openai/types/__init__.py"
           }
         },
-        "schema_aliases": {}
+        "schema_aliases": {
+          "BetaCallableToolAllowedCaller": "CallableToolAllowedCaller",
+          "BetaClickButtonType": "ClickButton",
+          "BetaDetailEnum": "ImageDetailParam",
+          "BetaFunctionCallItemStatus": "FunctionCallStatus",
+          "BetaFunctionCallStatus": "FunctionCallStatus",
+          "BetaImageDetail": "ImageDetailParam",
+          "BetaIncludeEnum": "Include",
+          "BetaMessagePhase": "MessagePhase-2",
+          "BetaMessagePhase-2": "MessagePhase-2",
+          "BetaMessageRole": "MessageRole",
+          "BetaModerationInputType": "ModerationInputType",
+          "BetaMultiAgentAction1": "MultiAgentAction",
+          "BetaProgramOutputItemStatus": "ProgramOutputStatus",
+          "BetaProgramOutputStatus": "ProgramOutputStatus",
+          "BetaReasoningContextEffectiveEnum": "ReasoningContext",
+          "BetaReasoningSummaryEnum": "ReasoningSummary",
+          "BetaServiceTierEnum": "ServiceTier",
+          "BetaToolChoiceOptions": "ToolChoiceMode",
+          "BetaTruncationEnum": "Truncation",
+          "BetaVideoExecution": "VideoExecution",
+          "BetaVideoModality": "VideoModality",
+          "Beta_EncodedAudioFormatType": "ResponsesEncodedAudioFormat",
+          "CyberAccessProgramParam": "CyberAccessProgramEnum",
+          "CyberAccessProgramResource": "CyberAccessProgramEnum",
+          "ReasoningContextEffectiveEnum": "ReasoningContext",
+          "ReasoningSummaryEnum": "ReasoningSummary",
+          "ServiceTierEnum": "ServiceTier",
+          "ToolChoiceOptions": "ToolChoiceMode",
+          "TruncationEnum": "Truncation",
+          "_EncodedAudioFormatType": "ResponsesEncodedAudioFormat",
+          "BetaModerationMode": "ModerationMode",
+          "ImageModeration": "ImageModerationLevel"
+        }
       },
       "auth_env_vars": [],
       "description": "OpenAI API for GPT, DALL-E, Whisper, and more",
@@ -24,7 +57,7 @@
       "local_file": "openapi.json",
       "name": "OpenAI API",
       "requires_auth": false,
-      "url": "https://raw.githubusercontent.com/openai/openai-openapi/62d7cac5fbb5ed2cc44ebe113812ed4b490a18a4/openapi.json"
+      "url": "https://raw.githubusercontent.com/openai/openai-openapi/832ebbf92bf305bd6f508eb6d6a0ef6cb7165233/openapi.json"
     }
   },
   "specs_dir": "packages/openai_dart/specs"

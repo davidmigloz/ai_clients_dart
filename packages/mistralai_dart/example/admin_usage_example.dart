@@ -23,6 +23,8 @@ Future<void> main(List<String> args) async {
   try {
     final monthly = await admin.usage.getMonthly();
     final limits = await admin.usage.getRateLimits();
+    // A small sample only. The v1 endpoint is deprecated and timestamp
+    // pagination can skip or repeat events with identical creation times.
     final auditLogs = await admin.auditLogs.list(limit: 5);
     final keyPage = await admin.apiKeys.list(limit: 5);
     stdout
@@ -35,9 +37,12 @@ Future<void> main(List<String> args) async {
       final page = await admin.spending.listLimits(pageSize: 10);
       stdout.writeln('Organization spending limits: ${page.total}');
       for (final limit in page.limits) {
-        stdout.writeln(
-          '${limit.scope} ${limit.period} ${limit.currency} ${limit.used}',
-        );
+        final spend = await admin.spending.getSpend(limitId: limit.id);
+        final amount = spend.used;
+        final usage = amount == null
+            ? 'no aggregate'
+            : '$amount ${spend.currency}';
+        stdout.writeln('${limit.target.type} ${limit.period} $usage');
       }
     }
 

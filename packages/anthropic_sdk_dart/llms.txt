@@ -6,9 +6,9 @@ For this package version, run `dart run skills@ get` to install `anthropic-sdk-d
 
 ## Docs
 
-- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/README.md) (~29.6k tokens): Primary package documentation with installation, configuration, and usage examples.
+- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/README.md) (~30.3k tokens): Primary package documentation with installation, configuration, and usage examples.
 - [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/CHANGELOG.md) (~18.2k tokens): Release history and version-by-version changes.
-- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md) (~19k tokens): Upgrade notes and breaking-change guidance.
+- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/MIGRATION.md) (~19.6k tokens): Upgrade notes and breaking-change guidance.
 
 ## Examples
 
@@ -19,7 +19,10 @@ For this package version, run `dart run skills@ get` to install `anthropic-sdk-d
 - [federation_rules_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/federation_rules_example.dart) (~217 tokens): List federation rules and workspace bindings.
 - [message_response_metadata_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_response_metadata_example.dart) (~269 tokens): Read status and provider IDs from a Messages response.
 - [resumption_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/resumption_example.dart) (~322 tokens): Continue a paused turn with a token and stream thinking titles (beta).
+- [fallback_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/fallback_example.dart) (~1.1k tokens): Server-side fallback chain and refusal credit-token retry (beta).
+- [diagnostics_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/diagnostics_example.dart) (~685 tokens): Prompt-cache diagnostics on the Claude API.
 - [structured_output_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart) (~341 tokens): Typed JSON output with buffered or streamed responses.
+- [memory_command_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/memory_command_example.dart) (~244 tokens): Decode a client-side memory command offline.
 - [tool_calling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart) (~590 tokens): Tool calling with schemas.
 - [inline_tools_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/inline_tools_example.dart) (~302 tokens): Define a client tool partway through a conversation (beta).
 - [async_tools_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/async_tools_example.dart) (~726 tokens): Offline running, wait and completed tool results.
@@ -43,14 +46,14 @@ For this package version, run `dart run skills@ get` to install `anthropic-sdk-d
 - [skills_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/skills_example.dart) (~1.1k tokens): Skills management.
 - [mcp_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/mcp_example.dart) (~679 tokens): Connect an MCP server and pin its tool listing (beta).
 - [claude_aws_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/claude_aws_example.dart) (~170 tokens): Native Claude Platform on AWS authentication and Messages.
-- [bedrock_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart) (~444 tokens): Stream Claude through Bedrock Mantle or Runtime.
+- [bedrock_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_example.dart) (~458 tokens): Stream Claude through Bedrock Mantle or Runtime.
 - [bedrock_agents_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_agents_example.dart) (~241 tokens): Inspect Bedrock agent definitions and versions (beta).
 - [bedrock_sessions_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_sessions_example.dart) (~231 tokens): Inspect Bedrock sessions and event history (beta).
 - [bedrock_memory_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/bedrock_memory_example.dart) (~291 tokens): List Amazon Bedrock memory stores and inspect version metadata (beta).
 - [google_cloud_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/google_cloud_example.dart) (~384 tokens): Send a message through Anthropic-managed Google Cloud or Vertex.
-- [foundry_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/foundry_example.dart) (~306 tokens): Stream a Foundry deployment with Azure authentication.
+- [foundry_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/foundry_example.dart) (~320 tokens): Stream a Foundry deployment with Azure authentication.
 - [managed_agents_workflow_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_agents_workflow_example.dart) (~734 tokens): Configure dynamic workflows and follow workflow run events (Managed Agents beta).
-- [managed_agents_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_agents_example.dart) (~1.7k tokens): Managed agents: agents, sessions, vaults, multiagent rosters, outcomes, webhooks, credential validation (beta).
+- [managed_agents_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_agents_example.dart) (~1.8k tokens): Managed agents: agents, sessions, vaults, multiagent rosters, outcomes, webhooks, credential validation (beta).
 - [managed_tool_decisions_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/managed_tool_decisions_example.dart) (~527 tokens): Offline Managed Agents custom permissions and async session settings (beta).
 - [environments_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/environments_example.dart) (~206 tokens): Managed Agents cloud and self-hosted environment lifecycle (beta).
 - [environment_work_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/environment_work_example.dart) (~400 tokens): Self-hosted environment work polling and lease heartbeat (beta).
@@ -84,8 +87,6 @@ For this package version, run `dart run skills@ get` to install `anthropic-sdk-d
 - [auto_resume_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/auto_resume_example.dart) (~221 tokens): Bound automatic continuations and inspect joined usage (beta).
 - [web_search_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/web_search_example.dart) (~337 tokens): Web search tool.
 - [advisor_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/advisor_example.dart) (~904 tokens): Advisor tool (beta).
-- [diagnostics_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/diagnostics_example.dart) (~683 tokens): Prompt-cache diagnostics on the Claude API.
-- [fallback_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/fallback_example.dart) (~941 tokens): Server-side fallback chain and refusal credit-token retry (beta).
 - [document_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/document_example.dart) (~957 tokens): Document inputs with citations.
 - [search_result_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/search_result_example.dart) (~691 tokens): Supplying your own cited `search_result` blocks (RAG).
 - [batch_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/batch_example.dart) (~1k tokens): Poll batch progress with a bounded wait.
@@ -93,11 +94,11 @@ For this package version, run `dart run skills@ get` to install `anthropic-sdk-d
 - [deployments_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/deployments_example.dart) (~723 tokens): Scheduled deployments and deployment runs: cron schedule, pause/resume, run-now (beta).
 - [dreams_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/dreams_example.dart) (~905 tokens): Dreams: memory-consolidation jobs — create, poll, list, archive (beta, research preview).
 - [user_profiles_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/user_profiles_example.dart) (~725 tokens): Legacy user profiles and enrollment URLs (beta).
-- [abort_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/abort_example.dart) (~862 tokens): Cancel buffered requests and streams with an abort trigger.
-- [anthropic_sdk_dart_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/anthropic_sdk_dart_example.dart) (~643 tokens): Quick-start overview.
+- [abort_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/abort_example.dart) (~876 tokens): Cancel buffered requests and streams with an abort trigger.
+- [anthropic_sdk_dart_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/anthropic_sdk_dart_example.dart) (~657 tokens): Quick-start overview.
 
 ## Optional
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/anthropic_sdk_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~112k tokens**
+**Total: ~114k tokens**

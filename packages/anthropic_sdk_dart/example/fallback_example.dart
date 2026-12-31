@@ -28,7 +28,12 @@ void main() async {
         // `FallbacksParam.defaultMode()` instead to use Anthropic's recommended
         // fallback models for each refusal category.
         fallbacks: const FallbacksParam.list([
-          FallbackConfigV2(model: 'claude-opus-5'),
+          // Use the fallback model's default effort. Omit clearEffort
+          // to inherit the primary request's effort where supported.
+          FallbackConfigV2(
+            model: 'claude-opus-5',
+            outputConfig: OutputConfig(clearEffort: true),
+          ),
         ]),
       ),
       betas: const ['server-side-fallback-2026-07-01'],
@@ -58,45 +63,50 @@ void main() async {
       }
     }
 
-    // Example 2: manual fallback using a refusal credit token
-    print('\n=== Manual fallback with a credit token ===');
-    print('''
-When you handle refusals yourself, opt into `fallback-credit-2026-07-01` and
-reuse the one-time `fallback_credit_token` to refund the cache-miss cost of the
-retry (the token expires 5 minutes after the refusal):
-
-final first = await client.messages.create(
-  request,
-  betas: const ['fallback-credit-2026-07-01'],
-);
-
-if (first.stopReason == StopReason.refusal) {
-  final details = first.stopDetails; // RefusalStopDetails
-  final token = details?.fallbackCreditToken;
-  final retry = await client.messages.create(
-    request.copyWith(
-      model: details?.recommendedModel ?? 'claude-opus-5',
-      fallbackCreditToken: token != null
-          ? FallbackCreditTokenParam.token(token)
-          : null,
-    ),
-    betas: const ['fallback-credit-2026-07-01'],
-  );
-  // ... use `retry`
-}
-
-To opt into a best-effort retry (served even if redemption fails, billed at
-normal price if it does), pass the object form instead — it requires the
-`anthropic-beta: fallback-credit-2026-07-01` header:
-
-fallbackCreditToken: token != null
-    ? FallbackCreditTokenParam.config(
-        token: token,
-        mode: FallbackCreditMode.bestEffort,
-      )
-    : null,
-''');
+    // For manual redemption, start from a request without a fallback chain.
+    // This optional example makes an additional billable call and can make
+    // one more on an eligible refusal. Leave it disabled by default.
+    if (const bool.fromEnvironment('MANUAL_CREDIT')) {
+      await manualCredit(client);
+    }
   } finally {
     client.close();
+  }
+}
+
+/// Run with -DMANUAL_CREDIT=true on an account with fallback credit access.
+/// This simple text request has no tools and needs no partial tool history.
+Future<void> manualCredit(AnthropicClient client) async {
+  const betas = ['fallback-credit-2026-07-01'];
+  final request = MessageCreateRequest(
+    model: 'claude-fable-5-1',
+    maxTokens: 1024,
+    messages: [InputMessage.user('Summarize the plot of Hamlet.')],
+  );
+  final first = await client.messages.create(request, betas: betas);
+  if (first.stopReason != StopReason.refusal) return;
+  final token = first.stopDetails?.fallbackCreditToken;
+  if (token == null || token.isEmpty) return;
+
+  // Use an eligible model and the same conversation within five minutes.
+  // Strict mode rejects an invalid redemption. With bestEffort a retry
+  // can be served at the normal price. Never log the token.
+  final retry = request.copyWith(
+    model: 'claude-opus-5',
+    fallbackCreditToken: FallbackCreditTokenParam.config(
+      token: token,
+      mode: FallbackCreditMode.strict,
+    ),
+  );
+  final reply = await client.messages
+      .createStream(retry, betas: betas)
+      .finalMessage();
+  switch (reply.usage.fallbackCredit?.status) {
+    case FallbackCreditRedeemed():
+      print('Credit redeemed');
+    case FallbackCreditNotApplied(:final reason):
+      print('Credit unavailable: ${reason.value}');
+    case UnknownFallbackCreditStatus() || null:
+      print('Credit outcome unknown');
   }
 }

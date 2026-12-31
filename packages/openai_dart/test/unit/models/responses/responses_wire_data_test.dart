@@ -253,7 +253,12 @@ void main() {
     };
 
     final response = Response.fromJson(json);
-    expect(response.createdAt, 7);
+    expect(response.createdAt, 7.5);
+    expect(response.copyWith(createdAt: 8.25).toJson()['created_at'], 8.25);
+    expect(
+      response.copyWith(createdAt: response.createdAt).toJson()['created_at'],
+      7.5,
+    );
     expect(response.status, ResponseStatus.unknown);
     expect(response.statusValue, 'provider_pending');
     expect(response.instructions, isNull);
@@ -461,7 +466,7 @@ void main() {
       'type': 'future_item',
       'payload': [null],
     });
-  });
+  }, testOn: 'vm');
 
   test('unknown events own their payload and respect edits', () {
     final wire = {

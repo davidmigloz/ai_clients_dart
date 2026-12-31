@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/json_helpers.dart';
+
 /// A request to check content for harmful material.
 ///
 /// The moderation API classifies content into categories like hate speech,
@@ -282,8 +284,12 @@ class ModerationInputItemImageUrl implements ModerationInputItem {
 /// Contains the moderation results for each input.
 @immutable
 class ModerationResponse {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ModerationResponse].
   const ModerationResponse({
+    this.rawJson = const {},
     required this.id,
     required this.model,
     required this.results,
@@ -292,11 +298,14 @@ class ModerationResponse {
   /// Creates a [ModerationResponse] from JSON.
   factory ModerationResponse.fromJson(Map<String, dynamic> json) {
     return ModerationResponse(
-      id: json['id'] as String,
-      model: json['model'] as String,
-      results: (json['results'] as List<dynamic>)
-          .map((e) => ModerationResult.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'ModerationResponse.id'),
+      model: requireJsonString(json['model'], 'ModerationResponse.model'),
+      results: responseRows(
+        json['results'],
+        'ModerationResponse.results',
+        ModerationResult.fromJson,
+      ),
     );
   }
 
@@ -317,6 +326,7 @@ class ModerationResponse {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'model': model,
     'results': results.map((r) => r.toJson()).toList(),
@@ -339,8 +349,12 @@ class ModerationResponse {
 /// The moderation result for a single input.
 @immutable
 class ModerationResult {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ModerationResult].
   const ModerationResult({
+    this.rawJson = const {},
     required this.flagged,
     required this.categories,
     required this.categoryScores,
@@ -350,16 +364,23 @@ class ModerationResult {
   /// Creates a [ModerationResult] from JSON.
   factory ModerationResult.fromJson(Map<String, dynamic> json) {
     return ModerationResult(
-      flagged: json['flagged'] as bool,
+      rawJson: freezeJsonObject(json),
+      flagged: requireJsonBool(json['flagged'], 'ModerationResult.flagged'),
       categories: ModerationCategories.fromJson(
-        json['categories'] as Map<String, dynamic>,
+        requireJsonObject(json['categories'], 'ModerationResult.categories'),
       ),
       categoryScores: ModerationCategoryScores.fromJson(
-        json['category_scores'] as Map<String, dynamic>,
+        requireJsonObject(
+          json['category_scores'],
+          'ModerationResult.category_scores',
+        ),
       ),
       categoryAppliedInputTypes: json['category_applied_input_types'] != null
           ? ModerationCategoryAppliedInputTypes.fromJson(
-              json['category_applied_input_types'] as Map<String, dynamic>,
+              requireJsonObject(
+                json['category_applied_input_types'],
+                'ModerationResult.category_applied_input_types',
+              ),
             )
           : null,
     );
@@ -382,6 +403,7 @@ class ModerationResult {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'flagged': flagged,
     'categories': categories.toJson(),
     'category_scores': categoryScores.toJson(),
@@ -414,8 +436,12 @@ class ModerationResult {
 /// Moderation category flags.
 @immutable
 class ModerationCategories {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ModerationCategories].
   const ModerationCategories({
+    this.rawJson = const {},
     required this.hate,
     required this.hateThreatening,
     required this.harassment,
@@ -434,18 +460,25 @@ class ModerationCategories {
   /// Creates a [ModerationCategories] from JSON.
   factory ModerationCategories.fromJson(Map<String, dynamic> json) {
     return ModerationCategories(
-      hate: json['hate'] as bool,
+      rawJson: freezeJsonObject(json),
+      hate: requireJsonBool(json['hate'], 'ModerationCategories.hate'),
       hateThreatening: json['hate/threatening'] as bool,
-      harassment: json['harassment'] as bool,
+      harassment: requireJsonBool(
+        json['harassment'],
+        'ModerationCategories.harassment',
+      ),
       harassmentThreatening: json['harassment/threatening'] as bool,
       illicit: json['illicit'] as bool?,
       illicitViolent: json['illicit/violent'] as bool?,
       selfHarm: json['self-harm'] as bool,
       selfHarmIntent: json['self-harm/intent'] as bool,
       selfHarmInstructions: json['self-harm/instructions'] as bool,
-      sexual: json['sexual'] as bool,
+      sexual: requireJsonBool(json['sexual'], 'ModerationCategories.sexual'),
       sexualMinors: json['sexual/minors'] as bool,
-      violence: json['violence'] as bool,
+      violence: requireJsonBool(
+        json['violence'],
+        'ModerationCategories.violence',
+      ),
       violenceGraphic: json['violence/graphic'] as bool,
     );
   }
@@ -495,6 +528,7 @@ class ModerationCategories {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'hate': hate,
     'hate/threatening': hateThreatening,
     'harassment': harassment,
@@ -553,8 +587,12 @@ class ModerationCategories {
 /// Moderation category confidence scores.
 @immutable
 class ModerationCategoryScores {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ModerationCategoryScores].
   const ModerationCategoryScores({
+    this.rawJson = const {},
     required this.hate,
     required this.hateThreatening,
     required this.harassment,
@@ -573,6 +611,7 @@ class ModerationCategoryScores {
   /// Creates a [ModerationCategoryScores] from JSON.
   factory ModerationCategoryScores.fromJson(Map<String, dynamic> json) {
     return ModerationCategoryScores(
+      rawJson: freezeJsonObject(json),
       hate: (json['hate'] as num).toDouble(),
       hateThreatening: (json['hate/threatening'] as num).toDouble(),
       harassment: (json['harassment'] as num).toDouble(),
@@ -634,6 +673,7 @@ class ModerationCategoryScores {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'hate': hate,
     'hate/threatening': hateThreatening,
     'harassment': harassment,
@@ -695,8 +735,12 @@ class ModerationCategoryScores {
 /// types (e.g., `['text']` or `['text', 'image']`) it was evaluated against.
 @immutable
 class ModerationCategoryAppliedInputTypes {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a [ModerationCategoryAppliedInputTypes].
   const ModerationCategoryAppliedInputTypes({
+    this.rawJson = const {},
     required this.hate,
     required this.hateThreatening,
     required this.harassment,
@@ -717,24 +761,26 @@ class ModerationCategoryAppliedInputTypes {
     Map<String, dynamic> json,
   ) {
     return ModerationCategoryAppliedInputTypes(
-      hate: (json['hate'] as List<dynamic>).cast<String>(),
-      hateThreatening: (json['hate/threatening'] as List<dynamic>)
-          .cast<String>(),
-      harassment: (json['harassment'] as List<dynamic>).cast<String>(),
-      harassmentThreatening: (json['harassment/threatening'] as List<dynamic>)
-          .cast<String>(),
-      illicit: (json['illicit'] as List<dynamic>).cast<String>(),
-      illicitViolent: (json['illicit/violent'] as List<dynamic>).cast<String>(),
-      selfHarm: (json['self-harm'] as List<dynamic>).cast<String>(),
-      selfHarmIntent: (json['self-harm/intent'] as List<dynamic>)
-          .cast<String>(),
-      selfHarmInstructions: (json['self-harm/instructions'] as List<dynamic>)
-          .cast<String>(),
-      sexual: (json['sexual'] as List<dynamic>).cast<String>(),
-      sexualMinors: (json['sexual/minors'] as List<dynamic>).cast<String>(),
-      violence: (json['violence'] as List<dynamic>).cast<String>(),
-      violenceGraphic: (json['violence/graphic'] as List<dynamic>)
-          .cast<String>(),
+      rawJson: freezeJsonObject(json),
+      hate: _strings(json['hate'], 'hate'),
+      hateThreatening: _strings(json['hate/threatening'], 'hate/threatening'),
+      harassment: _strings(json['harassment'], 'harassment'),
+      harassmentThreatening: _strings(
+        json['harassment/threatening'],
+        'harassment/threatening',
+      ),
+      illicit: _strings(json['illicit'], 'illicit'),
+      illicitViolent: _strings(json['illicit/violent'], 'illicit/violent'),
+      selfHarm: _strings(json['self-harm'], 'self-harm'),
+      selfHarmIntent: _strings(json['self-harm/intent'], 'self-harm/intent'),
+      selfHarmInstructions: _strings(
+        json['self-harm/instructions'],
+        'self-harm/instructions',
+      ),
+      sexual: _strings(json['sexual'], 'sexual'),
+      sexualMinors: _strings(json['sexual/minors'], 'sexual/minors'),
+      violence: _strings(json['violence'], 'violence'),
+      violenceGraphic: _strings(json['violence/graphic'], 'violence/graphic'),
     );
   }
 
@@ -779,6 +825,7 @@ class ModerationCategoryAppliedInputTypes {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'hate': hate,
     'hate/threatening': hateThreatening,
     'harassment': harassment,
@@ -841,4 +888,11 @@ bool _listEquals<T>(List<T> a, List<T> b) {
     if (a[i] != b[i]) return false;
   }
   return true;
+}
+
+List<String> _strings(Object? value, String key) {
+  if (value is! List) throw FormatException('Moderation.$key expected a list');
+  return List.unmodifiable(
+    value.map((e) => requireJsonString(e, 'Moderation.$key')),
+  );
 }

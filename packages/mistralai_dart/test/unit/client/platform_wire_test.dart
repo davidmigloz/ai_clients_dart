@@ -23,6 +23,7 @@ const Map<String, Object?> _account = {
 const Map<String, Object?> _webhook = {
   'id': 'source-1',
   'creator_id': 'creator-1',
+  'creator_type': 'user',
   'organization_id': 'org-1',
   'workspace_id': 'workspace-1',
   'owner_type': 'workspace',
@@ -48,6 +49,7 @@ const Map<String, Object?> _webhook = {
 const Map<String, Object?> _trigger = {
   'id': 'trigger-1',
   'creator_id': 'creator-1',
+  'creator_type': 'user',
   'workspace_id': 'workspace-1',
   'organization_id': 'org-1',
   'customer_id': 'customer-1',

@@ -1,3 +1,5 @@
+import '../common/copy_with_sentinel.dart';
+import '../common/json_helpers.dart';
 import 'agent_json_helpers.dart';
 
 /// Write options for an Agent memory or history store.
@@ -58,12 +60,27 @@ final class AgentStoreRequest extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {'name': ?name, 'metadata': ?metadata};
+
+  /// Copies this value, retaining fields that are omitted.
+  AgentStoreRequest copyWith({
+    Object? name = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+  }) => AgentStoreRequest(
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    metadata: identical(metadata, unsetCopyWithValue)
+        ? this.metadata
+        : copyMapValue<String>(metadata),
+  );
 }
 
 /// A memory or history store associated with a project.
 final class AgentStore extends AgentJsonModel {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Creates a detached store record.
   AgentStore({
+    this.rawJson = const {},
     required this.id,
     required this.createdAt,
     required this.name,
@@ -88,32 +105,62 @@ final class AgentStore extends AgentJsonModel {
       throw const FormatException('AgentStore.metadata is required');
     }
     return AgentStore(
+      rawJson: freezeJsonObject(json),
       id: requireAgentString(json['id'], 'AgentStore.id'),
       createdAt: requireAgentInt(json['created_at'], 'AgentStore.created_at'),
       name: _requiredNullableString(json, 'name', 'AgentStore'),
-      metadata: json['metadata'] == null
-          ? null
-          : requireAgentStringMap(json['metadata'], 'AgentStore.metadata'),
+      metadata: responseMetadata(json['metadata']),
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'created_at': createdAt,
     'name': name,
-    'metadata': metadata,
+    if (!rawJson.containsKey('metadata') || metadata != null)
+      'metadata': metadata,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  AgentStore copyWith({
+    String? id,
+    int? createdAt,
+    Object? name = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+  }) => AgentStore(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    name: identical(name, unsetCopyWithValue) ? this.name : name as String?,
+    metadata: identical(metadata, unsetCopyWithValue)
+        ? this.metadata
+        : copyMapValue<String>(metadata),
+    rawJson: freezeJsonObject({
+      for (final e in rawJson.entries)
+        if ((e.key != 'id' || id == null) &&
+            (e.key != 'created_at' || createdAt == null) &&
+            (e.key != 'name' || identical(name, unsetCopyWithValue)) &&
+            (e.key != 'metadata' || identical(metadata, unsetCopyWithValue)))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// One store or history-session page.
 final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
   /// Creates a detached cursor page.
   AgentStorePage({
+    this.rawJson = const {},
     required Iterable<T> data,
     required this.next,
     required this.hasMore,
-  }) : data = List.unmodifiable(data);
+  }) : data = List.unmodifiable(data) {
+    validateResponseCursor(next, 'AgentStorePage.next', more: hasMore);
+  }
+
+  /// Original response fields, including provider extensions.
+  final Map<String, dynamic> rawJson;
 
   /// Records in the page.
   final List<T> data;
@@ -131,19 +178,39 @@ final class AgentStorePage<T extends AgentJsonModel> extends AgentJsonModel {
   ) {
     requireAgentTag(json, 'object', 'page', 'AgentStorePage');
     return AgentStorePage<T>(
+      rawJson: freezeJsonObject(json),
       data: _readList(json['data'], 'AgentStorePage.data', read),
       next: _requiredNullableString(json, 'next', 'AgentStorePage'),
-      hasMore: requireAgentBool(json['has_more'], 'AgentStorePage.has_more'),
+      hasMore: responseHasMore(json, 'AgentStorePage', cursor: 'next'),
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': 'page',
     'data': data.map((record) => record.toJson()).toList(),
     'next': next,
     'has_more': hasMore,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  AgentStorePage<T> copyWith({
+    List<T>? data,
+    Object? next = unsetCopyWithValue,
+    bool? hasMore,
+  }) => AgentStorePage<T>(
+    data: data ?? this.data,
+    next: identical(next, unsetCopyWithValue) ? this.next : next as String?,
+    hasMore: hasMore ?? this.hasMore,
+    rawJson: freezeJsonObject({
+      for (final e in rawJson.entries)
+        if ((e.key != 'data' || data == null) &&
+            (e.key != 'next' || identical(next, unsetCopyWithValue)) &&
+            (e.key != 'has_more' || hasMore == null))
+          e.key: e.value,
+    }),
+  );
 }
 
 /// Result of deleting an Agent history store or memory note.
@@ -169,6 +236,10 @@ final class AgentStoreDeletion extends AgentJsonModel {
 
   @override
   Map<String, dynamic> toJson() => {'id': id, 'deleted': deleted};
+
+  /// Copies this value, retaining fields that are omitted.
+  AgentStoreDeletion copyWith({String? id, bool? deleted}) =>
+      AgentStoreDeletion(id: id ?? this.id, deleted: deleted ?? this.deleted);
 }
 
 /// The initial path and contents of a memory note.

@@ -11,6 +11,10 @@ metadata:
 
 # Build a response with openai_dart
 
+For mixed Chat tools, check `call.custom` before using `call.function`.
+Treat custom input as untrusted text. For Responses tool search replay,
+use a known execution mode. See [Chat tools](references/chat-completions.md).
+
 Use `client.responses` for new work. Keep existing Chat Completions code
 unless asked to migrate. Use [Chat Completions](references/chat-completions.md)
 for providers that only support that API. Check the installed version and use
@@ -22,6 +26,14 @@ uses `gpt-6.2-sol`. Confirm availability in the
 [current model guide](https://developers.openai.com/api/docs/guides/latest-model)
 and for the target account. A model change must preserve the endpoint,
 prompts and parameters. Discuss incompatible settings before changing them.
+
+For adapters that own their JSON mapping, use `responses.createRaw(body)`
+or `responses.createStreamRaw(body)`. Omit `stream` from the request map.
+Handle inline error events in the raw stream. A block without data is
+ignored. An explicitly empty data event throws `FormatException`.
+In typed responses, check
+`response.createdAt` and `message.id` for null. Inspect `response.rawJson`
+to distinguish omitted output from an empty list.
 
 ## Handle a complete turn
 
@@ -77,6 +89,32 @@ Future<List<String>> twoTurns(OpenAIClient client, String model) async {
 When a model requests work, follow the bounded loop in
 [Tool calling](references/tool-calling.md). It covers both stored turns and
 stateless replay. Never treat a call's arguments as authorization.
+
+## Continue a stored conversation
+
+Use `conversation: ConversationParam.id(id)` on `CreateResponseRequest` for a
+server-managed conversation. The object form is `ConversationParam.reference(id)`.
+Use `conversationParam` to count its input tokens. Omit `previousResponseId`
+when using either form. Check `response.conversation?.id` and `response.completedAt`.
+Inspect `rawJson` when a future tool, choice or text setting has no typed value.
+
+Use `serverUrl` or `tunnelId`. Connectors via `connectorId` are deprecated for
+models released after September 1, 2026. For a trusted remote MCP server use `McpTool.allowedToolsFilter` to restrict
+names or read-only hints. Use `approvalFilter` with `McpApprovalFilter` for
+per-tool policies or keep global approval enabled. Never treat server hints
+as permission. Use `ResponseToolChoice.mcp` to require an MCP call,
+`ResponseToolChoice.hosted` for hosted tools such as file search, and
+`ResponseToolChoice.webSearch` for web search. Allowed lists require an
+auto or required mode. Supply fresh credentials from the backend, review destinations
+before replay, and keep tool JSON, history and raw errors private.
+
+For typed Web Search history, check that `WebSearchCallItem.status` is
+present and known before replay. Partial calls remain readable. Preserve
+provider-specific actions and results only when the target supports them.
+
+Before replaying MCP tool lists, verify that each `input_schema` is an
+object and that any non-null `annotations` are objects. Typed replay
+omits unknown optional function call statuses.
 
 ## Stream previews, then commit a verified answer
 

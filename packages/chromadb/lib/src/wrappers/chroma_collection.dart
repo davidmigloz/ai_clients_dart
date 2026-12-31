@@ -172,6 +172,12 @@ class ChromaCollection {
   }
 
   /// Gets records from the collection.
+  ///
+  /// If [include] contains [Include.data], the data is loaded from the record
+  /// URIs with the [dataLoader]. Records without a URI get an empty string.
+  ///
+  /// Throws a [StateError] if data is requested without a [dataLoader] or
+  /// the loader fails to return exactly one value per non-null URI.
   Future<GetResponse> get({
     List<String>? ids,
     Map<String, dynamic>? where,
@@ -179,20 +185,35 @@ class ChromaCollection {
     int? limit,
     int? offset,
     List<Include> include = const [Include.documents, Include.metadatas],
-  }) {
-    return _records.getRecords(
+  }) async {
+    final requested = _prepareInclude(include);
+    final response = await _records.getRecords(
       ids: ids,
       where: where,
       whereDocument: whereDocument,
       limit: limit,
       offset: offset,
-      include: include,
+      include: requested,
+    );
+    if (!requested.contains(Include.data)) return response;
+
+    final uris = response.uris;
+    return response.copyWith(
+      data: uris == null ? null : await _loadData(uris),
+      uris: requested.contains(Include.uris) ? uris : null,
+      include: requested,
     );
   }
 
   /// Queries records by similarity.
   ///
   /// Provide ONE of: [queryEmbeddings], [queryTexts], [queryImages], or [queryUris].
+  ///
+  /// If [include] contains [Include.data], the data is loaded from the record
+  /// URIs with the [dataLoader]. Records without a URI get an empty string.
+  ///
+  /// Throws a [StateError] if data is requested without a [dataLoader] or
+  /// the loader fails to return exactly one value per non-null URI.
   Future<QueryResponse> query({
     List<List<double>>? queryEmbeddings,
     List<String>? queryTexts,
@@ -207,6 +228,7 @@ class ChromaCollection {
       Include.distances,
     ],
   }) async {
+    final requested = _prepareInclude(include);
     final embeddings = await _resolveQueryEmbeddings(
       queryEmbeddings: queryEmbeddings,
       queryTexts: queryTexts,
@@ -214,12 +236,20 @@ class ChromaCollection {
       queryUris: queryUris,
     );
 
-    return _records.query(
+    final response = await _records.query(
       queryEmbeddings: embeddings,
       nResults: nResults,
       where: where,
       whereDocument: whereDocument,
-      include: include,
+      include: requested,
+    );
+    if (!requested.contains(Include.data)) return response;
+
+    final uris = response.uris;
+    return response.copyWith(
+      data: uris == null ? null : await Future.wait(uris.map(_loadData)),
+      uris: requested.contains(Include.uris) ? uris : null,
+      include: requested,
     );
   }
 
@@ -271,11 +301,10 @@ class ChromaCollection {
   Future<IndexStatusResponse> indexingStatus() => _records.indexingStatus();
 
   /// Peeks at the first N records.
+  ///
+  /// Uses the same [include] options and data loading rules as [get].
   Future<GetResponse> peek({int limit = 10, List<Include>? include}) {
-    return _records.getRecords(
-      limit: limit,
-      include: include ?? Include.defaultGet,
-    );
+    return get(limit: limit, include: include ?? Include.defaultGet);
   }
 
   /// Updates this collection's name or metadata.
@@ -369,6 +398,33 @@ class ChromaCollection {
     if (uniqueIds.length != ids.length) {
       throw ArgumentError('ids must be unique');
     }
+  }
+
+  // Keep validation, the request and data loading consistent across awaits.
+  List<Include> _prepareInclude(List<Include> include) {
+    if (include.contains(Include.data) && dataLoader == null) {
+      throw StateError('dataLoader is required when including data');
+    }
+    return List.of(include);
+  }
+
+  /// Loads the data for [uris], keeping the result aligned with them.
+  Future<List<String>> _loadData(List<String?> uris) async {
+    final present = uris.nonNulls.toList();
+    final count = present.length;
+    final loaded = present.isEmpty
+        ? const <String>[]
+        : await dataLoader!.call(present);
+    if (loaded.length != count) {
+      throw StateError(
+        'dataLoader returned ${loaded.length} values for $count URIs',
+      );
+    }
+    var next = 0;
+    return [
+      for (final uri in uris)
+        if (uri == null) '' else loaded[next++],
+    ];
   }
 
   Future<List<List<double>>?> _resolveEmbeddings({

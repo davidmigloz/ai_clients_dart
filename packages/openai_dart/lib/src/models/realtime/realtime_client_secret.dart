@@ -182,6 +182,7 @@ class RealtimeTranscriptionClientSecretCreateRequest {
   /// Converts to JSON, injecting `'type': 'transcription'` on the embedded
   /// session if the caller didn't set it explicitly.
   Map<String, dynamic> toJson() {
+    session.audio?.input?.transcription?.validateLanguages();
     final sessionJson = session.toJson();
     if (session.type != null && session.type != 'transcription') {
       throw const FormatException('Expected a transcription session');

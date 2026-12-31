@@ -143,6 +143,7 @@ class OpenResponsesClient {
 
     // Build interceptor chain
     _interceptorChain = InterceptorChain(
+      timeout: config.timeout,
       interceptors: interceptors,
       httpClient: _httpClient,
       retryWrapper: retryWrapper,

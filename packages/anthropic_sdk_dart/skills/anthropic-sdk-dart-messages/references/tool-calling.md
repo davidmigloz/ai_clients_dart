@@ -151,3 +151,10 @@ execution. Enforce a durable operation key across requests and reconcile
 uncertain outcomes before retrying. Call IDs pair results within history.
 A repeated action can have a new ID. Bound calls per turn and total time
 as well as iterations.
+
+## Client-side memory
+
+For a completed call to the declared `MemoryTool()`, decode
+`MemoryCommand.fromJson(call.input)`. Do not parse a partial stream delta.
+Authorize each operation against isolated user storage and reject unknown
+commands. The decoder performs no file operations.

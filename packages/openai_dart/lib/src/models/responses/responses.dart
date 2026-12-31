@@ -90,6 +90,7 @@ export 'multi_agent/multi_agent.dart';
 export 'reasoning_input_transformation.dart';
 export 'response.dart';
 export 'response_compaction.dart';
+export 'response_conversation.dart';
 export 'response_error.dart';
 export 'response_input.dart';
 export 'response_tool_usage.dart';

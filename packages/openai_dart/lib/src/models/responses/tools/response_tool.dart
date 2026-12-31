@@ -55,6 +55,10 @@ final class VideoReadTool extends ResponseTool {
 
   @override
   int get hashCode => execution.hashCode;
+
+  /// Copies this value, retaining fields that are omitted.
+  VideoReadTool copyWith({VideoExecution? execution}) =>
+      VideoReadTool(execution: execution ?? this.execution);
 }
 
 /// Allows model-generated file changes using unified diffs.
@@ -117,6 +121,25 @@ final class ApplyPatchTool extends ResponseTool {
   @override
   int get hashCode =>
       Object.hash(listHash(allowedCallers), sendNullAllowedCallers);
+
+  /// Copies this value, retaining fields that are omitted.
+  ApplyPatchTool copyWith({
+    Object? allowedCallers = unsetCopyWithValue,
+    bool? sendNullAllowedCallers,
+  }) => ApplyPatchTool(
+    allowedCallers:
+        sendNullAllowedCallers == true &&
+            identical(allowedCallers, unsetCopyWithValue)
+        ? null
+        : identical(allowedCallers, unsetCopyWithValue)
+        ? this.allowedCallers
+        : copyListValue<CallableToolAllowedCaller>(allowedCallers),
+    sendNullAllowedCallers:
+        sendNullAllowedCallers ??
+        (identical(allowedCallers, unsetCopyWithValue)
+            ? this.sendNullAllowedCallers
+            : allowedCallers == null),
+  );
 }
 
 /// Hosted UTC clock tool used by persistent reasoning.
@@ -386,6 +409,12 @@ sealed class ResponseTool {
     String? tunnelId,
     List<String>? allowedTools,
     String? requireApproval,
+    String? authorization,
+    Map<String, String>? headers,
+    String? serverDescription,
+    McpToolFilter? allowedToolsFilter,
+    McpApprovalFilter? approvalFilter,
+    List<CallableToolAllowedCaller>? allowedCallers,
     bool? deferLoading,
   }) {
     if (serverUrl == null && connectorId == null && tunnelId == null) {
@@ -400,6 +429,12 @@ sealed class ResponseTool {
       tunnelId: tunnelId,
       allowedTools: allowedTools,
       requireApproval: requireApproval,
+      authorization: authorization,
+      headers: headers,
+      serverDescription: serverDescription,
+      allowedToolsFilter: allowedToolsFilter,
+      approvalFilter: approvalFilter,
+      allowedCallers: allowedCallers,
       deferLoading: deferLoading,
     );
   }
@@ -502,6 +537,11 @@ class FunctionTool extends ResponseTool implements NamespaceAllowedTool {
     if (outputSchema != null) 'output_schema': outputSchema,
     if (async != null) 'async': async,
   };
+
+  /// Top-level and replayed functions require both nullable schema keys.
+  /// Namespace members and received snapshots retain their own codecs.
+  @override
+  Map<String, dynamic> toRequestJson() => toToolSearchOutputJson();
 
   /// Creates a copy; pass null to clear an optional setting.
   ///
@@ -1088,7 +1128,7 @@ class FileSearchTool extends ResponseTool {
       vectorStoreIds: (json['vector_store_ids'] as List?)?.cast<String>(),
       maxNumResults: json['max_num_results'] as int?,
       rankingOptions: json['ranking_options'] != null
-          ? FileSearchRankingOptions.fromJson(
+          ? FileSearchRankingOptions._fromTool(
               json['ranking_options'] as Map<String, dynamic>,
             )
           : null,
@@ -1106,6 +1146,24 @@ class FileSearchTool extends ResponseTool {
     if (rankingOptions != null) 'ranking_options': rankingOptions!.toJson(),
     if (filters != null) 'filters': filters!.toJson(),
   };
+
+  @override
+  Map<String, dynamic> toRequestJson() {
+    final json = toJson();
+    // Consumers may implement the public ranking interface themselves.
+    // Validate the actual projection, including any preserved provider value.
+    final options = json['ranking_options'];
+    if (options is Map<String, dynamic> &&
+        options.containsKey('hybrid_search')) {
+      HybridSearchOptions.fromJson(
+        requireJsonObject(
+          options['hybrid_search'],
+          'FileSearchRankingOptions.hybrid_search',
+        ),
+      );
+    }
+    return json;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -1130,6 +1188,63 @@ class FileSearchTool extends ResponseTool {
       'FileSearchTool(vectorStoreIds: $vectorStoreIds, maxNumResults: $maxNumResults, rankingOptions: $rankingOptions, filters: $filters)';
 }
 
+/// Weights for reciprocal rank fusion in hybrid file search.
+@immutable
+class HybridSearchOptions {
+  /// Creates weights for the semantic and keyword rankings.
+  const HybridSearchOptions({
+    required this.embeddingWeight,
+    required this.textWeight,
+  });
+
+  /// Weight of the semantic embedding ranking.
+  final num embeddingWeight;
+
+  /// Weight of the keyword ranking.
+  final num textWeight;
+
+  /// Decodes both required numeric weights.
+  factory HybridSearchOptions.fromJson(Map<String, dynamic> json) {
+    final embedding = json['embedding_weight'];
+    final text = json['text_weight'];
+    if (embedding is! num ||
+        !embedding.isFinite ||
+        text is! num ||
+        !text.isFinite) {
+      throw const FormatException('Expected finite hybrid search weights');
+    }
+    return HybridSearchOptions(embeddingWeight: embedding, textWeight: text);
+  }
+
+  /// Converts to JSON.
+  Map<String, dynamic> toJson() {
+    if (!embeddingWeight.isFinite || !textWeight.isFinite) {
+      throw const FormatException('Expected finite hybrid search weights');
+    }
+    return {'embedding_weight': embeddingWeight, 'text_weight': textWeight};
+  }
+
+  /// Creates a copy with replaced weights.
+  HybridSearchOptions copyWith({num? embeddingWeight, num? textWeight}) =>
+      HybridSearchOptions(
+        embeddingWeight: embeddingWeight ?? this.embeddingWeight,
+        textWeight: textWeight ?? this.textWeight,
+      );
+
+  @override
+  String toString() =>
+      'HybridSearchOptions(embeddingWeight: $embeddingWeight, textWeight: $textWeight)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is HybridSearchOptions &&
+      embeddingWeight == other.embeddingWeight &&
+      textWeight == other.textWeight;
+
+  @override
+  int get hashCode => Object.hash(embeddingWeight, textWeight);
+}
+
 /// Ranking options for file search.
 @immutable
 class FileSearchRankingOptions {
@@ -1139,20 +1254,58 @@ class FileSearchRankingOptions {
   /// The score threshold for filtering results.
   final double? scoreThreshold;
 
+  /// Relative weights for semantic and keyword matches.
+  final HybridSearchOptions? hybridSearch;
+
   /// Creates a [FileSearchRankingOptions].
-  const FileSearchRankingOptions({this.ranker, this.scoreThreshold});
+  const FileSearchRankingOptions({
+    this.ranker,
+    this.scoreThreshold,
+    this.hybridSearch,
+  }) : _providerFields = const {};
+
+  final Map<String, dynamic> _providerFields;
+
+  FileSearchRankingOptions._provider(Map<String, dynamic> json)
+    : ranker = json['ranker'] as String?,
+      scoreThreshold = (json['score_threshold'] as num?)?.toDouble(),
+      hybridSearch = null,
+      _providerFields = freezeFiniteJsonObject({
+        'hybrid_search': json['hybrid_search'],
+      }, 'FileSearchRankingOptions');
+
+  // Returned tools may use this new optional key for incompatible data.
+  // Retain it for history, but never project it into a typed request.
+  factory FileSearchRankingOptions._fromTool(Map<String, dynamic> json) {
+    try {
+      return FileSearchRankingOptions.fromJson(json);
+    } on FormatException {
+      if (!json.containsKey('hybrid_search')) rethrow;
+      return FileSearchRankingOptions._provider(json);
+    }
+  }
 
   /// Creates a [FileSearchRankingOptions] from JSON.
   factory FileSearchRankingOptions.fromJson(Map<String, dynamic> json) {
     return FileSearchRankingOptions(
       ranker: json['ranker'] as String?,
+      hybridSearch: json.containsKey('hybrid_search')
+          ? HybridSearchOptions.fromJson(
+              requireJsonObject(
+                json['hybrid_search'],
+                'FileSearchRankingOptions.hybrid_search',
+              ),
+            )
+          : null,
       scoreThreshold: (json['score_threshold'] as num?)?.toDouble(),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ..._providerFields,
     if (ranker != null) 'ranker': ranker,
+    if (hybridSearch != null) 'hybrid_search': hybridSearch!.toJson(),
     if (scoreThreshold != null) 'score_threshold': scoreThreshold,
   };
 
@@ -1162,14 +1315,21 @@ class FileSearchRankingOptions {
       other is FileSearchRankingOptions &&
           runtimeType == other.runtimeType &&
           ranker == other.ranker &&
+          hybridSearch == other.hybridSearch &&
+          mapsDeepEqual(_providerFields, other._providerFields) &&
           scoreThreshold == other.scoreThreshold;
 
   @override
-  int get hashCode => Object.hash(ranker, scoreThreshold);
+  int get hashCode => Object.hash(
+    ranker,
+    scoreThreshold,
+    hybridSearch,
+    mapDeepHashCode(_providerFields),
+  );
 
   @override
   String toString() =>
-      'FileSearchRankingOptions(ranker: $ranker, scoreThreshold: $scoreThreshold)';
+      'FileSearchRankingOptions(ranker: $ranker, scoreThreshold: $scoreThreshold, hybridSearch: $hybridSearch)';
 }
 
 /// Code interpreter tool for executing code.
@@ -1223,7 +1383,7 @@ class CodeInterpreterTool extends ResponseTool {
 class ComputerUseTool extends ResponseTool {
   /// The environment to use.
   ///
-  /// Can be 'browser', 'mac', 'windows', or 'ubuntu'.
+  /// Can be 'browser', 'mac', 'windows', 'linux', or 'ubuntu'.
   final String environment;
 
   /// The width of the display in pixels.
@@ -1498,6 +1658,65 @@ class ImageGenerationTool extends ResponseTool {
   @override
   String toString() =>
       'ImageGenerationTool(action: $action, inputFidelity: $inputFidelity, background: $background, inputImageMask: $inputImageMask, model: $model, moderation: $moderation, outputCompression: $outputCompression, outputFormat: $outputFormat, partialImages: $partialImages, quality: $quality, size: $size)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ImageGenerationTool copyWith({
+    Object? action = unsetCopyWithValue,
+    Object? inputFidelity = unsetCopyWithValue,
+    Object? background = unsetCopyWithValue,
+    Object? inputImageMask = unsetCopyWithValue,
+    Object? model = unsetCopyWithValue,
+    Object? moderation = unsetCopyWithValue,
+    Object? outputCompression = unsetCopyWithValue,
+    Object? outputFormat = unsetCopyWithValue,
+    Object? complexity = unsetCopyWithValue,
+    Object? frameCount = unsetCopyWithValue,
+    Object? frameDurationMs = unsetCopyWithValue,
+    Object? svg = unsetCopyWithValue,
+    Object? partialImages = unsetCopyWithValue,
+    Object? quality = unsetCopyWithValue,
+    Object? size = unsetCopyWithValue,
+  }) => ImageGenerationTool(
+    action: identical(action, unsetCopyWithValue)
+        ? this.action
+        : action as String?,
+    inputFidelity: identical(inputFidelity, unsetCopyWithValue)
+        ? this.inputFidelity
+        : inputFidelity as ImageInputFidelity?,
+    background: identical(background, unsetCopyWithValue)
+        ? this.background
+        : background as String?,
+    inputImageMask: identical(inputImageMask, unsetCopyWithValue)
+        ? this.inputImageMask
+        : inputImageMask as ImageGenerationMask?,
+    model: identical(model, unsetCopyWithValue) ? this.model : model as String?,
+    moderation: identical(moderation, unsetCopyWithValue)
+        ? this.moderation
+        : moderation as ImageModerationLevel?,
+    outputCompression: identical(outputCompression, unsetCopyWithValue)
+        ? this.outputCompression
+        : outputCompression as int?,
+    outputFormat: identical(outputFormat, unsetCopyWithValue)
+        ? this.outputFormat
+        : outputFormat as String?,
+    complexity: identical(complexity, unsetCopyWithValue)
+        ? this.complexity
+        : complexity as ImageComplexity?,
+    frameCount: identical(frameCount, unsetCopyWithValue)
+        ? this.frameCount
+        : frameCount as int?,
+    frameDurationMs: identical(frameDurationMs, unsetCopyWithValue)
+        ? this.frameDurationMs
+        : frameDurationMs as int?,
+    svg: identical(svg, unsetCopyWithValue) ? this.svg : svg as SvgOptions?,
+    partialImages: identical(partialImages, unsetCopyWithValue)
+        ? this.partialImages
+        : partialImages as int?,
+    quality: identical(quality, unsetCopyWithValue)
+        ? this.quality
+        : quality as String?,
+    size: identical(size, unsetCopyWithValue) ? this.size : size as String?,
+  );
 }
 
 /// Mask reference for the Responses image-generation tool.
@@ -1564,6 +1783,8 @@ class McpTool extends ResponseTool {
   /// `connector_sharepoint`).
   ///
   /// One of [serverUrl], [connectorId], or [tunnelId] must be provided.
+  /// Deprecated for models released after September 1, 2026.
+  /// Use [serverUrl] for a remote server or [tunnelId] for a Secure MCP Tunnel.
   final String? connectorId;
 
   /// The Secure MCP Tunnel ID to use instead of a direct server URL.
@@ -1574,8 +1795,23 @@ class McpTool extends ResponseTool {
   /// List of allowed tools from this server.
   final List<String>? allowedTools;
 
-  /// Approval requirement for tool execution.
+  /// Global approval requirement, either `always` or `never`.
   final String? requireApproval;
+
+  /// An OAuth access token supplied by your application. Treat JSON as sensitive.
+  final String? authorization;
+
+  /// HTTP headers sent to the MCP server, separate from OpenAI headers.
+  final Map<String, String>? headers;
+
+  /// Description of the server for the model.
+  final String? serverDescription;
+
+  /// Filter alternative to [allowedTools].
+  final McpToolFilter? allowedToolsFilter;
+
+  /// Per-tool alternative to [requireApproval].
+  final McpApprovalFilter? approvalFilter;
 
   /// Whether to defer loading this tool until needed.
   final bool? deferLoading;
@@ -1586,6 +1822,8 @@ class McpTool extends ResponseTool {
   /// Creates an [McpTool].
   ///
   /// One of [serverUrl], [connectorId], or [tunnelId] must be provided.
+  /// Keep constructor collections immutable. Serialization takes a snapshot
+  /// of credentials and tool lists, including nested approval filters.
   const McpTool({
     required this.serverLabel,
     this.serverUrl,
@@ -1593,6 +1831,11 @@ class McpTool extends ResponseTool {
     this.tunnelId,
     this.allowedTools,
     this.requireApproval,
+    this.authorization,
+    this.headers,
+    this.serverDescription,
+    this.allowedToolsFilter,
+    this.approvalFilter,
     this.deferLoading,
     this.allowedCallers,
   }) : assert(
@@ -1606,41 +1849,182 @@ class McpTool extends ResponseTool {
   /// `tunnel_id` is present, since such a tool has no address and would
   /// re-serialize as an invalid request.
   factory McpTool.fromJson(Map<String, dynamic> json) {
-    final serverUrl = json['server_url'] as String?;
-    final connectorId = json['connector_id'] as String?;
-    final tunnelId = json['tunnel_id'] as String?;
+    requireJsonType(json, 'mcp', 'McpTool');
+    final serverUrl = optionalJsonString(
+      json,
+      'server_url',
+      'McpTool',
+      nullable: true,
+    );
+    final connectorId = optionalJsonString(
+      json,
+      'connector_id',
+      'McpTool',
+      nullable: true,
+    );
+    final tunnelId = optionalJsonString(
+      json,
+      'tunnel_id',
+      'McpTool',
+      nullable: true,
+    );
     if (serverUrl == null && connectorId == null && tunnelId == null) {
       throw const FormatException(
         'McpTool requires one of server_url, connector_id, or tunnel_id',
       );
     }
+    final allowed = json['allowed_tools'];
+    final approval = json['require_approval'];
+    if (approval is String && approval != 'always' && approval != 'never') {
+      throw const UnsupportedResponsesDiscriminator('McpTool.require_approval');
+    }
+    final headers = json['headers'];
+    final callers = _mcpStrings(
+      json['allowed_callers'],
+      'allowed_callers',
+    )?.map(CallableToolAllowedCaller.fromJson).toList(growable: false);
+    if (callers != null &&
+        (callers.isEmpty ||
+            callers.contains(CallableToolAllowedCaller.unknown))) {
+      throw const UnsupportedResponsesDiscriminator('McpTool.allowed_callers');
+    }
     return McpTool(
-      serverLabel: json['server_label'] as String,
+      serverLabel: requireJsonString(
+        json['server_label'],
+        'McpTool.server_label',
+      ),
       serverUrl: serverUrl,
       connectorId: connectorId,
       tunnelId: tunnelId,
-      allowedTools: (json['allowed_tools'] as List?)?.cast<String>(),
-      requireApproval: json['require_approval'] as String?,
-      deferLoading: json['defer_loading'] as bool?,
-      allowedCallers: (json['allowed_callers'] as List?)
-          ?.map((e) => CallableToolAllowedCaller.fromJson(e as String))
-          .toList(),
+      authorization: optionalJsonString(json, 'authorization', 'McpTool'),
+      serverDescription: optionalJsonString(
+        json,
+        'server_description',
+        'McpTool',
+      ),
+      headers: headers == null
+          ? null
+          : Map.unmodifiable({
+              for (final e in requireJsonObject(
+                headers,
+                'McpTool.headers',
+              ).entries)
+                e.key: requireJsonString(e.value, 'McpTool.headers value'),
+            }),
+      allowedTools: allowed is Map
+          ? null
+          : _mcpStrings(allowed, 'allowed_tools'),
+      allowedToolsFilter: allowed is Map
+          ? McpToolFilter.fromJson(
+              requireJsonObject(allowed, 'McpTool.allowed_tools'),
+            )
+          : null,
+      requireApproval: approval is String ? approval : null,
+      approvalFilter: approval == null || approval is String
+          ? null
+          : McpApprovalFilter.fromJson(
+              requireJsonObject(approval, 'McpTool.require_approval'),
+            ),
+      deferLoading: json['defer_loading'] == null
+          ? null
+          : optionalJsonBool(json, 'defer_loading', 'McpTool'),
+      allowedCallers: callers == null ? null : List.unmodifiable(callers),
     );
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'mcp',
-    'server_label': serverLabel,
-    if (serverUrl != null) 'server_url': serverUrl,
-    if (connectorId != null) 'connector_id': connectorId,
-    if (tunnelId != null) 'tunnel_id': tunnelId,
-    if (allowedTools != null) 'allowed_tools': allowedTools,
-    if (requireApproval != null) 'require_approval': requireApproval,
-    if (deferLoading != null) 'defer_loading': deferLoading,
-    if (allowedCallers != null)
-      'allowed_callers': allowedCallers!.map((e) => e.toJson()).toList(),
-  };
+  Map<String, dynamic> toJson() {
+    if (serverUrl == null && connectorId == null && tunnelId == null) {
+      throw ArgumentError('Provide an MCP server address');
+    }
+    if (requireApproval != null &&
+        requireApproval != 'always' &&
+        requireApproval != 'never') {
+      throw ArgumentError('Expected always or never for MCP approval');
+    }
+    if ((allowedTools != null && allowedToolsFilter != null) ||
+        (requireApproval != null && approvalFilter != null)) {
+      throw ArgumentError(
+        'Choose one form for each MCP selection and approval policy',
+      );
+    }
+    if (allowedCallers != null &&
+        (allowedCallers!.isEmpty ||
+            allowedCallers!.contains(CallableToolAllowedCaller.unknown))) {
+      throw ArgumentError('Invalid MCP callers');
+    }
+    return {
+      'type': 'mcp',
+      'server_label': serverLabel,
+      'server_url': ?serverUrl,
+      'connector_id': ?connectorId,
+      'tunnel_id': ?tunnelId,
+      'authorization': ?authorization,
+      'headers': ?(headers == null ? null : Map<String, String>.of(headers!)),
+      'server_description': ?serverDescription,
+      'allowed_tools':
+          ?(allowedTools?.toList() ?? allowedToolsFilter?.toJson()),
+      'require_approval': ?(requireApproval ?? approvalFilter?.toJson()),
+      'defer_loading': ?deferLoading,
+      if (allowedCallers != null)
+        'allowed_callers': allowedCallers!.map((e) => e.toJson()).toList(),
+    };
+  }
+
+  /// Copies the tool. Clear the old form when switching policy shapes.
+  McpTool copyWith({
+    String? serverLabel,
+    Object? serverUrl = unsetCopyWithValue,
+    Object? connectorId = unsetCopyWithValue,
+    Object? tunnelId = unsetCopyWithValue,
+    Object? allowedTools = unsetCopyWithValue,
+    Object? requireApproval = unsetCopyWithValue,
+    Object? deferLoading = unsetCopyWithValue,
+    Object? allowedCallers = unsetCopyWithValue,
+    Object? authorization = unsetCopyWithValue,
+    Object? headers = unsetCopyWithValue,
+    Object? serverDescription = unsetCopyWithValue,
+    Object? allowedToolsFilter = unsetCopyWithValue,
+    Object? approvalFilter = unsetCopyWithValue,
+  }) => McpTool(
+    serverLabel: serverLabel ?? this.serverLabel,
+    serverUrl: identical(serverUrl, unsetCopyWithValue)
+        ? this.serverUrl
+        : serverUrl as String?,
+    connectorId: identical(connectorId, unsetCopyWithValue)
+        ? this.connectorId
+        : connectorId as String?,
+    tunnelId: identical(tunnelId, unsetCopyWithValue)
+        ? this.tunnelId
+        : tunnelId as String?,
+    allowedTools: identical(allowedTools, unsetCopyWithValue)
+        ? this.allowedTools
+        : allowedTools as List<String>?,
+    requireApproval: identical(requireApproval, unsetCopyWithValue)
+        ? this.requireApproval
+        : requireApproval as String?,
+    deferLoading: identical(deferLoading, unsetCopyWithValue)
+        ? this.deferLoading
+        : deferLoading as bool?,
+    allowedCallers: identical(allowedCallers, unsetCopyWithValue)
+        ? this.allowedCallers
+        : allowedCallers as List<CallableToolAllowedCaller>?,
+    authorization: identical(authorization, unsetCopyWithValue)
+        ? this.authorization
+        : authorization as String?,
+    headers: identical(headers, unsetCopyWithValue)
+        ? this.headers
+        : headers as Map<String, String>?,
+    serverDescription: identical(serverDescription, unsetCopyWithValue)
+        ? this.serverDescription
+        : serverDescription as String?,
+    allowedToolsFilter: identical(allowedToolsFilter, unsetCopyWithValue)
+        ? this.allowedToolsFilter
+        : allowedToolsFilter as McpToolFilter?,
+    approvalFilter: identical(approvalFilter, unsetCopyWithValue)
+        ? this.approvalFilter
+        : approvalFilter as McpApprovalFilter?,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -1651,6 +2035,11 @@ class McpTool extends ResponseTool {
           serverUrl == other.serverUrl &&
           connectorId == other.connectorId &&
           tunnelId == other.tunnelId &&
+          authorization == other.authorization &&
+          mapsEqual(headers, other.headers) &&
+          serverDescription == other.serverDescription &&
+          allowedToolsFilter == other.allowedToolsFilter &&
+          approvalFilter == other.approvalFilter &&
           listsEqual(allowedTools, other.allowedTools) &&
           requireApproval == other.requireApproval &&
           deferLoading == other.deferLoading &&
@@ -1662,15 +2051,132 @@ class McpTool extends ResponseTool {
     serverUrl,
     connectorId,
     tunnelId,
-    allowedTools != null ? Object.hashAll(allowedTools!) : null,
+    authorization,
+    mapHash(headers),
+    serverDescription,
+    allowedToolsFilter,
+    approvalFilter,
+    listHash(allowedTools),
     requireApproval,
     deferLoading,
     listHash(allowedCallers),
   );
 
   @override
-  String toString() =>
-      'McpTool(serverLabel: $serverLabel, serverUrl: $serverUrl, connectorId: $connectorId, tunnelId: $tunnelId, allowedTools: $allowedTools, requireApproval: $requireApproval, deferLoading: $deferLoading, allowedCallers: $allowedCallers)';
+  String toString() => 'McpTool([REDACTED])';
+}
+
+List<String>? _mcpStrings(Object? value, String field) {
+  if (value == null) return null;
+  if (value is! List) throw FormatException('McpTool.$field: expected a list');
+  return List.unmodifiable(
+    value.map((item) => requireJsonString(item, 'McpTool.$field item')),
+  );
+}
+
+/// Matches tools by name and the server's read-only annotation.
+@immutable
+final class McpToolFilter {
+  /// Creates a filter. A read-only annotation is a hint from the server.
+  const McpToolFilter({this.readOnly, this.toolNames});
+
+  /// Matches tools by their read-only hint.
+  final bool? readOnly;
+
+  /// Names to match.
+  final List<String>? toolNames;
+
+  /// Rejects unrecognized predicates to avoid broadening a filter.
+  factory McpToolFilter.fromJson(Map<String, dynamic> json) {
+    if (json.keys.any((key) => key != 'read_only' && key != 'tool_names') ||
+        (json.containsKey('tool_names') && json['tool_names'] == null)) {
+      throw const UnsupportedResponsesDiscriminator('McpToolFilter');
+    }
+    return McpToolFilter(
+      readOnly: optionalJsonBool(json, 'read_only', 'McpToolFilter'),
+      toolNames: _mcpStrings(json['tool_names'], 'tool_names'),
+    );
+  }
+
+  /// Writes only supplied predicates.
+  Map<String, dynamic> toJson() => {
+    'read_only': ?readOnly,
+    'tool_names': ?toolNames?.toList(),
+  };
+
+  /// Copies this filter with optional replacements.
+  McpToolFilter copyWith({
+    Object? readOnly = unsetCopyWithValue,
+    Object? toolNames = unsetCopyWithValue,
+  }) => McpToolFilter(
+    readOnly: identical(readOnly, unsetCopyWithValue)
+        ? this.readOnly
+        : readOnly as bool?,
+    toolNames: identical(toolNames, unsetCopyWithValue)
+        ? this.toolNames
+        : toolNames as List<String>?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is McpToolFilter &&
+      readOnly == other.readOnly &&
+      listsEqual(toolNames, other.toolNames);
+  @override
+  int get hashCode => Object.hash(readOnly, listHash(toolNames));
+}
+
+/// Per-tool approval policies for a remote MCP server.
+@immutable
+final class McpApprovalFilter {
+  /// Creates an approval policy. Use [never] only for trusted operations.
+  const McpApprovalFilter({this.always, this.never});
+
+  /// Calls requiring approval.
+  final McpToolFilter? always;
+
+  /// Calls that may run without approval.
+  final McpToolFilter? never;
+
+  /// Parses the two possible policy branches.
+  factory McpApprovalFilter.fromJson(Map<String, dynamic> json) {
+    if (json.keys.any((key) => key != 'always' && key != 'never')) {
+      throw const UnsupportedResponsesDiscriminator('McpApprovalFilter');
+    }
+    McpToolFilter? read(String key) => json.containsKey(key)
+        ? McpToolFilter.fromJson(
+            requireJsonObject(json[key], 'McpApprovalFilter.$key'),
+          )
+        : null;
+    return McpApprovalFilter(always: read('always'), never: read('never'));
+  }
+
+  /// Serializes the supplied branches.
+  Map<String, dynamic> toJson() => {
+    'always': ?always?.toJson(),
+    'never': ?never?.toJson(),
+  };
+
+  /// Copies this policy with optional replacements.
+  McpApprovalFilter copyWith({
+    Object? always = unsetCopyWithValue,
+    Object? never = unsetCopyWithValue,
+  }) => McpApprovalFilter(
+    always: identical(always, unsetCopyWithValue)
+        ? this.always
+        : always as McpToolFilter?,
+    never: identical(never, unsetCopyWithValue)
+        ? this.never
+        : never as McpToolFilter?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is McpApprovalFilter &&
+      always == other.always &&
+      never == other.never;
+  @override
+  int get hashCode => Object.hash(always, never);
 }
 
 /// Shell tool for command execution in a hosted or local environment.
@@ -1909,6 +2415,14 @@ class ToolSearchTool extends ResponseTool {
       ),
       parameters: _optionalToolDefinitionObject(json, 'parameters', context),
     );
+  }
+
+  @override
+  Map<String, dynamic> toRequestJson() {
+    if (execution == ToolSearchExecutionType.unknown) {
+      throw const FormatException('Unknown tool search execution mode');
+    }
+    return toJson();
   }
 
   @override

@@ -29,10 +29,22 @@ class DiagnosticsParam {
   final String? previousMessageId;
 
   /// Creates a [DiagnosticsParam].
-  const DiagnosticsParam({this.previousMessageId});
+  const DiagnosticsParam({this.previousMessageId}) : firstTurn = false;
+
+  /// Requests cache diagnostics without an earlier message to compare.
+  const DiagnosticsParam.firstTurn()
+    : previousMessageId = null,
+      firstTurn = true;
+
+  /// Whether to send an explicit null previous message identifier.
+  final bool firstTurn;
 
   /// Creates a [DiagnosticsParam] from JSON.
   factory DiagnosticsParam.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('previous_message_id') &&
+        json['previous_message_id'] == null) {
+      return const DiagnosticsParam.firstTurn();
+    }
     return DiagnosticsParam(
       previousMessageId: json['previous_message_id'] as String?,
     );
@@ -40,16 +52,14 @@ class DiagnosticsParam {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    if (previousMessageId != null) 'previous_message_id': previousMessageId,
+    if (previousMessageId != null || firstTurn)
+      'previous_message_id': previousMessageId,
   };
 
   /// Creates a copy with replaced values.
   DiagnosticsParam copyWith({Object? previousMessageId = unsetCopyWithValue}) {
-    return DiagnosticsParam(
-      previousMessageId: previousMessageId == unsetCopyWithValue
-          ? this.previousMessageId
-          : previousMessageId as String?,
-    );
+    if (previousMessageId == unsetCopyWithValue) return this;
+    return DiagnosticsParam(previousMessageId: previousMessageId as String?);
   }
 
   @override
@@ -57,12 +67,13 @@ class DiagnosticsParam {
       identical(this, other) ||
       other is DiagnosticsParam &&
           runtimeType == other.runtimeType &&
+          firstTurn == other.firstTurn &&
           previousMessageId == other.previousMessageId;
 
   @override
-  int get hashCode => previousMessageId.hashCode;
+  int get hashCode => Object.hash(firstTurn, previousMessageId);
 
   @override
   String toString() =>
-      'DiagnosticsParam(previousMessageId: $previousMessageId)';
+      'DiagnosticsParam(firstTurn: $firstTurn, previousMessageId: $previousMessageId)';
 }

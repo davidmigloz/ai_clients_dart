@@ -258,6 +258,37 @@ data: {"type":"message_start"}''';
       expect(events[0]['type'], 'message_start');
     });
 
+    test('only a complete unnamed marker ends a compatible stream', () async {
+      const input =
+          'data: [DONE]\ndata: suffix\n\n'
+          'data: {bad}\ndata: [DONE]\n\n'
+          'data: {"type":"before"}\n\n'
+          'data: [DONE]\n\n'
+          'data: {"type":"after"}\n\n';
+      final events = await parser
+          .parse(Stream.value(utf8.encode(input)))
+          .toList();
+      expect(events, [
+        {'type': 'before'},
+      ]);
+    });
+
+    test(
+      'keep field whitespace and clear the event at each blank line',
+      () async {
+        const input =
+            'event:  future \rdata: {"type":"first"}\r\r'
+            'data: {"type":"second"}';
+        final events = await parser
+            .parse(Stream.value(utf8.encode(input)))
+            .toList();
+        expect(events, [
+          {'type': 'first', '_event': ' future '},
+          {'type': 'second'},
+        ]);
+      },
+    );
+
     test('event type does not leak across events without data', () async {
       // event: error with no data, followed by a normal event
       const input =

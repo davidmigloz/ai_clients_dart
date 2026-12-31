@@ -30,11 +30,14 @@ import '../resources/realtime/realtime_resource.dart';
 import '../resources/responses_resource.dart';
 import '../resources/service_accounts/service_accounts_resource.dart';
 import '../resources/skills/skills_resource.dart';
+import '../resources/studio_sessions_resource.dart';
 import '../resources/triggers/triggers_resource.dart';
 import '../resources/users/users_resource.dart';
 import '../resources/watermarking_resource.dart';
+import '../resources/web_filters_resource.dart';
 import '../resources/webhooks/webhooks_resource.dart';
 import '../resources/workflows/workflows_resource.dart';
+import '../resources/workspace_secrets_resource.dart';
 import 'config.dart';
 import 'interceptor_chain.dart';
 import 'request_builder.dart';
@@ -203,6 +206,15 @@ class MistralClient {
   /// Inbound webhook sources for platform triggers (beta).
   late final WebhooksResource webhooks;
 
+  /// Organization web search domain filters.
+  late final WebFiltersResource webFilters;
+
+  /// Deployed Studio agent sessions and turn history.
+  late final StudioSessionsResource studioSessions;
+
+  /// Workspace secrets for managed deployments.
+  late final WorkspaceSecretsResource workspaceSecrets;
+
   /// Operations on the current workspace API key.
   late final ApiKeysResource apiKeys;
 
@@ -272,6 +284,7 @@ class MistralClient {
     // Interceptor order is Auth → Logging → Error
     // Retry wraps the transport layer, not in the interceptor chain
     _interceptorChain = InterceptorChain(
+      timeout: this.config.timeout,
       httpClient: _httpClient,
       interceptors: interceptors,
       retryWrapper: RetryWrapper(config: this.config),
@@ -440,6 +453,30 @@ class MistralClient {
     );
 
     skills = SkillsResource(
+      config: this.config,
+      httpClient: _httpClient,
+      interceptorChain: _interceptorChain,
+      requestBuilder: _requestBuilder,
+      ensureNotClosed: _ensureNotClosed,
+    );
+
+    webFilters = WebFiltersResource(
+      config: this.config,
+      httpClient: _httpClient,
+      interceptorChain: _interceptorChain,
+      requestBuilder: _requestBuilder,
+      ensureNotClosed: _ensureNotClosed,
+    );
+
+    studioSessions = StudioSessionsResource(
+      config: this.config,
+      httpClient: _httpClient,
+      interceptorChain: _interceptorChain,
+      requestBuilder: _requestBuilder,
+      ensureNotClosed: _ensureNotClosed,
+    );
+
+    workspaceSecrets = WorkspaceSecretsResource(
       config: this.config,
       httpClient: _httpClient,
       interceptorChain: _interceptorChain,

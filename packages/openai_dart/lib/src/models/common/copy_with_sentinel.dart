@@ -36,3 +36,22 @@ const Object unsetCopyWithValue = _UnsetCopyWithSentinel();
 class _UnsetCopyWithSentinel {
   const _UnsetCopyWithSentinel();
 }
+
+/// Takes a detached, checked snapshot even for an untyped collection literal.
+List<T>? copyListValue<T>(Object? value) {
+  if (value == null) return null;
+  if (value is! Iterable || value.any((Object? item) => item is! T)) {
+    throw ArgumentError('Expected an iterable of $T values');
+  }
+  return List<T>.unmodifiable(value.cast<T>());
+}
+
+/// Copies a string-keyed map, checking every entry before it can escape.
+Map<String, T>? copyMapValue<T>(Object? value) {
+  if (value == null) return null;
+  if (value is! Map ||
+      value.entries.any((e) => e.key is! String || e.value is! T)) {
+    throw ArgumentError('Expected a string-keyed map of $T values');
+  }
+  return Map<String, T>.unmodifiable(value.cast<String, T>());
+}

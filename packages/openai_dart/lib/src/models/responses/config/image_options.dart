@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../common/copy_with_sentinel.dart';
 import '../../common/json_helpers.dart';
 
 /// Selects the image context optimization policy for a Responses request.
@@ -85,13 +86,38 @@ class ImageOptions {
 
   @override
   int get hashCode => contextCompression.hashCode;
+
+  /// Copies this value, retaining fields that are omitted.
+  ImageOptions copyWith({Object? contextCompression = unsetCopyWithValue}) =>
+      ImageOptions(
+        contextCompression: identical(contextCompression, unsetCopyWithValue)
+            ? this.contextCompression
+            : contextCompression as ImageContextCompression?,
+      );
 }
 
 /// Image options resolved by the service for a Response or compaction.
 @immutable
 class ResolvedImageOptions {
   /// Creates resolved image context options.
-  const ResolvedImageOptions({required this.contextCompression});
+  const ResolvedImageOptions({
+    required this.contextCompression,
+    this.additionalProperties = const {},
+  });
+
+  /// Unmodeled fields retained with an effective policy.
+  final Map<String, dynamic> additionalProperties;
+
+  /// Reads optional response metadata. Incompatible values remain on the
+  /// enclosing response's immutable wire snapshot.
+  static ResolvedImageOptions? tryParse(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    try {
+      return ResolvedImageOptions.fromJson(value);
+    } on FormatException {
+      return null;
+    }
+  }
 
   /// The effective compression policy.
   final ResolvedImageContextCompression contextCompression;
@@ -99,6 +125,9 @@ class ResolvedImageOptions {
   /// Parses resolved image context options.
   factory ResolvedImageOptions.fromJson(Map<String, dynamic> json) =>
       ResolvedImageOptions(
+        additionalProperties: freezeJsonObject(
+          {...json}..remove('context_compression'),
+        ),
         contextCompression: ResolvedImageContextCompression.fromJson(
           requireJsonString(
             json['context_compression'],
@@ -109,6 +138,7 @@ class ResolvedImageOptions {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'context_compression': contextCompression.toJson(),
   };
 
@@ -120,4 +150,12 @@ class ResolvedImageOptions {
 
   @override
   int get hashCode => contextCompression.hashCode;
+
+  /// Copies this value, retaining fields that are omitted.
+  ResolvedImageOptions copyWith({
+    ResolvedImageContextCompression? contextCompression,
+  }) => ResolvedImageOptions(
+    contextCompression: contextCompression ?? this.contextCompression,
+    additionalProperties: freezeJsonObject(additionalProperties),
+  );
 }

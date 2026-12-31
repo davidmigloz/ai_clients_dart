@@ -8,6 +8,7 @@ import 'package:web_socket/web_socket.dart';
 import '../errors/exceptions.dart';
 import '../models/common/copy_with_sentinel.dart';
 import '../models/common/equality_helpers.dart';
+import '../models/common/json_helpers.dart';
 import '../models/responses/config/experimental_reasoning.dart'
     show validatePersistentReasoning;
 import '../models/responses/content/input_content.dart'
@@ -15,6 +16,7 @@ import '../models/responses/content/input_content.dart'
 import '../models/responses/responses.dart';
 import '../utils/file_segment.dart';
 import '../utils/private_beta_headers.dart';
+import '../utils/responses_privacy.dart';
 import 'base_resource.dart';
 import 'input_tokens_resource.dart';
 import 'responses/responses_connection.dart';
@@ -387,8 +389,37 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) async {
+    return Response.fromJson(
+      await _postResponse(
+        () => _createBody(request, extraBody),
+        beta: beta,
+        abortTrigger: abortTrigger,
+      ),
+    );
+  }
+
+  /// Posts a JSON object and returns the decoded response without constructing
+  /// a [Response]. Useful when a compatible provider has its own schema.
+  ///
+  /// Pass the entire request in [body], omitting the reserved `stream` key.
+  /// Uses the same authentication, retry policy and timeout as [create].
+  Future<Map<String, dynamic>> createRaw(
+    Map<String, Object?> body, {
+    bool beta = false,
+    Future<void>? abortTrigger,
+  }) => _postResponse(
+    () => _rawBody(body),
+    beta: beta,
+    abortTrigger: abortTrigger,
+  );
+
+  Future<Map<String, dynamic>> _postResponse(
+    Map<String, dynamic> Function() buildBody, {
+    required bool beta,
+    required Future<void>? abortTrigger,
+  }) async {
     ensureNotClosed?.call();
-    final body = _createBody(request, extraBody);
+    final body = buildBody();
     _validateBackgroundWindow(body);
     final url = requestBuilder.buildUrl(
       _endpoint,
@@ -402,9 +433,10 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return decodeResponsesBody(response, forceUtf8: true);
   }
 
   /// Compacts response conversation state.
@@ -439,11 +471,10 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return ResponseCompaction.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ResponseCompaction.fromJson(decodeResponsesBody(response));
   }
 
   /// Creates a streaming response.
@@ -492,7 +523,38 @@ class ResponsesResource extends ResourceBase with StreamingResource {
     Map<String, Object?>? extraBody,
     Future<void>? abortTrigger,
   }) {
-    final requestBody = _createBody(request, extraBody)..['stream'] = true;
+    return _streamResponse(
+      _createBody(request, extraBody),
+      beta: beta,
+      abortTrigger: abortTrigger,
+      strictJson: false,
+    ).map(ResponseStreamEvent.fromJson);
+  }
+
+  /// Streams the original JSON objects from SSE data, including error events.
+  ///
+  /// Pass the full request in [body] without `stream`. The SDK sets it to true.
+  /// HTTP errors throw [ApiException]. Invalid event JSON ends the stream with
+  /// a [FormatException]. The request timeout covers startup and idle gaps
+  /// between response bytes, including the wait for the first chunk.
+  Stream<Map<String, dynamic>> createStreamRaw(
+    Map<String, Object?> body, {
+    bool beta = false,
+    Future<void>? abortTrigger,
+  }) => _streamResponse(
+    _rawBody(body),
+    beta: beta,
+    abortTrigger: abortTrigger,
+    strictJson: true,
+  );
+
+  Stream<Map<String, dynamic>> _streamResponse(
+    Map<String, dynamic> requestBody, {
+    required bool beta,
+    required Future<void>? abortTrigger,
+    required bool strictJson,
+  }) {
+    requestBody['stream'] = true;
     _validateBackgroundWindow(requestBody);
 
     return streamSseEvents(
@@ -502,7 +564,16 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       additionalHeaders: beta ? {'OpenAI-Beta': _multiAgentBetaFeature} : null,
       abortTrigger: abortTrigger,
       includeEventType: false,
-    ).map(ResponseStreamEvent.fromJson);
+      strictJson: strictJson,
+    );
+  }
+
+  Map<String, dynamic> _rawBody(Map<String, Object?> body) {
+    if (body.containsKey('stream')) {
+      throw ArgumentError('The stream key is reserved for the SDK.');
+    }
+    final snapshot = freezeFiniteJsonObject(body, 'Responses request');
+    return _validateCreateBody({...snapshot});
   }
 
   Map<String, dynamic> _createBody(
@@ -513,6 +584,13 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       throw ArgumentError('extraBody cannot contain the stream key.');
     }
     final body = {...request.toJson(), ...?extraBody};
+    if (body['conversation'] != null && body['previous_response_id'] != null) {
+      throw ArgumentError('Choose conversation or previous_response_id');
+    }
+    return _validateCreateBody(body);
+  }
+
+  Map<String, dynamic> _validateCreateBody(Map<String, dynamic> body) {
     validatePersistentReasoning(body['reasoning']);
     validateResponsesMediaInput(body['input'], allowToolAudio: true);
     return body;
@@ -619,7 +697,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return Response.fromJson(decodeResponsesBody(response));
   }
 
   /// Reads a stored Responses event stream. Start the original response with
@@ -710,9 +788,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return ResponseList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return ResponseList.fromJson(decodeResponsesBody(response));
   }
 
   /// Deletes a response.
@@ -753,9 +829,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return DeleteResponseResult.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return DeleteResponseResult.fromJson(decodeResponsesBody(response));
   }
 
   /// Cancels a background response.
@@ -811,7 +885,7 @@ class ResponsesResource extends ResourceBase with StreamingResource {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return Response.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return Response.fromJson(decodeResponsesBody(response));
   }
 }
 
@@ -888,15 +962,16 @@ class ResponseInputItemsResource extends ResourceBase {
       httpRequest,
       abortTrigger: abortTrigger,
     );
-    return InputItemList.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return InputItemList.fromJson(decodeResponsesBody(response));
   }
 }
 
 /// A list of input items with pagination.
 @immutable
 class InputItemList {
+  /// Provider extensions and explicit null cursor fields.
+  final Map<String, dynamic> additionalProperties;
+
   /// The list of input items.
   final List<Item> data;
 
@@ -914,6 +989,7 @@ class InputItemList {
 
   /// Creates an [InputItemList].
   const InputItemList({
+    this.additionalProperties = const {},
     required this.data,
     required this.object,
     required this.hasMore,
@@ -924,23 +1000,46 @@ class InputItemList {
   /// Creates an [InputItemList] from JSON.
   factory InputItemList.fromJson(Map<String, dynamic> json) {
     return InputItemList(
-      data: (json['data'] as List)
-          .map((e) => Item.fromResourceJson(e as Map<String, dynamic>))
-          .toList(),
-      object: json['object'] as String,
-      hasMore: json['has_more'] as bool,
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
+      additionalProperties: freezeJsonObject(
+        Map.of(json)
+          ..remove('data')
+          ..remove('object')
+          ..remove('has_more')
+          ..removeWhere(
+            (key, value) =>
+                value != null && (key == 'first_id' || key == 'last_id'),
+          ),
+      ),
+      data: responseRows(
+        json['data'],
+        'InputItemList.data',
+        Item.fromResourceJson,
+      ),
+      object: responseObject(json, 'list', 'InputItemList'),
+      hasMore: responseHasMore(json, 'InputItemList'),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'InputItemList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'InputItemList',
+        nullable: true,
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'data': data.map((e) => e.toJson()).toList(),
     'object': object,
     'has_more': hasMore,
-    if (firstId != null) 'first_id': firstId,
-    if (lastId != null) 'last_id': lastId,
+    'first_id': ?firstId,
+    'last_id': ?lastId,
   };
 
   /// Copies every field; explicit null clears an optional pagination ID.
@@ -953,6 +1052,13 @@ class InputItemList {
     Object? firstId = unsetCopyWithValue,
     Object? lastId = unsetCopyWithValue,
   }) => InputItemList(
+    additionalProperties: freezeJsonObject(
+      Map.of(additionalProperties)..removeWhere(
+        (key, _) =>
+            key == 'first_id' && firstId != unsetCopyWithValue ||
+            key == 'last_id' && lastId != unsetCopyWithValue,
+      ),
+    ),
     data: data ?? this.data,
     object: object ?? this.object,
     hasMore: hasMore ?? this.hasMore,

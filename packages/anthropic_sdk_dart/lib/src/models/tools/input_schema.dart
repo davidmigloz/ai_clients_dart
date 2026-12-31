@@ -52,14 +52,16 @@ class InputSchema {
   factory InputSchema.fromJson(Map<String, dynamic> json) {
     const knownKeys = {'type', 'properties', 'required'};
     final extraEntries = {
-      for (final entry in json.entries)
-        if (!knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in json.keys)
+        if (!knownKeys.contains(key)) key: json[key],
     };
     return InputSchema(
       type: json['type'] as String? ?? 'object',
-      properties: json['properties'] as Map<String, dynamic>?,
-      required: (json['required'] as List?)?.cast<String>(),
-      extra: extraEntries.isEmpty ? null : extraEntries,
+      properties: json['properties'] == null
+          ? null
+          : copyJsonObject(json['properties']),
+      required: (json['required'] as List?)?.cast<String>().toList(),
+      extra: extraEntries.isEmpty ? null : copyJsonObject(extraEntries),
     );
   }
 
@@ -68,7 +70,8 @@ class InputSchema {
   /// [extra] is spread first; known keys are written after, so typed fields
   /// always take precedence on key collision.
   Map<String, dynamic> toJson() => {
-    ...?extra,
+    if (extra != null)
+      for (final key in extra!.keys) key: extra![key],
     'type': type,
     if (properties != null) 'properties': properties,
     if (required != null) 'required': required,
@@ -115,7 +118,7 @@ class InputSchema {
 
   @override
   String toString() =>
-      'InputSchema(type: $type, properties: $properties, '
-      'required: $required, '
+      'InputSchema(type: $type, properties: ${properties?.length}, '
+      'required: ${required?.length}, '
       'extra: ${extra != null ? '${extra!.length} entries' : null})';
 }

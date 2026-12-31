@@ -69,6 +69,45 @@
         "title": "AcceptedDocumentResponse",
         "type": "object"
       },
+      "ActiveRecordProgress": {
+        "description": "Per-record live generation counters reported on heartbeats while a record is in flight.",
+        "properties": {
+          "completed_generations": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Completed Generations",
+            "type": "integer"
+          },
+          "failed_generations": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Failed Generations",
+            "type": "integer"
+          },
+          "input_record_id": {
+            "format": "uuid",
+            "title": "Input Record Id",
+            "type": "string"
+          },
+          "running_generations": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Running Generations",
+            "type": "integer"
+          },
+          "total_generations": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Total Generations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_record_id"
+        ],
+        "title": "ActiveRecordProgress",
+        "type": "object"
+      },
       "ActivityTaskCompletedAttributesResponse": {
         "description": "Attributes for activity task completed events.",
         "properties": {
@@ -667,6 +706,7 @@
           "API_KEY",
           "ADMIN_API_KEY",
           "SERVICE_ACCOUNT",
+          "APP",
           "OTHER"
         ],
         "title": "ActorType",
@@ -3093,7 +3133,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the API budget pays at most for each seat in its month, the same for every seat, in the budget currency. Null when the plan gives no month per seat on the API budget, or doesn't enforce it yet.",
+            "description": "What the API budget pays at most for each member in their month, the same for every member, in the budget currency. Null when the plan gives no month per member on the API budget, or doesn't enforce it yet.",
             "examples": [
               30.0
             ],
@@ -3107,6 +3147,15 @@
             "title": "Currency",
             "type": "string"
           },
+          "merged": {
+            "default": false,
+            "description": "Whether API and Vibe usage draw one budget in this billing period. When true, each seat's month is on that one budget, which `api` and `vibe` (and `api_amount` and `vibe_amount`) both report: show it once, and don't add the two.",
+            "examples": [
+              false
+            ],
+            "title": "Merged",
+            "type": "boolean"
+          },
           "page": {
             "description": "The page returned.",
             "examples": [
@@ -3116,7 +3165,7 @@
             "type": "integer"
           },
           "page_size": {
-            "description": "The most seats on a page.",
+            "description": "The most members on a page.",
             "examples": [
               25
             ],
@@ -3132,10 +3181,10 @@
                 "type": "null"
               }
             ],
-            "description": "What seats removed since used of their months this period, in no row: the rows and this add up to the organization's seat use (a seat two users hold counts in each of their rows). Before Dashboard sends the organization's seats, also what seats no one holds used, as those aren't rows then. Null when no month per seat applies."
+            "description": "What users who no longer hold a seat used of their months this period, in no row: the rows and this add up to the members' use. Null when no month per member applies."
           },
           "resets_at": {
-            "description": "When every seat's month resets: the end of the organization's billing period.",
+            "description": "When every member's month resets: the end of the organization's billing period.",
             "examples": [
               "2027-01-01T00:00:00Z"
             ],
@@ -3144,7 +3193,7 @@
             "type": "string"
           },
           "seats": {
-            "description": "This page of the organization's seats, $0 used included: held ones with their holder (a seat two users hold has a row for each), empty ones with a null `user_id` and what they used before their holder left; largest use first, in the budget currency on both budgets.",
+            "description": "This page of the organization's members who hold a seat, each with their own month, $0 used included (a seat two users hold has a row for each); largest use first, in the budget currency on both budgets.",
             "items": {
               "$ref": "#/components/schemas/SeatBudgetJSON"
             },
@@ -3152,7 +3201,7 @@
             "type": "array"
           },
           "total": {
-            "description": "How many seats there are to list, the `user_id` filter applied.",
+            "description": "How many members there are to list, the `user_id` filter applied.",
             "examples": [
               3
             ],
@@ -3168,7 +3217,7 @@
                 "type": "null"
               }
             ],
-            "description": "How many of the organization's seats are empty: the rows with a null `user_id`, all pages and no filter. Before Dashboard sends the organization's seats, the seats less the held ones, with no row of their own. Null when no month per seat applies.",
+            "description": "How many of the organization's seats no one holds, which have no row: all pages and no filter. Before Dashboard sends the organization's seats, the seats less the held ones. Null when no month per member applies.",
             "examples": [
               2
             ],
@@ -3183,7 +3232,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the Vibe budget pays at most for each seat in its month, as `api_amount` for the API budget.",
+            "description": "What the Vibe budget pays at most for each member in their month, as `api_amount` for the API budget.",
             "examples": [
               300.0
             ],
@@ -3808,20 +3857,13 @@
       "AdminUserGroupOut": {
         "properties": {
           "description": {
-            "anyOf": [
-              {
-                "maxLength": 255,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional description of the user group.",
+            "description": "Description of the user group; `\"\"` when it has none.",
             "examples": [
               "Members of the platform engineering team"
             ],
-            "title": "Description"
+            "maxLength": 255,
+            "title": "Description",
+            "type": "string"
           },
           "externally_managed": {
             "anyOf": [
@@ -6070,28 +6112,6 @@
       "AmazonConnectContact": {
         "description": "Contact metadata recorded when Amazon Connect starts a session.",
         "properties": {
-          "called_number": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Called Number"
-          },
-          "caller_number": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Caller Number"
-          },
           "channel": {
             "anyOf": [
               {
@@ -6315,7 +6335,8 @@
         "enum": [
           "global",
           "us",
-          "eu"
+          "eu",
+          "eu_mistral"
         ],
         "title": "ApiZone",
         "type": "string"
@@ -8004,6 +8025,7 @@
         "properties": {
           "context_bias": {
             "default": [],
+            "description": "Words or phrases likely to appear in the audio, such as names or technical terms, to help the model transcribe them. In a multipart request, repeat the field for each item: a single field is split on commas. Some models accept only single words, without spaces or commas. Not all models support it. See [Bias context and vocabulary](https://docs.mistral.ai/studio/audio/speech-to-text/bias-context-and-vocabulary).",
             "items": {
               "type": "string"
             },
@@ -8012,6 +8034,7 @@
           },
           "diarize": {
             "default": false,
+            "description": "Whether to identify the speakers and label each segment with its `speaker_id`. Requires `timestamp_granularities` set to `[\"segment\"]`. Not all models support it.",
             "title": "Diarize",
             "type": "boolean"
           },
@@ -8025,6 +8048,7 @@
               }
             ],
             "default": null,
+            "description": "Audio file to transcribe. Provide exactly one of `file`, `file_url` or `file_id`.",
             "title": "File"
           },
           "file_id": {
@@ -8037,7 +8061,7 @@
               }
             ],
             "default": null,
-            "description": "ID of a file uploaded to /v1/files",
+            "description": "ID of an audio file uploaded with the [Files API](https://docs.mistral.ai/api/endpoint/files#operation-files_api_routes_upload_file). Provide exactly one of `file`, `file_url` or `file_id`.",
             "title": "File Id"
           },
           "file_url": {
@@ -8053,7 +8077,7 @@
               }
             ],
             "default": null,
-            "description": "Url of a file to be transcribed",
+            "description": "URL of the audio file to transcribe, which the server downloads. Provide exactly one of `file`, `file_url` or `file_id`.",
             "title": "File Url"
           },
           "language": {
@@ -8067,29 +8091,51 @@
               }
             ],
             "default": null,
-            "description": "Language of the audio, e.g. 'en'. Providing the language can boost accuracy.",
+            "description": "Language of the audio, as a BCP 47 language tag such as `en`. Providing it can improve accuracy. Each model supports its own [languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages), and some accept only two-letter codes. Cannot be combined with `languages` or `return_language`.",
             "title": "Language"
           },
-          "model": {
-            "description": "ID of the model to be used.",
-            "examples": [
-              "voxtral-mini-latest",
-              "voxtral-mini-2507"
+          "languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)*$",
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
             ],
+            "default": null,
+            "description": "Distinct candidate languages of the audio, as BCP 47 language tags, when the audio is known to be in one of them. With `return_language`, the model returns the one it detects; otherwise the candidates guide the transcription. Cannot be combined with `language`. Not all models support it.",
+            "title": "Languages"
+          },
+          "model": {
+            "description": "ID of the model to use. Realtime transcription models are not accepted: use the [realtime endpoint](https://docs.mistral.ai/studio/audio/speech-to-text/transcribe-in-realtime) for them.",
             "title": "Model",
             "type": "string"
+          },
+          "return_language": {
+            "default": false,
+            "description": "Whether to detect the language of the audio and return it in `language`, and in a `transcription.language` event when streaming. Cannot be combined with `language`.",
+            "title": "Return Language",
+            "type": "boolean"
           },
           "speaker_references": {
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Dictionary of speaker names and reference audios for speakers who are known to appear in the audio. When enabled, diarize must be true. Predicted speakers will be matched against reference speakers from this dictionary.",
+            "description": "Base64-encoded audio clips of speakers known to appear in the audio, keyed by speaker name. Segments of a matching speaker get that name as `speaker_id`. In a multipart request, send one field per speaker, such as `speaker_references[alice]`, or one field holding a JSON object. Requires `diarize`. Not all models support it.",
             "title": "Speaker References",
             "type": "object"
           },
           "stream": {
             "const": false,
             "default": false,
+            "description": "Whether to stream the transcription as server-sent events while the audio is transcribed. In the SDKs, call `transcriptions.stream` to stream.",
             "title": "Stream",
             "type": "boolean"
           },
@@ -8103,10 +8149,11 @@
               }
             ],
             "default": null,
+            "description": "Sampling temperature, from 0 to 1.5. Lower values make the output more deterministic. Leave it unset to use the model's default.",
             "title": "Temperature"
           },
           "timestamp_granularities": {
-            "description": "Granularities of timestamps to include in the response.",
+            "description": "Timestamps to add to the response, as a list: `[\"segment\"]` for timestamped segments of the transcript, or `[\"word\"]` for one segment per word. Not all models support `word`. Realtime transcription has no timestamps.",
             "items": {
               "$ref": "#/components/schemas/TimestampGranularity"
             },
@@ -8124,6 +8171,7 @@
         "properties": {
           "context_bias": {
             "default": [],
+            "description": "Words or phrases likely to appear in the audio, such as names or technical terms, to help the model transcribe them. In a multipart request, repeat the field for each item: a single field is split on commas. Some models accept only single words, without spaces or commas. Not all models support it. See [Bias context and vocabulary](https://docs.mistral.ai/studio/audio/speech-to-text/bias-context-and-vocabulary).",
             "items": {
               "type": "string"
             },
@@ -8132,6 +8180,7 @@
           },
           "diarize": {
             "default": false,
+            "description": "Whether to identify the speakers and label each segment with its `speaker_id`. Requires `timestamp_granularities` set to `[\"segment\"]`. Not all models support it.",
             "title": "Diarize",
             "type": "boolean"
           },
@@ -8145,6 +8194,7 @@
               }
             ],
             "default": null,
+            "description": "Audio file to transcribe. Provide exactly one of `file`, `file_url` or `file_id`.",
             "title": "File"
           },
           "file_id": {
@@ -8157,7 +8207,7 @@
               }
             ],
             "default": null,
-            "description": "ID of a file uploaded to /v1/files",
+            "description": "ID of an audio file uploaded with the [Files API](https://docs.mistral.ai/api/endpoint/files#operation-files_api_routes_upload_file). Provide exactly one of `file`, `file_url` or `file_id`.",
             "title": "File Id"
           },
           "file_url": {
@@ -8173,7 +8223,7 @@
               }
             ],
             "default": null,
-            "description": "Url of a file to be transcribed",
+            "description": "URL of the audio file to transcribe, which the server downloads. Provide exactly one of `file`, `file_url` or `file_id`.",
             "title": "File Url"
           },
           "language": {
@@ -8187,24 +8237,51 @@
               }
             ],
             "default": null,
-            "description": "Language of the audio, e.g. 'en'. Providing the language can boost accuracy.",
+            "description": "Language of the audio, as a BCP 47 language tag such as `en`. Providing it can improve accuracy. Each model supports its own [languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages), and some accept only two-letter codes. Cannot be combined with `languages` or `return_language`.",
             "title": "Language"
           },
+          "languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)*$",
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Distinct candidate languages of the audio, as BCP 47 language tags, when the audio is known to be in one of them. With `return_language`, the model returns the one it detects; otherwise the candidates guide the transcription. Cannot be combined with `language`. Not all models support it.",
+            "title": "Languages"
+          },
           "model": {
+            "description": "ID of the model to use. Realtime transcription models are not accepted: use the [realtime endpoint](https://docs.mistral.ai/studio/audio/speech-to-text/transcribe-in-realtime) for them.",
             "title": "Model",
             "type": "string"
+          },
+          "return_language": {
+            "default": false,
+            "description": "Whether to detect the language of the audio and return it in `language`, and in a `transcription.language` event when streaming. Cannot be combined with `language`.",
+            "title": "Return Language",
+            "type": "boolean"
           },
           "speaker_references": {
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Dictionary of speaker names and reference audios for speakers who are known to appear in the audio. When enabled, diarize must be true. Predicted speakers will be matched against reference speakers from this dictionary.",
+            "description": "Base64-encoded audio clips of speakers known to appear in the audio, keyed by speaker name. Segments of a matching speaker get that name as `speaker_id`. In a multipart request, send one field per speaker, such as `speaker_references[alice]`, or one field holding a JSON object. Requires `diarize`. Not all models support it.",
             "title": "Speaker References",
             "type": "object"
           },
           "stream": {
             "const": true,
             "default": true,
+            "description": "Whether to stream the transcription as server-sent events while the audio is transcribed. In the SDKs, call `transcriptions.stream` to stream.",
             "title": "Stream",
             "type": "boolean"
           },
@@ -8218,10 +8295,11 @@
               }
             ],
             "default": null,
+            "description": "Sampling temperature, from 0 to 1.5. Lower values make the output more deterministic. Leave it unset to use the model's default.",
             "title": "Temperature"
           },
           "timestamp_granularities": {
-            "description": "Granularities of timestamps to include in the response.",
+            "description": "Timestamps to add to the response, as a list: `[\"segment\"]` for timestamped segments of the transcript, or `[\"word\"]` for one segment per word. Not all models support `word`. Realtime transcription has no timestamps.",
             "items": {
               "$ref": "#/components/schemas/TimestampGranularity"
             },
@@ -8453,6 +8531,7 @@
           "billing.seat.revoke",
           "billing.priority_service_tier.updated",
           "billing.priority_service_tier.removed",
+          "billing.external_provider_prices.set",
           "le_chat.conversation.created",
           "le_chat.temporary_conversation.created",
           "le_chat.temporary_conversation.converted",
@@ -8669,7 +8748,64 @@
           "observability.destination.created",
           "observability.destination.updated",
           "observability.destination.deleted",
-          "app.domain.rename"
+          "app.domain.rename",
+          "git_server.push",
+          "git_server.repo.create",
+          "git_server.repo.fork",
+          "git_server.repo.import",
+          "git_server.repo.delete",
+          "git_server.repo.bulk_delete",
+          "git_server.repo.restore",
+          "git_server.repo.private",
+          "git_server.repo.managed_by",
+          "git_server.repo_role.set",
+          "git_server.repo_role.delete",
+          "git_server.token.revoke",
+          "git_server.fetch_token.mint",
+          "git_server.fetch_token.revoke",
+          "git_server.tag.create",
+          "git_server.branch.create",
+          "git_server.branch.update",
+          "git_server.merge_request.open",
+          "git_server.merge_request.merge",
+          "git_server.merge_request.close",
+          "git_server.merge_request.reopen",
+          "git_server.merge_request.edit",
+          "git_server.merge_request.approve",
+          "git_server.merge_request.request_changes",
+          "git_server.merge_request.unapprove",
+          "git_server.review.comment",
+          "git_server.review.resolve",
+          "git_server.check.set",
+          "git_server.required_approvals.set",
+          "git_server.required_checks.set",
+          "git_server.branch_rules.set",
+          "git_server.merge_only_branches.set",
+          "git_server.bypass_actors.set",
+          "git_server.merge_strategies.set",
+          "git_server.merge_defaults.set",
+          "git_server.clone_settings.set",
+          "git_server.verified_signatures.set",
+          "git_server.signing_key.add",
+          "git_server.signing_key.delete",
+          "git_server.ssh_key.add",
+          "git_server.ssh_key.revoke",
+          "git_server.ssh_deploy_key.add",
+          "git_server.ssh_deploy_key.revoke",
+          "git_server.deploy_key.add",
+          "git_server.deploy_key.revoke",
+          "git_server.ci_secret.set",
+          "git_server.ci_secret.delete",
+          "git_server.ci_secret.release",
+          "git_server.ci.connect",
+          "git_server.owner_settings.set",
+          "git_server.deploy.set",
+          "git_server.webhook.create",
+          "git_server.webhook.delete",
+          "git_server.mirror.create",
+          "git_server.mirror.delete",
+          "git_server.pull_mirror.set",
+          "git_server.pull_mirror.delete"
         ],
         "title": "AuditLogEventType",
         "type": "string"
@@ -8859,6 +8995,12 @@
           "scope": {
             "$ref": "#/components/schemas/ConsumerType"
           },
+          "scopes_outdated": {
+            "default": false,
+            "description": "The connector now requests OAuth2 scopes these credentials were not obtained with. Reconnecting obtains credentials for the current scopes.",
+            "title": "Scopes Outdated",
+            "type": "boolean"
+          },
           "status": {
             "anyOf": [
               {
@@ -8954,7 +9096,8 @@
           "bearer",
           "none",
           "github_app",
-          "slack_app"
+          "slack_app",
+          "linear_app"
         ],
         "title": "AuthenticationType",
         "type": "string"
@@ -9066,6 +9209,18 @@
             "title": "Max Context Length",
             "type": "integer"
           },
+          "max_images": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most images one request may hold; null when the model takes no images or its limit is unknown.",
+            "title": "Max Images"
+          },
           "name": {
             "anyOf": [
               {
@@ -9086,6 +9241,21 @@
             "default": "mistralai",
             "title": "Owned By",
             "type": "string"
+          },
+          "reasoning_efforts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API-level reasoning_effort values accepted by this model, ordered from lowest to highest; null when not applicable or unknown, empty when the model reasons without accepting reasoning_effort.",
+            "title": "Reasoning Efforts"
           },
           "released_at": {
             "anyOf": [
@@ -9633,8 +9803,17 @@
             ],
             "title": "Currency"
           },
+          "included": {
+            "description": "Whether the plan includes the budget: `initial_budget`, its month's amount, is more than 0. False when it includes none: for the organization, no budget, not 0% used; for a member's own month, a cap of 0, used up from the start.",
+            "examples": [
+              true
+            ],
+            "title": "Included",
+            "type": "boolean"
+          },
           "initial_budget": {
-            "description": "Initial budget allocated for the billing period, expressed in the budget currency.",
+            "deprecated": true,
+            "description": "Deprecated, to be removed: read `included` and `usage_percentage`. Initial budget allocated for the billing period, expressed in the budget currency.",
             "examples": [
               300.0
             ],
@@ -9668,7 +9847,7 @@
             "type": "number"
           },
           "windows": {
-            "description": "The budget's windows: its billing period (`month`), then, on the Vibe budget for a user whose plan applies them, their own windows inside it (`week`, `5h`).",
+            "description": "The budget's windows: its billing period (`month`), then, on the Vibe budget for a user whose plan applies them, their own windows inside it (`week`, `5h`). When `merged`, both budgets list the merged budget's.",
             "items": {
               "$ref": "#/components/schemas/BudgetWindow"
             },
@@ -9679,12 +9858,108 @@
         "required": [
           "usage_percentage",
           "initial_budget",
+          "included",
           "reset_at"
         ],
         "title": "BudgetDetail",
         "type": "object"
       },
       "BudgetWindow": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Deprecated, to be removed: read `included` and `usage_percentage`. What the budget pays at most in the window, in the budget currency.",
+            "examples": [
+              300.0
+            ],
+            "title": "Amount"
+          },
+          "counts_for": {
+            "description": "Whose usage the window counts: `customer` (the organization), `member` (one member's own usage while they hold a seat, on a plan with seats: the user asking, or the member listed) or `user` (the user asking, alone).",
+            "examples": [
+              "user"
+            ],
+            "title": "Counts For",
+            "type": "string"
+          },
+          "included": {
+            "description": "Whether the plan includes an amount in the window: more than 0, shown or not. False when it includes none: on the organization's month, no budget, not 0% used; on a member's or user's own window, a cap of 0, used up from the start.",
+            "examples": [
+              true
+            ],
+            "title": "Included",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The window: `month` for the budget's billing period (a member's own month included, there), `member_month` for a member's own month in the list of the organization's seats, or a window inside the month, such as `week` or `5h`. A name this list doesn't show today may come later.",
+            "examples": [
+              "week"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "resets_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the window resets. Null for a user's window that starts with their next request.",
+            "examples": [
+              "2026-12-14T09:00:00Z"
+            ],
+            "title": "Resets At"
+          },
+          "usage_percentage": {
+            "description": "Percentage of the window's amount used (0-100).",
+            "examples": [
+              40.0
+            ],
+            "title": "Usage Percentage",
+            "type": "number"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Deprecated, to be removed: read `included` and `usage_percentage`. What the budget has paid in the window, in the budget currency.",
+            "examples": [
+              120.0
+            ],
+            "title": "Used"
+          }
+        },
+        "required": [
+          "name",
+          "counts_for",
+          "amount",
+          "used",
+          "usage_percentage",
+          "included",
+          "resets_at"
+        ],
+        "title": "BudgetWindow",
+        "type": "object"
+      },
+      "BudgetWindowJSON": {
         "properties": {
           "amount": {
             "anyOf": [
@@ -9702,15 +9977,23 @@
             "title": "Amount"
           },
           "counts_for": {
-            "description": "Whose usage the window counts: `customer` (the organization), `seat` (one seat, on a plan with seats: the seat the user asking holds, or the seat listed) or `user` (the user asking, alone).",
+            "description": "Whose usage the window counts: `customer` (the organization), `member` (one member's own usage while they hold a seat, on a plan with seats: the user asking, or the member listed) or `user` (the user asking, alone).",
             "examples": [
               "user"
             ],
             "title": "Counts For",
             "type": "string"
           },
+          "included": {
+            "description": "Whether the plan includes an amount in the window: more than 0, shown or not. False when it includes none: on the organization's month, no budget, not 0% used; on a member's or user's own window, a cap of 0, used up from the start.",
+            "examples": [
+              true
+            ],
+            "title": "Included",
+            "type": "boolean"
+          },
           "name": {
-            "description": "The window: `month` for the budget's billing period (a member's seat month included, there), `seat_month` for a seat's own month in the list of the organization's seats, or a window inside the month, such as `week` or `5h`. A name this list doesn't show today may come later.",
+            "description": "The window: `month` for the budget's billing period (a member's own month included, there), `member_month` for a member's own month in the list of the organization's seats, or a window inside the month, such as `week` or `5h`. A name this list doesn't show today may come later.",
             "examples": [
               "week"
             ],
@@ -9763,9 +10046,10 @@
           "amount",
           "used",
           "usage_percentage",
+          "included",
           "resets_at"
         ],
-        "title": "BudgetWindow",
+        "title": "BudgetWindowJSON",
         "type": "object"
       },
       "BuiltInConnectors": {
@@ -11643,7 +11927,9 @@
           "custom_connectors_disabled",
           "connector_in_another_workspace",
           "connection_in_another_workspace",
-          "shared_connector_urls_locked"
+          "shared_connector_urls_locked",
+          "service_account_share_not_supported",
+          "shared_credentials_ambiguous"
         ],
         "title": "ConnectorErrorCode",
         "type": "string"
@@ -13659,6 +13945,107 @@
         "title": "CreateDeploymentRequest",
         "type": "object"
       },
+      "CreateDestinationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 4096,
+                  "minLength": 1,
+                  "pattern": "^[\\x20-\\x7e]+$",
+                  "type": "string"
+                },
+                "maxProperties": 32,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "insecure": {
+            "default": false,
+            "title": "Insecure",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "grpc",
+              "http/protobuf",
+              "http/json"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "sampling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PipelineConfigSampling"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectors": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineConfigSelector"
+            },
+            "minItems": 1,
+            "title": "Selectors",
+            "type": "array"
+          },
+          "slug": {
+            "maxLength": 240,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Workspace to create the destination in: one of the caller's organization where the caller can manage destinations. Defaults to the workspace of the API key or session.",
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "selectors",
+          "protocol",
+          "endpoint"
+        ],
+        "title": "CreateDestinationRequest",
+        "type": "object"
+      },
       "CreateFileResponse": {
         "properties": {
           "bytes": {
@@ -15060,7 +15447,7 @@
             "title": "Description"
           },
           "name": {
-            "description": "Workspace-unique, immutable slug: a lowercase letter followed by lowercase letters, digits, or hyphens, 2-63 characters total. The `agent-` prefix is reserved for agent service accounts, so new non-agent service accounts cannot use it.",
+            "description": "Workspace-unique, immutable slug: a lowercase letter followed by lowercase letters, digits, or hyphens, 2-63 characters total. The `agent-` and `app-` prefixes are reserved for agent and app service accounts, so new service accounts of another kind cannot use them.",
             "maxLength": 255,
             "minLength": 1,
             "title": "Name",
@@ -15473,6 +15860,15 @@
         ],
         "title": "CreateWebhook",
         "type": "object"
+      },
+      "CreatorType": {
+        "description": "The kind of principal that `creator_id` names.",
+        "enum": [
+          "user",
+          "service_account"
+        ],
+        "title": "CreatorType",
+        "type": "string"
       },
       "CredentialsCreateOrUpdate": {
         "description": "Request to create or update credentials for a connector.",
@@ -18727,6 +19123,122 @@
         "title": "DeploymentWorkerSpecResponse",
         "type": "object"
       },
+      "Destination": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "header_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Header Names",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "insecure": {
+            "title": "Insecure",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "grpc",
+              "http/protobuf",
+              "http/json"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "sampling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PipelineConfigSampling"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectors": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineConfigSelector"
+            },
+            "title": "Selectors",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "name",
+          "slug",
+          "enabled",
+          "selectors",
+          "sampling",
+          "protocol",
+          "endpoint",
+          "insecure",
+          "header_names",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Destination",
+        "type": "object"
+      },
+      "DestinationsResponse": {
+        "properties": {
+          "destinations": {
+            "$ref": "#/components/schemas/PaginatedResultDestination"
+          },
+          "scope": {
+            "description": "Which destinations are listed: those of every workspace of the organization, or those of the session's workspace.",
+            "enum": [
+              "organization",
+              "workspace"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destinations",
+          "scope"
+        ],
+        "title": "DestinationsResponse",
+        "type": "object"
+      },
       "DetectionDefinitionV1": {
         "additionalProperties": false,
         "properties": {
@@ -19031,6 +19543,17 @@
             ],
             "title": "Number Of Pages"
           },
+          "process_error_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentProcessErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why processing failed, when the cause is outside the document. Set only when `process_status` is `error`."
+          },
           "process_status": {
             "$ref": "#/components/schemas/ProcessStatus",
             "description": "Processing status of the document. "
@@ -19227,6 +19750,14 @@
         ],
         "title": "DocumentNotFoundResponse",
         "type": "object"
+      },
+      "DocumentProcessErrorCode": {
+        "description": "Why a document's processing failed, when the cause is outside the document itself.\n\nValues:\n    BILLING_REFUSED: the organization's billing refused the model calls processing needs (failed payment,\n        pending API tier or exhausted budget).",
+        "enum": [
+          "billing_refused"
+        ],
+        "title": "DocumentProcessErrorCode",
+        "type": "string"
       },
       "DocumentTextContent": {
         "properties": {
@@ -20209,6 +20740,21 @@
               }
             ],
             "title": "Sort"
+          },
+          "statuses": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RecordExecutionStatus"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep records whose execution status is one of these values.",
+            "title": "Statuses"
           }
         },
         "title": "EvaluationRunRecordFilterInput",
@@ -20556,6 +21102,31 @@
             "title": "Id",
             "type": "string"
           },
+          "input_record_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected total number of input records in this run. Null for runs created before this counter existed.",
+            "title": "Input Record Count"
+          },
+          "last_heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Timestamp of the most recent liveness heartbeat while the run is in flight. Null when the client never sent a heartbeat.",
+            "title": "Last Heartbeat At"
+          },
           "metadata_": {
             "additionalProperties": {
               "$ref": "#/components/schemas/JsonValue"
@@ -20591,6 +21162,17 @@
               }
             ],
             "title": "Passed"
+          },
+          "progress_snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunProgressSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ephemeral live progress snapshot reported by the running worker (generation counters and up to 50 currently active records). Cleared once the run reaches a terminal status."
           },
           "record_count": {
             "anyOf": [
@@ -20646,6 +21228,18 @@
             "default": "completed",
             "title": "Status",
             "type": "string"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short machine-readable reason when a run settled abnormally (for example 'heartbeat_timeout' when cancelled by the staleness reaper).",
+            "title": "Status Reason"
           },
           "system": {
             "anyOf": [
@@ -20795,6 +21389,31 @@
             "title": "Id",
             "type": "string"
           },
+          "input_record_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected total number of input records in this run. Null for runs created before this counter existed.",
+            "title": "Input Record Count"
+          },
+          "last_heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Timestamp of the most recent liveness heartbeat while the run is in flight. Null when the client never sent a heartbeat.",
+            "title": "Last Heartbeat At"
+          },
           "metadata_": {
             "additionalProperties": {
               "$ref": "#/components/schemas/JsonValue"
@@ -20841,6 +21460,17 @@
               }
             ],
             "title": "Passed"
+          },
+          "progress_snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunProgressSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ephemeral live progress snapshot reported by the running worker (generation counters and up to 50 currently active records). Cleared once the run reaches a terminal status."
           },
           "project": {
             "anyOf": [
@@ -20906,6 +21536,18 @@
             "default": "completed",
             "title": "Status",
             "type": "string"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short machine-readable reason when a run settled abnormally (for example 'heartbeat_timeout' when cancelled by the staleness reaper).",
+            "title": "Status Reason"
           },
           "system": {
             "anyOf": [
@@ -22145,6 +22787,18 @@
             "title": "Max Context Length",
             "type": "integer"
           },
+          "max_images": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most images one request may hold; null when the model takes no images or its limit is unknown.",
+            "title": "Max Images"
+          },
           "name": {
             "anyOf": [
               {
@@ -22165,6 +22819,21 @@
             "default": "mistralai",
             "title": "Owned By",
             "type": "string"
+          },
+          "reasoning_efforts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API-level reasoning_effort values accepted by this model, ordered from lowest to highest; null when not applicable or unknown, empty when the model reasons without accepting reasoning_effort.",
+            "title": "Reasoning Efforts"
           },
           "root": {
             "title": "Root",
@@ -23172,6 +23841,15 @@
           "api_budget": {
             "$ref": "#/components/schemas/BudgetDetail",
             "description": "API budget usage details."
+          },
+          "merged": {
+            "default": false,
+            "description": "Whether API and Vibe usage draw one budget in this billing period. When true, the API and Vibe fields both report that one budget, windows included: show it once, and don't add the two.",
+            "examples": [
+              false
+            ],
+            "title": "Merged",
+            "type": "boolean"
           },
           "vibe_budget": {
             "$ref": "#/components/schemas/BudgetDetail",
@@ -26886,7 +27564,7 @@
         "type": "string"
       },
       "LimitErrorCode": {
-        "description": "What the Admin API's `error_code` says went wrong, so a script can rely on it when the message changes.\n\nBilling's own range on `/v1/admin`, apart from Dashboard's `ErrorCode`. Never reuse or renumber one.",
+        "description": "What the Admin API's `error_code` says went wrong, so a script can rely on it when the message changes.\n\nBilling's own range on `/v1/admin`, apart from Dashboard's `ErrorCode`. Never reuse or renumber one.\n\n- `40001` `INVALID_SUBJECT`: The subject's id (`target.id` or `subject_id`) doesn't fit: an id that isn't one, a\n  subject the scope doesn't take.\n- `40002` `INVALID_GROUP_KIND`: A user group's limit needs a `group_kind`, and no other limit takes one.\n- `40003` `INVALID_EXEMPTION`: Only a user, an API key or a group's allowance for each member can be exempt, on all\n  usage with period none; an exemption can't be given an amount.\n- `40004` `INVALID_PRODUCT`: The default every API key gets is on API usage only.\n- `40005` `INVALID_AMOUNT`: The amount is negative, over the maximum, or not a whole amount.\n- `40006` `INVALID_WINDOW`: `period_count` out of its range, or a window on a fixed amount.\n- `40007` `INVALID_ANCHOR`: `anchor_at` is missing with the `start` anchor, given with another anchor, or outside\n  the years it takes.\n- `40008` `INVALID_EMAIL`: Only a user's limit, or a group's allowance for each member, can email the user.\n- `40009` `NOTHING_TO_CHANGE`: The update changes nothing: give an amount, `email_user` or `email_admins`.\n- `40010` `NOT_COUNTED_PER_SUBJECT`: Per-subject usage is read only for a default, or for a group's allowance for\n  each member that isn't an exemption.\n- `40011` `UNSUPPORTED_CURRENCY`: The organization's currency isn't one spending limits support.\n- `40012` `INVALID_ID`: A limit or customer id that isn't a UUID.\n- `40013` `INVALID_LOCK`: Mistral can lock neither a workspace's limit nor a group's allowance for each member:\n  admins pick a group's members, and a workspace's limits are read unlocked.\n- `40020` `LIMIT_EXISTS`: The subject already has a limit, or an exemption, on that product and window: `limit_id`\n  names it.\n- `40021` `EXEMPTION_CONFLICT`: A subject has an exemption and limits can't be added, or the other way round.\n- `40030` `LIMIT_NOT_FOUND`: No such limit or exemption in the organization.\n- `40031` `SUBJECT_NOT_FOUND`: The workspace, user, user group or API key isn't the organization's.\n- `40040` `LIMIT_LOCKED`: Mistral set the limit (locked): the organization's admins can't change or delete it.",
         "enum": [
           40001,
           40002,
@@ -26993,7 +27671,7 @@
             "title": "Id"
           },
           "type": {
-            "$ref": "#/components/schemas/TargetType",
+            "$ref": "#/components/schemas/LimitTargetType",
             "description": "What the limit applies to: `organization`, a `workspace`, a `user_group`, a `user` or an `api_key`, or the default `every_user` or `every_api_key` gets (each user or key without a limit of their own; the default every API key gets is on `api` usage only).",
             "examples": [
               "user"
@@ -27005,6 +27683,19 @@
         ],
         "title": "LimitTarget",
         "type": "object"
+      },
+      "LimitTargetType": {
+        "enum": [
+          "organization",
+          "workspace",
+          "user_group",
+          "user",
+          "api_key",
+          "every_user",
+          "every_api_key"
+        ],
+        "title": "LimitTargetType",
+        "type": "string"
       },
       "LimitsContext": {
         "properties": {
@@ -30326,6 +31017,29 @@
         "title": "ModelList",
         "type": "object"
       },
+      "ModerationContentChunk": {
+        "discriminator": {
+          "mapping": {
+            "image_url": "#/components/schemas/ImageURLChunk",
+            "text": "#/components/schemas/TextChunk"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TextChunk"
+          },
+          {
+            "$ref": "#/components/schemas/ImageURLChunk"
+          }
+        ]
+      },
+      "ModerationContentChunks": {
+        "items": {
+          "$ref": "#/components/schemas/ModerationContentChunk"
+        },
+        "type": "array"
+      },
       "ModerationDefinitionV1": {
         "additionalProperties": false,
         "properties": {
@@ -30691,9 +31405,18 @@
                   "type": "string"
                 },
                 "type": "array"
+              },
+              {
+                "$ref": "#/components/schemas/ModerationContentChunks"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ModerationContentChunks"
+                },
+                "type": "array"
               }
             ],
-            "description": "Text to moderate.",
+            "description": "Text or content chunks to moderate: one input, or a batch of inputs.",
             "title": "Input"
           },
           "metadata": {
@@ -34085,7 +34808,7 @@
                 "type": "null"
               }
             ],
-            "description": "Opaque token to pass as `cursor` to get the next page. `null` when there are no more members and invitations. Members and invitations are each ordered by a stable, unique key, so following the cursor returns each membership and each invitation at most once even if the organization changes between requests. Rows removed before the walk reaches them are not returned, and a member removed and added back during the walk can appear again under the same `uuid`: key on `uuid` and ignore repeats.",
+            "description": "Opaque token to pass as `cursor` to get the next page. `null` when there are no more members and invitations.",
             "examples": [
               "eyJtIjo0MiwiaSI6bnVsbH0"
             ],
@@ -35014,6 +35737,48 @@
           "count"
         ],
         "title": "PaginatedResultDatasetRecord",
+        "type": "object"
+      },
+      "PaginatedResultDestination": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/Destination"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "PaginatedResultDestination",
         "type": "object"
       },
       "PaginatedResultEvaluationRunRecordV2Response": {
@@ -36203,6 +36968,17 @@
             "title": "Document Id",
             "type": "string"
           },
+          "process_error_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentProcessErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why processing failed, when the cause is outside the document. Set only when `process_status` is `error`."
+          },
           "process_status": {
             "$ref": "#/components/schemas/ProcessStatus",
             "description": "Processing status of the document."
@@ -36501,15 +37277,17 @@
       },
       "PromptTokensDetails": {
         "additionalProperties": false,
-        "description": "Token usage details for the prompt.",
+        "description": "Details of the input tokens: how many came from the cache, and how many audio tokens the input had.",
         "properties": {
           "audio_tokens": {
             "default": 0,
+            "description": "Number of tokens for the audio in the input. They are not counted in `prompt_tokens`.",
             "title": "Audio Tokens",
             "type": "integer"
           },
           "cached_tokens": {
             "default": 0,
+            "description": "Number of `prompt_tokens` read from the cache. Cached audio tokens are not counted.",
             "title": "Cached Tokens",
             "type": "integer"
           }
@@ -37123,6 +37901,16 @@
         "title": "ReasoningEffort",
         "type": "string"
       },
+      "RecordExecutionStatus": {
+        "enum": [
+          "in_progress",
+          "completed",
+          "failed",
+          "waiting"
+        ],
+        "title": "RecordExecutionStatus",
+        "type": "string"
+      },
       "RecordSortField": {
         "enum": [
           "created_at"
@@ -37254,6 +38042,55 @@
         ],
         "title": "RequestSource",
         "type": "string"
+      },
+      "RequestValidationErrorResponse": {
+        "description": "The body of a 422 for a request that fails validation.\n\n`param` is the field of the first error. `detail` lists every error with its location, as FastAPI does, but leaves\nout the values (`input`, `ctx`): they echo the request back.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationErrorDetail"
+            },
+            "title": "Detail",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "object": {
+            "default": "Error",
+            "title": "Object",
+            "type": "string"
+          },
+          "param": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Param"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "type",
+          "code",
+          "detail"
+        ],
+        "title": "RequestValidationErrorResponse",
+        "type": "object"
       },
       "RequestedServiceTier": {
         "enum": [
@@ -41401,6 +42238,64 @@
         "title": "RunOwnershipFilter",
         "type": "object"
       },
+      "RunProgressSnapshot": {
+        "description": "Ephemeral live progress snapshot reported by a running client on heartbeats.\n\nCleared when the run reaches a terminal status. Older clients omit it; the UI falls back to\nrun-level record counters.",
+        "properties": {
+          "active_records": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ActiveRecordProgress"
+            },
+            "maxItems": 50,
+            "title": "Active Records",
+            "type": "array"
+          },
+          "active_records_total": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Records Total"
+          },
+          "completed_generations": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Completed Generations",
+            "type": "integer"
+          },
+          "failed_generations": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Failed Generations",
+            "type": "integer"
+          },
+          "running_generations": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Running Generations",
+            "type": "integer"
+          },
+          "total_generations": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Generations"
+          }
+        },
+        "title": "RunProgressSnapshot",
+        "type": "object"
+      },
       "RunProjectSummary": {
         "properties": {
           "id": {
@@ -42882,16 +43777,16 @@
           "api": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BudgetWindow"
+                "$ref": "#/components/schemas/BudgetWindowJSON"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The seat's month on the budget, the organization's billing period: `name` is `seat_month`, `counts_for` is `seat`. It counts the usage of whoever holds the seat. Null when the plan gives no month per seat on this budget."
+            "description": "The member's month on the budget, the organization's billing period: `name` is `member_month`, `counts_for` is `member`. It counts their own usage while they hold a seat, whichever seat: a member given a seat another used starts from what they used this period. Null when the plan gives no month per member on this budget."
           },
           "seat_uuid": {
-            "description": "The seat.",
+            "description": "The seat the member holds now.",
             "examples": [
               "0b5d9e7a-3f1c-4c2e-8a6b-2d4f6e8a0c13"
             ],
@@ -42899,30 +43794,23 @@
             "type": "string"
           },
           "user_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The user who holds the seat now. Null for an empty seat.",
+            "description": "The member, a user who holds a seat.",
             "examples": [
               "6e1f1d2c-0b8a-4b7e-9d1c-3c5f0a9e7b21"
             ],
-            "title": "User Id"
+            "title": "User Id",
+            "type": "string"
           },
           "vibe": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BudgetWindow"
+                "$ref": "#/components/schemas/BudgetWindowJSON"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The seat's month on the budget, the organization's billing period: `name` is `seat_month`, `counts_for` is `seat`. It counts the usage of whoever holds the seat. Null when the plan gives no month per seat on this budget."
+            "description": "The member's month on the budget, the organization's billing period: `name` is `member_month`, `counts_for` is `member`. It counts their own usage while they hold a seat, whichever seat: a member given a seat another used starts from what they used this period. Null when the plan gives no month per member on this budget."
           }
         },
         "required": [
@@ -42945,7 +43833,7 @@
                 "type": "null"
               }
             ],
-            "description": "On the API budget, in the budget currency. Null when the plan gives no month per seat on it.",
+            "description": "On the API budget, in the budget currency. Null when the plan gives no month per member on it.",
             "examples": [
               12.5
             ],
@@ -43353,7 +44241,8 @@
         "description": "Immutable kind of a service account, set at creation.",
         "enum": [
           "service",
-          "agent"
+          "agent",
+          "app"
         ],
         "title": "ServiceAccountKind",
         "type": "string"
@@ -44184,7 +45073,7 @@
                 "type": "null"
               }
             ],
-            "description": "The audio reference for generating the speech.",
+            "description": "The audio reference for generating the speech. Cannot be combined with voice_id.",
             "title": "Ref Audio"
           },
           "response_format": {
@@ -44206,7 +45095,7 @@
                 "type": "null"
               }
             ],
-            "description": "The preset or custom voice to use for generating the speech.",
+            "description": "The preset or custom voice to use for generating the speech. Cannot be combined with ref_audio.",
             "title": "Voice Id"
           },
           "voice_locale": {
@@ -44243,14 +45132,17 @@
       },
       "SpeechStreamAudioDelta": {
         "additionalProperties": false,
+        "description": "A chunk of the generated audio.",
         "properties": {
           "audio_data": {
+            "description": "Next chunk of the generated audio in the requested `response_format`, base64-encoded. Decode the chunks and concatenate them in order to get the full audio. With `pcm`, each chunk holds 32-bit float little-endian samples.",
             "title": "Audio Data",
             "type": "string"
           },
           "type": {
             "const": "speech.audio.delta",
             "default": "speech.audio.delta",
+            "description": "Type of the event, always `speech.audio.delta`.",
             "title": "Type",
             "type": "string"
           }
@@ -44263,15 +45155,18 @@
       },
       "SpeechStreamDone": {
         "additionalProperties": false,
+        "description": "Last event of the stream, sent after the last audio chunk, with the usage of the request.\n\nFor speech, `usage` counts audio samples, not tokens:\n- `completion_tokens` is the number of audio samples generated.\n- `total_tokens` is `prompt_tokens` plus `completion_tokens`.\n\nSpeech is billed by the number of characters in `input`, not by these counts.",
         "properties": {
           "type": {
             "const": "speech.audio.done",
             "default": "speech.audio.done",
+            "description": "Type of the event, always `speech.audio.done`.",
             "title": "Type",
             "type": "string"
           },
           "usage": {
-            "$ref": "#/components/schemas/UsageInfo"
+            "$ref": "#/components/schemas/UsageInfo",
+            "description": "Usage of the request."
           }
         },
         "required": [
@@ -45193,6 +46088,7 @@
           "PAYMENT_METHOD",
           "SUBSCRIPTION",
           "BILLING_INFO",
+          "EXTERNAL_PROVIDER_PRICES",
           "LIBRARY",
           "LIBRARY_DOCUMENT",
           "INTEGRATION",
@@ -45216,13 +46112,7 @@
           "SCHEDULE",
           "OBSERVABILITY_DESTINATION",
           "WEBHOOK_ENDPOINT",
-          "organization",
-          "workspace",
-          "user_group",
-          "user",
-          "api_key",
-          "every_user",
-          "every_api_key"
+          "GIT_REPOSITORY"
         ],
         "title": "TargetType",
         "type": "string"
@@ -45878,7 +46768,6 @@
         "properties": {
           "closed": {
             "default": true,
-            "description": "Whether the thinking chunk is closed or not. Currently only used for prefixing.",
             "title": "Closed",
             "type": "boolean"
           },
@@ -46891,6 +47780,7 @@
       },
       "TranscriptionResponse": {
         "additionalProperties": false,
+        "description": "Transcription of the input audio.",
         "properties": {
           "language": {
             "anyOf": [
@@ -46902,13 +47792,40 @@
                 "type": "null"
               }
             ],
+            "description": "Language detected in the audio, as a BCP 47 language tag. Null if the language was not detected: set `return_language` to detect it.",
+            "examples": [
+              "en"
+            ],
             "title": "Language"
           },
           "model": {
+            "description": "Model that transcribed the audio.",
+            "examples": [
+              "voxtral-mini-transcribe-3"
+            ],
             "title": "Model",
             "type": "string"
           },
           "segments": {
+            "description": "Segments of the transcript. Empty unless timestamps or diarization are requested.",
+            "examples": [
+              [
+                {
+                  "end": 1.2,
+                  "speaker_id": "speaker_1",
+                  "start": 0.0,
+                  "text": "Thank you for calling Mistral.",
+                  "type": "transcription_segment"
+                },
+                {
+                  "end": 5.2,
+                  "speaker_id": "speaker_1",
+                  "start": 1.6,
+                  "text": " I understand you\u2019re having difficulty logging into AI Studio.",
+                  "type": "transcription_segment"
+                }
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/TranscriptionSegmentChunk"
             },
@@ -46916,11 +47833,16 @@
             "type": "array"
           },
           "text": {
+            "description": "Full transcript of the audio.",
+            "examples": [
+              "Thank you for calling Mistral. I understand you\u2019re having difficulty logging into AI Studio. Can I confirm your email address?"
+            ],
             "title": "Text",
             "type": "string"
           },
           "usage": {
-            "$ref": "#/components/schemas/UsageInfo"
+            "$ref": "#/components/schemas/UsageInfo",
+            "description": "Usage of the request."
           }
         },
         "required": [
@@ -46944,6 +47866,10 @@
                 "type": "null"
               }
             ],
+            "description": "End time of the segment, in seconds from the beginning of the audio. Null if the model gave none.",
+            "examples": [
+              1.2
+            ],
             "title": "End"
           },
           "score": {
@@ -46955,6 +47881,7 @@
                 "type": "null"
               }
             ],
+            "description": "Confidence score of the segment. Transcription responses do not set it.",
             "title": "Score"
           },
           "speaker_id": {
@@ -46965,6 +47892,10 @@
               {
                 "type": "null"
               }
+            ],
+            "description": "Speaker of the segment when the audio is diarized: `speaker_1`, `speaker_2` and so on, the name given in `speaker_references` for a matching speaker, or `unknown`. Null without diarization.",
+            "examples": [
+              "speaker_1"
             ],
             "title": "Speaker Id"
           },
@@ -46977,15 +47908,24 @@
                 "type": "null"
               }
             ],
+            "description": "Start time of the segment, in seconds from the beginning of the audio. Null if the model gave none.",
+            "examples": [
+              0.0
+            ],
             "title": "Start"
           },
           "text": {
+            "description": "Text of the segment, with its leading space if it has one: concatenate the segments in order to get the full transcript.",
+            "examples": [
+              "Thank you for calling Mistral."
+            ],
             "title": "Text",
             "type": "string"
           },
           "type": {
             "const": "transcription_segment",
             "default": "transcription_segment",
+            "description": "Type of the chunk, always `transcription_segment`.",
             "title": "Type",
             "type": "string"
           }
@@ -47000,6 +47940,7 @@
       },
       "TranscriptionStreamDone": {
         "additionalProperties": false,
+        "description": "Last event of the stream, with the full transcription and the usage of the request.",
         "properties": {
           "language": {
             "anyOf": [
@@ -47011,13 +47952,40 @@
                 "type": "null"
               }
             ],
+            "description": "Language detected in the audio, as a BCP 47 language tag. Null if the language was not detected: set `return_language` to detect it.",
+            "examples": [
+              "en"
+            ],
             "title": "Language"
           },
           "model": {
+            "description": "Model that transcribed the audio.",
+            "examples": [
+              "voxtral-mini-transcribe-3"
+            ],
             "title": "Model",
             "type": "string"
           },
           "segments": {
+            "description": "Segments of the transcript. Empty unless timestamps or diarization are requested.",
+            "examples": [
+              [
+                {
+                  "end": 1.2,
+                  "speaker_id": "speaker_1",
+                  "start": 0.0,
+                  "text": "Thank you for calling Mistral.",
+                  "type": "transcription_segment"
+                },
+                {
+                  "end": 5.2,
+                  "speaker_id": "speaker_1",
+                  "start": 1.6,
+                  "text": " I understand you\u2019re having difficulty logging into AI Studio.",
+                  "type": "transcription_segment"
+                }
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/TranscriptionSegmentChunk"
             },
@@ -47025,17 +47993,23 @@
             "type": "array"
           },
           "text": {
+            "description": "Full transcript of the audio.",
+            "examples": [
+              "Thank you for calling Mistral. I understand you\u2019re having difficulty logging into AI Studio. Can I confirm your email address?"
+            ],
             "title": "Text",
             "type": "string"
           },
           "type": {
             "const": "transcription.done",
             "default": "transcription.done",
+            "description": "Type of the event, always `transcription.done`.",
             "title": "Type",
             "type": "string"
           },
           "usage": {
-            "$ref": "#/components/schemas/UsageInfo"
+            "$ref": "#/components/schemas/UsageInfo",
+            "description": "Usage of the request."
           }
         },
         "required": [
@@ -47066,6 +48040,7 @@
         "additionalProperties": false,
         "properties": {
           "data": {
+            "description": "Payload of the event.",
             "discriminator": {
               "mapping": {
                 "transcription.done": "#/components/schemas/TranscriptionStreamDone",
@@ -47113,6 +48088,10 @@
           },
           "event": {
             "$ref": "#/components/schemas/TranscriptionStreamEventTypes",
+            "description": "Name of the event, the same as the `type` of its data.",
+            "examples": [
+              "transcription.text.delta"
+            ],
             "title": "Event"
           }
         },
@@ -47139,8 +48118,13 @@
       },
       "TranscriptionStreamLanguage": {
         "additionalProperties": false,
+        "description": "Language detected in the audio.",
         "properties": {
           "audio_language": {
+            "description": "Language detected in the audio, as a BCP 47 language tag.",
+            "examples": [
+              "en"
+            ],
             "pattern": "^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)*$",
             "title": "Audio Language",
             "type": "string"
@@ -47148,6 +48132,7 @@
           "type": {
             "const": "transcription.language",
             "default": "transcription.language",
+            "description": "Type of the event, always `transcription.language`.",
             "title": "Type",
             "type": "string"
           }
@@ -47160,6 +48145,7 @@
       },
       "TranscriptionStreamSegmentDelta": {
         "additionalProperties": false,
+        "description": "A segment of the transcript, sent instead of text deltas when timestamps or diarization are requested.",
         "properties": {
           "end": {
             "anyOf": [
@@ -47169,6 +48155,10 @@
               {
                 "type": "null"
               }
+            ],
+            "description": "End time of the segment, in seconds from the beginning of the audio. Null if the model gave none.",
+            "examples": [
+              5.2
             ],
             "title": "End"
           },
@@ -47182,6 +48172,10 @@
               }
             ],
             "default": null,
+            "description": "Speaker of the segment when the audio is diarized: `speaker_1`, `speaker_2` and so on, the name given in `speaker_references` for a matching speaker, or `unknown`. Null without diarization.",
+            "examples": [
+              "speaker_1"
+            ],
             "title": "Speaker Id"
           },
           "start": {
@@ -47193,15 +48187,24 @@
                 "type": "null"
               }
             ],
+            "description": "Start time of the segment, in seconds from the beginning of the audio. Null if the model gave none.",
+            "examples": [
+              1.6
+            ],
             "title": "Start"
           },
           "text": {
+            "description": "Text of the segment, with its leading space if it has one: concatenate the segments in order to get the full transcript.",
+            "examples": [
+              " I understand you\u2019re having difficulty logging into AI Studio."
+            ],
             "title": "Text",
             "type": "string"
           },
           "type": {
             "const": "transcription.segment",
             "default": "transcription.segment",
+            "description": "Type of the event, always `transcription.segment`.",
             "title": "Type",
             "type": "string"
           }
@@ -47216,14 +48219,20 @@
       },
       "TranscriptionStreamTextDelta": {
         "additionalProperties": false,
+        "description": "A piece of the transcript, sent as soon as it is generated.",
         "properties": {
           "text": {
+            "description": "Next piece of the transcript. Concatenate the pieces in order to get the full transcript.",
+            "examples": [
+              " calling"
+            ],
             "title": "Text",
             "type": "string"
           },
           "type": {
             "const": "transcription.text.delta",
             "default": "transcription.text.delta",
+            "description": "Type of the event, always `transcription.text.delta`.",
             "title": "Type",
             "type": "string"
           }
@@ -47338,6 +48347,11 @@
             "format": "uuid",
             "title": "Creator Id",
             "type": "string"
+          },
+          "creator_type": {
+            "$ref": "#/components/schemas/CreatorType",
+            "default": "user",
+            "description": "Whether `creator_id` is a user or a service account."
           },
           "customer_id": {
             "format": "uuid",
@@ -47580,7 +48594,8 @@
         "enum": [
           "active",
           "deactivated_by_user",
-          "deactivated_after_repeated_failures"
+          "deactivated_after_repeated_failures",
+          "deactivated_by_mistral"
         ],
         "title": "TriggerState",
         "type": "string"
@@ -48246,6 +49261,94 @@
         "title": "UpdateDeploymentRequest",
         "type": "object"
       },
+      "UpdateDestinationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 4096,
+                  "minLength": 1,
+                  "pattern": "^[\\x20-\\x7e]+$",
+                  "type": "string"
+                },
+                "maxProperties": 32,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "insecure": {
+            "title": "Insecure",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "grpc",
+              "http/protobuf",
+              "http/json"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "sampling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PipelineConfigSampling"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectors": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineConfigSelector"
+            },
+            "minItems": 1,
+            "title": "Selectors",
+            "type": "array"
+          },
+          "slug": {
+            "maxLength": 240,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "selectors",
+          "protocol",
+          "insecure",
+          "endpoint",
+          "enabled"
+        ],
+        "title": "UpdateDestinationRequest",
+        "type": "object"
+      },
       "UpdateDocumentRequest": {
         "properties": {
           "attributes": {
@@ -48817,6 +49920,7 @@
         "properties": {
           "completion_tokens": {
             "default": 0,
+            "description": "Number of tokens the model generated.",
             "title": "Completion Tokens",
             "type": "integer"
           },
@@ -48829,10 +49933,12 @@
                 "type": "null"
               }
             ],
+            "description": "Duration of the input audio, in whole seconds rounded down.",
             "title": "Prompt Audio Seconds"
           },
           "prompt_tokens": {
             "default": 0,
+            "description": "Number of tokens in the input, not counting audio tokens, which `prompt_tokens_details.audio_tokens` counts.",
             "title": "Prompt Tokens",
             "type": "integer"
           },
@@ -48860,6 +49966,7 @@
           },
           "total_tokens": {
             "default": 0,
+            "description": "Total number of tokens the request used.",
             "title": "Total Tokens",
             "type": "integer"
           }
@@ -50789,6 +51896,39 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ValidationErrorDetail": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Loc",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationErrorDetail",
+        "type": "object"
+      },
       "ValueOutOfRangeResponse": {
         "properties": {
           "max": {
@@ -51850,33 +52990,6 @@
       "VoiceAgentCustomConnector": {
         "additionalProperties": false,
         "properties": {
-          "authorization": {
-            "anyOf": [
-              {
-                "discriminator": {
-                  "mapping": {
-                    "api-key": "#/components/schemas/APIKeyAuth",
-                    "oauth2-token": "#/components/schemas/OAuth2TokenAuth"
-                  },
-                  "propertyName": "type"
-                },
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/OAuth2TokenAuth"
-                  },
-                  {
-                    "$ref": "#/components/schemas/APIKeyAuth"
-                  }
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "deprecated": true,
-            "description": "Deprecated: per-request connector credentials will be removed. Authenticate the connector through the Connectors API instead.",
-            "title": "Authorization"
-          },
           "connector_id": {
             "title": "Connector Id",
             "type": "string"
@@ -51905,6 +53018,20 @@
               }
             ],
             "title": "Filler"
+          },
+          "timeout_ms": {
+            "anyOf": [
+              {
+                "maximum": 60000,
+                "minimum": 5000,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum time in milliseconds the agent waits for each tool call on this connector. Applies to all tools of the connector. Defaults to 30000 when unset. Between 5000 and 60000.",
+            "title": "Timeout Ms"
           },
           "tool_configuration": {
             "anyOf": [
@@ -52474,30 +53601,6 @@
       "VoiceCreateRequest": {
         "description": "Request model for creating a new voice with base64 audio.",
         "properties": {
-          "age": {
-            "anyOf": [
-              {
-                "maximum": 120,
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Age"
-          },
-          "color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Color"
-          },
           "description": {
             "anyOf": [
               {
@@ -52678,28 +53781,6 @@
       "VoiceResponse": {
         "description": "Schema for voice response",
         "properties": {
-          "age": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Age"
-          },
-          "color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Color"
-          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -52788,6 +53869,7 @@
                 "type": "null"
               }
             ],
+            "description": "Seconds cut from the end of the uploaded sample to fit the maximum reference duration. Only set in the create response. Null when nothing was cut, or when the upload does not state its duration.",
             "title": "Trimmed Seconds"
           },
           "type": {
@@ -52824,19 +53906,6 @@
       "VoiceUpdateRequest": {
         "description": "Request model for partially updating voice metadata.",
         "properties": {
-          "age": {
-            "anyOf": [
-              {
-                "maximum": 120,
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Age"
-          },
           "description": {
             "anyOf": [
               {
@@ -52982,6 +54051,11 @@
             "format": "uuid",
             "title": "Creator Id",
             "type": "string"
+          },
+          "creator_type": {
+            "$ref": "#/components/schemas/CreatorType",
+            "default": "user",
+            "description": "Whether `creator_id` is a user or a service account."
           },
           "description": {
             "anyOf": [
@@ -58315,11 +59389,11 @@
     },
     "/v1/admin/budget/seats": {
       "get": {
-        "description": "List each seat's month on the organization's API and Vibe budgets, with the user who holds it: what it used, its\ncap and when it resets, largest use first.\n\nOn a plan with seats (Team). Every seat is listed, $0 used included: held ones with their holder, empty ones with\nnone (`unassigned_seats` counts them). What seats removed since used is in `removed_seats_used`. Before the plan\nenforces each seat's month, the list is empty and the amounts are null.",
+        "description": "List the organization's members who hold a seat, with each one's month on the API and Vibe budgets: what they\nused, its cap and when it resets, largest use first.\n\nOn a plan with seats (Team). Every member who holds a seat is listed, $0 used included; `unassigned_seats` counts\nthe seats no one holds. What users who no longer hold a seat used is in `removed_seats_used`. Before the plan\nenforces each member's month, the list is empty and the amounts are null.",
         "operationId": "admin_list_seat_budgets",
         "parameters": [
           {
-            "description": "Only the seats these users hold (up to 100).",
+            "description": "Only these members (up to 100).",
             "in": "query",
             "name": "user_id",
             "required": false,
@@ -58336,7 +59410,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the seats these users hold (up to 100).",
+              "description": "Only these members (up to 100).",
               "title": "User Id"
             }
           },
@@ -60243,7 +61317,7 @@
             }
           },
           {
-            "description": "Maximum number of results per page.",
+            "description": "Maximum number of results per page, from 1 to 100.",
             "examples": {
               "example0": {
                 "value": 25
@@ -60254,7 +61328,7 @@
             "required": false,
             "schema": {
               "default": 25,
-              "description": "Maximum number of results per page.",
+              "description": "Maximum number of results per page, from 1 to 100.",
               "examples": [
                 25
               ],
@@ -60791,7 +61865,7 @@
             }
           },
           {
-            "description": "Maximum number of results per page.",
+            "description": "Maximum number of results per page, from 1 to 100.",
             "examples": {
               "example0": {
                 "value": 25
@@ -60802,7 +61876,7 @@
             "required": false,
             "schema": {
               "default": 25,
-              "description": "Maximum number of results per page.",
+              "description": "Maximum number of results per page, from 1 to 100.",
               "examples": [
                 25
               ],
@@ -61279,12 +62353,12 @@
     },
     "/v1/admin/users": {
       "get": {
-        "description": "List Organization members and pending invitations.\n\n**Collecting the full list.** Call the endpoint once, then pass the `next_cursor` of each response\nas `cursor` on the next request until `next_cursor` is `null`. Keep the same `page_size` and\n`include_inactive` on every request.\n\n**Guarantees with a cursor.**\n- Members are ordered by their membership ID, invitations by their invitation ID. Both IDs are\n  unique and never change, so the order is the same on every request.\n- Each membership and each pending invitation is returned at most once, even if members are\n  added, removed or deactivated while you page.\n- A member or invitation removed, deactivated, accepted or cancelled before the walk reaches it\n  is not returned.\n- A member removed and added back during the walk gets a new membership, so it can appear again\n  under the same `uuid`. Key your export on `uuid` and ignore repeats.\n- A member or invitation created during the collection is returned if you reach the end of the\n  list after it was created.\n- `total` is not computed (`null`), so it cannot change between pages.\n- Each page holds up to `page_size` members and up to `page_size` invitations. Once one list is\n  exhausted, later pages return it empty while the other continues.\n- A page can contain fewer than `page_size` members without being the last one: only a `null`\n  `next_cursor` marks the end.\n\n**Offset pagination is deprecated.** `page` still works, together with `page_size`, and still\nreturns `total`, but it will be removed in a future version. Page windows shift when the\norganization changes between requests, so use the cursor to read a complete list. The\n`next_cursor` of an offset response continues from that page without gaps, so you can switch to\nthe cursor at any point.\n\nAn invalid `cursor` returns a 400.",
+        "description": "List Organization members and pending invitations.\n\nTo collect the full list, pass the `next_cursor` of each response as `cursor` on the next\nrequest until it is `null`. Keep the same `page_size` and `include_inactive` on every request.\n\n- Each page holds up to `page_size` members and up to `page_size` invitations. When one list is\n  exhausted, it comes back empty while the other continues: only a `null` `next_cursor` marks\n  the end.\n- Each membership and each invitation is returned at most once. A member removed and added back\n  during the walk can appear again under the same `uuid`.\n- `total` is `null` when paginating with a cursor.\n\n`page` is deprecated and will be removed in a future version. An invalid `cursor` returns a 400.",
         "operationId": "users_api_admin_users_get_users",
         "parameters": [
           {
             "deprecated": true,
-            "description": "Deprecated: use `cursor` instead. Page number to return. Page windows shift when members change between requests, so a full list read with `page` can miss or repeat rows.",
+            "description": "Deprecated: use `cursor` instead. Page number to return.",
             "examples": {
               "example0": {
                 "value": 1
@@ -61296,7 +62370,7 @@
             "schema": {
               "default": 1,
               "deprecated": true,
-              "description": "Deprecated: use `cursor` instead. Page number to return. Page windows shift when members change between requests, so a full list read with `page` can miss or repeat rows.",
+              "description": "Deprecated: use `cursor` instead. Page number to return.",
               "examples": [
                 1
               ],
@@ -61307,7 +62381,7 @@
             }
           },
           {
-            "description": "Maximum number of results per page.",
+            "description": "Maximum number of results per page, from 1 to 100.",
             "examples": {
               "example0": {
                 "value": 25
@@ -61318,7 +62392,7 @@
             "required": false,
             "schema": {
               "default": 25,
-              "description": "Maximum number of results per page.",
+              "description": "Maximum number of results per page, from 1 to 100.",
               "examples": [
                 25
               ],
@@ -61329,7 +62403,7 @@
             }
           },
           {
-            "description": "Continuation token from the `next_cursor` of a previous response. When set, the deprecated `page` is ignored and the response has no `total`. Prefer it over `page` to read a full, consistent list.",
+            "description": "Continuation token from the `next_cursor` of a previous response. When set, the deprecated `page` is ignored and the response has no `total`.",
             "examples": {
               "example0": {
                 "value": "eyJtIjo0MiwiaSI6bnVsbH0"
@@ -61347,7 +62421,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Continuation token from the `next_cursor` of a previous response. When set, the deprecated `page` is ignored and the response has no `total`. Prefer it over `page` to read a full, consistent list.",
+              "description": "Continuation token from the `next_cursor` of a previous response. When set, the deprecated `page` is ignored and the response has no `total`.",
               "examples": [
                 "eyJtIjo0MiwiaSI6bnVsbH0"
               ],
@@ -62122,7 +63196,7 @@
             }
           },
           {
-            "description": "Maximum number of results per page.",
+            "description": "Maximum number of results per page, from 1 to 100.",
             "examples": {
               "example0": {
                 "value": 25
@@ -62133,7 +63207,7 @@
             "required": false,
             "schema": {
               "default": 25,
-              "description": "Maximum number of results per page.",
+              "description": "Maximum number of results per page, from 1 to 100.",
               "examples": [
                 25
               ],
@@ -62216,7 +63290,7 @@
             }
           },
           {
-            "description": "Maximum number of results per page.",
+            "description": "Maximum number of results per page, from 1 to 100.",
             "examples": {
               "example0": {
                 "value": 25
@@ -62227,7 +63301,7 @@
             "required": false,
             "schema": {
               "default": 25,
-              "description": "Maximum number of results per page.",
+              "description": "Maximum number of results per page, from 1 to 100.",
               "examples": [
                 25
               ],
@@ -62686,7 +63760,7 @@
             }
           },
           {
-            "description": "Maximum number of results per page.",
+            "description": "Maximum number of results per page, from 1 to 100.",
             "examples": {
               "example0": {
                 "value": 25
@@ -62697,7 +63771,7 @@
             "required": false,
             "schema": {
               "default": 25,
-              "description": "Maximum number of results per page.",
+              "description": "Maximum number of results per page, from 1 to 100.",
               "examples": [
                 25
               ],
@@ -63116,7 +64190,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -64598,11 +65672,30 @@
     },
     "/v1/audio/transcriptions": {
       "post": {
-        "description": "Create Transcription",
+        "description": "Transcribe an audio file into text. Send the audio as an upload (`file`), a URL (`file_url`) or the ID of an uploaded file (`file_id`). The response can also include the detected language, timestamped segments and speaker labels. Set `stream` to `true` to get the transcription as server-sent events while it is produced; in the SDKs, call `transcriptions.stream`. To transcribe live audio, use the [realtime WebSocket endpoint](https://docs.mistral.ai/studio/audio/speech-to-text/transcribe-in-realtime).",
         "operationId": "audio_api_v1_transcriptions_post",
         "requestBody": {
           "content": {
             "multipart/form-data": {
+              "examples": {
+                "transcription": {
+                  "summary": "Transcribe a file from a URL",
+                  "value": {
+                    "context_bias": [
+                      "Mistral",
+                      "AI Studio"
+                    ],
+                    "diarize": true,
+                    "file_url": "https://docs.mistral.ai/audio/voxtral-3/expressiveness/customer-support-voxtral-3.m4a",
+                    "model": "voxtral-mini-transcribe-3",
+                    "return_language": true,
+                    "temperature": 0,
+                    "timestamp_granularities": [
+                      "segment"
+                    ]
+                  }
+                }
+              },
               "schema": {
                 "$ref": "#/components/schemas/AudioTranscriptionRequest"
               }
@@ -64614,20 +65707,57 @@
           "200": {
             "content": {
               "application/json": {
-                "examples": {
-                  "userExample": {
-                    "value": {
-                      "language": "en",
-                      "model": "voxtral-mini-2507",
-                      "segments": [],
-                      "text": "This week, I traveled to Chicago to deliver my final farewell address to the nation, following in the tradition of presidents before me. It was an opportunity to say thank you. Whether we've seen eye to eye or rarely agreed at all, my conversations with you, the American people, in living rooms, in schools, at farms and on factory floors, at diners and on distant military outposts, All these conversations are what have kept me honest, kept me inspired, and kept me going. Every day, I learned from you. You made me a better President, and you made me a better man.\nOver the course of these eight years, I've seen the goodness, the resilience, and the hope of the American people. I've seen neighbors looking out for each other as we rescued our economy from the worst crisis of our lifetimes. I've hugged cancer survivors who finally know the security of affordable health care. I've seen communities like Joplin rebuild from disaster, and cities like Boston show the world that no terrorist will ever break the American spirit. I've seen the hopeful faces of young graduates and our newest military officers. I've mourned with grieving families searching for answers. And I found grace in a Charleston church. I've seen our scientists help a paralyzed man regain his sense of touch, and our wounded warriors walk again. I've seen our doctors and volunteers rebuild after earthquakes and stop pandemics in their tracks. I've learned from students who are building robots and curing diseases, and who will change the world in ways we can't even imagine. I've seen the youngest of children remind us of our obligations to care for our refugees, to work in peace, and above all, to look out for each other.\nThat's what's possible when we come together in the slow, hard, sometimes frustrating, but always vital work of self-government. But we can't take our democracy for granted. All of us, regardless of party, should throw ourselves into the work of citizenship. Not just when there is an election. Not just when our own narrow interest is at stake. But over the full span of a lifetime. If you're tired of arguing with strangers on the Internet, try to talk with one in real life. If something needs fixing, lace up your shoes and do some organizing. If you're disappointed by your elected officials, then grab a clipboard, get some signatures, and run for office yourself.\nOur success depends on our participation, regardless of which way the pendulum of power swings. It falls on each of us to be guardians of our democracy, to embrace the joyous task we've been given to continually try to improve this great nation of ours. Because for all our outward differences, we all share the same proud title \u2013 citizen.\nIt has been the honor of my life to serve you as President. Eight years later, I am even more optimistic about our country's promise. And I look forward to working along your side as a citizen for all my days that remain.\nThanks, everybody. God bless you. And God bless the United States of America.\n",
-                      "usage": {
-                        "completion_tokens": 635,
-                        "prompt_audio_seconds": 203,
-                        "prompt_tokens": 4,
-                        "total_tokens": 3264
-                      }
+                "example": {
+                  "language": "en",
+                  "model": "voxtral-mini-transcribe-3",
+                  "segments": [
+                    {
+                      "end": 1.2,
+                      "speaker_id": "speaker_1",
+                      "start": 0.0,
+                      "text": "Thank you for calling Mistral.",
+                      "type": "transcription_segment"
+                    },
+                    {
+                      "end": 5.2,
+                      "speaker_id": "speaker_1",
+                      "start": 1.6,
+                      "text": " I understand you\u2019re having difficulty logging into AI Studio.",
+                      "type": "transcription_segment"
+                    },
+                    {
+                      "end": 7.2,
+                      "speaker_id": "speaker_1",
+                      "start": 5.7,
+                      "text": " Can I confirm your email address?",
+                      "type": "transcription_segment"
+                    },
+                    {
+                      "end": 11.9,
+                      "speaker_id": "speaker_1",
+                      "start": 7.6,
+                      "text": " I have here elena.vance82 @yahoo.com.",
+                      "type": "transcription_segment"
+                    },
+                    {
+                      "end": 13.0,
+                      "speaker_id": "speaker_1",
+                      "start": 12.3,
+                      "text": " Is that correct?",
+                      "type": "transcription_segment"
                     }
+                  ],
+                  "text": "Thank you for calling Mistral. I understand you\u2019re having difficulty logging into AI Studio. Can I confirm your email address? I have here elena.vance82 @yahoo.com. Is that correct?",
+                  "usage": {
+                    "completion_tokens": 90,
+                    "prompt_audio_seconds": 13,
+                    "prompt_tokens": 13,
+                    "prompt_tokens_details": {
+                      "audio_tokens": 375,
+                      "cached_tokens": 8
+                    },
+                    "service_tier": "standard",
+                    "total_tokens": 478
                   }
                 },
                 "schema": {
@@ -64635,10 +65765,10 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "The transcription."
           }
         },
-        "summary": "Create Transcription",
+        "summary": "Create transcription",
         "tags": [
           "audio.transcriptions"
         ]
@@ -64646,11 +65776,31 @@
     },
     "/v1/audio/transcriptions#stream": {
       "post": {
-        "description": "Create Streaming Transcription (SSE)",
+        "description": "Transcribe an audio file and stream the transcription as server-sent events: `transcription.text.delta` events with pieces of the transcript, or `transcription.segment` events when timestamps or diarization are requested, a `transcription.language` event when `return_language` is set, and a final `transcription.done` event with the full transcription and the usage. Errors found before the stream starts are returned as JSON. To transcribe live audio, use the [realtime WebSocket endpoint](https://docs.mistral.ai/studio/audio/speech-to-text/transcribe-in-realtime).",
         "operationId": "audio_api_v1_transcriptions_post_stream",
         "requestBody": {
           "content": {
             "multipart/form-data": {
+              "examples": {
+                "transcription": {
+                  "summary": "Stream the transcription of a file from a URL",
+                  "value": {
+                    "context_bias": [
+                      "Mistral",
+                      "AI Studio"
+                    ],
+                    "diarize": true,
+                    "file_url": "https://docs.mistral.ai/audio/voxtral-3/expressiveness/customer-support-voxtral-3.m4a",
+                    "model": "voxtral-mini-transcribe-3",
+                    "return_language": true,
+                    "stream": true,
+                    "temperature": 0,
+                    "timestamp_granularities": [
+                      "segment"
+                    ]
+                  }
+                }
+              },
               "schema": {
                 "$ref": "#/components/schemas/AudioTranscriptionRequestStream"
               }
@@ -64662,12 +65812,128 @@
           "200": {
             "content": {
               "text/event-stream": {
+                "example": [
+                  {
+                    "data": {
+                      "audio_language": "en",
+                      "type": "transcription.language"
+                    },
+                    "event": "transcription.language"
+                  },
+                  {
+                    "data": {
+                      "end": 1.2,
+                      "speaker_id": "speaker_1",
+                      "start": 0.0,
+                      "text": "Thank you for calling Mistral.",
+                      "type": "transcription.segment"
+                    },
+                    "event": "transcription.segment"
+                  },
+                  {
+                    "data": {
+                      "end": 5.2,
+                      "speaker_id": "speaker_1",
+                      "start": 1.6,
+                      "text": " I understand you\u2019re having difficulty logging into AI Studio.",
+                      "type": "transcription.segment"
+                    },
+                    "event": "transcription.segment"
+                  },
+                  {
+                    "data": {
+                      "end": 7.2,
+                      "speaker_id": "speaker_1",
+                      "start": 5.7,
+                      "text": " Can I confirm your email address?",
+                      "type": "transcription.segment"
+                    },
+                    "event": "transcription.segment"
+                  },
+                  {
+                    "data": {
+                      "end": 11.9,
+                      "speaker_id": "speaker_1",
+                      "start": 7.6,
+                      "text": " I have here elena.vance82 @yahoo.com.",
+                      "type": "transcription.segment"
+                    },
+                    "event": "transcription.segment"
+                  },
+                  {
+                    "data": {
+                      "end": 13.0,
+                      "speaker_id": "speaker_1",
+                      "start": 12.3,
+                      "text": " Is that correct?",
+                      "type": "transcription.segment"
+                    },
+                    "event": "transcription.segment"
+                  },
+                  {
+                    "data": {
+                      "language": "en",
+                      "model": "voxtral-mini-transcribe-3",
+                      "segments": [
+                        {
+                          "end": 1.2,
+                          "speaker_id": "speaker_1",
+                          "start": 0.0,
+                          "text": "Thank you for calling Mistral.",
+                          "type": "transcription_segment"
+                        },
+                        {
+                          "end": 5.2,
+                          "speaker_id": "speaker_1",
+                          "start": 1.6,
+                          "text": " I understand you\u2019re having difficulty logging into AI Studio.",
+                          "type": "transcription_segment"
+                        },
+                        {
+                          "end": 7.2,
+                          "speaker_id": "speaker_1",
+                          "start": 5.7,
+                          "text": " Can I confirm your email address?",
+                          "type": "transcription_segment"
+                        },
+                        {
+                          "end": 11.9,
+                          "speaker_id": "speaker_1",
+                          "start": 7.6,
+                          "text": " I have here elena.vance82 @yahoo.com.",
+                          "type": "transcription_segment"
+                        },
+                        {
+                          "end": 13.0,
+                          "speaker_id": "speaker_1",
+                          "start": 12.3,
+                          "text": " Is that correct?",
+                          "type": "transcription_segment"
+                        }
+                      ],
+                      "text": "Thank you for calling Mistral. I understand you\u2019re having difficulty logging into AI Studio. Can I confirm your email address? I have here elena.vance82 @yahoo.com. Is that correct?",
+                      "type": "transcription.done",
+                      "usage": {
+                        "completion_tokens": 90,
+                        "prompt_audio_seconds": 13,
+                        "prompt_tokens": 13,
+                        "prompt_tokens_details": {
+                          "audio_tokens": 375,
+                          "cached_tokens": 0
+                        },
+                        "service_tier": "standard",
+                        "total_tokens": 478
+                      }
+                    },
+                    "event": "transcription.done"
+                  }
+                ],
                 "schema": {
                   "$ref": "#/components/schemas/TranscriptionStreamEvents"
                 }
               }
             },
-            "description": "Stream of transcription events"
+            "description": "A stream of transcription events."
           }
         },
         "summary": "Create Streaming Transcription (SSE)",
@@ -64885,7 +66151,7 @@
         ]
       },
       "patch": {
-        "description": "Update voice metadata (name, gender, languages, age, tags, retention notice).",
+        "description": "Update voice metadata (name, gender, languages, tags, description, retention notice).",
         "operationId": "update_voice_v1_audio_voices__voice_id__patch",
         "parameters": [
           {
@@ -65284,7 +66550,7 @@
     },
     "/v1/billing/budget": {
       "get": {
-        "description": "Return the API and Vibe budgets for the current billing period.\n\nWith the `see_org_inference_usage` permission, the organization's budgets. Without it, the user's own on a plan\nwith seats, once each seat's month applies: each budget is the month of the seat they hold, as on a plan without\nseats. A user with no seat, or none to show yet, gets a 403.",
+        "description": "Return the API and Vibe budgets for the current billing period.\n\nWith the `see_org_inference_usage` permission, the organization's budgets. Without it, the user's own on a plan\nwith seats, once each member's month applies: each budget is their own month while they hold a seat, as on a plan\nwithout seats. A user with no seat, or none to show yet, gets a 403.",
         "operationId": "billing_api_public_get_budget",
         "parameters": [],
         "responses": {
@@ -65395,7 +66661,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -65455,7 +66721,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -65531,7 +66797,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -65573,7 +66839,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -65588,7 +66854,7 @@
     },
     "/v1/client/sessions": {
       "post": {
-        "description": "Create a client session. Requires the `create_client_session` permission.",
+        "description": "Create a client session. Requires the `client_sessions.create` permission.",
         "operationId": "create_client_session_v1_client_sessions_post",
         "requestBody": {
           "content": {
@@ -69150,7 +70416,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -69676,7 +70942,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -71364,7 +72630,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -73134,6 +74400,451 @@
         "summary": "Get status of a dataset import task",
         "tags": [
           "beta.observability.datasets"
+        ]
+      }
+    },
+    "/v1/observability/destinations": {
+      "get": {
+        "description": "List destinations, newest first. A user holding the organization-level destinations permission, signed in without an API key, gets the destinations of every workspace of the organization (scope 'organization'); everyone else gets those of the session's workspace (scope 'workspace'). Each destination carries its workspace_id. `q` searches destination names in both scopes.",
+        "operationId": "list_destinations_v1_observability_destinations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 0,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Bad Request - Invalid request parameters or data"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Not Found - Resource does not exist"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Request Timeout - Operation timed out"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Conflict - Resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity - Validation error"
+          }
+        },
+        "summary": "List destinations",
+        "tags": [
+          "beta.observability.destinations"
+        ]
+      },
+      "post": {
+        "description": "Create a destination",
+        "operationId": "create_destination_v1_observability_destinations_post",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDestinationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Destination"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Bad Request - Invalid request parameters or data"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Not Found - Resource does not exist"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Request Timeout - Operation timed out"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Conflict - Resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity - Validation error"
+          }
+        },
+        "summary": "Create a destination",
+        "tags": [
+          "beta.observability.destinations"
+        ]
+      }
+    },
+    "/v1/observability/destinations/{destination_id}": {
+      "delete": {
+        "description": "Delete a destination",
+        "operationId": "delete_destination_v1_observability_destinations__destination_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Bad Request - Invalid request parameters or data"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Not Found - Resource does not exist"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Request Timeout - Operation timed out"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Conflict - Resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity - Validation error"
+          }
+        },
+        "summary": "Delete a destination",
+        "tags": [
+          "beta.observability.destinations"
+        ]
+      },
+      "get": {
+        "description": "Get a destination",
+        "operationId": "get_destination_v1_observability_destinations__destination_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Destination"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Bad Request - Invalid request parameters or data"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Not Found - Resource does not exist"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Request Timeout - Operation timed out"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Conflict - Resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity - Validation error"
+          }
+        },
+        "summary": "Get a destination",
+        "tags": [
+          "beta.observability.destinations"
+        ]
+      },
+      "put": {
+        "description": "Replace a destination. When headers are omitted or empty, the stored headers are kept, unless the protocol, endpoint or insecure flag changes. Sent headers replace the whole stored set, and null headers clear it. Header values are never returned.",
+        "operationId": "update_destination_v1_observability_destinations__destination_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDestinationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Destination"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Bad Request - Invalid request parameters or data"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Not Found - Resource does not exist"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Request Timeout - Operation timed out"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Conflict - Resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity - Validation error"
+          }
+        },
+        "summary": "Update a destination",
+        "tags": [
+          "beta.observability.destinations"
         ]
       }
     },
@@ -78396,7 +80107,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/RequestValidationErrorResponse"
                 }
               }
             },
@@ -78865,7 +80576,7 @@
         ]
       },
       "get": {
-        "description": "Retrieve a service account.\n\nRequires the `see_all_workspace_service_accounts` or `read_workspace_service_account` permission.\nOnly the former returns the account's `role_ids`.",
+        "description": "Retrieve a service account.\n\nTo see `role_ids`, you need `service_accounts.get_any` on the account's workspace or its parent organization.\nCallers with limited read access receive `role_ids: null`.",
         "operationId": "get_service_account_v1_service_accounts__service_account_id__get",
         "parameters": [
           {
@@ -79407,7 +81118,7 @@
     },
     "/v1/triggers/{trigger_id}/deactivate": {
       "post": {
-        "description": "Deactivate a trigger: its events don't run its action, and its schedule doesn't run, until it is activated again.\n\nAny workspace member who sees the trigger may deactivate it. A trigger already deactivated is returned unchanged,\nincluding one deactivated after repeated failures.",
+        "description": "Deactivate a trigger: its events don't run its action, and its schedule doesn't run, until it is activated again.\n\nAny workspace member who sees the trigger and holds the `activate_triggers` workspace permission may deactivate it.\nA trigger already deactivated is returned unchanged, including one deactivated after repeated failures.",
         "operationId": "deactivate_trigger_v1_triggers__trigger_id__deactivate_post",
         "parameters": [
           {
@@ -80330,16 +82041,10 @@
               "in": "parameters",
               "name": "cursor",
               "type": "cursor"
-            },
-            {
-              "in": "parameters",
-              "name": "limit",
-              "type": "limit"
             }
           ],
           "outputs": {
-            "nextCursor": "$.next_cursor",
-            "results": "$.workflows"
+            "nextCursor": "$.next_cursor"
           },
           "type": "cursor"
         }
@@ -80512,7 +82217,7 @@
             }
           },
           {
-            "description": "Field to sort by. When omitted, active and managed deployments are grouped first, then sorted by created_at. When set, results are sorted purely by the specified field with no grouping.",
+            "description": "Field to sort by. When omitted or `updated_at`, active and managed deployments are grouped first, then sorted by created_at. `created_at` sorts by creation time with no grouping.",
             "in": "query",
             "name": "order_by",
             "required": false,
@@ -80529,18 +82234,18 @@
                   "type": "null"
                 }
               ],
-              "description": "Field to sort by. When omitted, active and managed deployments are grouped first, then sorted by created_at. When set, results are sorted purely by the specified field with no grouping.",
+              "description": "Field to sort by. When omitted or `updated_at`, active and managed deployments are grouped first, then sorted by created_at. `created_at` sorts by creation time with no grouping.",
               "title": "Order By"
             }
           },
           {
-            "description": "Sort direction. Applied to order_by when set, or within each activity group when omitted.",
+            "description": "Sort direction. Applied to created_at, within each activity group unless order_by is `created_at`.",
             "in": "query",
             "name": "order",
             "required": false,
             "schema": {
               "default": "desc",
-              "description": "Sort direction. Applied to order_by when set, or within each activity group when omitted.",
+              "description": "Sort direction. Applied to created_at, within each activity group unless order_by is `created_at`.",
               "enum": [
                 "asc",
                 "desc"
@@ -86318,6 +88023,11 @@
       "description": "(beta) Observability API - dataset records.",
       "name": "beta.observability.datasets.records",
       "x-displayName": "(beta) Observability - Dataset Records"
+    },
+    {
+      "description": "(beta) Observability - Destinations API.",
+      "name": "beta.observability.destinations",
+      "x-displayName": "(beta) Observability - Destinations"
     },
     {
       "description": "(beta) Observability - Evaluations API.",

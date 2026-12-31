@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../chat/content_part.dart' show ImageDetail;
 import '../../common/copy_with_sentinel.dart';
+import '../../common/json_helpers.dart';
 import '../../common/prompt_cache_breakpoint.dart';
 import '../responses_wire_data.dart';
 import '../websocket/websocket_json_helpers.dart';
@@ -165,8 +166,7 @@ class OutputTextContent extends OutputContent {
   }
 
   @override
-  String toString() =>
-      'OutputTextContent(text: $text, annotations: $annotations, logprobs: $logprobs)';
+  String toString() => 'OutputTextContent(text: [${text.length} chars])';
 }
 
 /// Reasoning text content from reasoning models.
@@ -194,7 +194,13 @@ class ReasoningTextContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
-  String toString() => 'ReasoningTextContent(text: $text)';
+  String toString() => 'ReasoningTextContent(text: [${text.length} chars])';
+
+  /// Replaces the text while retaining provider fields.
+  ReasoningTextContent copyWith({String? text}) => ReasoningTextContent(
+    text ?? this.text,
+    wire: editResponsesWire(this, {if (text != null) 'text'}),
+  );
 }
 
 /// Summary text content from reasoning models.
@@ -222,7 +228,7 @@ class SummaryTextContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
-  String toString() => 'SummaryTextContent(text: $text)';
+  String toString() => 'SummaryTextContent(text: [${text.length} chars])';
 }
 
 /// Refusal content when model declines to respond.
@@ -250,7 +256,7 @@ class RefusalContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'refusal': refusal};
 
   @override
-  String toString() => 'RefusalContent(refusal: $refusal)';
+  String toString() => 'RefusalContent(refusal: [${refusal.length} chars])';
 }
 
 /// Input text content preserved in compact output.
@@ -346,7 +352,7 @@ class TextOutputContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
-  String toString() => 'TextOutputContent(text: $text)';
+  String toString() => 'TextOutputContent(text: [${text.length} chars])';
 }
 
 /// Image content echoed as output.
@@ -380,17 +386,17 @@ class InputImageOutputContent extends OutputContent {
   /// Creates an [InputImageOutputContent] from JSON.
   factory InputImageOutputContent.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'InputImageOutputContent');
+    const context = 'InputImageOutputContent';
+    requireJsonType(json, 'input_image', context);
     return InputImageOutputContent(
-      imageUrl: json['image_url'] as String?,
-      fileId: json['file_id'] as String?,
-      detail: json['detail'] != null
-          ? ImageDetail.fromJson(json['detail'] as String)
-          : null,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+      fileId: optionalJsonString(json, 'file_id', context, nullable: true),
+      imageUrl: optionalJsonString(json, 'image_url', context, nullable: true),
+      detail: ImageDetail.values
+          .where((v) => v.value == json['detail'])
+          .firstOrNull,
+      promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
+        json['prompt_cache_breakpoint'],
+      ),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -408,8 +414,7 @@ class InputImageOutputContent extends OutputContent {
   };
 
   @override
-  String toString() =>
-      'InputImageOutputContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputImageOutputContent([redacted])';
 }
 
 /// A screenshot of a computer, echoed as output.
@@ -449,16 +454,16 @@ class ComputerScreenshotOutputContent extends OutputContent {
       'ComputerScreenshotOutputContent',
     );
     return ComputerScreenshotOutputContent(
-      imageUrl: json['image_url'] as String?,
-      fileId: json['file_id'] as String?,
-      detail: json['detail'] != null
-          ? ImageDetail.fromJson(json['detail'] as String)
+      imageUrl: json['image_url'] is String
+          ? json['image_url'] as String
           : null,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+      fileId: json['file_id'] is String ? json['file_id'] as String : null,
+      detail: ImageDetail.values
+          .where((v) => v.value == json['detail'])
+          .firstOrNull,
+      promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
+        json['prompt_cache_breakpoint'],
+      ),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -476,8 +481,7 @@ class ComputerScreenshotOutputContent extends OutputContent {
   };
 
   @override
-  String toString() =>
-      'ComputerScreenshotOutputContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'ComputerScreenshotOutputContent([redacted])';
 }
 
 /// File content echoed as output.
@@ -487,6 +491,9 @@ class ComputerScreenshotOutputContent extends OutputContent {
 /// (`OpenAI-Beta: responses_multi_agent=v1`).
 @immutable
 class InputFileOutputContent extends OutputContent {
+  /// Fixed content or item discriminator.
+  String get type => 'input_file';
+
   /// The file URL.
   final String? fileUrl;
 
@@ -519,19 +526,19 @@ class InputFileOutputContent extends OutputContent {
   /// Creates an [InputFileOutputContent] from JSON.
   factory InputFileOutputContent.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'InputFileOutputContent');
+    const context = 'InputFileOutputContent';
+    requireJsonType(json, 'input_file', context);
     return InputFileOutputContent(
-      fileUrl: json['file_url'] as String?,
-      fileId: json['file_id'] as String?,
-      fileData: json['file_data'] as String?,
-      filename: json['filename'] as String?,
-      detail: json['detail'] != null
+      fileId: optionalJsonString(json, 'file_id', context, nullable: true),
+      fileUrl: optionalJsonString(json, 'file_url', context, nullable: true),
+      fileData: optionalJsonString(json, 'file_data', context, nullable: true),
+      filename: json['filename'] is String ? json['filename'] as String : null,
+      detail: json['detail'] is String
           ? FileInputDetail.fromJson(json['detail'] as String)
           : null,
-      promptCacheBreakpoint: json['prompt_cache_breakpoint'] != null
-          ? PromptCacheBreakpointConfig.fromJson(
-              json['prompt_cache_breakpoint'] as Map<String, dynamic>,
-            )
-          : null,
+      promptCacheBreakpoint: PromptCacheBreakpointConfig.fromResponse(
+        json['prompt_cache_breakpoint'],
+      ),
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -551,8 +558,45 @@ class InputFileOutputContent extends OutputContent {
   };
 
   @override
-  String toString() =>
-      'InputFileOutputContent(fileUrl: $fileUrl, fileId: $fileId, fileData: $fileData, filename: $filename, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputFileOutputContent([redacted])';
+
+  /// Replaces selected fields and preserves unedited response metadata.
+  InputFileOutputContent copyWith({
+    Object? fileUrl = unsetCopyWithValue,
+    Object? fileId = unsetCopyWithValue,
+    Object? fileData = unsetCopyWithValue,
+    Object? filename = unsetCopyWithValue,
+    Object? detail = unsetCopyWithValue,
+    Object? promptCacheBreakpoint = unsetCopyWithValue,
+  }) => InputFileOutputContent(
+    fileUrl: identical(fileUrl, unsetCopyWithValue)
+        ? this.fileUrl
+        : fileUrl as String?,
+    fileId: identical(fileId, unsetCopyWithValue)
+        ? this.fileId
+        : fileId as String?,
+    fileData: identical(fileData, unsetCopyWithValue)
+        ? this.fileData
+        : fileData as String?,
+    filename: identical(filename, unsetCopyWithValue)
+        ? this.filename
+        : filename as String?,
+    detail: identical(detail, unsetCopyWithValue)
+        ? this.detail
+        : detail as FileInputDetail?,
+    promptCacheBreakpoint: identical(promptCacheBreakpoint, unsetCopyWithValue)
+        ? this.promptCacheBreakpoint
+        : promptCacheBreakpoint as PromptCacheBreakpointConfig?,
+    wire: editResponsesWire(this, {
+      if (!identical(fileUrl, unsetCopyWithValue)) 'file_url',
+      if (!identical(fileId, unsetCopyWithValue)) 'file_id',
+      if (!identical(fileData, unsetCopyWithValue)) 'file_data',
+      if (!identical(filename, unsetCopyWithValue)) 'filename',
+      if (!identical(detail, unsetCopyWithValue)) 'detail',
+      if (!identical(promptCacheBreakpoint, unsetCopyWithValue))
+        'prompt_cache_breakpoint',
+    }),
+  );
 }
 
 /// Opaque encrypted content, echoed as output.
@@ -585,7 +629,7 @@ class EncryptedOutputContent extends OutputContent {
 
   @override
   String toString() =>
-      'EncryptedOutputContent(encryptedContent: $encryptedContent)';
+      'EncryptedOutputContent(encryptedContent: [${encryptedContent.length} chars])';
 }
 
 /// An opaque output content with a discriminator the SDK cannot interpret.

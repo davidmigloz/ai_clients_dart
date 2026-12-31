@@ -266,8 +266,11 @@ class MessageCreateRequest {
   /// Opaque credit token to redeem on a fallback retry.
   ///
   /// Pass the `fallbackCreditToken` from a prior refusal's
-  /// [RefusalStopDetails] to refund the cache-miss cost when retrying the
-  /// refused request. A bare [FallbackCreditTokenParam.token] selects strict
+  /// [RefusalStopDetails] to request a cache credit on an eligible retry.
+  /// Retry with full history within five minutes. Omit [fallbacks] and
+  /// do not enable [resumption] or continue an existing thread. A token
+  /// issued on a thread can be used only once. A bare
+  /// [FallbackCreditTokenParam.token] selects strict
   /// redemption mode (the default). The object form,
   /// [FallbackCreditTokenParam.config], additionally lets a caller select
   /// [FallbackCreditMode.bestEffort] — but requires the

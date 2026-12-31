@@ -6,6 +6,238 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'provider metadata and mixed annotations survive chat and SSE',
+    () async {
+      const extras = {
+        'created': 'yesterday',
+        'system_fingerprint': {'backend': 'private'},
+        'service_tier': 2,
+        'provider': ['a'],
+        'metadata': {'score': 1},
+      };
+      const mixed = [_citation, 'opaque', null];
+      const message = {
+        'role': 'assistant',
+        'content': 'ok',
+        'annotations': mixed,
+      };
+      final client = _client((request) async {
+        final body = jsonDecode(request.body) as Map;
+        if (body['stream'] == true) {
+          return _sse([
+            {
+              ...extras,
+              'extension': 7,
+              'choices': [
+                {'index': 0, 'delta': message},
+              ],
+            },
+            {
+              'choices': [
+                {
+                  'index': 0,
+                  'delta': {
+                    'annotations': [_futureAnnotation],
+                  },
+                },
+              ],
+            },
+          ]);
+        }
+        return _json({
+          ...extras,
+          'choices': [
+            {'message': message},
+          ],
+        });
+      });
+      final request = ChatCompletionCreateRequest(
+        model: 'm',
+        messages: [ChatMessage.user('hello')],
+      );
+      final buffered = await client.chat.completions.create(request);
+      final events = await client.chat.completions
+          .createStream(request)
+          .toList();
+      final event = events.first;
+      expect(event.additionalProperties, {...extras, 'extension': 7});
+      expect(
+        event.copyWith(provider: null).toJson(),
+        isNot(contains('provider')),
+      );
+      expect(
+        event.copyWith(created: 3).additionalProperties,
+        isNot(contains('created')),
+      );
+      expect(event.copyWith(), ChatStreamEvent.fromJson(event.toJson()));
+      expect(event.hashCode, ChatStreamEvent.fromJson(event.toJson()).hashCode);
+      final delta = event.firstChoice!.delta;
+      expect(delta.annotations, [_citation]);
+      expect(delta.rawAnnotations, mixed);
+      expect(delta.copyWith(content: 'new').toJson()['annotations'], mixed);
+      expect(
+        delta.copyWith(annotations: null).toJson(),
+        isNot(contains('annotations')),
+      );
+      final acc = ChatStreamAccumulator()..add(event);
+      final snapshot = acc.toChatCompletion();
+      acc.add(events.last);
+      expect(acc.choices.single.annotations, [_citation, _futureAnnotation]);
+      for (final completion in [buffered, snapshot, acc.toChatCompletion()]) {
+        expect(completion.text, 'ok');
+        expect(completion.additionalProperties, extras);
+        expect(completion.metadata, isNull);
+        expect(completion.createdAt, isNull);
+        expect(completion.provider, isNull);
+        expect(completion.systemFingerprint, isNull);
+        expect(completion.serviceTier, isNull);
+        expect(completion.toString(), isNot(contains('private')));
+        final restored = ChatCompletion.fromJson(completion.toJson());
+        expect(restored, completion);
+        expect(restored.hashCode, completion.hashCode);
+        final edited = completion.copyWith(
+          created: 3,
+          systemFingerprint: null,
+          provider: null,
+          serviceTier: 'auto',
+          metadata: null,
+        );
+        expect(edited.additionalProperties, isEmpty);
+        expect(edited.toJson(), isNot(contains('provider')));
+        expect(edited.toJson()['created'], 3);
+        final reply = completion.firstChoice!.message;
+        expect(
+          reply.rawAnnotations,
+          identical(completion, buffered) || identical(completion, snapshot)
+              ? mixed
+              : [...mixed, _futureAnnotation],
+        );
+        expect(
+          reply.copyWith(content: 'new').toResponseJson()['annotations'],
+          reply.rawAnnotations,
+        );
+        expect(reply.toApiJson(), isNot(contains('annotations')));
+        expect(reply.toJson(), isNot(contains('annotations')));
+        expect(reply.copyWith(annotations: null).rawAnnotations, isNull);
+        expect((reply.rawAnnotations! as List).clear, throwsUnsupportedError);
+        expect(
+          (completion.additionalProperties['provider'] as List).clear,
+          throwsUnsupportedError,
+        );
+      }
+      acc.add(const ChatStreamEvent(created: 1, provider: 'new'));
+      expect(acc.toChatCompletion().provider, 'new');
+      expect(
+        acc.toChatCompletion().additionalProperties,
+        isNot(contains('provider')),
+      );
+      acc.reset();
+      expect(acc.toChatCompletion().additionalProperties, isEmpty);
+    },
+  );
+
+  test('non-list annotations stay on responses and individual choices', () {
+    for (final value in <Object>[
+      false,
+      'opaque',
+      {'vendor': 1},
+      [1],
+    ]) {
+      final json = {'annotations': value};
+      final reply = AssistantMessage.fromResponseJson(json);
+      expect(reply.annotations, isNull);
+      expect(reply.rawAnnotations, value);
+      expect(reply.toResponseJson()['annotations'], value);
+      expect(reply.copyWith(annotations: [_citation]).rawAnnotations, [
+        _citation,
+      ]);
+      final delta = ChatDelta.fromJson(json);
+      expect(delta.annotations, isNull);
+      expect(delta.toJson(), json);
+      final acc = ChatStreamAccumulator()
+        ..add(
+          ChatStreamEvent.fromJson(
+            _chatChunk([
+              {'index': 0, 'delta': json},
+              {
+                'index': 1,
+                'delta': {'content': 'ok'},
+              },
+            ]),
+          ),
+        );
+      final choices = acc.toChatCompletion().choices;
+      expect(choices.first.message.rawAnnotations, value);
+      expect(choices.last.message.rawAnnotations, isNull);
+    }
+    expect(
+      ChatCompletion.fromJson(const {'created': 9000000000000}).createdAt,
+      isNull,
+    );
+    expect(
+      () => ChatCompletion.fromJson(const {'usage': false}),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'field',
+          contains('ChatCompletion.usage'),
+        ),
+      ),
+    );
+    expect(
+      () => ChatStreamEvent.fromJson(const {'moderation': false}),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'field',
+          contains('ChatStreamEvent.moderation'),
+        ),
+      ),
+    );
+  });
+
+  test(
+    'unexpected metadata preserves the whole model page and retrieval',
+    () async {
+      const custom = {
+        'id': 'custom',
+        'created': 1.5,
+        'owned_by': ['team'],
+        'shutdown_date': 1802217600,
+        'capabilities': {'completion_chat': true},
+      };
+      final client = _client(
+        (request) async => _json(
+          request.url.path.endsWith('/models')
+              ? {
+                  'data': [_model, custom],
+                  'first_id': _model['id'],
+                  'last_id': 'custom',
+                  'has_more': true,
+                }
+              : custom,
+        ),
+      );
+      final page = await client.models.list();
+      expect(page.data.first.toJson(), _model);
+      expect(page.length, 2);
+      expect(page.lastId, 'custom');
+      expect(page.hasMore, isTrue);
+      expect(page.toJson()['object'], 'list');
+      for (final model in [
+        page.data.last,
+        await client.models.retrieve('custom'),
+      ]) {
+        expect(model.created, isNull);
+        expect(model.ownedBy, isNull);
+        expect(model.shutdownDate, isNull);
+        expect(model.additionalProperties['shutdown_date'], 1802217600);
+        expect(model.toJson(), {...custom, 'object': 'model'});
+      }
+    },
+  );
+
   test('list and retrieve retain model capability metadata', () async {
     final client = _client(
       (request) async => _json(

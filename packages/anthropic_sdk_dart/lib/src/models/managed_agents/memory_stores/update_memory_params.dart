@@ -35,34 +35,40 @@ class ContentSha256Precondition extends MemoryPrecondition {
   /// The type discriminator. Always `content_sha256`.
   final String type;
 
-  /// The expected content SHA-256, hex-encoded.
-  final String contentSha256;
+  /// The expected content SHA-256, hex-encoded. Supply the hash from a prior
+  /// read for a conditional update. The wire schema also allows omission.
+  final String? contentSha256;
 
   /// Creates a [ContentSha256Precondition].
   const ContentSha256Precondition({
     this.type = 'content_sha256',
-    required this.contentSha256,
+    this.contentSha256,
   });
 
   /// Creates a [ContentSha256Precondition] from JSON.
   factory ContentSha256Precondition.fromJson(Map<String, dynamic> json) {
     return ContentSha256Precondition(
       type: json['type'] as String? ?? 'content_sha256',
-      contentSha256: json['content_sha256'] as String,
+      contentSha256: json['content_sha256'] as String?,
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
-    'content_sha256': contentSha256,
+    if (contentSha256 != null) 'content_sha256': contentSha256,
   };
 
   /// Creates a copy with replaced values.
-  ContentSha256Precondition copyWith({String? type, String? contentSha256}) {
+  ContentSha256Precondition copyWith({
+    String? type,
+    Object? contentSha256 = unsetCopyWithValue,
+  }) {
     return ContentSha256Precondition(
       type: type ?? this.type,
-      contentSha256: contentSha256 ?? this.contentSha256,
+      contentSha256: contentSha256 == unsetCopyWithValue
+          ? this.contentSha256
+          : contentSha256 as String?,
     );
   }
 

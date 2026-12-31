@@ -8,7 +8,87 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from v5.x (unreleased)
 
+### Buffered cancellation and replay
+
+Existing calls and typed tear-offs keep working. If you implement or override
+`chat.create`, `completions.generate`, `embeddings.create`, `version.get` or
+`models.list/ps/show/create/copy/delete/pull/push`, add the optional named
+`Future<void>? abortTrigger` and forward it. Regenerate mocks. For example,
+change the signature on a version resource wrapper as follows.
+
+```dart
+// Before
+Future<VersionResponse> get() => inner.get();
+
+// After
+Future<VersionResponse> get({Future<void>? abortTrigger}) =>
+    inner.get(abortTrigger: abortTrigger);
+```
+
+Add a `MessageRole.developer` branch to exhaustive switches. The new value
+is appended so previous indices stay stable. Preserve the role when
+replaying instructions. Only use it with a compatible model and trusted input.
+
+```dart
+// Before, when only system instructions were recognized
+bool isInstruction(MessageRole role) => role == MessageRole.system;
+
+// After, when both roles are supported
+bool isInstruction(MessageRole role) =>
+    role == MessageRole.system || role == MessageRole.developer;
+```
+
+Both `messageRoleFromString` and `messageRoleFromNullableString` now
+recognize mixed-case names. For strict lowercase input, check the original
+string against `MessageRole.values` names before decoding.
+Known mixed-case roles such as `Assistant` now decode as their native roles
+instead of falling back to user in history or null in replies. Update stored
+snapshots to lowercase. Unknown and absent roles keep their old fallbacks.
+Native NDJSON requests now send `Accept: application/x-ndjson` by default.
+An explicit Accept header in `defaultHeaders` still takes precedence.
+
 ### Diagnostics and public types
+
+Check `RateLimitException.retryAfter` for an HTTP date as well as a delay
+in seconds. Both paths return a deadline, which may already have passed.
+Invalid signed or hexadecimal delays no longer count as integer seconds.
+Previously the client could retry a 429 early after twice
+`RetryPolicy.maxDelay`. A longer visible 429 wait now raises
+`RateLimitException` without retrying. HTTP waits over 2,147,483,647 ms
+also stop retries to prevent browser timer overflow. Schedule a new request at or after `retryAfter`. An integer
+delay too large to represent safely also stops retries and leaves the
+deadline null. Check rate limits before resubmitting in that case.
+Cross-origin browsers may hide Retry-After. If normal backoff without a
+visible hint is unacceptable, set `RetryPolicy(maxRetries: 0)`.
+If a 429 body stalls or fails after headers arrive, handle the received
+rate limit instead of a timeout or transport failure. Partial error text
+is discarded. Caller cancellation still takes precedence and releases
+a pending backoff timer immediately.
+
+```dart
+// Before
+Future<void> checkBalance(OllamaClient client) async {
+  await client.balance.get();
+}
+
+// After
+Future<void> checkBalanceOrDefer(
+  OllamaClient client,
+  void Function(DateTime) deferUntil,
+) async {
+  try {
+    await client.balance.get();
+  } on RateLimitException catch (error) {
+    final deadline = error.retryAfter;
+    if (deadline == null || !deadline.isAfter(DateTime.now())) rethrow;
+    deferUntil(deadline);
+  }
+}
+```
+
+Malformed UTF-8 or an invalid content type on an HTTP error can now yield
+the corresponding `ApiException` subtype with no body details. Catch HTTP
+errors separately from malformed successful payloads (`FormatException`).
 
 A failed abort future now cancels streaming requests as well as buffered
 requests. While waiting for headers, buffered requests report

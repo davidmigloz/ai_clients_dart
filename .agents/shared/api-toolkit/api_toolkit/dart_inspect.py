@@ -14,6 +14,8 @@ class DartField:
 
 
 FIELD_PATTERN = re.compile(r"^\s*final\s+([\w<>?,.\s]+?)\s+(\w+)\s*;", re.MULTILINE)
+# Named records on wire variants, e.g. ({String name, String input})?.
+RECORD_FIELD_PATTERN = re.compile(r"^\s*final\s+(\(\s*\{[\w<>?,.\s]+\}\s*\)\??)\s+(\w+)\s*;", re.MULTILINE)
 GETTER_PATTERN = re.compile(r"^\s*([\w<>?,.\s]+?)\s+get\s+(\w+)\s*(?:=>|{)", re.MULTILINE)
 CLASS_PATTERN = re.compile(r"(?:sealed\s+class|class|enum)\s+(\w+)")
 FROM_JSON_KEY_RE = re.compile(r"""\bjson\s*\[\s*(['"])([^'"]+)\1\s*\]""")
@@ -45,7 +47,13 @@ def _decode_dart_literal(value: str, raw: bool) -> str | None:
             return None
         escaped = value[index]
         index += 1
-        if escaped == "u":
+        if escaped == "x":
+            digits = value[index:index + 2]
+            if not re.fullmatch(r"[a-fA-F0-9]{2}", digits):
+                return None
+            result.append(chr(int(digits, 16)))
+            index += 2
+        elif escaped == "u":
             if index < len(value) and value[index] == "{":
                 end = value.find("}", index + 1)
                 if end == -1:
@@ -160,7 +168,7 @@ def dart_enum_constant_names(code: str) -> set[str]:
     return names
 
 
-def _dart_code_and_literals(content: str) -> tuple[str, list[tuple[int, str]]]:
+def _dart_code_and_literals(content: str, *, mark_strings: bool = False) -> tuple[str, list[tuple[int, str]]]:
     """Mask comments/strings for boundaries and retain fixed wire literals.
 
     This lexical scan is not a Dart parser. Comments, doc examples and braces
@@ -185,6 +193,11 @@ def _dart_code_and_literals(content: str) -> tuple[str, list[tuple[int, str]]]:
             value = _decode_dart_literal(content[value_start:value_end], raw)
             if value is not None:
                 literals.append((start, value))
+            if mark_strings:
+                # Preserve string token boundaries even for interpolated
+                # values so adjacent fragments cannot supply an exact key.
+                masked[start] = "@"
+                start += 1
         for position in range(start, index):
             if masked[position] != "\n":
                 masked[position] = " "
@@ -297,7 +310,7 @@ def extract_fields(path: Path, class_name: str | None = None) -> dict[str, DartF
     if class_name:
         content = extract_class_block(content, class_name)
     fields: dict[str, DartField] = {}
-    for pattern in (FIELD_PATTERN, GETTER_PATTERN):
+    for pattern in (FIELD_PATTERN, RECORD_FIELD_PATTERN, GETTER_PATTERN):
         for match in pattern.finditer(content):
             full_type = match.group(1).strip()
             name = match.group(2)

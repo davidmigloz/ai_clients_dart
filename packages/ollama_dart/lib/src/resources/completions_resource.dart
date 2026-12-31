@@ -27,7 +27,12 @@ class CompletionsResource extends ResourceBase with StreamingResource {
   /// The [request] contains the model, prompt, and generation settings.
   ///
   /// Returns a [GenerateResponse] containing the generated text.
-  Future<GenerateResponse> generate({required GenerateRequest request}) async {
+  ///
+  /// Complete [abortTrigger] to cancel this request.
+  Future<GenerateResponse> generate({
+    required GenerateRequest request,
+    Future<void>? abortTrigger,
+  }) async {
     final url = requestBuilder.buildUrl('/api/generate');
 
     final headers = requestBuilder.buildHeaders(
@@ -41,7 +46,10 @@ class CompletionsResource extends ResourceBase with StreamingResource {
       ..headers.addAll(headers)
       ..body = encodeNativeRequest(requestData.toJson());
 
-    final response = await interceptorChain.execute(httpRequest);
+    final response = await interceptorChain.execute(
+      httpRequest,
+      abortTrigger: abortTrigger,
+    );
 
     final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
     return GenerateResponse.fromJson(responseBody);

@@ -8,6 +8,91 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Migrating from 9.0.0 (unreleased)
 
+If you implement `MistralClient` directly, add getters for `webFilters`,
+`studioSessions` and `workspaceSecrets`. To test a workflow without
+implementing those members, inject a mock transport instead.
+
+```dart
+// Before
+final client = MyClientFake();
+
+// After, with a package:http/testing.dart MockClient
+final client = MistralClient.withApiKey('offline', httpClient: mock);
+```
+
+### Validation, usage and audit changes
+
+For JSON errors without a recognized message, `ApiException.message` now
+reports the HTTP status. Read `ManagedSearchQueryException.errors` for
+query failures and `ApiException.validationError` for inference 422s.
+Keep `details` private. It can contain the full decoded body including
+reflected inputs. Error logs identify the exception type and request ID.
+
+Add cases for new Admin actors, audit events, targets, API zones and
+`TriggerState.deactivatedByMistral` to exhaustive switches. Audit resource
+overrides must accept the two optional ID filters. The deprecated v1
+timestamp pagination can skip or repeat tied events. The v2 cursor
+contract remains undocumented.
+
+For current billing responses use the server's inclusion flag. Display
+merged API and Vibe allowances once. Keep null handling for older payloads.
+
+```dart
+// Before
+final included = budget.initialBudget > 0;
+
+// After
+final included = budget.included;
+```
+
+Omit deprecated connector credentials for Voice calls and authenticate
+through the Connectors API. Timeouts must be 5000–60000 ms. Choose one
+speech voice source and use distinct transcription language candidates.
+
+```dart
+// Before
+final connector = VoiceAgentCustomConnector(
+  connectorId: id,
+  authorization: legacyAuth,
+);
+
+// After configuring the connector
+final connector = VoiceAgentCustomConnector(connectorId: id);
+```
+
+Supply at least one selector on destination writes. Correct invalid
+header values or slugs before retrying. Incomplete text and image
+moderation chunks now throw a format error. For inference 422s inspect
+`error.validationError` before using legacy `error.details`.
+
+Update stored JSON expectations for empty OCR image arrays and required
+nullable keys in OCR, observability and current library documents.
+Legacy seat IDs and group descriptions can still be null. Trigger and
+webhook creators default to user on older responses. Serializing those
+responses adds `creator_type`. Historical Admin seat summaries and
+`BillingBudget` serialize `merged: false` when the field was absent.
+
+### Deprecated calls and filters
+
+- Move `admin.usage.getSpendLimits()` to `admin.spending.getCap()` and
+  `updateSpendLimit` to `admin.spending.updateCap` with
+  `UpdateSpendingCapRequest`. The old route retires March 31, 2027.
+  For per-subject spending rules use `listLimits`, read `target` and
+  fetch current usage with `getSpend`. An absent aggregate can mean
+  each member or key is counted separately.
+- Replace `client.agents.list` with `listPages` for sharing support.
+  Pass the returned `nextPageToken` as `pageToken` to read another page.
+  Use the same cursor pattern on libraries and `cursor` on Admin users.
+- Replace library and document `update` calls with `updatePartial`
+  using `UpdateLibraryRequest` and `UpdateDocumentRequest`, respectively.
+  The legacy PUT routes remain available for compatibility. Avoid
+  `filterOwnedByMe` and `filtersAttributes` in new code. No direct
+  replacements have been announced.
+- For workflow lists pass `deploymentStatus: 'active'` in place of
+  `activeOnly: true`. For deployments use top-level build settings.
+
+### Other changes since 9.0.0
+
 Library sharing supports `EntityType.group`. Include it in exhaustive
 switches. Sharing responses compare the target type, UUID and user ID as
 well as the library, organization and role. A null `share_with_uuid` is

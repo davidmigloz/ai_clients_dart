@@ -57,6 +57,8 @@ class ChatCompletionCreateRequest {
     this.stop,
     this.temperature,
     this.topP,
+    this.functions,
+    this.functionCall,
     this.tools,
     this.toolChoice,
     this.parallelToolCalls,
@@ -129,6 +131,18 @@ class ChatCompletionCreateRequest {
       stop: _parseStop(json['stop']),
       temperature: (json['temperature'] as num?)?.toDouble(),
       topP: (json['top_p'] as num?)?.toDouble(),
+      functions: json['functions'] == null
+          ? null
+          : _legacyFunctions(
+              responseRows(
+                json['functions'],
+                'ChatCompletionCreateRequest.functions',
+                (row) => FunctionDefinition.fromJson(freezeJsonObject(row)),
+              ),
+            ),
+      functionCall: json['function_call'] == null
+          ? null
+          : LegacyFunctionChoice.fromJson(json['function_call'] as Object),
       tools: (json['tools'] as List<dynamic>?)
           ?.map((e) => Tool.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -288,6 +302,28 @@ class ChatCompletionCreateRequest {
   /// Only sample from tokens with cumulative probability >= topP.
   /// Generally, use either this or [temperature], not both.
   final double? topP;
+
+  /// Legacy function definitions. Prefer [tools] for new requests.
+  final List<FunctionDefinition>? functions;
+
+  static List<FunctionDefinition> _legacyFunctions(
+    List<FunctionDefinition> values,
+  ) {
+    if (values.isEmpty || values.length > 128) {
+      throw const FormatException(
+        'ChatCompletionCreateRequest.functions: expected 1 to 128 entries',
+      );
+    }
+    for (final (index, function) in values.indexed) {
+      if (function.strict) {
+        throw FormatException('functions[$index]: strict requires tools');
+      }
+    }
+    return values;
+  }
+
+  /// Legacy selection. Prefer [toolChoice] for new requests.
+  final LegacyFunctionChoice? functionCall;
 
   /// The tools available for the model to call.
   final List<Tool>? tools;
@@ -482,6 +518,11 @@ class ChatCompletionCreateRequest {
     if (stop != null) 'stop': stop,
     if (temperature != null) 'temperature': temperature,
     if (topP != null) 'top_p': topP,
+    if (functions case final definitions?)
+      'functions': _legacyFunctions(
+        definitions,
+      ).map((e) => e.toJson()).toList(),
+    'function_call': ?functionCall?.toJson(),
     if (tools != null) 'tools': tools!.map((t) => t.toJson()).toList(),
     if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
     if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
@@ -540,6 +581,8 @@ class ChatCompletionCreateRequest {
     Object? stop = unsetCopyWithValue,
     Object? temperature = unsetCopyWithValue,
     Object? topP = unsetCopyWithValue,
+    Object? functions = unsetCopyWithValue,
+    Object? functionCall = unsetCopyWithValue,
     Object? tools = unsetCopyWithValue,
     Object? toolChoice = unsetCopyWithValue,
     Object? parallelToolCalls = unsetCopyWithValue,
@@ -607,6 +650,12 @@ class ChatCompletionCreateRequest {
           ? this.temperature
           : temperature as double?,
       topP: topP == unsetCopyWithValue ? this.topP : topP as double?,
+      functions: functions == unsetCopyWithValue
+          ? this.functions
+          : functions as List<FunctionDefinition>?,
+      functionCall: functionCall == unsetCopyWithValue
+          ? this.functionCall
+          : functionCall as LegacyFunctionChoice?,
       tools: tools == unsetCopyWithValue ? this.tools : tools as List<Tool>?,
       toolChoice: toolChoice == unsetCopyWithValue
           ? this.toolChoice
@@ -702,6 +751,8 @@ class ChatCompletionCreateRequest {
           listsEqual(stop, other.stop) &&
           temperature == other.temperature &&
           topP == other.topP &&
+          listsEqual(functions, other.functions) &&
+          functionCall == other.functionCall &&
           listsEqual(tools, other.tools) &&
           toolChoice == other.toolChoice &&
           parallelToolCalls == other.parallelToolCalls &&
@@ -749,6 +800,8 @@ class ChatCompletionCreateRequest {
     listHash(stop),
     temperature,
     topP,
+    listHash(functions),
+    functionCall,
     listHash(tools),
     toolChoice,
     parallelToolCalls,
@@ -912,4 +965,41 @@ Map<String, dynamic> _messageToRequestJson(ChatMessage message) {
     json['audio'] = {'id': message.audio!.id};
   }
   return json;
+}
+
+/// The legacy Chat function selection. New requests can use ToolChoice.
+@immutable
+final class LegacyFunctionChoice {
+  const LegacyFunctionChoice._(this._mode, this.name);
+
+  /// Request no function.
+  static const none = LegacyFunctionChoice._('none', null);
+
+  /// Let the model select a function.
+  static const auto = LegacyFunctionChoice._('auto', null);
+
+  /// Select one function.
+  const LegacyFunctionChoice.named(String name) : this._(null, name);
+
+  /// Reads a selector or a named function.
+  factory LegacyFunctionChoice.fromJson(Object value) => switch (value) {
+    'auto' => auto,
+    'none' => none,
+    {'name': final String name} => LegacyFunctionChoice.named(name),
+    _ => throw const FormatException('Invalid Chat function_call'),
+  };
+  final String? _mode;
+
+  /// The selected function, if a name was supplied.
+  final String? name;
+
+  /// Encodes the legacy scalar or object.
+  Object toJson() => _mode ?? {'name': name};
+  @override
+  bool operator ==(Object other) =>
+      other is LegacyFunctionChoice &&
+      name == other.name &&
+      _mode == other._mode;
+  @override
+  int get hashCode => Object.hash(name, _mode);
 }

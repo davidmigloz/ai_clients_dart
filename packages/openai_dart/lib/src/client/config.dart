@@ -207,6 +207,12 @@ class OpenAIConfig {
 
   /// The timeout for individual HTTP requests.
   ///
+  /// Buffered requests include the response body. Generation streams time out
+  /// during startup, while reading HTTP errors, or after an idle interval
+  /// without response bytes. Pausing suspends the idle timer.
+  /// Injected clients must support `http.Abortable` to
+  /// cancel the underlying request.
+  ///
   /// Defaults to 10 minutes to accommodate long-running operations
   /// like image generation and large file uploads.
   final Duration timeout;

@@ -295,7 +295,8 @@ sealed class BuiltInTool {
         ComputerToolset.fromJson(json),
       final String t when t.startsWith('browser_toolset_') =>
         BrowserToolset.fromJson(json),
-      'bash_20250124' => BashTool.fromJson(json),
+      'bash_20241022' || 'bash_20250124' => BashTool.fromJson(json),
+      'text_editor_20241022' ||
       'text_editor_20250124' => TextEditorTool20250124.fromJson(json),
       'text_editor_20250429' => TextEditorTool20250429.fromJson(json),
       'text_editor_20250728' => TextEditorTool.fromJson(json),
@@ -373,6 +374,9 @@ class BashTool extends BuiltInTool {
 
   /// Creates a [BashTool] from JSON.
   factory BashTool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'bash_20241022' && json['name'] != 'bash') {
+      throw const FormatException('Expected bash for bash_20241022');
+    }
     return BashTool(
       type: json['type'] as String? ?? 'bash_20250124',
       cacheControl: json['cache_control'] != null
@@ -380,11 +384,13 @@ class BashTool extends BuiltInTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -437,7 +443,7 @@ class BashTool extends BuiltInTool {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -446,14 +452,14 @@ class BashTool extends BuiltInTool {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'BashTool(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 // ============================================================================
@@ -500,6 +506,12 @@ class TextEditorTool20250124 extends TextEditorToolBase {
 
   /// Creates a [TextEditorTool20250124] from JSON.
   factory TextEditorTool20250124.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'text_editor_20241022' &&
+        json['name'] != 'str_replace_editor') {
+      throw const FormatException(
+        'Expected str_replace_editor for text_editor_20241022',
+      );
+    }
     return TextEditorTool20250124(
       type: json['type'] as String? ?? 'text_editor_20250124',
       cacheControl: json['cache_control'] != null
@@ -507,11 +519,13 @@ class TextEditorTool20250124 extends TextEditorToolBase {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -564,7 +578,7 @@ class TextEditorTool20250124 extends TextEditorToolBase {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -573,14 +587,14 @@ class TextEditorTool20250124 extends TextEditorToolBase {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'TextEditorTool20250124(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 /// Text editor tool (version 2025-04-29).
@@ -623,11 +637,13 @@ class TextEditorTool20250429 extends TextEditorToolBase {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -680,7 +696,7 @@ class TextEditorTool20250429 extends TextEditorToolBase {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -689,14 +705,14 @@ class TextEditorTool20250429 extends TextEditorToolBase {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'TextEditorTool20250429(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 /// Text editor tool (version 2025-07-28, latest).
@@ -748,11 +764,13 @@ class TextEditorTool extends TextEditorToolBase {
             )
           : null,
       maxCharacters: json['max_characters'] as int?,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -811,7 +829,7 @@ class TextEditorTool extends TextEditorToolBase {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   @override
   int get hashCode => Object.hash(
@@ -821,7 +839,7 @@ class TextEditorTool extends TextEditorToolBase {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
@@ -829,7 +847,7 @@ class TextEditorTool extends TextEditorToolBase {
       'TextEditorTool(type: $type, cacheControl: $cacheControl, '
       'maxCharacters: $maxCharacters, allowedCallers: $allowedCallers, '
       'deferLoading: $deferLoading, strict: $strict, '
-      'inputExamples: $inputExamples)';
+      'inputExamples: ${inputExamples?.length})';
 }
 
 // ============================================================================
@@ -904,8 +922,12 @@ class WebSearchTool extends BuiltInTool {
   factory WebSearchTool.fromJson(Map<String, dynamic> json) {
     return WebSearchTool(
       type: json['type'] as String? ?? 'web_search_20250305',
-      allowedDomains: (json['allowed_domains'] as List?)?.cast<String>(),
-      blockedDomains: (json['blocked_domains'] as List?)?.cast<String>(),
+      allowedDomains: (json['allowed_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
+      blockedDomains: (json['blocked_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -915,7 +937,9 @@ class WebSearchTool extends BuiltInTool {
       userLocation: json['user_location'] != null
           ? UserLocation.fromJson(json['user_location'] as Map<String, dynamic>)
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       responseInclusion: json['response_inclusion'] != null
@@ -1106,8 +1130,12 @@ class WebFetchTool extends BuiltInTool {
   factory WebFetchTool.fromJson(Map<String, dynamic> json) {
     return WebFetchTool(
       type: json['type'] as String? ?? 'web_fetch_20260309',
-      allowedDomains: (json['allowed_domains'] as List?)?.cast<String>(),
-      blockedDomains: (json['blocked_domains'] as List?)?.cast<String>(),
+      allowedDomains: (json['allowed_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
+      blockedDomains: (json['blocked_domains'] as List?)
+          ?.cast<String>()
+          .toList(),
       cacheControl: json['cache_control'] != null
           ? CacheControlEphemeral.fromJson(
               json['cache_control'] as Map<String, dynamic>,
@@ -1120,7 +1148,9 @@ class WebFetchTool extends BuiltInTool {
               json['citations'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       useCache: json['use_cache'] as bool?,
@@ -1297,11 +1327,13 @@ class MemoryTool extends BuiltInTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
       inputExamples: (json['input_examples'] as List?)
-          ?.map((e) => (e as Map).cast<String, dynamic>())
+          ?.map(copyJsonObject)
           .toList(),
     );
   }
@@ -1327,7 +1359,7 @@ class MemoryTool extends BuiltInTool {
           listsEqual(allowedCallers, other.allowedCallers) &&
           deferLoading == other.deferLoading &&
           strict == other.strict &&
-          listOfMapsEqual(inputExamples, other.inputExamples);
+          listOfMapsDeepEqual(inputExamples, other.inputExamples);
 
   /// Creates a copy with replaced values.
   MemoryTool copyWith({
@@ -1363,14 +1395,14 @@ class MemoryTool extends BuiltInTool {
     listHash(allowedCallers),
     deferLoading,
     strict,
-    listOfMapsHash(inputExamples),
+    listOfMapsHashCode(inputExamples),
   );
 
   @override
   String toString() =>
       'MemoryTool(type: $type, cacheControl: $cacheControl, '
       'allowedCallers: $allowedCallers, deferLoading: $deferLoading, '
-      'strict: $strict, inputExamples: $inputExamples)';
+      'strict: $strict, inputExamples: ${inputExamples?.length})';
 }
 
 /// Base class for tool search built-ins.
@@ -1414,7 +1446,9 @@ class ToolSearchToolBm25 extends ToolSearchTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );
@@ -1516,7 +1550,9 @@ class ToolSearchToolRegex extends ToolSearchTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );
@@ -1618,7 +1654,9 @@ class CodeExecutionBuiltInTool extends BuiltInTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );

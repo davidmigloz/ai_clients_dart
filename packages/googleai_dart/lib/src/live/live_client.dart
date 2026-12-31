@@ -204,7 +204,11 @@ class LiveClient {
       session = LiveSession.attach(
         socket,
         onClosed: _sessions.remove,
-        allowsContextUpdates: isVertex,
+        // Constrained Developer connections always negotiate v1beta.
+        allowsContextUpdates:
+            isVertex ||
+            _config.apiVersion == ApiVersion.v1beta ||
+            uri.path.endsWith('.BidiGenerateContentConstrained'),
         allowsRealtimeMediaResolution: !isVertex,
         retainAvatarStartup: liveConfig?.avatarConfig != null,
         redactDiagnostic: (message, handles) => _safeSocketMessage(

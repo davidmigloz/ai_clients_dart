@@ -24,6 +24,13 @@ final class Tunnel {
   /// Provider-assigned tunnel domain.
   final String domain;
 
+  /// Workspace returned by legacy organization routes, if available.
+  ///
+  /// A default workspace can have an explicit null ID. Current workspace
+  /// routes do not need to return this field.
+  final String? workspaceId;
+  final bool _includesWorkspace;
+
   /// Creates a [Tunnel].
   const Tunnel({
     required this.id,
@@ -31,12 +38,23 @@ final class Tunnel {
     required this.createdAt,
     required this.displayName,
     required this.domain,
+    this.workspaceId,
+  }) : _includesWorkspace = workspaceId != null;
+
+  const Tunnel._({
+    required this.id,
+    required this.archivedAt,
+    required this.createdAt,
+    required this.displayName,
+    required this.domain,
+    required this.workspaceId,
+    required this._includesWorkspace,
   });
 
   /// Reads a [Tunnel] from JSON.
   factory Tunnel.fromJson(Map<String, dynamic> json) {
     _validateType(json, 'tunnel');
-    return Tunnel(
+    return Tunnel._(
       id: json['id'] as String,
       archivedAt: json['archived_at'] == null
           ? null
@@ -44,6 +62,8 @@ final class Tunnel {
       createdAt: DateTime.parse(json['created_at'] as String),
       displayName: json['display_name'] as String?,
       domain: json['domain'] as String,
+      workspaceId: json['workspace_id'] as String?,
+      includesWorkspace: json.containsKey('workspace_id'),
     );
   }
 
@@ -55,6 +75,7 @@ final class Tunnel {
     'created_at': createdAt.toUtc().toIso8601String(),
     'display_name': displayName,
     'domain': domain,
+    if (_includesWorkspace) 'workspace_id': workspaceId,
   };
 
   /// Copies this object with the selected values replaced.
@@ -64,7 +85,12 @@ final class Tunnel {
     DateTime? createdAt,
     Object? displayName = unsetCopyWithValue,
     String? domain,
-  }) => Tunnel(
+    Object? workspaceId = unsetCopyWithValue,
+  }) => Tunnel._(
+    includesWorkspace: workspaceId != unsetCopyWithValue || _includesWorkspace,
+    workspaceId: workspaceId == unsetCopyWithValue
+        ? this.workspaceId
+        : workspaceId as String?,
     id: id ?? this.id,
     archivedAt: archivedAt == unsetCopyWithValue
         ? this.archivedAt
@@ -84,15 +110,24 @@ final class Tunnel {
           archivedAt == other.archivedAt &&
           createdAt == other.createdAt &&
           displayName == other.displayName &&
-          domain == other.domain;
+          domain == other.domain &&
+          workspaceId == other.workspaceId &&
+          _includesWorkspace == other._includesWorkspace;
 
   @override
-  int get hashCode =>
-      Object.hash(id, archivedAt, createdAt, displayName, domain);
+  int get hashCode => Object.hash(
+    id,
+    archivedAt,
+    createdAt,
+    displayName,
+    domain,
+    workspaceId,
+    _includesWorkspace,
+  );
 
   @override
   String toString() =>
-      'Tunnel(id: $id, archivedAt: $archivedAt, createdAt: $createdAt, displayName: $displayName, domain: $domain)';
+      'Tunnel(id: $id, archivedAt: $archivedAt, createdAt: $createdAt, displayName: $displayName, domain: $domain, workspaceId: $workspaceId)';
 }
 
 /// Sensitive credential used by a tunnel proxy.

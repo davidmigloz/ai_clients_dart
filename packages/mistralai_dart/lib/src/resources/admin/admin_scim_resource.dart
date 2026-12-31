@@ -57,8 +57,7 @@ class AdminScimResource {
 
   AdminScimSyncActiveRun? _activeRun(ApiException error) {
     try {
-      // The generic error parser uses the full body as the message for
-      // objects without its usual message or detail field.
+      // Read the decoded body first. Older interceptors used the message.
       final body = error.details.firstOrNull ?? jsonDecode(error.message);
       if (body case {'run_id': final String _, 'status': final String _}) {
         return AdminScimSyncActiveRun.fromJson(body as Map<String, dynamic>);

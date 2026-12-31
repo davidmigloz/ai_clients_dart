@@ -97,6 +97,118 @@ class _ConflictingAuth implements AuthProvider {
 }
 
 void main() {
+  test('ChatKit projections keep nested extensions and future metadata', () {
+    final fields = <String, dynamic>{
+      'future': [1],
+    };
+    final wire = {
+      ..._session,
+      'status': 'suspended',
+      'extra': fields,
+      'workflow': {
+        'id': 'w',
+        'version': 23,
+        'state_variables': null,
+        'tracing': {'enabled': true, 'ext': true},
+      },
+    };
+    final model = ChatSession.fromJson(wire);
+    expect(model.status, ChatSessionStatus.unknown);
+    expect(model.unrecognizedStatus, 'suspended');
+    expect(model.workflow.version, isNull);
+    expect(model.copyWith().toJson(), wire);
+    fields.clear();
+    expect(
+      (model.additionalProperties['extra'] as Map).clear,
+      throwsUnsupportedError,
+    );
+    final edited = model.copyWith(
+      status: ChatSessionStatus.active,
+      workflow: model.workflow.copyWith(version: null),
+    );
+    expect(edited.unrecognizedStatus, isNull);
+    expect((edited.toJson()['workflow'] as Map)['version'], isNull);
+    expect(edited.toString(), isNot(contains('private-fixture')));
+    for (final key in [
+      'id',
+      'client_secret',
+      'workflow',
+      'expires_at',
+      'status',
+    ]) {
+      expect(
+        () => ChatSession.fromJson({...wire, key: null}),
+        throwsFormatException,
+        reason: key,
+      );
+    }
+    final row = {
+      ..._thread,
+      'title': 42,
+      'ext': true,
+      'status': {'type': 'archived', 'reason': 42},
+    };
+    final thread = ChatkitThread.fromJson(row);
+    expect(thread.copyWith().toJson(), row);
+    expect(thread.title, isNull);
+    expect(thread.copyWith(title: 'edited').toJson()['title'], 'edited');
+    expect(thread.status.copyWith(reason: 'ok').toJson()['reason'], 'ok');
+    final upload = ChatSessionFileUpload.fromJson(const {
+      'enabled': true,
+      'max_files': 'lots',
+      'max_file_size': null,
+    });
+    expect(upload.maxFiles, isNull);
+    expect(upload.copyWith().toJson()['max_files'], 'lots');
+    expect(upload.copyWith(maxFiles: 3).toJson()['max_files'], 3);
+  });
+
+  test(
+    'ChatKit pages require usable continuations and report row positions',
+    () {
+      for (final parse in <Object Function(Map<String, dynamic>)>[
+        ChatkitThreadList.fromJson,
+        ThreadItemList.fromJson,
+      ]) {
+        for (final token in <Object?>[null, '', '  ', 3]) {
+          expect(
+            () => parse(
+              _page([])
+                ..['has_more'] = true
+                ..['last_id'] = token,
+            ),
+            throwsFormatException,
+          );
+        }
+        expect(
+          () => parse(
+            _page([
+              {'id': 12},
+            ]),
+          ),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'field',
+              contains('data[0]'),
+            ),
+          ),
+        );
+      }
+      final wire = _page([_thread])..['ext'] = true;
+      expect(ChatkitThreadList.fromJson(wire).copyWith().toJson(), wire);
+      final old = ThreadItem.fromJson(const {
+        'id': 'i',
+        'type': 'future',
+        'thread_id': 1,
+        'created_at': 'n/a',
+      });
+      expect(old.threadId, isNull);
+      expect(old.createdAt, isNull);
+      expect(old.toJson()['created_at'], 'n/a');
+    },
+  );
+
   test(
     'Private UTF-8 session headers win over configured and refreshed values',
     () async {
@@ -148,7 +260,11 @@ void main() {
       expect(
         page,
         isNot(
-          ChatkitThreadList.fromJson(_page([_thread])..['has_more'] = true),
+          ChatkitThreadList.fromJson(
+            _page([_thread])
+              ..['has_more'] = true
+              ..['last_id'] = 't',
+          ),
         ),
       );
       final rows = ThreadItemList.fromJson(

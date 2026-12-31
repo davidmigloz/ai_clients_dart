@@ -6,6 +6,78 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased audit corrections
+
+- Check `JsonSchemaFormat.hasSchema` before using a response format for
+  another request. A returned null exposes an empty map for compatibility
+  and serializes back to null. Supply a real schema before submitting.
+  Likewise, a returned function choice without a name has `hasName == false`.
+- Requests validate tool and schema names, call IDs, metadata limits and
+  assistant content. Use output text or refusal for assistant input.
+  Replay omits output log probabilities. Returned functions and reasoning
+  serialize their required nullable fields.
+- Input images may omit the source. Editing another field preserves
+  the difference between absent and null URLs. Regenerate affected mocks.
+
+## Unreleased request and status changes
+
+Use `statusValue` for the original open status string on a response or input
+message. A future status still maps to the typed unknown fallback. Values
+with different raw statuses now compare unequal. Nested function and
+structured output schemas compare by JSON content. Regenerate mocks for
+the affected models.
+
+Creation rejects empty allowed-tool lists, lists longer than 128, and
+fallback values for include, truncation, verbosity and reasoning settings.
+Choose a supported value or omit the option. Optional unknown assistant
+phases, image detail and function statuses are omitted from input.
+Item references with an ID alone now serialize with an explicit type.
+
+```dart
+// Before
+final String status = response.status.toJson();
+
+// After
+final String status = response.statusValue;
+```
+
+## Unreleased content part changes
+
+ContentPartAddedEvent and ContentPartDoneEvent can carry plain text and
+input parts. Use the common interface and narrow to the type you need.
+
+```dart
+// Before
+OutputContent readPart(ContentPartAddedEvent event) => event.part;
+
+// After
+MessageContentPart readPart(ContentPartAddedEvent event) => event.part;
+
+String? readOutput(ContentPartDoneEvent event) => switch (event.part) {
+  OutputTextContent(:final text) || TextContent(:final text) => text,
+  _ => null,
+};
+```
+
+A returned reasoning summary can contain files, images or refusals.
+Inspect each part before replay. If any part is unsuitable, keep the
+original item for display and decide how to continue the turn.
+
+```dart
+// Before
+ReasoningInputItem replay(ReasoningItem item) =>
+    ReasoningInputItem(summary: item.summary);
+
+// After
+ReasoningInputItem? replay(ReasoningItem item) {
+  if (item.summary.any((s) => s.part is! SummaryTextContent)) return null;
+  return ReasoningInputItem(summary: item.summary);
+}
+```
+
+Regenerate mocks that implement ReasoningSummaryContent. Input video remains
+valid in messages and is excluded from content part events.
+
 ## Migrating from v0.6.x to v0.7.0
 
 v0.7.0 preserves nullable provider error types and the distinction between omitted

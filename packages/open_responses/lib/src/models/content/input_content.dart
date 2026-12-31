@@ -94,7 +94,7 @@ class InputTextContent extends InputContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'InputTextContent(text: $text)';
+  String toString() => 'InputTextContent(text: [${text.length} chars])';
 }
 
 /// Image content via URL.
@@ -113,40 +113,51 @@ class InputImageContent extends InputContent {
   /// Optional detail level.
   final ImageDetail? detail;
 
-  /// Creates an [InputImageContent] with URL.
+  /// Creates an image part. The provider may supply the source separately.
   const InputImageContent({this.imageUrl, this.fileId, this.detail})
-    : assert(
-        imageUrl != null || fileId != null,
-        'Either imageUrl or fileId must be provided',
-      );
+    : _nullUrl = false;
 
   /// Creates an [InputImageContent] from a URL.
   const InputImageContent.url(String url, {this.detail})
-    : imageUrl = url,
+    : _nullUrl = false,
+      imageUrl = url,
       fileId = null;
 
   /// Creates an [InputImageContent] from a file ID.
   const InputImageContent.file(String id, {this.detail})
-    : imageUrl = null,
+    : _nullUrl = false,
+      imageUrl = null,
       fileId = id;
+
+  // The response union requires image_url but permits a JSON null.
+  const InputImageContent._nullUrl(this.detail, this.fileId)
+    : imageUrl = null,
+      _nullUrl = true;
+  final bool _nullUrl;
 
   /// Creates an [InputImageContent] from JSON.
   factory InputImageContent.fromJson(Map<String, dynamic> json) {
+    final detail = json['detail'] != null
+        ? ImageDetail.fromJson(json['detail'] as String)
+        : null;
+    final id = json['file_id'] as String?;
+    if (json.containsKey('image_url') && json['image_url'] == null) {
+      return InputImageContent._nullUrl(detail, id);
+    }
     return InputImageContent(
       imageUrl: json['image_url'] as String?,
-      fileId: json['file_id'] as String?,
-      detail: json['detail'] != null
-          ? ImageDetail.fromJson(json['detail'] as String)
-          : null,
+      fileId: id,
+      detail: detail,
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
     'type': 'input_image',
-    if (imageUrl != null) 'image_url': imageUrl,
+    if (imageUrl != null || _nullUrl) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
-    if (detail != null) 'detail': detail!.toJson(),
+    if (detail != null && detail != ImageDetail.unknown)
+      'detail': detail!.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -155,15 +166,17 @@ class InputImageContent extends InputContent {
     Object? fileId = unsetCopyWithValue,
     Object? detail = unsetCopyWithValue,
   }) {
-    return InputImageContent(
-      imageUrl: imageUrl == unsetCopyWithValue
-          ? this.imageUrl
-          : imageUrl as String?,
-      fileId: fileId == unsetCopyWithValue ? this.fileId : fileId as String?,
-      detail: detail == unsetCopyWithValue
-          ? this.detail
-          : detail as ImageDetail?,
-    );
+    final url = imageUrl == unsetCopyWithValue
+        ? this.imageUrl
+        : imageUrl as String?;
+    final id = fileId == unsetCopyWithValue ? this.fileId : fileId as String?;
+    final level = detail == unsetCopyWithValue
+        ? this.detail
+        : detail as ImageDetail?;
+    if (url == null && (imageUrl != unsetCopyWithValue || _nullUrl)) {
+      return InputImageContent._nullUrl(level, id);
+    }
+    return InputImageContent(imageUrl: url, fileId: id, detail: level);
   }
 
   @override
@@ -172,15 +185,15 @@ class InputImageContent extends InputContent {
       other is InputImageContent &&
           runtimeType == other.runtimeType &&
           imageUrl == other.imageUrl &&
+          _nullUrl == other._nullUrl &&
           fileId == other.fileId &&
           detail == other.detail;
 
   @override
-  int get hashCode => Object.hash(imageUrl, fileId, detail);
+  int get hashCode => Object.hash(imageUrl, fileId, detail, _nullUrl);
 
   @override
-  String toString() =>
-      'InputImageContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail)';
+  String toString() => 'InputImageContent([redacted])';
 }
 
 /// File content via URL, file ID, or base64-encoded data.
@@ -293,8 +306,7 @@ class InputFileContent extends InputContent {
   int get hashCode => Object.hash(fileUrl, fileId, fileData, filename);
 
   @override
-  String toString() =>
-      'InputFileContent(fileUrl: $fileUrl, fileId: $fileId, fileData: $fileData, filename: $filename)';
+  String toString() => 'InputFileContent([redacted])';
 }
 
 /// Video content via URL.
@@ -333,5 +345,5 @@ class InputVideoContent extends InputContent {
   int get hashCode => videoUrl.hashCode;
 
   @override
-  String toString() => 'InputVideoContent(videoUrl: $videoUrl)';
+  String toString() => 'InputVideoContent([redacted])';
 }

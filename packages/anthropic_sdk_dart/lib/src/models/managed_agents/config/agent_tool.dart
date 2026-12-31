@@ -113,7 +113,7 @@ sealed class AgentTool {
       'agent_toolset_20260401' => AgentToolset20260401.fromJson(json),
       'mcp_toolset' => MCPToolset.fromJson(json),
       'custom' => CustomTool.fromJson(json),
-      _ => UnknownAgentTool._(type: type, raw: json),
+      _ => UnknownAgentTool._(type: type, raw: copyJsonObject(json)),
     };
   }
 
@@ -142,7 +142,7 @@ sealed class AgentToolParams {
       'agent_toolset_20260401' => AgentToolset20260401Params.fromJson(json),
       'mcp_toolset' => MCPToolsetParams.fromJson(json),
       'custom' => CustomToolParams.fromJson(json),
-      _ => UnknownAgentToolParams._(type: type, raw: json),
+      _ => UnknownAgentToolParams._(type: type, raw: copyJsonObject(json)),
     };
   }
 
@@ -739,7 +739,8 @@ class UnknownAgentTool extends AgentTool {
   int get hashCode => Object.hash(type, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownAgentTool(type: $type, raw: $raw)';
+  String toString() =>
+      'UnknownAgentTool(type: $type, raw: ${raw.length} fields)';
 }
 
 /// Unrecognised agent tool params type — preserves the raw JSON.
@@ -768,7 +769,8 @@ class UnknownAgentToolParams extends AgentToolParams {
   int get hashCode => Object.hash(type, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownAgentToolParams(type: $type, raw: $raw)';
+  String toString() =>
+      'UnknownAgentToolParams(type: $type, raw: ${raw.length} fields)';
 }
 
 // ---------------------------------------------------------------------------
@@ -1047,7 +1049,7 @@ sealed class AgentToolConfig {
       'grep' => GrepToolConfig.fromJson(json),
       'web_fetch' => WebFetchToolConfig.fromJson(json),
       'web_search' => WebSearchToolConfig.fromJson(json),
-      _ => UnknownAgentToolConfig._(rawType: type, raw: json),
+      _ => UnknownAgentToolConfig._(rawType: type, raw: copyJsonObject(json)),
     };
   }
 
@@ -1870,7 +1872,8 @@ class UnknownAgentToolConfig extends AgentToolConfig {
   int get hashCode => Object.hash(rawType, mapDeepHashCode(raw));
 
   @override
-  String toString() => 'UnknownAgentToolConfig(rawType: $rawType, raw: $raw)';
+  String toString() =>
+      'UnknownAgentToolConfig(rawType: $rawType, raw: ${raw.length} fields)';
 }
 
 /// Configuration for a specific MCP tool (response variant).
@@ -1975,7 +1978,10 @@ sealed class AgentToolConfigParams {
       'grep' => GrepToolConfigParams.fromJson(json),
       'web_fetch' => WebFetchToolConfigParams.fromJson(json),
       'web_search' => WebSearchToolConfigParams.fromJson(json),
-      _ => UnknownAgentToolConfigParams._(rawType: type, raw: json),
+      _ => UnknownAgentToolConfigParams._(
+        rawType: type,
+        raw: copyJsonObject(json),
+      ),
     };
   }
 
@@ -2829,7 +2835,7 @@ class UnknownAgentToolConfigParams extends AgentToolConfigParams {
 
   @override
   String toString() =>
-      'UnknownAgentToolConfigParams(rawType: $rawType, raw: $raw)';
+      'UnknownAgentToolConfigParams(rawType: $rawType, raw: ${raw.length} fields)';
 }
 
 /// Configuration override for a specific MCP tool (request variant).
@@ -2940,16 +2946,16 @@ class CustomToolInputSchema {
   /// Creates a [CustomToolInputSchema] from JSON.
   factory CustomToolInputSchema.fromJson(Map<String, dynamic> json) {
     final extraEntries = {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in json.keys)
+        if (!_knownKeys.contains(key)) key: json[key],
     };
     return CustomToolInputSchema(
       type: json['type'] as String? ?? 'object',
       properties: json['properties'] != null
-          ? Map<String, dynamic>.from(json['properties'] as Map)
+          ? copyJsonObject(json['properties'])
           : null,
-      required: (json['required'] as List?)?.cast<String>(),
-      extra: extraEntries.isEmpty ? null : extraEntries,
+      required: (json['required'] as List?)?.cast<String>().toList(),
+      extra: extraEntries.isEmpty ? null : copyJsonObject(extraEntries),
     );
   }
 
@@ -2958,8 +2964,8 @@ class CustomToolInputSchema {
     // Spread only undeclared keys so `extra` can never emit or override a
     // declared field.
     if (extra != null)
-      for (final entry in extra!.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in extra!.keys)
+        if (!_knownKeys.contains(key)) key: extra![key],
     'type': type,
     if (properties != null) 'properties': properties,
     if (required != null) 'required': required,
@@ -3007,6 +3013,6 @@ class CustomToolInputSchema {
   @override
   String toString() =>
       'CustomToolInputSchema('
-      'type: $type, properties: $properties, required: $required, '
-      'extra: $extra)';
+      'type: $type, properties: ${properties?.length}, required: ${required?.length}, '
+      'extra: ${extra?.length})';
 }

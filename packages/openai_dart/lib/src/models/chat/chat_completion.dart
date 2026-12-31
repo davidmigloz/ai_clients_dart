@@ -9,6 +9,7 @@ import '../common/usage.dart';
 import 'chat_audio.dart';
 import 'chat_completion_moderation.dart';
 import 'chat_message.dart';
+import 'chat_response_metadata.dart';
 
 /// A chat completion response from the OpenAI API.
 ///
@@ -62,52 +63,44 @@ class ChatCompletion {
 
   /// Creates a [ChatCompletion] from JSON.
   factory ChatCompletion.fromJson(Map<String, dynamic> json) {
-    const known = {
-      'id',
-      'object',
-      'created',
-      'model',
-      'choices',
-      'usage',
-      'system_fingerprint',
-      'service_tier',
-      'moderation',
-      'provider',
-      'metadata',
-    };
+    final fields = ChatResponseMetadata(json, stream: false);
     return ChatCompletion._(
-      additionalProperties: freezeFiniteJsonObject({
-        for (final entry in json.entries)
-          if (!known.contains(entry.key)) entry.key: entry.value,
-      }, 'ChatCompletion.additionalProperties'),
-      id: json['id'] as String?,
+      additionalProperties: fields.additionalProperties,
+      id: optionalJsonString(json, 'id', 'ChatCompletion', nullable: true),
       // FastChat omits this; GPT4All historically returned "text_completion"
-      object: json['object'] as String? ?? 'chat.completion',
-      created: json['created'] as int?,
+      object:
+          optionalJsonString(json, 'object', 'ChatCompletion') ??
+          'chat.completion',
+      created: fields.created,
       // FastChat may omit this field
-      model: json['model'] as String? ?? '',
+      model:
+          optionalJsonString(json, 'model', 'ChatCompletion', nullable: true) ??
+          '',
       // Custom Bedrock proxies may return error responses without choices
-      choices:
-          (json['choices'] as List<dynamic>?)
-              ?.map((e) => ChatChoice.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      choices: json['choices'] == null
+          ? const []
+          : responseRows(
+              json['choices'],
+              'ChatCompletion.choices',
+              ChatChoice.fromJson,
+            ),
       usage: json['usage'] != null
-          ? Usage.fromJson(json['usage'] as Map<String, dynamic>)
-          : null,
-      systemFingerprint: json['system_fingerprint'] as String?,
-      serviceTier: json['service_tier'] as String?,
-      moderation: json['moderation'] != null
-          ? ChatCompletionModeration.fromJson(
-              json['moderation'] as Map<String, dynamic>,
+          ? Usage.fromJson(
+              requireJsonObject(json['usage'], 'ChatCompletion.usage'),
             )
           : null,
-      provider: json['provider'] as String?,
-      metadata: json['metadata'] == null
-          ? null
-          : Map<String, String>.unmodifiable(
-              json['metadata'] as Map<dynamic, dynamic>,
-            ),
+      systemFingerprint: fields.systemFingerprint,
+      serviceTier: fields.serviceTier,
+      moderation: json['moderation'] != null
+          ? ChatCompletionModeration.fromJson(
+              requireJsonObject(
+                json['moderation'],
+                'ChatCompletion.moderation',
+              ),
+            )
+          : null,
+      provider: fields.provider,
+      metadata: fields.metadata,
     );
   }
 
@@ -187,10 +180,8 @@ class ChatCompletion {
   /// Gets the first choice.
   ChatChoice? get firstChoice => choices.firstOrNull;
 
-  /// Gets the creation time as a [DateTime], or null if [created] is null.
-  DateTime? get createdAt => created != null
-      ? DateTime.fromMillisecondsSinceEpoch(created! * 1000)
-      : null;
+  /// The creation time, or null if absent or outside the DateTime range.
+  DateTime? get createdAt => dateTimeFromUnixSeconds(created);
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
@@ -222,7 +213,17 @@ class ChatCompletion {
     Object? metadata = unsetCopyWithValue,
     Object? provider = unsetCopyWithValue,
   }) => ChatCompletion._(
-    additionalProperties: additionalProperties,
+    additionalProperties: copyChatExtras(
+      additionalProperties,
+      usage: usage,
+      moderation: moderation,
+      id: id,
+      created: created,
+      systemFingerprint: systemFingerprint,
+      serviceTier: serviceTier,
+      provider: provider,
+      metadata: metadata,
+    ),
     id: id == unsetCopyWithValue ? this.id : id as String?,
     object: object ?? this.object,
     created: created == unsetCopyWithValue ? this.created : created as int?,
@@ -306,14 +307,19 @@ class ChatChoice {
   /// Creates a [ChatChoice] from JSON.
   factory ChatChoice.fromJson(Map<String, dynamic> json) {
     return ChatChoice(
-      index: json['index'] as int?,
+      index: json['index'] == null
+          ? null
+          : requireJsonInt(json['index'], 'ChatChoice.index'),
       message: AssistantMessage.fromResponseJson(
-        json['message'] as Map<String, dynamic>,
+        requireJsonObject(json['message'], 'ChatChoice.message'),
       ),
       finishReasonValue: json['finish_reason'] as String?,
       hasLogprobs: json.containsKey('logprobs'),
       logprobs: json['logprobs'] != null
-          ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
+          ? Logprobs.fromJson(
+              requireJsonObject(json['logprobs'], 'choice.logprobs'),
+              legacy: false,
+            )
           : null,
     );
   }

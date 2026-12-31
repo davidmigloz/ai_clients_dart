@@ -8,6 +8,7 @@ import '../moderations/completion_moderation.dart';
 import 'config/config.dart';
 import 'items/item.dart';
 import 'multi_agent/multi_agent_config.dart';
+import 'response_conversation.dart';
 import 'response_input.dart';
 import 'tools/tools.dart';
 
@@ -63,6 +64,9 @@ class CreateResponseRequest {
   /// from a previous response without re-sending the entire conversation
   /// history.
   final String? previousResponseId;
+
+  /// An existing conversation. Mutually exclusive with [previousResponseId].
+  final ConversationParam? conversation;
 
   /// Maximum number of output tokens.
   ///
@@ -189,6 +193,7 @@ class CreateResponseRequest {
     this.tools,
     this.toolChoice,
     this.previousResponseId,
+    this.conversation,
     this.maxOutputTokens,
     this.temperature,
     this.topP,
@@ -235,6 +240,11 @@ class CreateResponseRequest {
 
   /// Creates a [CreateResponseRequest] from JSON.
   factory CreateResponseRequest.fromJson(Map<String, dynamic> json) {
+    if (json['conversation'] != null && json['previous_response_id'] != null) {
+      throw const FormatException(
+        'Choose conversation or previous_response_id',
+      );
+    }
     AccessProgramsParam? accessPrograms;
     if (json.containsKey('access_programs')) {
       try {
@@ -282,6 +292,9 @@ class CreateResponseRequest {
           ? ResponseToolChoice.fromJson(json['tool_choice'])
           : null,
       previousResponseId: json['previous_response_id'] as String?,
+      conversation: json['conversation'] == null
+          ? null
+          : ConversationParam.fromJson(json['conversation']),
       maxOutputTokens: json['max_output_tokens'] as int?,
       temperature: (json['temperature'] as num?)?.toDouble(),
       topP: (json['top_p'] as num?)?.toDouble(),
@@ -360,6 +373,9 @@ class CreateResponseRequest {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() {
+    if (conversation != null && previousResponseId != null) {
+      throw ArgumentError('Choose conversation or previousResponseId');
+    }
     return {
       'model': model,
       'input': input.toJson(),
@@ -368,6 +384,7 @@ class CreateResponseRequest {
       if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
       if (previousResponseId != null)
         'previous_response_id': previousResponseId,
+      'conversation': ?conversation?.toJson(),
       if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
       if (temperature != null) 'temperature': temperature,
       if (topP != null) 'top_p': topP,
@@ -422,6 +439,7 @@ class CreateResponseRequest {
     Object? tools = unsetCopyWithValue,
     Object? toolChoice = unsetCopyWithValue,
     Object? previousResponseId = unsetCopyWithValue,
+    Object? conversation = unsetCopyWithValue,
     Object? maxOutputTokens = unsetCopyWithValue,
     Object? temperature = unsetCopyWithValue,
     Object? topP = unsetCopyWithValue,
@@ -467,6 +485,9 @@ class CreateResponseRequest {
       previousResponseId: previousResponseId == unsetCopyWithValue
           ? this.previousResponseId
           : previousResponseId as String?,
+      conversation: identical(conversation, unsetCopyWithValue)
+          ? this.conversation
+          : conversation as ConversationParam?,
       maxOutputTokens: maxOutputTokens == unsetCopyWithValue
           ? this.maxOutputTokens
           : maxOutputTokens as int?,
@@ -559,6 +580,7 @@ class CreateResponseRequest {
         listsEqual(tools, other.tools) &&
         toolChoice == other.toolChoice &&
         previousResponseId == other.previousResponseId &&
+        conversation == other.conversation &&
         maxOutputTokens == other.maxOutputTokens &&
         temperature == other.temperature &&
         topP == other.topP &&
@@ -598,6 +620,7 @@ class CreateResponseRequest {
     if (tools != null) Object.hashAll(tools!) else null,
     toolChoice,
     previousResponseId,
+    conversation,
     maxOutputTokens,
     temperature,
     topP,

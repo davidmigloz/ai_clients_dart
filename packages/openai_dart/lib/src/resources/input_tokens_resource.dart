@@ -6,10 +6,12 @@ import '../models/responses/config/access_programs.dart';
 import '../models/responses/config/personality.dart';
 import '../models/responses/content/input_content.dart';
 import '../models/responses/input_token_count.dart';
+import '../models/responses/response_conversation.dart';
 import '../models/responses/response_input.dart';
 import '../models/responses/tools/response_tool.dart';
 import '../models/responses/tools/response_tool_choice.dart';
 import '../utils/private_beta_headers.dart';
+import '../utils/responses_privacy.dart';
 import 'base_resource.dart';
 
 /// Resource for input tokens counting operations.
@@ -51,7 +53,9 @@ class InputTokensResource extends ResourceBase {
   /// - [instructions] - System instructions to include in the count.
   /// - [tools] - Tools that would be available in the request.
   /// - [previousResponseId] - ID of a previous response to continue from.
-  /// - [conversation] - Conversation configuration.
+  /// - [conversation] - Existing conversation object.
+  /// - [conversationParam] - Typed ID or object. Use only one of
+  ///   [conversationParam], [conversation] and [previousResponseId].
   /// - [reasoning] - Reasoning configuration.
   /// - [text] - Text format configuration.
   /// - [toolChoice] - Tool choice configuration.
@@ -99,6 +103,7 @@ class InputTokensResource extends ResourceBase {
     List<ResponseTool>? tools,
     String? previousResponseId,
     Map<String, dynamic>? conversation,
+    ConversationParam? conversationParam,
     Map<String, dynamic>? reasoning,
     Map<String, dynamic>? text,
     ResponseToolChoice? toolChoice,
@@ -137,7 +142,15 @@ class InputTokensResource extends ResourceBase {
       body['previous_response_id'] = previousResponseId;
     }
 
+    if ((conversation != null && conversationParam != null) ||
+        (previousResponseId != null &&
+            (conversation != null || conversationParam != null))) {
+      throw ArgumentError('Choose one conversation or previousResponseId');
+    }
     if (conversation != null) body['conversation'] = conversation;
+    if (conversationParam != null) {
+      body['conversation'] = conversationParam.toJson();
+    }
     if (reasoning != null) body['reasoning'] = reasoning;
     if (text != null) body['text'] = text;
 
@@ -165,10 +178,9 @@ class InputTokensResource extends ResourceBase {
       ..body = jsonEncode(body);
     final response = await interceptorChain.execute(
       httpRequest,
+      redactDiagnostics: containsMcpTool(httpRequest.body),
       abortTrigger: abortTrigger,
     );
-    return InputTokenCountResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    return InputTokenCountResponse.fromJson(decodeResponsesBody(response));
   }
 }

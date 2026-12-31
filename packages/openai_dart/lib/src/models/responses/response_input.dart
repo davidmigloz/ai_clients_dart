@@ -88,7 +88,7 @@ class ResponseInputText extends ResponseInput {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ResponseInputText($text)';
+  String toString() => 'ResponseInputText([${text.length} chars])';
 }
 
 /// A list of items input for multi-turn conversations.

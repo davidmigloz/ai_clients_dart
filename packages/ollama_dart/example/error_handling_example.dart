@@ -1,4 +1,6 @@
 // ignore_for_file: avoid_print
+import 'dart:async' show Completer, Timer;
+
 import 'package:http/http.dart' as http;
 import 'package:ollama_dart/ollama_dart.dart';
 
@@ -12,9 +14,12 @@ import 'package:ollama_dart/ollama_dart.dart';
 /// Make sure you have an Ollama server running before executing.
 Future<void> main() async {
   final client = OllamaClient();
+  final stop = Completer<void>();
+  final deadline = Timer(const Duration(seconds: 30), stop.complete);
 
   try {
     final response = await client.chat.create(
+      abortTrigger: stop.future,
       request: const ChatRequest(
         model: 'llama3.2',
         messages: [
@@ -23,18 +28,26 @@ Future<void> main() async {
       ),
     );
 
-    print('Response: ${response.message?.content}');
+    print('Chat complete: ${response.done}');
+  } on AbortedException {
+    print('Stopped waiting after 30 seconds.');
   } on RateLimitException catch (error) {
-    print('Rate limited — retry after: ${error.retryAfter}');
+    final wait = error.retryAfter?.difference(DateTime.now());
+    if (wait != null && wait > Duration.zero) {
+      print('Wait at least $wait before trying again.');
+    } else {
+      print('Rate limited. Check usage and reduce request frequency.');
+    }
   } on ApiException catch (error) {
-    print('API error ${error.statusCode}: ${error.message}');
+    print('API error ${error.statusCode}');
   } on OllamaException catch (error) {
-    print('Ollama client error: $error');
+    print('Ollama client error: ${error.runtimeType}');
   } on http.ClientException {
     print('Check the Ollama host and network connection.');
   } on FormatException {
     print('The server returned a malformed response.');
   } finally {
+    deadline.cancel();
     client.close();
   }
 }

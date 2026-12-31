@@ -64,7 +64,12 @@ class ModerationRequest {
     item,
   ) {
     if (item is! Map<String, dynamic> ||
-        (item['type'] != 'text' && item['type'] != 'image_url')) {
+        !switch (item) {
+          {'type': 'text', 'text': String()} ||
+          {'type': 'image_url', 'image_url': String()} ||
+          {'type': 'image_url', 'image_url': {'url': String()}} => true,
+          _ => false,
+        }) {
       throw const FormatException('Expected a text or image moderation chunk.');
     }
     return ContentPart.fromJson(item);

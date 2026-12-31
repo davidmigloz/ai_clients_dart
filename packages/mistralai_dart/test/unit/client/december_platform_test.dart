@@ -72,9 +72,21 @@ void main() {
         'removed_seats_used': null,
         'resets_at': 'later',
         'unassigned_seats': null,
+        'merged': true,
         'vibe_amount': null,
       };
-      await spending.listSeatBudgets(userIds: ['a', 'b']);
+      final budgets = await spending.listSeatBudgets(userIds: ['a', 'b']);
+      expect(budgets.merged, isTrue);
+      expect(
+        () => AdminSeatBudgets.fromJson({...budgets.toJson(), 'merged': null}),
+        throwsA(isA<TypeError>()),
+      );
+      expect(budgets.copyWith().toJson()['merged'], isTrue);
+      expect(budgets.copyWith(merged: false), isNot(budgets));
+      expect(
+        AdminSeatBudgets.fromJson(budgets.toJson()..remove('merged')).merged,
+        isFalse,
+      );
       expect(calls.last.url.queryParametersAll['user_id'], ['a', 'b']);
       response = {
         'limits': {
@@ -93,6 +105,8 @@ void main() {
       };
       final cap = await spending.getCap();
       expect(SpendingCap.fromJson(cap.toJson()), cap.copyWith());
+      expect(calls.last.body, isEmpty);
+      expect(calls.last.url.queryParameters, isEmpty);
       await spending.updateCap(
         request: const UpdateSpendingCapRequest(amount: 100),
       );
@@ -308,6 +322,15 @@ void main() {
         'limit': '100',
         'kind': 'agent',
       });
+      response = {
+        'items': [
+          {...account, 'kind': 'app', 'role_ids': null},
+        ],
+      };
+      final apps = await client.serviceAccounts.list(kind: 'app');
+      expect(calls.last.url.queryParameters['kind'], 'app');
+      expect(apps.items.single.kind, 'app');
+      expect(apps.items.single.roleIds, isNull);
       final active = <String, dynamic>{
         ...account,
         'kind': 'service',

@@ -40,6 +40,7 @@ before the first event.
 | Simulated DNS failure or refused connection | `http.ClientException`, 1 / 4 / 1 | Check the host and network. |
 | Invalid JSON body on buffered 200 | `FormatException`, one attempt | Check proxy response and encoding. |
 | In-band SSE failure | Raw `ErrorEvent`, one attempt | Fail the turn even after visible text. |
+| Malformed nonempty SSE delta JSON | `FormatException` during iteration | Discard partial output. |
 | Clean EOF before `message_stop` | `finalMessage()` throws `StateError` | Mark the preview unfinished. |
 
 ## Budget attempts once
@@ -123,4 +124,7 @@ often containing the provider error type), and nullable `errorDetails`
 absent on SSE. Its correlation ID is local. `responseMetadata`
 (`ResponseMetadata?`) supplies `requestId` (`String?`), preferring `request-id`
 over body `request_id`. Retain only approved diagnostic fields. Never
-serialize whole exceptions, metadata, or body excerpts.
+serialize whole exceptions, metadata, or body excerpts. Treat resumption
+and fallback credit tokens as sensitive even though the SDK filters echoed
+request tokens from error diagnostics. A timeout can consume a single-use
+thread credit. Avoid blind retries.

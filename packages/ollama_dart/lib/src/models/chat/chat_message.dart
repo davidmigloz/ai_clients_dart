@@ -17,33 +17,31 @@ enum MessageRole {
 
   /// Tool result message.
   tool,
+
+  /// Application instructions for renderers supporting the developer role.
+  ///
+  /// The server may handle these separately, map them to system or ignore them.
+  developer,
 }
 
-/// Converts string to [MessageRole] enum.
+/// Decodes known roles case-insensitively like the native message decoder.
 ///
 /// Returns [MessageRole.user] for unknown or null values.
-MessageRole messageRoleFromString(String? value) {
-  return switch (value) {
-    'system' => MessageRole.system,
-    'user' => MessageRole.user,
-    'assistant' => MessageRole.assistant,
-    'tool' => MessageRole.tool,
-    _ => MessageRole.user,
-  };
-}
+MessageRole messageRoleFromString(String? value) =>
+    messageRoleFromNullableString(value) ?? MessageRole.user;
 
-/// Converts string to [MessageRole] enum.
+/// Decodes a role in a response or partial event without inventing a sender.
 ///
 /// Returns `null` for unknown or null values.
-MessageRole? messageRoleFromNullableString(String? value) {
-  return switch (value) {
-    'system' => MessageRole.system,
-    'user' => MessageRole.user,
-    'assistant' => MessageRole.assistant,
-    'tool' => MessageRole.tool,
-    _ => null,
-  };
-}
+MessageRole? messageRoleFromNullableString(String? value) =>
+    switch (value?.toLowerCase()) {
+      'system' => MessageRole.system,
+      'user' => MessageRole.user,
+      'assistant' => MessageRole.assistant,
+      'tool' => MessageRole.tool,
+      'developer' => MessageRole.developer,
+      _ => null,
+    };
 
 /// Converts [MessageRole] enum to string.
 String messageRoleToString(MessageRole value) {
@@ -52,6 +50,7 @@ String messageRoleToString(MessageRole value) {
     MessageRole.user => 'user',
     MessageRole.assistant => 'assistant',
     MessageRole.tool => 'tool',
+    MessageRole.developer => 'developer',
   };
 }
 
@@ -99,6 +98,12 @@ class ChatMessage {
   /// Creates a system message.
   const ChatMessage.system(String content)
     : this(role: MessageRole.system, content: content);
+
+  /// Creates a trusted application instruction for a compatible renderer.
+  ///
+  /// Sent as `developer` without rewriting it to `system`.
+  const ChatMessage.developer(String content)
+    : this(role: MessageRole.developer, content: content);
 
   /// Creates an assistant message.
   const ChatMessage.assistant(

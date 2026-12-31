@@ -107,6 +107,12 @@ Future<void> main() async {
 
 Use `OpenResponsesClient.fromEnvironment()` for OpenAI-style defaults, or provide `OpenResponsesConfig` directly when you target another provider. This keeps provider switching explicit and easy to test.
 
+`OpenResponsesConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`. Streaming requests time out during
+startup or when no bytes arrive for the configured interval. Each non-empty
+chunk resets the idle timer. Pausing the subscription suspends that timer.
+
 ```dart
 import 'package:open_responses/open_responses.dart';
 
@@ -174,12 +180,31 @@ Future<void> main() async {
 
 </details>
 
+For provider-specific status strings, read `response.statusValue`. Use
+`response.status` for known cases. Typed creation requires model and input
+and validates closed configuration choices and the 1–128 allowed-tool limit.
+See [request and status migration](MIGRATION.md#unreleased-request-and-status-changes).
+
 ### How do I stream events?
 
 <details>
 <summary><b>Show example</b></summary>
 
 Streaming works through a runner helper or manual event iteration. That makes it easy to bind partial text updates to a CLI, server-sent event bridge, or Flutter state notifier.
+
+For reasoning summaries, match `ReasoningSummaryDeltaEvent` and
+`ReasoningSummaryDoneEvent` by class. New events use
+`response.reasoning_summary_text.delta` and `response.reasoning_summary_text.done`.
+Decoded events preserve the original spelling, including provider aliases
+without `_text`, through `copyWith` and `toJson`. If a provider requires
+the shorter spelling for a new event, pass `useLegacyType: true`.
+
+For `ContentPartAddedEvent` and `ContentPartDoneEvent`, use
+`MessageContentPart` for the `part` field. Code that expects `OutputContent`
+must narrow the value first. Returned parts can also contain `InputContent`
+or plain `TextContent`. For reasoning summaries, inspect
+`ReasoningSummaryContent.part` to distinguish non-text parts from empty text.
+Only `SummaryTextContent` can be replayed in `ReasoningInputItem.summary`.
 
 ```dart
 import 'dart:io';
@@ -346,6 +371,10 @@ Future<void> main() async {
 → [Full example](example/structured_output_example.dart)
 
 </details>
+
+Providers can redact the schema on returned formats. Check
+`JsonSchemaFormat.hasSchema` before reusing one. A redacted response
+round-trips as JSON null. Requests require a schema object.
 
 ### How do I switch providers without changing my app code?
 

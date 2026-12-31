@@ -6,9 +6,11 @@ import 'package:logging/logging.dart';
 
 import '../client/retry_after.dart';
 import '../errors/exceptions.dart';
+import '../utils/diagnostic_label.dart';
 import '../utils/diagnostic_url.dart';
 import '../utils/monitoring_error_redaction.dart';
 import '../utils/private_agent_inspection_http.dart';
+import '../utils/responses_privacy.dart';
 import '../utils/speech_redaction.dart';
 import '../utils/streaming_parser.dart';
 import 'base_resource.dart';
@@ -268,6 +270,8 @@ mixin StreamingResource on ResourceBase {
   /// Yields parsed JSON maps from Server-Sent Events. Handles error
   /// responses (status >= 400) by throwing appropriate [ApiException]s.
   /// Set [includeEventType] to false to yield the original event body.
+  /// With [strictJson], malformed or non-object event data ends the stream
+  /// with a [FormatException] instead of being skipped.
   Stream<Map<String, dynamic>> streamSseEvents({
     required String endpoint,
     required Map<String, dynamic> body,
@@ -275,6 +279,7 @@ mixin StreamingResource on ResourceBase {
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
     bool includeEventType = true,
+    bool strictJson = false,
   }) {
     return _streamSseEvents(
       () => http.Request(
@@ -285,6 +290,7 @@ mixin StreamingResource on ResourceBase {
       additionalHeaders: additionalHeaders,
       abortTrigger: abortTrigger,
       includeEventType: includeEventType,
+      strictJson: strictJson,
     );
   }
 
@@ -307,6 +313,7 @@ mixin StreamingResource on ResourceBase {
     Map<String, String>? additionalHeaders,
     Future<void>? abortTrigger,
     bool includeEventType = true,
+    bool strictJson = false,
   }) {
     final nativeAbort = Completer<void>();
     StreamSubscription<Map<String, dynamic>>? subscription;
@@ -314,6 +321,8 @@ mixin StreamingResource on ResourceBase {
     var ended = false;
 
     Timer? deadline;
+    var readingBody = false;
+    var privateMcp = false;
     void cleanup({required bool abort}) {
       deadline?.cancel();
       if (abort && !nativeAbort.isCompleted) nativeAbort.complete();
@@ -324,9 +333,30 @@ mixin StreamingResource on ResourceBase {
     void finish([Object? error, StackTrace? stackTrace]) {
       if (ended) return;
       ended = true;
-      if (error != null) controller.addError(error, stackTrace);
+      if (error != null) {
+        controller.addError(
+          privateMcp ? _privateMcpError(error) : error,
+          stackTrace,
+        );
+      }
       cleanup(abort: error != null);
       unawaited(controller.close());
+    }
+
+    void armDeadline() {
+      deadline?.cancel();
+      if (ended || (readingBody && controller.isPaused)) return;
+      deadline = Timer(
+        config.timeout,
+        () => finish(
+          RequestTimeoutException(
+            message: readingBody
+                ? 'Stream idle timeout'
+                : 'Streaming request timed out',
+            timeout: config.timeout,
+          ),
+        ),
+      );
     }
 
     Future<void> run() async {
@@ -334,21 +364,13 @@ mixin StreamingResource on ResourceBase {
         // Register cancellation before starting authentication/header building.
         await Future<void>.value();
         if (ended) return;
-        // Bound the handshake and HTTP error body together. Successful SSE
-        // sessions have their own lifetime and may stay open indefinitely.
-        deadline = Timer(
-          config.timeout,
-          () => finish(
-            RequestTimeoutException(
-              message: 'Streaming request timed out',
-              timeout: config.timeout,
-            ),
-          ),
-        );
+        armDeadline();
         final builtRequest = buildRequest();
+        final encoded = jsonBody?.call();
+        privateMcp = encoded != null && containsMcpTool(encoded);
         final response = await _sendStream(
           request: builtRequest,
-          jsonBody: jsonBody?.call(),
+          jsonBody: encoded,
           additionalHeaders: additionalHeaders,
           abortTrigger: nativeAbort.future,
           useDedicatedClient:
@@ -393,6 +415,7 @@ mixin StreamingResource on ResourceBase {
               );
         Stream<Map<String, dynamic>> events;
         if (response.statusCode >= 300) {
+          privateMcp = privateMcp || mayReturnMcpTools(builtRequest.url);
           final body = StringBuffer();
           events = responseBytes
               .transform(utf8.decoder)
@@ -422,10 +445,15 @@ mixin StreamingResource on ResourceBase {
                 ),
               );
         } else {
-          deadline?.cancel();
+          readingBody = true;
+          armDeadline();
           events = const SseParser().parse(
-            responseBytes,
+            responseBytes.map((chunk) {
+              if (chunk.isNotEmpty) armDeadline();
+              return chunk;
+            }),
             includeEventType: includeEventType,
+            strictJson: strictJson,
           );
         }
         subscription = events.listen(
@@ -448,8 +476,14 @@ mixin StreamingResource on ResourceBase {
         );
         unawaited(run());
       },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
+      onPause: () {
+        if (readingBody) deadline?.cancel();
+        subscription?.pause();
+      },
+      onResume: () {
+        if (readingBody) armDeadline();
+        subscription?.resume();
+      },
       onCancel: () {
         final abort = !ended;
         ended = true;
@@ -566,3 +600,13 @@ class _AbortableStreamRequest extends http.BaseRequest
     return _source.finalize();
   }
 }
+
+Object _privateMcpError(Object error) => switch (error) {
+  OpenAIException() => markPrivateDiagnostics(error),
+  FormatException() => const FormatException('Invalid MCP response stream'),
+  _ => ConnectionException(
+    message: 'MCP response stream failed',
+    cause: error,
+    redactDiagnostics: true,
+  ),
+};

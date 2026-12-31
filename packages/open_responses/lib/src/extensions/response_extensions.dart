@@ -1,3 +1,4 @@
+import '../models/content/message_content_part.dart';
 import '../models/content/output_content.dart';
 import '../models/items/output_item.dart';
 import '../models/metadata/response_status.dart';
@@ -15,6 +16,8 @@ extension ResponseResourceExtensions on ResponseResource {
       if (item is MessageOutputItem) {
         for (final content in item.content) {
           if (content is OutputTextContent) {
+            buffer.write(content.text);
+          } else if (content is TextContent) {
             buffer.write(content.text);
           }
         }

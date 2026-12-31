@@ -158,6 +158,15 @@ final class RealtimeTranscriptionOptions {
   /// Encodes the values to update. Omitted values keep their current settings.
   Map<String, dynamic> toJson() {
     validateTranscriptionLanguages(language, languages);
+    if ((speakerReferences?.length ?? 0) > 8) {
+      throw ArgumentError('At most eight speaker references are supported.');
+    }
+    if (diarize == false && (speakerReferences?.isNotEmpty ?? false)) {
+      throw ArgumentError('Speaker references require diarization.');
+    }
+    if (diarize == true && turnDetection != null) {
+      throw ArgumentError('Choose diarization or turn detection.');
+    }
     return {
       'audio_format': ?audioFormat?.toJson(),
       'target_streaming_delay_ms': ?targetStreamingDelayMs,

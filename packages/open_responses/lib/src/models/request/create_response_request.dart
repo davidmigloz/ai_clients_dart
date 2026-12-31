@@ -2,10 +2,15 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import '../content/annotation.dart';
+import '../content/output_content.dart';
 import '../items/item.dart';
 import '../metadata/include.dart';
+import '../metadata/reasoning_effort.dart';
+import '../metadata/reasoning_summary.dart';
 import '../metadata/service_tier.dart';
 import '../metadata/truncation.dart';
+import '../metadata/verbosity.dart';
 import '../tools/tool.dart';
 import '../tools/tool_choice.dart';
 import 'reasoning_config.dart';
@@ -76,7 +81,45 @@ class ResponseItemsInput extends ResponseInput {
   const ResponseItemsInput(this.items);
 
   @override
-  Object toJson() => items.map((e) => e.toJson()).toList();
+  Object toJson() => items.map(_requestItem).toList();
+
+  static Map<String, dynamic> _requestItem(Item item) {
+    if (item case FunctionCallItem(:final name)) _validateName(name);
+    if (item
+        case FunctionCallItem(:final callId) ||
+            FunctionCallOutputItem(:final callId)) {
+      if (callId.isEmpty || callId.runes.length > 64) {
+        throw const FormatException('call_id must contain 1 to 64 characters');
+      }
+    }
+    final result = item.toJson();
+    if (item case AssistantMessageItem(
+      content: AssistantMessagePartsContent(:final parts),
+    )) {
+      for (final part in parts) {
+        if (part is! OutputTextContent && part is! RefusalContent) {
+          throw const FormatException(
+            'Assistant input requires output text or refusal',
+          );
+        }
+        if (part is OutputTextContent) {
+          for (final citation in part.annotations ?? const <Annotation>[]) {
+            if (citation is UrlCitation &&
+                (citation.startIndex < 0 || citation.endIndex < 0)) {
+              throw const FormatException(
+                'Citation indices must be non-negative',
+              );
+            }
+          }
+        }
+      }
+      // Token probabilities belong to returned text, not the input union.
+      for (final part in result['content'] as List) {
+        (part as Map<String, dynamic>).remove('logprobs');
+      }
+    }
+    return result;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -90,6 +133,26 @@ class ResponseItemsInput extends ResponseInput {
 
   @override
   String toString() => 'ResponseItemsInput($items)';
+}
+
+Map<String, dynamic> _requestText(TextConfig text) {
+  final result = text.toJson();
+  if (text.format is JsonSchemaFormat) {
+    (result['format'] as Map<String, dynamic>).removeWhere(
+      (k, v) => k == 'description' && v == null,
+    );
+  }
+  return result;
+}
+
+void _validateName(String name) {
+  if (name.isEmpty ||
+      name.length > 64 ||
+      RegExp('[^a-zA-Z0-9_-]').hasMatch(name)) {
+    throw const FormatException(
+      'Expected 1 to 64 letters, digits, underscores or hyphens',
+    );
+  }
 }
 
 /// Request to create a response.
@@ -273,35 +336,79 @@ class CreateResponseRequest {
     );
   }
 
-  /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'model': model,
-    'input': input.toJson(),
-    if (instructions != null) 'instructions': instructions,
-    if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
-    if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
-    if (previousResponseId != null) 'previous_response_id': previousResponseId,
-    if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
-    if (temperature != null) 'temperature': temperature,
-    if (topP != null) 'top_p': topP,
-    if (presencePenalty != null) 'presence_penalty': presencePenalty,
-    if (frequencyPenalty != null) 'frequency_penalty': frequencyPenalty,
-    if (stream != null) 'stream': stream,
-    if (streamOptions != null) 'stream_options': streamOptions!.toJson(),
-    if (reasoning != null) 'reasoning': reasoning!.toJson(),
-    if (text != null) 'text': text!.toJson(),
-    if (truncation != null) 'truncation': truncation!.toJson(),
-    if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
-    if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
-    if (metadata != null) 'metadata': metadata,
-    if (include != null) 'include': include!.map((e) => e.toJson()).toList(),
-    if (store != null) 'store': store,
-    if (background != null) 'background': background,
-    if (maxToolCalls != null) 'max_tool_calls': maxToolCalls,
-    if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
-    if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
-    if (topLogprobs != null) 'top_logprobs': topLogprobs,
-  };
+  /// Serializes a request, rejecting fallback choices and invalid tool counts.
+  Map<String, dynamic> toJson() {
+    if (metadata case final values?) {
+      if (values.length > 16 ||
+          values.entries.any(
+            (e) => e.key.runes.length > 64 || e.value.runes.length > 512,
+          )) {
+        throw const FormatException(
+          'Metadata exceeds the entry, key or value limit',
+        );
+      }
+    }
+    for (final tool in tools ?? const <Tool>[]) {
+      if (tool is FunctionTool) _validateName(tool.name);
+    }
+    if (toolChoice case ToolChoiceFunction(hasName: false)) {
+      throw const FormatException('A function choice requires a name');
+    }
+    if (text?.format case JsonSchemaFormat(:final name, :final hasSchema)) {
+      if (!hasSchema) {
+        throw const FormatException(
+          'A returned null schema cannot be submitted',
+        );
+      }
+      _validateName(name);
+    }
+    if (toolChoice case ToolChoiceAllowedTools(:final tools)) {
+      for (final choice in tools) {
+        if (choice case SpecificFunctionChoice(hasName: false)) {
+          throw const FormatException('An allowed function requires a name');
+        }
+      }
+      if (tools.isEmpty || tools.length > 128) {
+        throw const FormatException('allowed_tools requires 1 to 128 tools');
+      }
+    }
+    if ((include?.contains(Include.unknown) ?? false) ||
+        truncation == Truncation.unknown ||
+        reasoning?.effort == ReasoningEffort.unknown ||
+        reasoning?.summary == ReasoningSummary.unknown ||
+        text?.verbosity == Verbosity.unknown) {
+      throw const FormatException('Unknown option in CreateResponseRequest');
+    }
+    return {
+      'model': model,
+      'input': input.toJson(),
+      if (instructions != null) 'instructions': instructions,
+      if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
+      if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
+      if (previousResponseId != null)
+        'previous_response_id': previousResponseId,
+      if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
+      if (temperature != null) 'temperature': temperature,
+      if (topP != null) 'top_p': topP,
+      if (presencePenalty != null) 'presence_penalty': presencePenalty,
+      if (frequencyPenalty != null) 'frequency_penalty': frequencyPenalty,
+      if (stream != null) 'stream': stream,
+      if (streamOptions != null) 'stream_options': streamOptions!.toJson(),
+      if (reasoning != null) 'reasoning': reasoning!.toJson(),
+      if (text != null) 'text': _requestText(text!),
+      if (truncation != null) 'truncation': truncation!.toJson(),
+      if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
+      if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
+      if (metadata != null) 'metadata': metadata,
+      if (include != null) 'include': include!.map((e) => e.toJson()).toList(),
+      if (store != null) 'store': store,
+      if (background != null) 'background': background,
+      if (maxToolCalls != null) 'max_tool_calls': maxToolCalls,
+      if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+      if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
+      if (topLogprobs != null) 'top_logprobs': topLogprobs,
+    };
+  }
 
   /// Creates a copy with replaced values.
   CreateResponseRequest copyWith({

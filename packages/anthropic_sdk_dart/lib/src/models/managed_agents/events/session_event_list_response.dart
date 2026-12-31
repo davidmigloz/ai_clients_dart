@@ -19,9 +19,11 @@ class ListSessionEventsResponse {
   /// Creates a [ListSessionEventsResponse] from JSON.
   factory ListSessionEventsResponse.fromJson(Map<String, dynamic> json) {
     return ListSessionEventsResponse(
-      data: (json['data'] as List)
-          .map((e) => SessionEvent.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      data: !json.containsKey('data')
+          ? const []
+          : (json['data'] as List)
+                .map((e) => SessionEvent.fromJson(e as Map<String, dynamic>))
+                .toList(),
       nextPage: json['next_page'] as String?,
     );
   }
@@ -73,9 +75,11 @@ class SendSessionEventsResponse {
   /// Creates a [SendSessionEventsResponse] from JSON.
   factory SendSessionEventsResponse.fromJson(Map<String, dynamic> json) {
     return SendSessionEventsResponse(
-      data: (json['data'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      data: !json.containsKey('data')
+          ? const []
+          : (json['data'] as List)
+                .map((e) => deepUnmodifiableMap(e as Map<String, dynamic>))
+                .toList(),
     );
   }
 
@@ -98,5 +102,5 @@ class SendSessionEventsResponse {
   int get hashCode => listOfMapsHashCode(data);
 
   @override
-  String toString() => 'SendSessionEventsResponse(data: $data)';
+  String toString() => 'SendSessionEventsResponse(data: ${data.length} events)';
 }

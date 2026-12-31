@@ -1,6 +1,9 @@
 import '../copy_with_sentinel.dart';
 
-/// Configuration for translation.
+/// Real-time speech translation for Live Translate models.
+///
+/// Set `LiveGenerationConfig.translationConfig` for a Live session.
+/// Unary and streaming GenerateContent and Batch do not support translation.
 class TranslationConfig {
   /// The BCP-47 language code to translate the response into.
   final String targetLanguageCode;

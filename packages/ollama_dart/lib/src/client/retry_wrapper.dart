@@ -6,18 +6,20 @@ import 'package:http/http.dart' as http;
 import '../errors/exceptions.dart';
 import '../platform/http_utils.dart';
 import 'config.dart';
+import 'retry_after.dart';
 
 /// Wraps HTTP transport execution with retry logic.
 ///
 /// This implements exponential backoff with jitter for retrying failed requests.
 /// In the Ollama client integration, this wrapper is applied by the interceptor
-/// chain only for regular `http.Request` instances. Multipart and streamed
-/// requests are not retried to avoid issues with request body re-consumption.
+/// chain only for regular `http.Request` instances. Buffered audio uploads
+/// are materialized as regular requests before entering the chain. Live
+/// multipart bodies and streaming operations bypass retries.
 ///
 /// ## Retry Conditions
 ///
 /// Retries are attempted for:
-/// - Rate limit responses (HTTP 429) - always retried regardless of method
+/// - Rate limit responses (HTTP 429) - any method within the wait budget
 /// - Server errors (HTTP 5xx) - idempotent methods only
 /// - Timeout exceptions - idempotent methods only
 /// - Connection errors - idempotent methods only
@@ -27,7 +29,7 @@ import 'config.dart';
 /// - Aborted requests
 /// - Non-idempotent methods (POST, PATCH) for 5xx, timeout, or connection errors
 ///
-/// Note: HTTP 429 (rate limit) is always retried regardless of method,
+/// Note: HTTP 429 (rate limit) is any method within the wait budget,
 /// as the request was not processed due to rate limiting.
 ///
 /// ## Example
@@ -60,13 +62,11 @@ class RetryWrapper {
   /// Random number generator for jitter.
   final Random _random;
 
-  /// Multiplier for clamping server-provided Retry-After values.
-  ///
-  /// When a server returns a Retry-After header, we clamp it to
-  /// `RetryPolicy.maxDelay * _serverRetryAfterMultiplier` to prevent excessively
-  /// long delays while still respecting server guidance. The 2x multiplier
-  /// balances server intent with configured client policy.
+  /// Server wait limit for 429 responses and delay cap for 5xx responses.
   static const _serverRetryAfterMultiplier = 2;
+
+  // Longer browser timers may fire immediately due to signed 32-bit overflow.
+  static const _maxTimerDelay = Duration(milliseconds: 0x7fffffff);
 
   /// Executes an HTTP request with retry logic.
   ///
@@ -91,19 +91,25 @@ class RetryWrapper {
 
         // Check for retryable status codes
         if (_shouldRetry(response.statusCode, request.method, attempt)) {
-          final retryAfter = _parseRetryAfter(response.headers['retry-after']);
+          final now = DateTime.now();
+          final hint = parseRetryAfter(response.headers, now: now);
+          final retryAfter = hint.deadline?.difference(now);
+          final maxServerDelay =
+              config.retryPolicy.maxDelay * _serverRetryAfterMultiplier;
+          if (response.statusCode == 429 &&
+              (hint.overflow ||
+                  (retryAfter != null && retryAfter > maxServerDelay))) {
+            return response;
+          }
           if (retryAfter != null) {
-            // Clamp server-provided Retry-After to a reasonable maximum to avoid
-            // excessively long sleeps that bypass our configured retry policy.
-            final maxServerDelay =
-                config.retryPolicy.maxDelay * _serverRetryAfterMultiplier;
-            delay = retryAfter <= maxServerDelay ? retryAfter : maxServerDelay;
+            delay = retryAfter > maxServerDelay ? maxServerDelay : retryAfter;
           }
 
           // Enforce minimum delay to prevent tight retry loops (e.g., Retry-After: 0)
           final effectiveDelay = delay < config.retryPolicy.initialDelay
               ? config.retryPolicy.initialDelay
               : delay;
+          if (effectiveDelay > _maxTimerDelay) return response;
           await _delayWithAbortCheck(
             effectiveDelay,
             abortTrigger,
@@ -221,53 +227,6 @@ class RetryWrapper {
         : nextDelay;
   }
 
-  /// Parses the Retry-After header value.
-  ///
-  /// Supports both delta-seconds and HTTP-date formats.
-  /// Handles leading/trailing whitespace in header values.
-  Duration? _parseRetryAfter(String? value) {
-    if (value == null) {
-      return null;
-    }
-
-    // Trim whitespace - HTTP headers can contain leading/trailing spaces
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      return null;
-    }
-
-    // Try parsing as seconds (clamp to >= 0 to avoid negative durations)
-    final seconds = int.tryParse(trimmed);
-    if (seconds != null) {
-      return Duration(seconds: max(0, seconds));
-    }
-
-    // Try parsing as HTTP-date
-    try {
-      final date = _parseHttpDate(trimmed);
-      final now = DateTime.now();
-      if (date.isAfter(now)) {
-        return date.difference(now);
-      }
-      // Date is now or in the past (clock skew, coarse timestamp) - retry immediately
-      return Duration.zero;
-    } catch (_) {
-      // Ignore parse errors - fall through to return null
-    }
-
-    return null;
-  }
-
-  /// Parses an HTTP-date string.
-  ///
-  /// Supports RFC 7231 date formats. On IO platforms, all formats are supported:
-  /// - RFC 1123 (preferred): "Wed, 21 Oct 2015 07:28:00 GMT"
-  /// - RFC 850: "Wednesday, 21-Oct-15 07:28:00 GMT"
-  /// - ANSI C asctime(): "Wed Oct 21 07:28:00 2015"
-  ///
-  /// On web platforms, only RFC 1123 format is supported.
-  DateTime _parseHttpDate(String value) => parseHttpDate(value);
-
   /// Computes a delay with jitter to avoid thundering herd problem.
   ///
   /// Adds random jitter to the base delay based on the configured jitter
@@ -279,7 +238,10 @@ class RetryWrapper {
   Duration _computeJitteredDelay(Duration delay) {
     final jitterFactor = config.retryPolicy.jitter;
     final baseMs = delay.inMilliseconds;
-    final maxMs = config.retryPolicy.maxDelay.inMilliseconds;
+    final maxMs = min(
+      config.retryPolicy.maxDelay.inMilliseconds,
+      _maxTimerDelay.inMilliseconds,
+    );
 
     // If the base delay is already at or above the max, don't add jitter.
     // This preserves server-provided Retry-After values that may exceed
@@ -313,19 +275,20 @@ class RetryWrapper {
     if (abortTrigger == null) {
       await _delayWithJitter(delay);
     } else {
-      // Race the delay with abort trigger.
-      // We use boolean futures instead of throwing in the future chain
-      // to avoid unhandled async errors when the delay wins.
-      final finalDelay = _computeJitteredDelay(delay);
-
-      final delayFuture = Future<bool>.delayed(finalDelay, () => false);
-      final abortFuture = abortTrigger.then(
-        (_) => true,
-        onError: (_) => true, // Also abort on error completion
+      final elapsed = dart_async.Completer<bool>();
+      final timer = dart_async.Timer(
+        _computeJitteredDelay(delay),
+        () => elapsed.complete(false),
       );
-
-      final wasAborted = await Future.any([delayFuture, abortFuture]);
-
+      final bool wasAborted;
+      try {
+        wasAborted = await Future.any([
+          elapsed.future,
+          abortTrigger.then((_) => true, onError: (_) => true),
+        ]);
+      } finally {
+        timer.cancel();
+      }
       if (wasAborted) {
         throw AbortedException(
           message: 'Request aborted during retry delay',

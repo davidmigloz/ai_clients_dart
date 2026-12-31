@@ -51,9 +51,9 @@ Read and apply the [core review checklist](../../../../../../.agents/shared/api-
   Revisit #437 cancellation, #311 thinking/blob/web and the v5 migrations.
   Compare OpenAI multipart, binary and SSE handling for audio independently
   from native NDJSON progress.
-- [ ] Treat `expected_properties` as manual inventory. Mutate emitted keys
+- [ ] Inspect directional `field_evidence` and unsupported properties. Mutate emitted keys
   for runner, draft_num_predict and voice in isolation. Require public wire
-  fixtures to catch each mutation even when the toolkit stays green.
+  fixtures and write diagnostics to catch each mutation.
 - [ ] Reconcile ModelOptions and inline SystemOneConfidence and
   SystemOneProbabilities skips. Exercise integer and fractional JSON, ordered
   maps, ties and scoring. Check the systemone resource alias, Thinking.default

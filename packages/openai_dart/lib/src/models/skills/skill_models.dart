@@ -1,10 +1,14 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 
 /// A skill resource.
 @immutable
 class Skill {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Unique identifier for the skill.
   final String id;
 
@@ -28,6 +32,7 @@ class Skill {
 
   /// Creates a [Skill].
   const Skill({
+    this.rawJson = const {},
     required this.id,
     required this.object,
     required this.name,
@@ -40,18 +45,26 @@ class Skill {
   /// Creates a [Skill] from JSON.
   factory Skill.fromJson(Map<String, dynamic> json) {
     return Skill(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String,
-      createdAt: json['created_at'] as int,
-      defaultVersion: json['default_version'] as String,
-      latestVersion: json['latest_version'] as String,
+      rawJson: freezeJsonObject(json),
+      id: requireJsonString(json['id'], 'Skill.id'),
+      object: responseObject(json, 'skill', 'Skill'),
+      name: requireJsonString(json['name'], 'Skill.name'),
+      description: requireJsonString(json['description'], 'Skill.description'),
+      createdAt: requireJsonInt(json['created_at'], 'Skill.created_at'),
+      defaultVersion: requireJsonString(
+        json['default_version'],
+        'Skill.default_version',
+      ),
+      latestVersion: requireJsonString(
+        json['latest_version'],
+        'Skill.latest_version',
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'id': id,
     'object': object,
     'name': name,
@@ -89,6 +102,9 @@ class Skill {
 /// A skill version resource.
 @immutable
 class SkillVersion {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Object type, always `skill.version`.
   final String object;
 
@@ -112,6 +128,7 @@ class SkillVersion {
 
   /// Creates a [SkillVersion].
   const SkillVersion({
+    this.rawJson = const {},
     required this.object,
     required this.id,
     required this.skillId,
@@ -124,18 +141,23 @@ class SkillVersion {
   /// Creates a [SkillVersion] from JSON.
   factory SkillVersion.fromJson(Map<String, dynamic> json) {
     return SkillVersion(
-      object: json['object'] as String,
-      id: json['id'] as String,
-      skillId: json['skill_id'] as String,
-      version: json['version'] as String,
-      createdAt: json['created_at'] as int,
-      name: json['name'] as String,
-      description: json['description'] as String,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'skill.version', 'SkillVersion'),
+      id: requireJsonString(json['id'], 'SkillVersion.id'),
+      skillId: requireJsonString(json['skill_id'], 'SkillVersion.skill_id'),
+      version: requireJsonString(json['version'], 'SkillVersion.version'),
+      createdAt: requireJsonInt(json['created_at'], 'SkillVersion.created_at'),
+      name: requireJsonString(json['name'], 'SkillVersion.name'),
+      description: requireJsonString(
+        json['description'],
+        'SkillVersion.description',
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'id': id,
     'skill_id': skillId,
@@ -166,6 +188,9 @@ class SkillVersion {
 /// Paginated list of [Skill] resources.
 @immutable
 class SkillList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Object type, always `list`.
   final String object;
 
@@ -183,6 +208,7 @@ class SkillList {
 
   /// Creates a [SkillList].
   const SkillList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -193,22 +219,27 @@ class SkillList {
   /// Creates a [SkillList] from JSON.
   factory SkillList.fromJson(Map<String, dynamic> json) {
     return SkillList(
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => Skill.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'list', 'SkillList'),
+      data: responseRows(json['data'], 'SkillList.data', Skill.fromJson),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'SkillList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(json, 'last_id', 'SkillList', nullable: true),
+      hasMore: responseHasMore(json, 'SkillList'),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'data': data.map((e) => e.toJson()).toList(),
-    'first_id': firstId,
-    'last_id': lastId,
+    if (rawJson.isEmpty || firstId != null) 'first_id': firstId,
+    if (rawJson.isEmpty || lastId != null) 'last_id': lastId,
     'has_more': hasMore,
   };
 
@@ -231,6 +262,9 @@ class SkillList {
 /// Paginated list of [SkillVersion] resources.
 @immutable
 class SkillVersionList {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Object type, always `list`.
   final String object;
 
@@ -248,6 +282,7 @@ class SkillVersionList {
 
   /// Creates a [SkillVersionList].
   const SkillVersionList({
+    this.rawJson = const {},
     required this.object,
     required this.data,
     this.firstId,
@@ -258,22 +293,36 @@ class SkillVersionList {
   /// Creates a [SkillVersionList] from JSON.
   factory SkillVersionList.fromJson(Map<String, dynamic> json) {
     return SkillVersionList(
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => SkillVersion.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'list', 'SkillVersionList'),
+      data: responseRows(
+        json['data'],
+        'SkillVersionList.data',
+        SkillVersion.fromJson,
+      ),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'SkillVersionList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'SkillVersionList',
+        nullable: true,
+      ),
+      hasMore: responseHasMore(json, 'SkillVersionList'),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'data': data.map((e) => e.toJson()).toList(),
-    'first_id': firstId,
-    'last_id': lastId,
+    if (rawJson.isEmpty || firstId != null) 'first_id': firstId,
+    if (rawJson.isEmpty || lastId != null) 'last_id': lastId,
     'has_more': hasMore,
   };
 
@@ -296,6 +345,9 @@ class SkillVersionList {
 /// Delete response for a skill.
 @immutable
 class DeletedSkill {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Object type, always `skill.deleted`.
   final String object;
 
@@ -307,6 +359,7 @@ class DeletedSkill {
 
   /// Creates a [DeletedSkill].
   const DeletedSkill({
+    this.rawJson = const {},
     required this.object,
     required this.deleted,
     required this.id,
@@ -315,14 +368,16 @@ class DeletedSkill {
   /// Creates a [DeletedSkill] from JSON.
   factory DeletedSkill.fromJson(Map<String, dynamic> json) {
     return DeletedSkill(
-      object: json['object'] as String,
-      deleted: json['deleted'] as bool,
-      id: json['id'] as String,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(json, 'skill.deleted', 'DeletedSkill'),
+      deleted: requireJsonBool(json['deleted'], 'DeletedSkill.deleted'),
+      id: requireJsonString(json['id'], 'DeletedSkill.id'),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'deleted': deleted,
     'id': id,
@@ -332,6 +387,9 @@ class DeletedSkill {
 /// Delete response for a skill version.
 @immutable
 class DeletedSkillVersion {
+  /// Immutable original fields when decoded, including provider extensions.
+  final Map<String, dynamic> rawJson;
+
   /// Object type, always `skill.version.deleted`.
   final String object;
 
@@ -346,6 +404,7 @@ class DeletedSkillVersion {
 
   /// Creates a [DeletedSkillVersion].
   const DeletedSkillVersion({
+    this.rawJson = const {},
     required this.object,
     required this.deleted,
     required this.id,
@@ -355,15 +414,24 @@ class DeletedSkillVersion {
   /// Creates a [DeletedSkillVersion] from JSON.
   factory DeletedSkillVersion.fromJson(Map<String, dynamic> json) {
     return DeletedSkillVersion(
-      object: json['object'] as String,
-      deleted: json['deleted'] as bool,
-      id: json['id'] as String,
-      version: json['version'] as String,
+      rawJson: freezeJsonObject(json),
+      object: responseObject(
+        json,
+        'skill.version.deleted',
+        'DeletedSkillVersion',
+      ),
+      deleted: requireJsonBool(json['deleted'], 'DeletedSkillVersion.deleted'),
+      id: requireJsonString(json['id'], 'DeletedSkillVersion.id'),
+      version: requireJsonString(
+        json['version'],
+        'DeletedSkillVersion.version',
+      ),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...rawJson,
     'object': object,
     'deleted': deleted,
     'id': id,

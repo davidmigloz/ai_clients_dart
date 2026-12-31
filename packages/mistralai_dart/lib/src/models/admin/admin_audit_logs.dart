@@ -205,6 +205,9 @@ enum AdminAuditActorType {
   /// Represents OTHER.
   other('OTHER'),
 
+  /// Represents APP.
+  app('APP'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 
@@ -1188,6 +1191,182 @@ enum AdminAuditEventType {
   /// Wire value `app.domain.rename`.
   appDomainRename('app.domain.rename'),
 
+  /// Represents billing.external_provider_prices.set.
+  billingExternalProviderPricesSet('billing.external_provider_prices.set'),
+
+  /// Represents git_server.push.
+  gitServerPush('git_server.push'),
+
+  /// Represents git_server.repo.create.
+  gitServerRepoCreate('git_server.repo.create'),
+
+  /// Represents git_server.repo.fork.
+  gitServerRepoFork('git_server.repo.fork'),
+
+  /// Represents git_server.repo.import.
+  gitServerRepoImport('git_server.repo.import'),
+
+  /// Represents git_server.repo.delete.
+  gitServerRepoDelete('git_server.repo.delete'),
+
+  /// Represents git_server.repo.bulk_delete.
+  gitServerRepoBulkDelete('git_server.repo.bulk_delete'),
+
+  /// Represents git_server.repo.restore.
+  gitServerRepoRestore('git_server.repo.restore'),
+
+  /// Represents git_server.repo.private.
+  gitServerRepoPrivate('git_server.repo.private'),
+
+  /// Represents git_server.repo.managed_by.
+  gitServerRepoManagedBy('git_server.repo.managed_by'),
+
+  /// Represents git_server.repo_role.set.
+  gitServerRepoRoleSet('git_server.repo_role.set'),
+
+  /// Represents git_server.repo_role.delete.
+  gitServerRepoRoleDelete('git_server.repo_role.delete'),
+
+  /// Represents git_server.token.revoke.
+  gitServerTokenRevoke('git_server.token.revoke'),
+
+  /// Represents git_server.fetch_token.mint.
+  gitServerFetchTokenMint('git_server.fetch_token.mint'),
+
+  /// Represents git_server.fetch_token.revoke.
+  gitServerFetchTokenRevoke('git_server.fetch_token.revoke'),
+
+  /// Represents git_server.tag.create.
+  gitServerTagCreate('git_server.tag.create'),
+
+  /// Represents git_server.branch.create.
+  gitServerBranchCreate('git_server.branch.create'),
+
+  /// Represents git_server.branch.update.
+  gitServerBranchUpdate('git_server.branch.update'),
+
+  /// Represents git_server.merge_request.open.
+  gitServerMergeRequestOpen('git_server.merge_request.open'),
+
+  /// Represents git_server.merge_request.merge.
+  gitServerMergeRequestMerge('git_server.merge_request.merge'),
+
+  /// Represents git_server.merge_request.close.
+  gitServerMergeRequestClose('git_server.merge_request.close'),
+
+  /// Represents git_server.merge_request.reopen.
+  gitServerMergeRequestReopen('git_server.merge_request.reopen'),
+
+  /// Represents git_server.merge_request.edit.
+  gitServerMergeRequestEdit('git_server.merge_request.edit'),
+
+  /// Represents git_server.merge_request.approve.
+  gitServerMergeRequestApprove('git_server.merge_request.approve'),
+
+  /// Represents git_server.merge_request.request_changes.
+  gitServerMergeRequestRequestChanges(
+    'git_server.merge_request.request_changes',
+  ),
+
+  /// Represents git_server.merge_request.unapprove.
+  gitServerMergeRequestUnapprove('git_server.merge_request.unapprove'),
+
+  /// Represents git_server.review.comment.
+  gitServerReviewComment('git_server.review.comment'),
+
+  /// Represents git_server.review.resolve.
+  gitServerReviewResolve('git_server.review.resolve'),
+
+  /// Represents git_server.check.set.
+  gitServerCheckSet('git_server.check.set'),
+
+  /// Represents git_server.required_approvals.set.
+  gitServerRequiredApprovalsSet('git_server.required_approvals.set'),
+
+  /// Represents git_server.required_checks.set.
+  gitServerRequiredChecksSet('git_server.required_checks.set'),
+
+  /// Represents git_server.branch_rules.set.
+  gitServerBranchRulesSet('git_server.branch_rules.set'),
+
+  /// Represents git_server.merge_only_branches.set.
+  gitServerMergeOnlyBranchesSet('git_server.merge_only_branches.set'),
+
+  /// Represents git_server.bypass_actors.set.
+  gitServerBypassActorsSet('git_server.bypass_actors.set'),
+
+  /// Represents git_server.merge_strategies.set.
+  gitServerMergeStrategiesSet('git_server.merge_strategies.set'),
+
+  /// Represents git_server.merge_defaults.set.
+  gitServerMergeDefaultsSet('git_server.merge_defaults.set'),
+
+  /// Represents git_server.clone_settings.set.
+  gitServerCloneSettingsSet('git_server.clone_settings.set'),
+
+  /// Represents git_server.verified_signatures.set.
+  gitServerVerifiedSignaturesSet('git_server.verified_signatures.set'),
+
+  /// Represents git_server.signing_key.add.
+  gitServerSigningKeyAdd('git_server.signing_key.add'),
+
+  /// Represents git_server.signing_key.delete.
+  gitServerSigningKeyDelete('git_server.signing_key.delete'),
+
+  /// Represents git_server.ssh_key.add.
+  gitServerSshKeyAdd('git_server.ssh_key.add'),
+
+  /// Represents git_server.ssh_key.revoke.
+  gitServerSshKeyRevoke('git_server.ssh_key.revoke'),
+
+  /// Represents git_server.ssh_deploy_key.add.
+  gitServerSshDeployKeyAdd('git_server.ssh_deploy_key.add'),
+
+  /// Represents git_server.ssh_deploy_key.revoke.
+  gitServerSshDeployKeyRevoke('git_server.ssh_deploy_key.revoke'),
+
+  /// Represents git_server.deploy_key.add.
+  gitServerDeployKeyAdd('git_server.deploy_key.add'),
+
+  /// Represents git_server.deploy_key.revoke.
+  gitServerDeployKeyRevoke('git_server.deploy_key.revoke'),
+
+  /// Represents git_server.ci_secret.set.
+  gitServerCiSecretSet('git_server.ci_secret.set'),
+
+  /// Represents git_server.ci_secret.delete.
+  gitServerCiSecretDelete('git_server.ci_secret.delete'),
+
+  /// Represents git_server.ci_secret.release.
+  gitServerCiSecretRelease('git_server.ci_secret.release'),
+
+  /// Represents git_server.ci.connect.
+  gitServerCiConnect('git_server.ci.connect'),
+
+  /// Represents git_server.owner_settings.set.
+  gitServerOwnerSettingsSet('git_server.owner_settings.set'),
+
+  /// Represents git_server.deploy.set.
+  gitServerDeploySet('git_server.deploy.set'),
+
+  /// Represents git_server.webhook.create.
+  gitServerWebhookCreate('git_server.webhook.create'),
+
+  /// Represents git_server.webhook.delete.
+  gitServerWebhookDelete('git_server.webhook.delete'),
+
+  /// Represents git_server.mirror.create.
+  gitServerMirrorCreate('git_server.mirror.create'),
+
+  /// Represents git_server.mirror.delete.
+  gitServerMirrorDelete('git_server.mirror.delete'),
+
+  /// Represents git_server.pull_mirror.set.
+  gitServerPullMirrorSet('git_server.pull_mirror.set'),
+
+  /// Represents git_server.pull_mirror.delete.
+  gitServerPullMirrorDelete('git_server.pull_mirror.delete'),
+
   /// Fallback for an unrecognized server value.
   unknown('unknown');
 
@@ -1403,6 +1582,12 @@ enum AdminAuditTargetType {
 
   /// Wire value `every_api_key`.
   everyApiKey('every_api_key'),
+
+  /// Represents EXTERNAL_PROVIDER_PRICES.
+  externalProviderPrices('EXTERNAL_PROVIDER_PRICES'),
+
+  /// Represents GIT_REPOSITORY.
+  gitRepository('GIT_REPOSITORY'),
 
   /// Fallback for an unrecognized server value.
   unknown('unknown');

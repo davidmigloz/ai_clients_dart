@@ -4,9 +4,9 @@
 
 ## Docs
 
-- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/README.md) (~3.3k tokens): Primary package documentation with installation, configuration, and usage examples.
-- [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/CHANGELOG.md) (~4.6k tokens): Release history and version-by-version changes.
-- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/MIGRATION.md) (~1.4k tokens): Upgrade notes and breaking-change guidance, including nullable provider error types and exact field presence.
+- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/README.md) (~3.7k tokens): Primary package documentation with installation, configuration, and usage examples.
+- [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/CHANGELOG.md) (~4.9k tokens): Release history and version-by-version changes.
+- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/MIGRATION.md) (~2.3k tokens): Upgrade notes and breaking-change guidance.
 
 ## Examples
 
@@ -17,6 +17,7 @@
 - [structured_output_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/example/structured_output_example.dart) (~1.5k tokens): Structured output with JSON schema.
 - [provider_switch_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/example/provider_switch_example.dart) (~433 tokens): Switching providers.
 - [error_handling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/example/error_handling_example.dart) (~287 tokens): Exception handling patterns.
+- [open_responses_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/example/open_responses_example.dart) (~429 tokens): Quick start.
 - [mcp_tools_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/example/mcp_tools_example.dart) (~1k tokens): MCP tool integration.
 - [reasoning_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/open_responses/example/reasoning_example.dart) (~817 tokens): Reasoning models.
 
@@ -24,4 +25,4 @@
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/open_responses): Source tree, pubspec, and package-local files.
 
-**Total: ~16.1k tokens**
+**Total: ~18.2k tokens**

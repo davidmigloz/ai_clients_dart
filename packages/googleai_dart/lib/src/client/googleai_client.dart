@@ -210,6 +210,7 @@ class GoogleAIClient {
     // Interceptor order is Auth → Logging → Error
     // Retry wraps the transport layer, not in the interceptor chain
     _interceptorChain = InterceptorChain(
+      timeout: this.config.timeout,
       httpClient: _httpClient,
       interceptors: [
         AuthInterceptor(config: this.config),

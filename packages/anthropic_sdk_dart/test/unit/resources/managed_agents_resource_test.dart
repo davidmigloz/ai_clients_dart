@@ -1195,6 +1195,129 @@ void main() {
   });
 
   group('SessionsResource', () {
+    test(
+      'redacts private mount echoes across all session and deployment writes',
+      () async {
+        const token = 'fixture-mount/value';
+        const repo = GitHubRepositoryResourceParams(
+          url: 'https://github.com/example/private',
+          authorizationToken: token,
+        );
+        const mounts = [
+          GitHubRepositoryResourceParams(
+            url: 'https://github.com/example/public',
+          ),
+          repo,
+        ];
+        const agent = AgentParamsId(id: 'agent_fixture');
+        for (final send in <Future<Object> Function()>[
+          () => client.sessions.create(
+            const CreateSessionParams(
+              agent: agent,
+              environmentId: 'default',
+              resources: mounts,
+            ),
+          ),
+          () => client.sessions.resources('sesn_fixture').create(repo),
+          () => client.sessions
+              .resources('sesn_fixture')
+              .update(
+                'res_fixture',
+                const UpdateSessionResourceParams(authorizationToken: token),
+              ),
+          () => client.deployments.create(
+            const CreateDeploymentParams(
+              agent: agent,
+              environmentId: 'default',
+              resources: mounts,
+              name: 'fixture',
+              initialEvents: [
+                DeploymentUserMessageEventParams(
+                  UserMessageEventParams(
+                    content: [
+                      {'type': 'text', 'text': 'hello'},
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          () => client.deployments.update(
+            'dpl_fixture',
+            const UpdateDeploymentParams(resources: mounts),
+          ),
+        ]) {
+          mockHttpClient.queueJsonResponse(
+            {
+              'type': 'error',
+              'error': {
+                'type': 'invalid_request_error',
+                'message': 'invalid $token',
+                'details': {
+                  'error_code': 'invalid_request',
+                  'echo': 'fixture-mount%2Fvalue',
+                },
+              },
+            },
+            statusCode: 400,
+            headers: {'request-id': 'req_safe'},
+          );
+          await expectLater(
+            send(),
+            throwsA(
+              isA<ApiException>()
+                  .having((e) => e.requestId, 'request ID', 'req_safe')
+                  .having(
+                    (e) =>
+                        '$e ${e.message} ${e.errorDetails} ${e.responseMetadata?.bodyExcerpt}',
+                    'diagnostics',
+                    isNot(contains('fixture-mount')),
+                  ),
+            ),
+          );
+          expect((mockHttpClient.lastRequest as dynamic).body, contains(token));
+          expect(
+            mockHttpClient.lastRequest!.headers.toString(),
+            isNot(contains(token)),
+          );
+        }
+      },
+    );
+    test(
+      'session creation omits public mount credentials and sends private ones',
+      () async {
+        const pub = GitHubRepositoryResourceParams(
+          url: 'https://github.com/example/public',
+        );
+        const priv = GitHubRepositoryResourceParams(
+          url: 'https://github.com/example/private',
+          authorizationToken: 'fixture',
+        );
+        mockHttpClient.queueJsonResponse(ManagedAgentsFixtures.session());
+        await client.sessions.create(
+          const CreateSessionParams(
+            agent: AgentParamsId(id: 'agent_test123'),
+            environmentId: 'env_123',
+            resources: [pub, priv],
+          ),
+        );
+        final body =
+            jsonDecode((mockHttpClient.lastRequest as dynamic).body as String)
+                as Map;
+        expect(body['resources'], [
+          {'type': 'github_repository', 'url': pub.url},
+          {
+            'type': 'github_repository',
+            'url': priv.url,
+            'authorization_token': 'fixture',
+          },
+        ]);
+        mockHttpClient.queueJsonResponse({'next_page': 'cursor'});
+        final page = await client.sessions.list();
+        expect(page.data, isEmpty);
+        expect(page.nextPage, 'cursor');
+      },
+    );
     test('create sends correct request and parses response', () async {
       mockHttpClient.queueJsonResponse(ManagedAgentsFixtures.session());
 

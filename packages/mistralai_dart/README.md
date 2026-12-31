@@ -102,6 +102,12 @@ Future<void> main() async {
 
 Use `MistralClient.fromEnvironment()` when `MISTRAL_API_KEY` is available. Switch to `MistralConfig` when you need a proxy, custom timeout, or a non-default retry policy.
 
+`MistralConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`. Streaming requests time out during
+startup or when no bytes arrive for the configured interval. Each non-empty
+chunk resets the idle timer. Pausing the subscription suspends that timer.
+
 ```dart
 // Simple API key authentication
 final client = MistralClient.withApiKey('your-api-key');
@@ -818,8 +824,10 @@ Speech supports `language`, `voiceLocale` for professional clones, IPA
 `phonemeHints` and `expressiveness` from 1 to 4.
 
 Voxtral 3 supports segment timestamps. Keep the legacy word granularity for
-models that support it. Speaker reference clips go in
-`TranscriptionRequest.speakerReferences` with `diarize: true`.
+models that support it. For hosted file transcription with diarization,
+set `timestampGranularityOptions: [TranscriptionTimestampGranularity.segment]`
+and `diarize: true`. To name speakers, supply up to eight base64 clips of
+3–15 seconds each in `TranscriptionRequest.speakerReferences`.
 
 ```dart
 // Find preset voices, then download a sample or generate speech.
@@ -842,8 +850,14 @@ if (page.data.isNotEmpty) {
 }
 ```
 
-Use `SpeechRequest.phonemeHints` for pronunciation and `conversationHistory`
-with eligible preset PVC voices for contextual delivery. Use
+For Voice Agent tools, authenticate through the Connectors API. Remove
+stored per-call authorization before replaying a configuration. Set
+`VoiceAgentCustomConnector.timeoutMs` to 5000–60000 for a per-tool timeout
+or omit it for the 30000 ms default.
+
+Use `SpeechRequest.phonemeHints` for pronunciation. Supply either
+`voiceId` or `refAudio`. Hosted synthesis no longer supports
+`conversationHistory`. Use
 `client.audio.speech.createStream()` to receive audio chunks.
 
 Pass the returned `nextPageToken` as `pageToken` with the same search filters
@@ -889,12 +903,18 @@ you open directly. Transcription consumes raw mono PCM. When speech uses
 `SpeechOutputFormat.pcm`, its base64 chunks decode to raw float32
 little-endian mono.
 
+Provide two to five distinct candidate language tags or a single language.
+For realtime speaker identification, enable diarization and supply at most eight
+speaker references. Use separate sessions for diarization and turn detection.
+Audio tokens are reported in `promptTokensDetails.audioTokens` separately
+from prompt and cached token counts. Use the server's `totalTokens`.
+
 Native Dart clients use bearer credentials for both sockets. Browser
 transcription uses a short-lived, model-scoped credential. Use a server-side
-API key with `create_client_session` permission to call
+API key with `client_sessions.create` permission to call
 `backend.realtime.sessions.create()`, then pass only the secret value
 to the authenticated browser. Mistral documents the subprotocol handshake
-in its [realtime transcription client authentication guide](https://docs.mistral.ai/studio/audio/deprecated/speech_to_text/realtime_transcription/client_auth).
+in its [realtime transcription client authentication guide](https://docs.mistral.ai/studio/audio/deprecated/speech-to-text/realtime-transcription/client-auth).
 Mint the token for the exact model your browser connects to. Realtime speech
 uses the native bearer path.
 
@@ -1132,7 +1152,7 @@ final doc = await client.libraries.documents.upload(
 );
 
 final docs = await client.libraries.documents.list(libraryId: library.id);
-print(docs.data.firstOrNull?.processingStatus);
+print(docs.data.firstOrNull?.processStatus);
 
 // Once the document is processed, use the library with Chat Completions.
 final response = await client.chat.create(
@@ -1358,7 +1378,9 @@ The `progressSnapshot` on a run tracks completed, running and failed
 generations. Search records by `statuses` to isolate failed or waiting work.
 
 Use `client.observability.destinations` to list, create, read, replace and
-delete OTLP export destinations. Header values are write-only. Set
+delete OTLP export destinations. Supply at least one selector and a lowercase
+slug. Send at most 32 headers with nonempty printable ASCII values of up to
+4096 characters each. Header values are write-only. Set
 `clearHeaders: true` to remove them. Resend credentials when changing
 the transport protocol, endpoint or insecure flag. For ingestion,
 configure your OpenTelemetry exporter separately with the API base URL plus
@@ -1588,6 +1610,7 @@ listings by organization when needed.
 
 Use `client.serviceAccounts` to list and manage workspace principals and
 their roles. Access depends on the caller's workspace permissions.
+App and agent accounts reserve the `app-` and `agent-` name prefixes.
 
 ```dart
 final page = await client.serviceAccounts.list(
@@ -1612,6 +1635,11 @@ assignments. See the [Mistral service accounts guide](https://docs.mistral.ai/ad
 <details>
 <summary><b>Show example</b></summary>
 
+When `merged` is true on a billing or Admin seat budget, API and Vibe
+share one allowance. Display it once. Read `included` and `usagePercentage`
+on current budgets and windows. A missing `included` indicates historical data.
+Seat rows now describe each member's own usage for the month.
+
 The beta billing resource reads the budget and subscription for the
 authenticated dashboard customer. The client sends the configured public
 API key in the `x-api-key` header.
@@ -1621,10 +1649,53 @@ final limits = await client.billing.getMySpendingLimits();
 print(limits.blocked.api?.reason);
 final budget = await client.billing.getBudget();
 final plan = await client.billing.getSubscription();
-print('${plan.planName}: ${budget.apiBudget.usagePercentage}% API usage');
+print(plan.planName);
+final pool = budget.merged ? 'API and Vibe' : 'API';
+if (budget.apiBudget.included == false) {
+  print('No organization allowance for $pool');
+} else {
+  print('$pool usage ${budget.apiBudget.usagePercentage}%');
+}
 ```
 
 → [Full example](example/platform_identity_example.dart)
+
+</details>
+
+### How do I manage domain filters, Studio sessions and deployment secrets?
+
+<details>
+<summary><b>Show example</b></summary>
+
+Use a trusted backend and the ordinary bearer client. Organization
+[web filters](https://docs.mistral.ai/admin/identity-access/web-search-domain-filtering)
+are managed in Mistral cloud. A user key needs organization admin rights.
+Both lists apply after configuration. The most specific domain wins.
+
+```dart
+final blockByDefault = await client.webFilters.getConfig();
+final allowed = await client.webFilters.list(WebFilterList.allowed);
+print(blockByDefault == null ? 'Unconfigured' : 'Allowed entries: ${allowed.length}');
+```
+
+Use `setConfig` to set the default, and `get`, `add`, `delete` or
+`batchDelete` with `WebFilterList.allowed` or `WebFilterList.blocked`.
+These writes affect the entire organization. A 404 indicates an absent
+entry, 409 a conflicting entry and 422 an invalid request.
+
+For a deployed Studio agent, use `client.studioSessions.create` with its
+name, initial text and a fresh idempotency key. Read
+`agent_session.agent_session_id` and `initial_turn.id` from the returned
+JSON. Use `get` for session metadata and `startTurn` for a follow-up.
+Pass the last event sequence as the next `history` cursor. Match the
+`turn_terminated` payload to your turn ID before consuming its output.
+These methods preserve the v2 JSON envelopes. Run the agent separately.
+
+`client.workspaceSecrets.put` creates or replaces a deployment secret.
+Pass the workspace ID, secret name and a string value. Keep secrets out
+of logs and obtain them at runtime from your backend's secret store.
+
+[Offline example](example/cloud_example.dart)
 
 </details>
 
@@ -1633,7 +1704,9 @@ print('${plan.planName}: ${budget.apiBudget.usagePercentage}% API usage');
 <details>
 <summary><b>Show example</b></summary>
 
-Inspect `Trigger.state` before reactivating a rule stopped after repeated
+Read `creatorType` on triggers and webhooks to distinguish users from
+service accounts. `TriggerState.deactivatedByMistral` records a provider
+action. Inspect `Trigger.state` before reactivating a rule stopped after repeated
 failures. `client.triggers.deactivate` and `activate` return the updated
 trigger. Webhooks also support GitLab, Google Pub/Sub and Rootly.
 
@@ -1713,7 +1786,7 @@ usage. A spending limit applies to a subject for a specified window.
 final limits = await admin.spending.listLimits(scope: 'workspace');
 for (final limit in limits.limits) {
   final spend = await admin.spending.getSpend(limitId: limit.id);
-  print('${spend.used} ${spend.currency}');
+  if (spend.used case final used?) print('$used ${spend.currency}');
 }
 ```
 
@@ -1722,9 +1795,13 @@ Use `admin.users.createSingle` for one profile. Pass `nextCursor` from
 be null. Workspace keys can permanently revoke themselves through
 `client.apiKeys.selfRevoke()`. Avoid using that client after revocation.
 
-Use `admin.usage` to read monthly usage and pricing, query grouped usage, and
-manage spend limits. Use Admin audit logs to filter activity by actor, event,
-target, and time. Admin API keys can list, create, and delete workspace keys.
+Use `admin.usage` to read monthly usage and pricing and query grouped usage.
+Use `admin.spending.getCap()` and `updateCap` for the monthly cap. The
+older `/v1/admin/spend-limit` route retires on March 31, 2027.
+Admin audit logs support filtering with `actorServiceAccountId` and
+`actorApiKeyId`. The v1 audit endpoint is deprecated. Timestamp paging can
+repeat or omit simultaneous events. Use it for samples only. The v2 cursor
+contract has not been published. Admin API keys can list, create, and delete workspace keys.
 Treat the key returned on creation as a secret.
 
 ```dart
@@ -1751,7 +1828,11 @@ permissions apply.
 <details>
 <summary><b>Handle retries, validation failures, and request aborts</b></summary>
 
-`mistralai_dart` throws typed exceptions so retry logic and validation handling stay explicit. Catch `ApiException` and its subclasses first, then fall back to `MistralException` for other transport or parsing failures.
+`mistralai_dart` throws typed exceptions so retry logic and validation handling stay explicit. Catch specific subclasses first. For HTTP 422 responses on inference calls,
+`ApiException.validationError` exposes the first parameter and every invalid
+location, including on failed streaming requests. It is null for older or
+unrecognized errors. Keep server messages and raw details private. Transport
+and decoding exceptions can also reach the caller directly.
 
 ```dart
 import 'dart:io';
@@ -1771,9 +1852,10 @@ Future<void> main() async {
   } on RateLimitException catch (error) {
     stderr.writeln('Retry after: ${error.retryAfter}');
   } on ApiException catch (error) {
-    stderr.writeln('Mistral API error ${error.statusCode}: ${error.message}');
+    final fields = error.validationError?.detail.length;
+    stderr.writeln('HTTP ${error.statusCode}, invalid fields: ${fields ?? 'unknown'}');
   } on MistralException catch (error) {
-    stderr.writeln('Mistral client error: $error');
+    stderr.writeln('Mistral client error: ${error.runtimeType}');
   } finally {
     client.close();
   }
@@ -1822,6 +1904,7 @@ See the [example/](example/) directory for complete examples:
 | [`managed_search_indexes_example.dart`](example/managed_search_indexes_example.dart) | Mistral-hosted Managed Search |
 | [`rag_index_example.dart`](example/rag_index_example.dart) | RAG ingestion pipeline configuration (beta) |
 | [`users_example.dart`](example/users_example.dart) | Legacy current user profile |
+| [`cloud_example.dart`](example/cloud_example.dart) | Offline domain filters, Studio sessions and workspace secrets |
 | [`platform_identity_example.dart`](example/platform_identity_example.dart) | Caller identity, memberships, billing, and workspace roles |
 | [`workflow_trigger_example.dart`](example/workflow_trigger_example.dart) | Provider webhook setup and workflow trigger events |
 | [`admin_example.dart`](example/admin_example.dart) | Organization roles and workspaces (Enterprise Preview) |
@@ -1861,6 +1944,7 @@ See the [example/](example/) directory for complete examples:
 | Prompts (Beta) | ✅ Full |
 | Skills (Beta) | ✅ Full |
 | Observability (Enterprise Public Preview) | ✅ Public API |
+| Cloud governance and Studio | Web filters, deployment secret writes and Studio agent sessions |
 | Workflows | ✅ Supported |
 | Managed Search | Mistral-hosted Public Preview |
 | RAG (Beta) | Ingestion pipeline configuration and legacy index wrappers |

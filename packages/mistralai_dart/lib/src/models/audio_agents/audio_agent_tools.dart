@@ -341,7 +341,7 @@ class VoiceAgentDocumentLibraryTool extends VoiceAgentTool {
 /// The VoiceAgentCustomConnector wire payload.
 @immutable
 class VoiceAgentCustomConnector extends VoiceAgentTool {
-  /// Maximum tool execution time in milliseconds.
+  /// Per-tool timeout in milliseconds, 5000–60000. Defaults to 30000.
   final int? timeoutMs;
 
   /// Creates a [VoiceAgentCustomConnector].
@@ -356,7 +356,8 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
   @override
   String get type => 'connector';
 
-  /// Deprecated: per-request connector credentials will be removed. Authenticate the connector through the Connectors API instead.
+  /// Historical credentials. Authenticate through the Connectors API and
+  /// clear this field before reusing a connector in a request.
   final ConnectorAuth? authorization;
 
   /// The connector_id field.
@@ -454,7 +455,7 @@ class VoiceAgentCustomConnector extends VoiceAgentTool {
   @override
   String toString() =>
       'VoiceAgentCustomConnector('
-      'authorization: $authorization, '
+      'hasAuthorization: ${authorization != null}, '
       'connectorId: $connectorId, '
       'filler: $filler, '
       'toolConfiguration: $toolConfiguration)';

@@ -88,7 +88,9 @@ class CodeExecutionTool {
               json['cache_control'] as Map<String, dynamic>,
             )
           : null,
-      allowedCallers: (json['allowed_callers'] as List?)?.cast<String>(),
+      allowedCallers: (json['allowed_callers'] as List?)
+          ?.cast<String>()
+          .toList(),
       deferLoading: json['defer_loading'] as bool?,
       strict: json['strict'] as bool?,
     );

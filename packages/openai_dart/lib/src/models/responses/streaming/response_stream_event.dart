@@ -391,7 +391,11 @@ class ResponseCreatedEvent extends ResponseStreamEvent with ResponsesWireValue {
     final json = snapshotResponsesJson(source, 'ResponseCreatedEvent');
     return ResponseCreatedEvent(
       response: Response.fromJson(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -465,7 +469,11 @@ class ResponseQueuedEvent extends ResponseStreamEvent with ResponsesWireValue {
     final json = snapshotResponsesJson(source, 'ResponseQueuedEvent');
     return ResponseQueuedEvent(
       response: Response.fromJson(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -540,7 +548,11 @@ class ResponseInProgressEvent extends ResponseStreamEvent
     final json = snapshotResponsesJson(source, 'ResponseInProgressEvent');
     return ResponseInProgressEvent(
       response: Response.fromJson(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -621,7 +633,11 @@ class ResponseCompletedEvent extends ResponseStreamEvent
     final json = snapshotResponsesJson(source, 'ResponseCompletedEvent');
     return ResponseCompletedEvent(
       response: decode(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -704,7 +720,11 @@ class ResponseFailedEvent extends ResponseStreamEvent with ResponsesWireValue {
     final json = snapshotResponsesJson(source, 'ResponseFailedEvent');
     return ResponseFailedEvent(
       response: decode(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -796,7 +816,11 @@ class ResponseIncompleteEvent extends ResponseStreamEvent
     final json = snapshotResponsesJson(source, 'ResponseIncompleteEvent');
     return ResponseIncompleteEvent(
       response: decode(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -880,7 +904,11 @@ class ResponseCancelledEvent extends ResponseStreamEvent
     final json = snapshotResponsesJson(source, 'ResponseCancelledEvent');
     return ResponseCancelledEvent(
       response: decode(json['response'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -966,7 +994,11 @@ class OutputItemAddedEvent extends ResponseStreamEvent with ResponsesWireValue {
     return OutputItemAddedEvent(
       outputIndex: json['output_index'] as int,
       item: OutputItem.fromJson(json['item'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1058,7 +1090,11 @@ class OutputItemDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
     return OutputItemDoneEvent(
       outputIndex: json['output_index'] as int,
       item: OutputItem.fromJson(json['item'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1165,7 +1201,11 @@ class ContentPartAddedEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       part: OutputContent.fromJson(json['part'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1277,7 +1317,11 @@ class ContentPartDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       part: OutputContent.fromJson(json['part'] as Map<String, dynamic>),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1397,12 +1441,18 @@ class OutputTextDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       delta: json['delta'] as String,
-      logprobs: snapshotNullableResponsesList(
-        (json['logprobs'] as List?)?.map(
-          (e) => LogProb.fromJson(e as Map<String, dynamic>),
-        ),
+      logprobs: json['logprobs'] == null
+          ? null
+          : responseRows(
+              json['logprobs'],
+              'ResponseStreamEvent.logprobs',
+              (row) => LogProb.fromJson(row, streaming: true),
+            ),
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
       ),
-      sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1525,12 +1575,18 @@ class OutputTextDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       text: json['text'] as String,
-      logprobs: snapshotNullableResponsesList(
-        (json['logprobs'] as List?)?.map(
-          (e) => LogProb.fromJson(e as Map<String, dynamic>),
-        ),
+      logprobs: json['logprobs'] == null
+          ? null
+          : responseRows(
+              json['logprobs'],
+              'ResponseStreamEvent.logprobs',
+              (row) => LogProb.fromJson(row, streaming: true),
+            ),
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
       ),
-      sequenceNumber: json['sequence_number'] as int?,
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1702,6 +1758,7 @@ class OutputTextAnnotationAddedEvent extends ResponseStreamEvent
         '$context.annotation_index',
       ),
       annotation: annotation,
+      // Older annotation frames can explicitly clear the sequence.
       sequenceNumber: json['sequence_number'] == null
           ? null
           : requireJsonInt(json['sequence_number'], '$context.sequence_number'),
@@ -1835,7 +1892,11 @@ class RefusalDeltaEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -1947,7 +2008,11 @@ class RefusalDoneEvent extends ResponseStreamEvent with ResponsesWireValue {
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int,
       refusal: json['refusal'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2064,7 +2129,11 @@ class FunctionCallArgumentsDeltaEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String?,
       outputIndex: json['output_index'] as int,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2175,7 +2244,11 @@ class FunctionCallArgumentsDoneEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       name: json['name'] as String?,
       arguments: json['arguments'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2294,7 +2367,11 @@ class ReasoningTextDeltaEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int?,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2411,7 +2488,11 @@ class ReasoningTextDoneEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       contentIndex: json['content_index'] as int?,
       text: json['text'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2542,7 +2623,11 @@ class ReasoningSummaryPartAddedEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       summaryIndex: json['summary_index'] as int,
       part: json['part'] as Map<String, dynamic>,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2664,7 +2749,11 @@ class ReasoningSummaryPartDoneEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       summaryIndex: json['summary_index'] as int,
       part: json['part'] as Map<String, dynamic>,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       status: json['status'] != null
           ? ReasoningSummaryPartStatus.fromJson(json['status'] as String)
           : null,
@@ -2817,7 +2906,11 @@ class ReasoningSummaryTextDeltaEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       summaryIndex: json['summary_index'] as int,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -2930,7 +3023,11 @@ class ReasoningSummaryTextDoneEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       summaryIndex: json['summary_index'] as int,
       text: json['text'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3032,7 +3129,11 @@ class ResponseAudioDeltaEvent extends ResponseStreamEvent
     final json = snapshotResponsesJson(source, 'ResponseAudioDeltaEvent');
     return ResponseAudioDeltaEvent(
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3101,7 +3202,11 @@ class ResponseAudioDoneEvent extends ResponseStreamEvent
   factory ResponseAudioDoneEvent.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'ResponseAudioDoneEvent');
     return ResponseAudioDoneEvent(
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3179,7 +3284,11 @@ class ResponseAudioTranscriptDeltaEvent extends ResponseStreamEvent
     );
     return ResponseAudioTranscriptDeltaEvent(
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3257,7 +3366,11 @@ class ResponseAudioTranscriptDoneEvent extends ResponseStreamEvent
       'ResponseAudioTranscriptDoneEvent',
     );
     return ResponseAudioTranscriptDoneEvent(
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3344,7 +3457,11 @@ class ResponseWebSearchCallInProgressEvent extends ResponseStreamEvent
     return ResponseWebSearchCallInProgressEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3433,7 +3550,11 @@ class ResponseWebSearchCallSearchingEvent extends ResponseStreamEvent
     return ResponseWebSearchCallSearchingEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3522,7 +3643,11 @@ class ResponseWebSearchCallCompletedEvent extends ResponseStreamEvent
     return ResponseWebSearchCallCompletedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3615,7 +3740,11 @@ class ResponseFileSearchCallInProgressEvent extends ResponseStreamEvent
     return ResponseFileSearchCallInProgressEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3704,7 +3833,11 @@ class ResponseFileSearchCallSearchingEvent extends ResponseStreamEvent
     return ResponseFileSearchCallSearchingEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3793,7 +3926,11 @@ class ResponseFileSearchCallCompletedEvent extends ResponseStreamEvent
     return ResponseFileSearchCallCompletedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3886,7 +4023,11 @@ class ResponseCodeInterpreterCallInProgressEvent extends ResponseStreamEvent
     return ResponseCodeInterpreterCallInProgressEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -3975,7 +4116,11 @@ class ResponseCodeInterpreterCallInterpretingEvent extends ResponseStreamEvent
     return ResponseCodeInterpreterCallInterpretingEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -4069,7 +4214,11 @@ class ResponseCodeInterpreterCallCodeDeltaEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -4177,7 +4326,11 @@ class ResponseCodeInterpreterCallCodeDoneEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
       code: json['code'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -4280,7 +4433,11 @@ class ResponseCodeInterpreterCallCompletedEvent extends ResponseStreamEvent
     return ResponseCodeInterpreterCallCompletedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5013,7 +5170,11 @@ class ResponseImageGenerationCallInProgressEvent extends ResponseStreamEvent
     return ResponseImageGenerationCallInProgressEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5102,7 +5263,11 @@ class ResponseImageGenerationCallGeneratingEvent extends ResponseStreamEvent
     return ResponseImageGenerationCallGeneratingEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5201,7 +5366,11 @@ class ResponseImageGenerationCallPartialImageEvent extends ResponseStreamEvent
       outputIndex: json['output_index'] as int,
       partialImageB64: json['partial_image_b64'] as String,
       partialImageIndex: json['partial_image_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5309,7 +5478,11 @@ class ResponseImageGenerationCallCompletedEvent extends ResponseStreamEvent
     return ResponseImageGenerationCallCompletedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5400,7 +5573,11 @@ class ResponseMcpCallInProgressEvent extends ResponseStreamEvent
     return ResponseMcpCallInProgressEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5484,7 +5661,11 @@ class ResponseMcpCallCompletedEvent extends ResponseStreamEvent
     return ResponseMcpCallCompletedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5568,7 +5749,11 @@ class ResponseMcpCallFailedEvent extends ResponseStreamEvent
     return ResponseMcpCallFailedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5662,7 +5847,11 @@ class ResponseMcpCallArgumentsDeltaEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5770,7 +5959,11 @@ class ResponseMcpCallArgumentsDoneEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
       arguments: json['arguments'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5873,7 +6066,11 @@ class ResponseMcpListToolsInProgressEvent extends ResponseStreamEvent
     return ResponseMcpListToolsInProgressEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -5962,7 +6159,11 @@ class ResponseMcpListToolsCompletedEvent extends ResponseStreamEvent
     return ResponseMcpListToolsCompletedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -6051,7 +6252,11 @@ class ResponseMcpListToolsFailedEvent extends ResponseStreamEvent
     return ResponseMcpListToolsFailedEvent(
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -6149,7 +6354,11 @@ class ResponseCustomToolCallInputDeltaEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
       delta: json['delta'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -6257,7 +6466,11 @@ class ResponseCustomToolCallInputDoneEvent extends ResponseStreamEvent
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int,
       input: json['input'] as String,
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: optionalJsonInt(
+        json,
+        'sequence_number',
+        'ResponseStreamEvent',
+      ),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -6599,7 +6812,9 @@ class UnknownEvent extends ResponseStreamEvent {
     return UnknownEvent(
       type: json['type'] as String,
       rawJson: snapshotResponsesJson(json, 'UnknownEvent'),
-      sequenceNumber: json['sequence_number'] as int?,
+      sequenceNumber: json['sequence_number'] is int
+          ? json['sequence_number'] as int
+          : null,
     );
   }
 
@@ -6607,7 +6822,7 @@ class UnknownEvent extends ResponseStreamEvent {
   Map<String, dynamic> toJson() => {
     for (final entry in rawJson.entries)
       if (entry.key != 'sequence_number' ||
-          sequenceNumber == null && entry.value == null)
+          sequenceNumber == null && entry.value is! int)
         entry.key: entry.value,
     'type': type,
     if (sequenceNumber != null) 'sequence_number': sequenceNumber,

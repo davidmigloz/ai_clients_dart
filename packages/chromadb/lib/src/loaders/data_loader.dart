@@ -1,25 +1,24 @@
 /// Interface for loading data from URIs.
 ///
 /// Implement this interface to load data (e.g., images, documents) from
-/// URIs for embedding. This is useful for multimodal scenarios where
-/// you want to store URIs in ChromaDB but load the actual content
-/// dynamically for embedding.
+/// URIs for embedding or when a collection requests `Include.data`.
+/// Validate server-provided URIs against the sources your app trusts
+/// before opening files or making network requests.
 ///
-/// Example:
+/// This example loads only images already present in a trusted cache.
+///
 /// ```dart
-/// class ImageLoader implements DataLoader<List<String>> {
-///   final http.Client client;
+/// class ImageLoader implements DataLoader<Loadable> {
+///   final Map<String, String> base64ByUri;
 ///
-///   ImageLoader(this.client);
+///   ImageLoader(this.base64ByUri);
 ///
 ///   @override
-///   Future<List<String>> call(List<String> uris) async {
-///     final results = <String>[];
-///     for (final uri in uris) {
-///       final response = await client.get(Uri.parse(uri));
-///       results.add(base64Encode(response.bodyBytes));
-///     }
-///     return results;
+///   Future<Loadable> call(List<String> uris) async {
+///     return [
+///       for (final uri in uris)
+///         base64ByUri[uri] ?? (throw StateError('Unknown image URI')),
+///     ];
 ///   }
 /// }
 /// ```
@@ -28,7 +27,7 @@ abstract interface class DataLoader<T> {
   ///
   /// [uris] - List of URIs to load data from.
   ///
-  /// Returns the loaded data.
+  /// Return one value per URI in input order when using [Loadable].
   Future<T> call(List<String> uris);
 }
 

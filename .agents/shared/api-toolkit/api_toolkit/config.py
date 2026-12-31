@@ -62,6 +62,7 @@ class PackageConfig:
     internal_barrel_files: list[str]
     pr_title_prefix: str
     changelog_title: str
+    internal_models: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -455,6 +456,7 @@ def load_toolkit_config(config_dir: Path) -> ToolkitConfig:
         examples_dir=package_json.get("examples_dir", "example"),
         skip_files=package_json.get("skip_files", ["copy_with_sentinel.dart"]),
         internal_barrel_files=package_json.get("internal_barrel_files", []),
+        internal_models=package_json.get("internal_models", {}),
         pr_title_prefix=package_json.get("pr_title_prefix", f"feat({package_root.name})"),
         changelog_title=package_json.get("changelog_title", f"{package_root.name} API Changelog"),
     )

@@ -42,9 +42,13 @@ Future<void> main(List<String> args) async {
       case 'billing':
         final budget = await client.billing.getBudget();
         final subscription = await client.billing.getSubscription();
-        print(
-          '${subscription.planName}: ${budget.apiBudget.usagePercentage}% API usage',
-        );
+        print(subscription.planName);
+        final pool = budget.merged ? 'API and Vibe' : 'API';
+        if (budget.apiBudget.included == false) {
+          print('No organization allowance for $pool');
+        } else {
+          print('$pool usage ${budget.apiBudget.usagePercentage}%');
+        }
       case 'service-accounts':
         if (args.length < 2) throw ArgumentError('Provide a workspace ID.');
         final workspaceId = args[1];

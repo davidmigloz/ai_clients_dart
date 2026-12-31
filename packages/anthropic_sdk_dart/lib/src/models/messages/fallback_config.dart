@@ -13,8 +13,10 @@ import 'thinking_config.dart';
 /// [outputConfig], and [speed]) replace the corresponding top-level field for
 /// this attempt only and are validated as if the request were made to [model].
 ///
-/// The schema is open (`additionalProperties: true`): any unknown keys are
-/// preserved in [extra] for forward compatibility.
+/// With `server-side-fallback-2026-07-01`, omitted overrides inherit where
+/// supported. Use the clear flags to send explicit nulls. Output settings
+/// merge field by field. Unknown keys are preserved in [extra] for replay,
+/// but the current API rejects undeclared fields.
 @immutable
 class FallbackConfigV2 {
   /// The fallback model to attempt.
@@ -38,7 +40,20 @@ class FallbackConfigV2 {
   /// Undeclared keys preserved for forward compatibility.
   final Map<String, dynamic>? extra;
 
+  /// Use the fallback model’s default thinking type where supported.
+  final bool clearThinking;
+
+  /// Reset all inherited output settings.
+  final bool clearOutputConfig;
+
+  /// Use standard speed even when the primary request uses fast mode.
+  final bool clearSpeed;
+
   /// Creates a [FallbackConfigV2].
+  ///
+  /// A supplied value takes precedence over its corresponding clear flag.
+  /// Leave both unset to omit the key. Clear flags send JSON null for
+  /// server-side fallback resets.
   const FallbackConfigV2({
     required this.model,
     this.maxTokens,
@@ -46,7 +61,12 @@ class FallbackConfigV2 {
     this.outputConfig,
     this.speed,
     this.extra,
-  });
+    bool clearThinking = false,
+    bool clearOutputConfig = false,
+    bool clearSpeed = false,
+  }) : clearThinking = thinking == null && clearThinking,
+       clearOutputConfig = outputConfig == null && clearOutputConfig,
+       clearSpeed = speed == null && clearSpeed;
 
   /// JSON keys backed by a declared, typed field on this class.
   static const _knownKeys = {
@@ -60,22 +80,26 @@ class FallbackConfigV2 {
   /// Creates a [FallbackConfigV2] from JSON.
   factory FallbackConfigV2.fromJson(Map<String, dynamic> json) {
     final extraEntries = {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in json.keys)
+        if (!_knownKeys.contains(key)) key: json[key],
     };
     return FallbackConfigV2(
       model: json['model'] as String,
       maxTokens: json['max_tokens'] as int?,
+      clearThinking: json.containsKey('thinking') && json['thinking'] == null,
       thinking: json['thinking'] != null
           ? ThinkingConfig.fromJson(json['thinking'] as Map<String, dynamic>)
           : null,
+      clearOutputConfig:
+          json.containsKey('output_config') && json['output_config'] == null,
       outputConfig: json['output_config'] != null
           ? OutputConfig.fromJson(json['output_config'] as Map<String, dynamic>)
           : null,
+      clearSpeed: json.containsKey('speed') && json['speed'] == null,
       speed: json['speed'] != null
           ? Speed.fromJson(json['speed'] as String)
           : null,
-      extra: extraEntries.isEmpty ? null : extraEntries,
+      extra: extraEntries.isEmpty ? null : copyJsonObject(extraEntries),
     );
   }
 
@@ -85,22 +109,30 @@ class FallbackConfigV2 {
     // declared field (e.g. a stray `max_tokens` in `extra` when the typed
     // `maxTokens` is null).
     if (extra != null)
-      for (final entry in extra!.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      for (final key in extra!.keys)
+        if (!_knownKeys.contains(key)) key: extra![key],
     'model': model,
     if (maxTokens != null) 'max_tokens': maxTokens,
-    if (thinking != null) 'thinking': thinking!.toJson(),
-    if (outputConfig != null) 'output_config': outputConfig!.toJson(),
-    if (speed != null) 'speed': speed!.toJson(),
+    if (thinking != null || clearThinking) 'thinking': thinking?.toJson(),
+    if (outputConfig != null || clearOutputConfig)
+      'output_config': outputConfig?.toJson(),
+    if (speed != null || clearSpeed) 'speed': speed?.toJson(),
   };
 
   /// Creates a copy with replaced values.
+  ///
+  /// Omit a setting to keep its state. Passing null alone removes the
+  /// override. Set the clear flag to true to reset an inherited setting,
+  /// or false to remove a reset. An explicit non-null value wins.
   FallbackConfigV2 copyWith({
     String? model,
     Object? maxTokens = unsetCopyWithValue,
     Object? thinking = unsetCopyWithValue,
+    bool? clearThinking,
     Object? outputConfig = unsetCopyWithValue,
+    bool? clearOutputConfig,
     Object? speed = unsetCopyWithValue,
+    bool? clearSpeed,
     Object? extra = unsetCopyWithValue,
   }) {
     return FallbackConfigV2(
@@ -109,12 +141,22 @@ class FallbackConfigV2 {
           ? this.maxTokens
           : maxTokens as int?,
       thinking: thinking == unsetCopyWithValue
-          ? this.thinking
+          ? (clearThinking == true ? null : this.thinking)
           : thinking as ThinkingConfig?,
+      clearThinking:
+          clearThinking ??
+          (thinking == unsetCopyWithValue && this.clearThinking),
       outputConfig: outputConfig == unsetCopyWithValue
-          ? this.outputConfig
+          ? (clearOutputConfig == true ? null : this.outputConfig)
           : outputConfig as OutputConfig?,
-      speed: speed == unsetCopyWithValue ? this.speed : speed as Speed?,
+      clearOutputConfig:
+          clearOutputConfig ??
+          (outputConfig == unsetCopyWithValue && this.clearOutputConfig),
+      speed: speed == unsetCopyWithValue
+          ? (clearSpeed == true ? null : this.speed)
+          : speed as Speed?,
+      clearSpeed:
+          clearSpeed ?? (speed == unsetCopyWithValue && this.clearSpeed),
       extra: extra == unsetCopyWithValue
           ? this.extra
           : copyWithMap<String, dynamic>(extra),
@@ -128,13 +170,19 @@ class FallbackConfigV2 {
           runtimeType == other.runtimeType &&
           model == other.model &&
           maxTokens == other.maxTokens &&
+          clearThinking == other.clearThinking &&
           thinking == other.thinking &&
+          clearOutputConfig == other.clearOutputConfig &&
           outputConfig == other.outputConfig &&
+          clearSpeed == other.clearSpeed &&
           speed == other.speed &&
           mapsDeepEqual(extra, other.extra);
 
   @override
   int get hashCode => Object.hash(
+    clearThinking,
+    clearOutputConfig,
+    clearSpeed,
     model,
     maxTokens,
     thinking,
@@ -145,9 +193,10 @@ class FallbackConfigV2 {
 
   @override
   String toString() =>
-      'FallbackConfigV2(model: $model, maxTokens: $maxTokens, '
+      'FallbackConfigV2(clearThinking: $clearThinking, clearOutputConfig: $clearOutputConfig, clearSpeed: $clearSpeed, '
+      'model: $model, maxTokens: $maxTokens, '
       'thinking: $thinking, outputConfig: $outputConfig, speed: $speed, '
-      'extra: $extra)';
+      'extra: ${extra?.length})';
 }
 
 /// The `fallbacks` request field: either an explicit ordered chain of

@@ -58,8 +58,8 @@ bool mapsDeepEqual(Map<String, dynamic>? a, Map<String, dynamic>? b) {
 }
 
 bool _valuesDeepEqual(dynamic a, dynamic b) {
-  if (a is Map<String, dynamic> && b is Map<String, dynamic>) {
-    return mapsDeepEqual(a, b);
+  if (a is Map && b is Map) {
+    return mapsDeepEqual(a.cast<String, dynamic>(), b.cast<String, dynamic>());
   } else if (a is List && b is List) {
     return _listsDeepEqual(a, b);
   }
@@ -90,7 +90,7 @@ int listHash<T>(List<T>? list) {
 int mapHash<K, V>(Map<K, V>? map) {
   if (map == null) return null.hashCode;
   return Object.hashAllUnordered(
-    map.entries.map((e) => Object.hash(e.key, e.value)),
+    map.keys.map((key) => Object.hash(key, map[key])),
   );
 }
 
@@ -119,8 +119,8 @@ int mapDeepHashCode(Map<String, dynamic>? map) {
 }
 
 int _valueDeepHashCode(dynamic value) {
-  if (value is Map<String, dynamic>) {
-    return mapDeepHashCode(value);
+  if (value is Map) {
+    return mapDeepHashCode(value.cast<String, dynamic>());
   } else if (value is List) {
     return Object.hashAll(value.map(_valueDeepHashCode));
   }
@@ -156,3 +156,17 @@ dynamic _deepUnmodifiableValue(dynamic value) {
   }
   return value;
 }
+
+/// Detach a JSON object while keeping decoded tool-use inputs mutable.
+Map<String, dynamic> copyJsonObject(Object? value) {
+  final map = value! as Map;
+  // Edited jsonDecode maps on dart2js can throw when enumerating entries.
+  // Read keys directly, including for generic maps with string keys.
+  return {for (final key in map.keys) key as String: _copyJsonValue(map[key])};
+}
+
+Object? _copyJsonValue(Object? value) => switch (value) {
+  Map() => copyJsonObject(value),
+  List() => value.map(_copyJsonValue).toList(),
+  _ => value,
+};

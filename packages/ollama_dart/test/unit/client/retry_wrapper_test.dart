@@ -335,7 +335,7 @@ void main() {
         expect(callCount, 1);
       });
 
-      test('aborts during retry delay when trigger fires', () {
+      test('aborts during retry delay when trigger fires', () async {
         var callCount = 0;
         final request = http.Request(
           'GET',
@@ -372,7 +372,7 @@ void main() {
           'req_123',
         );
 
-        expect(future, throwsA(isA<AbortedException>()));
+        await expectLater(future, throwsA(isA<AbortedException>()));
         expect(callCount, 1);
       });
     });
@@ -432,32 +432,46 @@ void main() {
     });
 
     group('Retry-After header parsing', () {
-      test('parses integer seconds', () async {
-        var callCount = 0;
-        final request = http.Request(
-          'GET',
-          Uri.parse('https://api.example.com'),
-        );
+      test(
+        'caps 503 integer seconds and retries an idempotent request',
+        () async {
+          var callCount = 0;
+          final request = http.Request(
+            'GET',
+            Uri.parse('https://api.example.com'),
+          );
 
-        await wrapper.executeWithRetry(
-          request,
-          () async {
-            callCount++;
-            if (callCount == 1) {
-              return http.Response(
-                'rate limited',
-                429,
-                headers: {'retry-after': '1'},
-              );
-            }
-            return http.Response('{"ok": true}', 200);
-          },
-          null,
-          'req_123',
-        );
+          final delays = <Duration>[];
+          final response = await dart_async.runZoned(
+            () => wrapper.executeWithRetry(
+              request,
+              () async {
+                callCount++;
+                if (callCount == 1) {
+                  return http.Response(
+                    'unavailable',
+                    503,
+                    headers: {'retry-after': '1'},
+                  );
+                }
+                return http.Response('{"ok": true}', 200);
+              },
+              null,
+              'req_123',
+            ),
+            zoneSpecification: dart_async.ZoneSpecification(
+              createTimer: (self, parent, zone, duration, callback) {
+                delays.add(duration);
+                return parent.createTimer(zone, Duration.zero, callback);
+              },
+            ),
+          );
 
-        expect(callCount, 2);
-      });
+          expect(delays, [const Duration(milliseconds: 200)]);
+          expect(response.statusCode, 200);
+          expect(callCount, 2);
+        },
+      );
 
       test('parses RFC 1123 date format', () async {
         var callCount = 0;

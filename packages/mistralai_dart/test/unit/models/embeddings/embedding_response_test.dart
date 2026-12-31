@@ -61,6 +61,11 @@ void main() {
       expect(response.data, hasLength(1));
       expect(response.data.first.embedding, [0.5, 0.6]);
       expect(response.usage, isNotNull);
+      expect(response.toJson()['usage'], containsPair('prompt_tokens', 5));
+
+      final sparse = EmbeddingResponse.fromJson({...json}..remove('usage'));
+      expect(sparse.usage, isNull);
+      expect(sparse.copyWith().toJson(), isNot(contains('usage')));
     });
 
     test('serializes to JSON', () {

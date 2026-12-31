@@ -40,6 +40,9 @@ class AdminUsageResource {
       _transport.json('GET', '/v1/admin/rate-limit', AdminRateLimits.fromJson);
 
   /// Get Spend Limits.
+  @Deprecated(
+    'Use admin.spending.getCap(). The old route retires on March 31, 2027.',
+  )
   Future<AdminSpendLimits> getSpendLimits() => _transport.json(
     'GET',
     '/v1/admin/spend-limit',
@@ -47,6 +50,9 @@ class AdminUsageResource {
   );
 
   /// Update Spend Limits.
+  @Deprecated(
+    'Use admin.spending.updateCap(). The old route retires on March 31, 2027.',
+  )
   Future<AdminSpendLimits> updateSpendLimit({
     required UpdateAdminSpendLimitRequest request,
   }) => _transport.json(

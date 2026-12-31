@@ -117,6 +117,7 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
         'tool_search_call' => ToolSearchCallOutputItem.fromJson(json),
         'tool_search_output' => ToolSearchOutputItem.fromJson(json),
         'computer_call' => ComputerCallOutputItem.fromJson(json),
+        'computer_call_output' => ComputerResultOutputItem.fromJson(json),
         'custom_tool_call' => CustomToolCallItem.fromJson(json),
         'custom_tool_call_output' => CustomToolCallOutputItem.fromJson(json),
         'additional_tools' => AdditionalToolsOutputItem.fromJson(json),
@@ -137,6 +138,34 @@ sealed class OutputItem extends ResponsesWireData with ResponsesWireValue {
   /// Converts to JSON.
   @override
   Map<String, dynamic> toJson();
+}
+
+/// A returned screenshot result, distinct from a request to operate a computer.
+@immutable
+final class ComputerResultOutputItem extends OutputItem {
+  /// Wraps a returned result.
+  const ComputerResultOutputItem(this.result, {super.wire});
+
+  /// Stored screenshot and acknowledged safety checks.
+  final ComputerCallOutputResourceItem result;
+
+  /// Parses the stored result using the same codec as input-item history.
+  factory ComputerResultOutputItem.fromJson(Map<String, dynamic> json) {
+    final raw = snapshotResponsesJson(json, 'ComputerResultOutputItem');
+    return ComputerResultOutputItem(
+      ComputerCallOutputResourceItem.fromJson(raw),
+      wire: ResponsesWireSnapshot(raw),
+    );
+  }
+
+  /// Projects the screenshot into a new request without server attribution.
+  ComputerCallOutputInputItem toInputItem() => result.toInputItem();
+
+  @override
+  Map<String, dynamic> toJson() => responsesWireJson(this, result.toJson);
+
+  @override
+  String toString() => 'ComputerResultOutputItem([redacted])';
 }
 
 /// A video tool call or result emitted in a Responses output.
@@ -201,8 +230,8 @@ final class ReasoningTimingOutputItem extends OutputItem {
 /// A message output item.
 @immutable
 class MessageOutputItem extends OutputItem {
-  /// Unique identifier.
-  final String id;
+  /// Message identifier, if supplied by the provider.
+  final String? id;
 
   /// The agent that produced this item.
   ///
@@ -225,7 +254,7 @@ class MessageOutputItem extends OutputItem {
   /// Creates a [MessageOutputItem].
   const MessageOutputItem({
     super.wire,
-    required this.id,
+    this.id,
     this.agent,
     required this.role,
     required this.content,
@@ -237,7 +266,7 @@ class MessageOutputItem extends OutputItem {
   factory MessageOutputItem.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'MessageOutputItem');
     return MessageOutputItem(
-      id: json['id'] as String,
+      id: optionalJsonString(json, 'id', 'MessageOutputItem', nullable: true),
       agent: json['agent'] != null
           ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
           : null,
@@ -262,7 +291,7 @@ class MessageOutputItem extends OutputItem {
       responsesWireJson(this, _typedJson, type: 'message');
 
   Map<String, dynamic> _typedJson() => {
-    'id': id,
+    'id': ?id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
     'content': content.map((e) => e.toJson()).toList(),
@@ -272,14 +301,14 @@ class MessageOutputItem extends OutputItem {
 
   /// Copies the message while retaining untouched response fields.
   MessageOutputItem copyWith({
-    String? id,
+    Object? id = unsetCopyWithValue,
     MessageRole? role,
     List<OutputContent>? content,
     Object? agent = unsetCopyWithValue,
     Object? status = unsetCopyWithValue,
     Object? phase = unsetCopyWithValue,
   }) => MessageOutputItem(
-    id: id ?? this.id,
+    id: identical(id, unsetCopyWithValue) ? this.id : id as String?,
     role: role ?? this.role,
     content: content == null ? this.content : List.unmodifiable(content),
     agent: identical(agent, unsetCopyWithValue)
@@ -292,7 +321,7 @@ class MessageOutputItem extends OutputItem {
         ? this.phase
         : phase as MessagePhase?,
     wire: editResponsesWire(this, {
-      if (id != null) 'id',
+      if (!identical(id, unsetCopyWithValue)) 'id',
       if (role != null) 'role',
       if (content != null) 'content',
       if (!identical(agent, unsetCopyWithValue)) 'agent',
@@ -3479,9 +3508,14 @@ class ComputerCallOutputItem extends OutputItem {
         (e) => e as Map<String, dynamic>,
       ),
     );
-    final rawActions = json['actions'] as List?;
+    final rawActions = json['actions'];
+    if (rawActions != null && rawActions is! List) {
+      throw const FormatException(
+        'ComputerCallOutputItem.actions: expected a list',
+      );
+    }
     final actions = decodeResponsesChildren(
-      [if (json['action'] != null) json['action'], ...?rawActions],
+      [if (json['action'] != null) json['action'], ...?rawActions as List?],
       (value) => ComputerAction.fromJson(
         requireJsonObject(value, 'ComputerCallOutputItem action'),
       ),
@@ -3703,6 +3737,9 @@ class CustomToolCallItem extends OutputItem {
 /// A custom tool call output item.
 @immutable
 class CustomToolCallOutputItem extends OutputItem {
+  /// Fixed content or item discriminator.
+  String get type => 'custom_tool_call_output';
+
   /// Unique identifier.
   final String id;
 
@@ -3749,16 +3786,21 @@ class CustomToolCallOutputItem extends OutputItem {
         'CustomToolCallOutputItem.output: expected a string or array',
       );
     }
+    const context = 'CustomToolCallOutputItem';
+    requireJsonType(json, 'custom_tool_call_output', context);
+    final agent = json['agent'];
     return CustomToolCallOutputItem(
-      id: json['id'] as String,
-      agent: json['agent'] != null
-          ? AgentTag.fromJson(json['agent'] as Map<String, dynamic>)
+      id: requireJsonString(json['id'], '$context.id'),
+      agent: agent is Map<String, dynamic> && agent['agent_name'] is String
+          ? AgentTag.fromJson(agent)
           : null,
-      callId: json['call_id'] as String,
-      status: json['status'] != null
+      callId: requireJsonString(json['call_id'], '$context.call_id'),
+      status: json['status'] is String
           ? FunctionCallOutputStatus.fromJson(json['status'] as String)
           : null,
-      createdBy: json['created_by'] as String?,
+      createdBy: json['created_by'] is String
+          ? json['created_by'] as String
+          : null,
       caller: _decodeCaller(json['caller'], output),
       output: FunctionCallOutput.fromJson(output),
       wire: ResponsesWireSnapshot(json),
@@ -3768,7 +3810,9 @@ class CustomToolCallOutputItem extends OutputItem {
   static ToolCallCaller? _decodeCaller(Object? caller, Object output) {
     if (caller == null) return null;
     try {
-      return ToolCallCaller.fromJson(caller as Map<String, dynamic>);
+      return ToolCallCaller.fromJson(
+        requireJsonObject(caller, 'CustomToolCallOutputItem.caller'),
+      );
     } on UnsupportedResponsesDiscriminator {
       // Validate the required sibling before allowing an opaque item.
       FunctionCallOutput.fromJson(output);
@@ -3793,6 +3837,42 @@ class CustomToolCallOutputItem extends OutputItem {
   @override
   String toString() =>
       'CustomToolCallOutputItem(id: $id, agent: $agent, callId: $callId, output: [REDACTED], status: $status, createdBy: $createdBy, caller: $caller)';
+
+  /// Replaces selected fields and preserves unedited response metadata.
+  CustomToolCallOutputItem copyWith({
+    String? id,
+    Object? agent = unsetCopyWithValue,
+    String? callId,
+    FunctionCallOutput? output,
+    Object? status = unsetCopyWithValue,
+    Object? createdBy = unsetCopyWithValue,
+    Object? caller = unsetCopyWithValue,
+  }) => CustomToolCallOutputItem(
+    id: id ?? this.id,
+    agent: identical(agent, unsetCopyWithValue)
+        ? this.agent
+        : agent as AgentTag?,
+    callId: callId ?? this.callId,
+    output: output ?? this.output,
+    status: identical(status, unsetCopyWithValue)
+        ? this.status
+        : status as FunctionCallOutputStatus?,
+    createdBy: identical(createdBy, unsetCopyWithValue)
+        ? this.createdBy
+        : createdBy as String?,
+    caller: identical(caller, unsetCopyWithValue)
+        ? this.caller
+        : caller as ToolCallCaller?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (!identical(agent, unsetCopyWithValue)) 'agent',
+      if (callId != null) 'call_id',
+      if (output != null) 'output',
+      if (!identical(status, unsetCopyWithValue)) 'status',
+      if (!identical(createdBy, unsetCopyWithValue)) 'created_by',
+      if (!identical(caller, unsetCopyWithValue)) 'caller',
+    }),
+  );
 }
 
 /// An additional tools output item.
@@ -3852,7 +3932,7 @@ class AdditionalToolsOutputItem extends OutputItem {
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
-    'tools': tools.map((e) => e.toJson()).toList(),
+    'tools': tools.map((e) => e.toToolSearchOutputJson()).toList(),
   };
 
   @override
@@ -4296,6 +4376,9 @@ final class ConfigurationUpdateOutputItem extends OutputItem {
 /// A function result in response output, separate from a model function call.
 @immutable
 final class FunctionResultOutputItem extends OutputItem {
+  /// Fixed content or item discriminator.
+  String get type => 'function_call_output';
+
   const FunctionResultOutputItem._(
     this.result,
     this.id,
@@ -4332,7 +4415,7 @@ final class FunctionResultOutputItem extends OutputItem {
       FunctionCallOutputItem.fromJson(json),
       id,
       status,
-      optionalJsonString(json, 'created_by', context),
+      json['created_by'] is String ? json['created_by'] as String : null,
       wire: ResponsesWireSnapshot(json),
     );
   }

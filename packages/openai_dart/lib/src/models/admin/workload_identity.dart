@@ -1,3 +1,4 @@
+import '../common/json_helpers.dart';
 import 'admin_json.dart';
 
 /// How the OpenAI service verifies tokens from an OIDC identity provider.
@@ -50,6 +51,15 @@ final class WorkloadIdentityDiscoveryVerification
     'type': 'discovery',
     'discovery_url': discoveryUrl,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkloadIdentityDiscoveryVerification copyWith({
+    Object? discoveryUrl = unsetCopyWithValue,
+  }) => WorkloadIdentityDiscoveryVerification(
+    discoveryUrl: identical(discoveryUrl, unsetCopyWithValue)
+        ? this.discoveryUrl
+        : discoveryUrl as String?,
+  );
 }
 
 /// Verification against an uploaded set of public keys.
@@ -64,6 +74,11 @@ final class WorkloadIdentityUploadedJwksVerification
 
   @override
   Map<String, dynamic> toJson() => {'type': 'uploaded_jwks', 'jwks': jwks};
+
+  /// Replaces the key set with a detached snapshot.
+  WorkloadIdentityUploadedJwksVerification copyWith({
+    Map<String, dynamic>? jwks,
+  }) => WorkloadIdentityUploadedJwksVerification(jwks ?? this.jwks);
 }
 
 /// An expression that derives an attribute from an identity assertion.
@@ -114,6 +129,15 @@ final class WorkloadIdentityTransformation extends AdminJsonValue {
     'attribute': attribute,
     'expression': expression,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkloadIdentityTransformation copyWith({
+    String? attribute,
+    String? expression,
+  }) => WorkloadIdentityTransformation(
+    attribute: attribute ?? this.attribute,
+    expression: expression ?? this.expression,
+  );
 }
 
 /// The permissions available to credentials issued through a federation rule.
@@ -180,18 +204,33 @@ final class WorkloadIdentityRestrictedPermissions
 
   @override
   Map<String, dynamic> toJson() => {'type': 'restricted', 'scopes': scopes};
+
+  /// Replaces the allowed scopes with a detached list.
+  WorkloadIdentityRestrictedPermissions copyWith({Iterable<String>? scopes}) =>
+      WorkloadIdentityRestrictedPermissions(scopes ?? this.scopes);
 }
 
 /// One cursor page of identity providers or federation rules.
 final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
     extends AdminJsonValue {
+  /// Future page metadata.
+  final Map<String, dynamic> additionalProperties;
+
   /// Captures an immutable page.
   WorkloadIdentityCursorPage({
+    Map<String, dynamic> additionalProperties = const {},
     required Iterable<T> data,
     required this.firstId,
     required this.lastId,
     required this.hasMore,
-  }) : data = List.unmodifiable(data);
+  }) : additionalProperties = freezeJsonObject(additionalProperties),
+       data = List.unmodifiable(data) {
+    validateResponseCursor(
+      lastId,
+      'WorkloadIdentityCursorPage.last_id',
+      more: hasMore,
+    );
+  }
 
   /// The resources in this page.
   final List<T> data;
@@ -215,13 +254,21 @@ final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
   ) {
     adminTag(json, 'object', 'list', 'WorkloadIdentityCursorPage');
     return WorkloadIdentityCursorPage(
-      data: [
-        for (final json in adminList(
-          json['data'],
-          'WorkloadIdentityCursorPage.data',
-        ))
-          parseItem(adminObject(json, 'WorkloadIdentityCursorPage.item')),
-      ],
+      additionalProperties: {...json}
+        ..removeWhere(
+          (k, _) => const {
+            'object',
+            'data',
+            'first_id',
+            'last_id',
+            'has_more',
+          }.contains(k),
+        ),
+      data: responseRows(
+        json['data'],
+        'WorkloadIdentityCursorPage.data',
+        parseItem,
+      ),
       firstId: adminRequired(
         json,
         'first_id',
@@ -245,12 +292,31 @@ final class WorkloadIdentityCursorPage<T extends AdminJsonValue>
 
   @override
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'object': object,
     'data': [for (final value in data) value.toJson()],
     'first_id': firstId,
     'last_id': lastId,
     'has_more': hasMore,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkloadIdentityCursorPage<T> copyWith({
+    List<T>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    bool? hasMore,
+  }) => WorkloadIdentityCursorPage<T>(
+    additionalProperties: additionalProperties,
+    data: data ?? this.data,
+    firstId: identical(firstId, unsetCopyWithValue)
+        ? this.firstId
+        : firstId as String?,
+    lastId: identical(lastId, unsetCopyWithValue)
+        ? this.lastId
+        : lastId as String?,
+    hasMore: hasMore ?? this.hasMore,
+  );
 }
 
 /// The result of deleting a provider or federation rule.
@@ -290,6 +356,14 @@ final class WorkloadIdentityDeletion extends AdminJsonValue {
     'id': id,
     'deleted': deleted,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  WorkloadIdentityDeletion copyWith({String? id, bool? deleted}) =>
+      WorkloadIdentityDeletion(
+        object: object,
+        id: id ?? this.id,
+        deleted: deleted ?? this.deleted,
+      );
 }
 
 /// Parses the exact scalar values accepted as federation attribute matchers.

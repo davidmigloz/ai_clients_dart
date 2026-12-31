@@ -4,6 +4,40 @@ import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import 'online_evaluation.dart';
 
+void _validateDestination({
+  required String name,
+  required String slug,
+  required String endpoint,
+  required List<PipelineConfigSelector> selectors,
+  required String protocol,
+  required Map<String, String>? headers,
+}) {
+  if (!const {'grpc', 'http/protobuf', 'http/json'}.contains(protocol)) {
+    throw ArgumentError('Invalid OTLP protocol.');
+  }
+  if (name.isEmpty ||
+      name.runes.length > 200 ||
+      endpoint.isEmpty ||
+      endpoint.runes.length > 1000 ||
+      slug.length > 240 ||
+      !RegExp(r'^[a-z0-9][a-z0-9_-]*$').hasMatch(slug)) {
+    throw ArgumentError('Invalid destination name, endpoint or slug.');
+  }
+  if (selectors.isEmpty) {
+    throw ArgumentError('At least one selector is required.');
+  }
+  if (headers != null &&
+      (headers.length > 32 ||
+          headers.values.any(
+            (v) =>
+                v.isEmpty ||
+                v.length > 4096 ||
+                v.codeUnits.any((c) => c < 32 || c > 126),
+          ))) {
+    throw ArgumentError('Invalid destination headers.');
+  }
+}
+
 /// Creates an OTLP export destination. Header values are sensitive and are sent
 /// only on writes.
 @immutable
@@ -100,9 +134,14 @@ class CreateDestinationRequest {
 
   /// Encodes this value for the wire.
   Map<String, dynamic> toJson() {
-    if (!const {'grpc', 'http/protobuf', 'http/json'}.contains(protocol)) {
-      throw ArgumentError('Invalid OTLP protocol.');
-    }
+    _validateDestination(
+      name: name,
+      slug: slug,
+      endpoint: endpoint,
+      selectors: selectors,
+      protocol: protocol,
+      headers: headers,
+    );
     return {
       'name': name,
       'slug': slug,
@@ -298,9 +337,14 @@ class UpdateDestinationRequest {
     if (clearHeaders && headers != null) {
       throw ArgumentError('Choose headers or clearHeaders.');
     }
-    if (!const {'grpc', 'http/protobuf', 'http/json'}.contains(protocol)) {
-      throw ArgumentError('Invalid OTLP protocol.');
-    }
+    _validateDestination(
+      name: name,
+      slug: slug,
+      endpoint: endpoint,
+      selectors: selectors,
+      protocol: protocol,
+      headers: headers,
+    );
     return {
       'name': name,
       'slug': slug,

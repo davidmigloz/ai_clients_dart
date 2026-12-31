@@ -100,8 +100,8 @@ class OcrPage {
   Map<String, dynamic> toJson() => {
     'index': index,
     'markdown': markdown,
-    if (images.isNotEmpty) 'images': images.map((e) => e.toJson()).toList(),
-    if (dimensions != null) 'dimensions': dimensions!.toJson(),
+    'images': images.map((e) => e.toJson()).toList(),
+    'dimensions': dimensions?.toJson(),
     if (tables.isNotEmpty) 'tables': tables.map((e) => e.toJson()).toList(),
     if (header != null) 'header': header,
     if (footer != null) 'footer': footer,

@@ -11,19 +11,6 @@ import '../metadata/message_phase.dart';
 import '../metadata/message_role.dart';
 import 'item.dart';
 
-/// Parses a single content part of a response-side `Message`.
-///
-/// Dispatches to [InputContent] for `input_*` types and to [OutputContent]
-/// for everything else (`output_text`, `reasoning_text`, `summary_text`,
-/// `refusal`).
-MessageContentPart _parseMessageContentPart(Map<String, dynamic> json) {
-  final type = json['type'] as String;
-  if (type.startsWith('input_')) {
-    return InputContent.fromJson(json);
-  }
-  return OutputContent.fromJson(json);
-}
-
 /// Output item from a response.
 ///
 /// This is a sealed class hierarchy for different output item types.
@@ -91,7 +78,12 @@ class MessageOutputItem extends OutputItem {
       id: json['id'] as String,
       role: MessageRole.fromJson(json['role'] as String),
       content: (json['content'] as List)
-          .map((e) => _parseMessageContentPart(e as Map<String, dynamic>))
+          .map(
+            (e) => MessageContentPart.fromJson(
+              e as Map<String, dynamic>,
+              allowVideo: true,
+            ),
+          )
           .toList(),
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
@@ -111,6 +103,8 @@ class MessageOutputItem extends OutputItem {
     final buffer = StringBuffer();
     for (final part in content) {
       if (part is OutputTextContent) {
+        buffer.write(part.text);
+      } else if (part is TextContent) {
         buffer.write(part.text);
       } else if (part is InputTextContent) {
         buffer.write(part.text);
@@ -305,7 +299,7 @@ class ReasoningItem extends OutputItem {
 
   @override
   String toString() =>
-      'ReasoningItem(id: $id, content: $content, summary: $summary, encryptedContent: $encryptedContent)';
+      'ReasoningItem(id: $id, content: ${content?.length ?? 0} parts, summary: ${summary.length} parts, encryptedContent: [${encryptedContent?.length ?? 0} chars])';
 }
 
 /// A compaction item produced by the `/responses/compact` endpoint.

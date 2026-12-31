@@ -27,8 +27,14 @@ Future<void> main() async {
 
     for (final batch in existingBatches.data) {
       print('  - ${batch.id}');
-      print('    Status: ${batch.status}');
+      print('    Status: ${batch.statusValue}');
       print('    Endpoint: ${batch.endpoint}');
+      print('    Model: ${batch.model ?? 'unreported'}');
+      if (batch.usage case final usage?) {
+        print(
+          '    Tokens: ${usage.totalTokens} (${usage.cachedTokens} cached)',
+        );
+      }
       if (batch.requestCounts != null) {
         print(
           '    Progress: ${batch.requestCounts!.completed}/'
@@ -49,11 +55,11 @@ Future<void> main() async {
         'method': 'POST',
         'url': '/v1/chat/completions',
         'body': {
-          'model': 'gpt-4o-mini',
+          'model': 'gpt-6.2-sol',
           'messages': [
             {'role': 'user', 'content': 'What is 2 + 2?'},
           ],
-          'max_tokens': 50,
+          'max_completion_tokens': 512,
         },
       },
       {
@@ -61,11 +67,11 @@ Future<void> main() async {
         'method': 'POST',
         'url': '/v1/chat/completions',
         'body': {
-          'model': 'gpt-4o-mini',
+          'model': 'gpt-6.2-sol',
           'messages': [
             {'role': 'user', 'content': 'What is the capital of France?'},
           ],
-          'max_tokens': 50,
+          'max_completion_tokens': 512,
         },
       },
       {
@@ -73,11 +79,11 @@ Future<void> main() async {
         'method': 'POST',
         'url': '/v1/chat/completions',
         'body': {
-          'model': 'gpt-4o-mini',
+          'model': 'gpt-6.2-sol',
           'messages': [
             {'role': 'user', 'content': 'Name a primary color.'},
           ],
-          'max_tokens': 50,
+          'max_completion_tokens': 512,
         },
       },
     ];
@@ -112,13 +118,14 @@ Future<void> main() async {
         inputFileId: inputFileId,
         endpoint: BatchEndpoint.chatCompletions,
         completionWindow: CompletionWindow.hours24,
+        outputExpiresAfter: FileExpirationAfter(seconds: 86400),
         metadata: const {'project': 'example', 'type': 'demo'},
       ),
     );
 
     batchId = batch.id;
     print('Created batch: ${batch.id}');
-    print('  Status: ${batch.status}');
+    print('  Status: ${batch.statusValue}');
     print('  Endpoint: ${batch.endpoint}');
     print('  Completion window: ${batch.completionWindow}');
     print('  Input file: ${batch.inputFileId}\n');

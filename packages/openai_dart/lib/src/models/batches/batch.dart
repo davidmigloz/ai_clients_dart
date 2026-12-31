@@ -1,5 +1,10 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
+import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
+import '../files/upload.dart';
+
 /// A batch job for processing many requests asynchronously.
 ///
 /// Batches allow you to send large volumes of requests at a 50% discount
@@ -8,7 +13,7 @@ import 'package:meta/meta.dart';
 /// ## Example
 ///
 /// ```dart
-/// final batch = await client.batches.create(
+/// var batch = await client.batches.create(
 ///   CreateBatchRequest(
 ///     inputFileId: 'file-abc123',
 ///     endpoint: BatchEndpoint.chatCompletions,
@@ -17,7 +22,7 @@ import 'package:meta/meta.dart';
 /// );
 ///
 /// // Poll for completion
-/// while (batch.status != BatchStatus.completed) {
+/// while (batch.isProcessing) {
 ///   await Future.delayed(Duration(minutes: 1));
 ///   batch = await client.batches.retrieve(batch.id);
 /// }
@@ -46,38 +51,135 @@ class Batch {
     this.cancelledAt,
     this.requestCounts,
     this.metadata,
+    this.model,
+    this.usage,
+  }) : additionalProperties = const {};
+
+  const Batch._({
+    required this.id,
+    required this.object,
+    required this.endpoint,
+    required this.inputFileId,
+    required this.completionWindow,
+    required this.status,
+    required this.createdAt,
+    this.errors,
+    this.outputFileId,
+    this.errorFileId,
+    this.inProgressAt,
+    this.expiresAt,
+    this.finalizingAt,
+    this.completedAt,
+    this.failedAt,
+    this.expiredAt,
+    this.cancellingAt,
+    this.cancelledAt,
+    this.requestCounts,
+    this.metadata,
+    this.model,
+    this.usage,
+    required this.additionalProperties,
   });
 
   /// Creates a [Batch] from JSON.
   factory Batch.fromJson(Map<String, dynamic> json) {
-    return Batch(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      endpoint: json['endpoint'] as String,
-      inputFileId: json['input_file_id'] as String,
-      completionWindow: json['completion_window'] as String,
-      status: BatchStatus.fromJson(json['status'] as String),
-      createdAt: json['created_at'] as int,
-      errors: json['errors'] != null
-          ? BatchErrors.fromJson(json['errors'] as Map<String, dynamic>)
+    if (json.containsKey('object') && json['object'] != 'batch') {
+      throw const FormatException('Batch.object: expected batch');
+    }
+    final rawStatus = requireJsonString(json['status'], 'Batch.status');
+    final status = BatchStatus.fromJson(rawStatus);
+    final model = json['model'];
+    final usage = json['usage'];
+    final extra = Map.of(json)
+      ..removeWhere((key, _) => _batchKeys.contains(key));
+    if (status == BatchStatus.unknown) extra['status'] = rawStatus;
+    if (model is! String?) extra['model'] = model;
+    // Some compatible hosts use this key for provider-specific billing.
+    // Once any token field appears, require the entire accounting record.
+    final hasCounts =
+        usage is Map &&
+        usage.keys.any(
+          const {
+            'input_tokens',
+            'input_tokens_details',
+            'output_tokens',
+            'output_tokens_details',
+            'total_tokens',
+          }.contains,
+        );
+    if (usage != null && !hasCounts) extra['usage'] = usage;
+    return Batch._(
+      model: model is String ? model : null,
+      usage: hasCounts
+          ? BatchUsage.fromJson(requireJsonObject(usage, 'Batch.usage'))
           : null,
-      outputFileId: json['output_file_id'] as String?,
-      errorFileId: json['error_file_id'] as String?,
-      inProgressAt: json['in_progress_at'] as int?,
-      expiresAt: json['expires_at'] as int?,
-      finalizingAt: json['finalizing_at'] as int?,
-      completedAt: json['completed_at'] as int?,
-      failedAt: json['failed_at'] as int?,
-      expiredAt: json['expired_at'] as int?,
-      cancellingAt: json['cancelling_at'] as int?,
-      cancelledAt: json['cancelled_at'] as int?,
-      requestCounts: json['request_counts'] != null
-          ? BatchRequestCounts.fromJson(
-              json['request_counts'] as Map<String, dynamic>,
+      additionalProperties: freezeFiniteJsonObject(
+        extra,
+        'Batch.additionalProperties',
+      ),
+      id: requireJsonString(json['id'], 'Batch.id'),
+      object: 'batch',
+      endpoint: requireJsonString(json['endpoint'], 'Batch.endpoint'),
+      inputFileId: requireJsonString(
+        json['input_file_id'],
+        'Batch.input_file_id',
+      ),
+      completionWindow: requireJsonString(
+        json['completion_window'],
+        'Batch.completion_window',
+      ),
+      status: status,
+      createdAt: requireJsonInt(json['created_at'], 'Batch.created_at'),
+      errors: json['errors'] != null
+          ? BatchErrors.fromJson(
+              requireJsonObject(json['errors'], 'Batch.errors'),
             )
           : null,
-      metadata: (json['metadata'] as Map<String, dynamic>?)
-          ?.cast<String, String>(),
+      outputFileId: json['output_file_id'] == null
+          ? null
+          : requireJsonString(json['output_file_id'], 'Batch.output_file_id'),
+      errorFileId: json['error_file_id'] == null
+          ? null
+          : requireJsonString(json['error_file_id'], 'Batch.error_file_id'),
+      inProgressAt: json['in_progress_at'] == null
+          ? null
+          : requireJsonInt(json['in_progress_at'], 'Batch.in_progress_at'),
+      expiresAt: json['expires_at'] == null
+          ? null
+          : requireJsonInt(json['expires_at'], 'Batch.expires_at'),
+      finalizingAt: json['finalizing_at'] == null
+          ? null
+          : requireJsonInt(json['finalizing_at'], 'Batch.finalizing_at'),
+      completedAt: json['completed_at'] == null
+          ? null
+          : requireJsonInt(json['completed_at'], 'Batch.completed_at'),
+      failedAt: json['failed_at'] == null
+          ? null
+          : requireJsonInt(json['failed_at'], 'Batch.failed_at'),
+      expiredAt: json['expired_at'] == null
+          ? null
+          : requireJsonInt(json['expired_at'], 'Batch.expired_at'),
+      cancellingAt: json['cancelling_at'] == null
+          ? null
+          : requireJsonInt(json['cancelling_at'], 'Batch.cancelling_at'),
+      cancelledAt: json['cancelled_at'] == null
+          ? null
+          : requireJsonInt(json['cancelled_at'], 'Batch.cancelled_at'),
+      requestCounts: json['request_counts'] != null
+          ? BatchRequestCounts.fromJson(
+              requireJsonObject(json['request_counts'], 'Batch.request_counts'),
+            )
+          : null,
+      metadata: json['metadata'] == null
+          ? null
+          : Map.unmodifiable(
+              requireJsonObject(json['metadata'], 'Batch.metadata').map(
+                (key, value) => MapEntry(
+                  key,
+                  requireJsonString(value, 'Batch.metadata value'),
+                ),
+              ),
+            ),
     );
   }
 
@@ -141,6 +243,21 @@ class Batch {
   /// Custom metadata for the batch.
   final Map<String, String>? metadata;
 
+  /// Reported processing model, when available.
+  final String? model;
+
+  /// Accounting for batches created after September 7, 2025, when available.
+  /// Objects without token fields are retained in [additionalProperties].
+  /// A partial token breakdown raises [FormatException] during decoding.
+  final BatchUsage? usage;
+
+  /// Immutable provider fields and incompatible model or usage values.
+  final Map<String, dynamic> additionalProperties;
+
+  /// Original status, including values newer than [BatchStatus].
+  String get statusValue =>
+      additionalProperties['status'] as String? ?? status.toJson();
+
   /// Whether the batch is still processing.
   bool get isProcessing =>
       status == BatchStatus.validating ||
@@ -161,12 +278,15 @@ class Batch {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
+    'model': ?model,
+    'usage': ?usage?.toJson(),
     'id': id,
     'object': object,
     'endpoint': endpoint,
     'input_file_id': inputFileId,
     'completion_window': completionWindow,
-    'status': status.toJson(),
+    'status': statusValue,
     'created_at': createdAt,
     if (errors != null) 'errors': errors!.toJson(),
     if (outputFileId != null) 'output_file_id': outputFileId,
@@ -182,6 +302,90 @@ class Batch {
     if (requestCounts != null) 'request_counts': requestCounts!.toJson(),
     if (metadata != null) 'metadata': metadata,
   };
+
+  /// Copies this Batch with selected replacements.
+  Batch copyWith({
+    String? id,
+    String? endpoint,
+    String? inputFileId,
+    String? completionWindow,
+    BatchStatus? status,
+    int? createdAt,
+    Object? errors = unsetCopyWithValue,
+    Object? outputFileId = unsetCopyWithValue,
+    Object? errorFileId = unsetCopyWithValue,
+    Object? inProgressAt = unsetCopyWithValue,
+    Object? expiresAt = unsetCopyWithValue,
+    Object? finalizingAt = unsetCopyWithValue,
+    Object? completedAt = unsetCopyWithValue,
+    Object? failedAt = unsetCopyWithValue,
+    Object? expiredAt = unsetCopyWithValue,
+    Object? cancellingAt = unsetCopyWithValue,
+    Object? cancelledAt = unsetCopyWithValue,
+    Object? requestCounts = unsetCopyWithValue,
+    Object? metadata = unsetCopyWithValue,
+    Object? model = unsetCopyWithValue,
+    Object? usage = unsetCopyWithValue,
+  }) => Batch._(
+    id: id ?? this.id,
+    endpoint: endpoint ?? this.endpoint,
+    inputFileId: inputFileId ?? this.inputFileId,
+    completionWindow: completionWindow ?? this.completionWindow,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+    errors: identical(errors, unsetCopyWithValue)
+        ? this.errors
+        : errors as BatchErrors?,
+    outputFileId: identical(outputFileId, unsetCopyWithValue)
+        ? this.outputFileId
+        : outputFileId as String?,
+    errorFileId: identical(errorFileId, unsetCopyWithValue)
+        ? this.errorFileId
+        : errorFileId as String?,
+    inProgressAt: identical(inProgressAt, unsetCopyWithValue)
+        ? this.inProgressAt
+        : inProgressAt as int?,
+    expiresAt: identical(expiresAt, unsetCopyWithValue)
+        ? this.expiresAt
+        : expiresAt as int?,
+    finalizingAt: identical(finalizingAt, unsetCopyWithValue)
+        ? this.finalizingAt
+        : finalizingAt as int?,
+    completedAt: identical(completedAt, unsetCopyWithValue)
+        ? this.completedAt
+        : completedAt as int?,
+    failedAt: identical(failedAt, unsetCopyWithValue)
+        ? this.failedAt
+        : failedAt as int?,
+    expiredAt: identical(expiredAt, unsetCopyWithValue)
+        ? this.expiredAt
+        : expiredAt as int?,
+    cancellingAt: identical(cancellingAt, unsetCopyWithValue)
+        ? this.cancellingAt
+        : cancellingAt as int?,
+    cancelledAt: identical(cancelledAt, unsetCopyWithValue)
+        ? this.cancelledAt
+        : cancelledAt as int?,
+    requestCounts: identical(requestCounts, unsetCopyWithValue)
+        ? this.requestCounts
+        : requestCounts as BatchRequestCounts?,
+    metadata: identical(metadata, unsetCopyWithValue)
+        ? this.metadata
+        : metadata as Map<String, String>?,
+    model: identical(model, unsetCopyWithValue) ? this.model : model as String?,
+    usage: identical(usage, unsetCopyWithValue)
+        ? this.usage
+        : usage as BatchUsage?,
+    object: object,
+    additionalProperties: Map.unmodifiable(
+      Map.of(additionalProperties)..removeWhere(
+        (key, _) =>
+            (key == 'status' && status != null) ||
+            (key == 'model' && !identical(model, unsetCopyWithValue)) ||
+            (key == 'usage' && !identical(usage, unsetCopyWithValue)),
+      ),
+    ),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -209,13 +413,32 @@ class BatchList {
 
   /// Creates a [BatchList] from JSON.
   factory BatchList.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'list') {
+      throw const FormatException('BatchList.object: expected list');
+    }
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('BatchList.data: expected list');
+    }
+    if (json['has_more'] is! bool) {
+      throw const FormatException('BatchList.has_more: expected bool');
+    }
     return BatchList(
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => Batch.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
+      object: 'list',
+      data: List.unmodifiable(
+        data.indexed.map(
+          (entry) => Batch.fromJson(
+            requireJsonObject(entry.$2, 'BatchList.data[${entry.$1}]'),
+          ),
+        ),
+      ),
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'BatchList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(json, 'last_id', 'BatchList', nullable: true),
       hasMore: json['has_more'] as bool,
     );
   }
@@ -244,15 +467,38 @@ class BatchList {
     'has_more': hasMore,
   };
 
+  /// Copies this BatchList with selected replacements.
+  BatchList copyWith({
+    List<Batch>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    bool? hasMore,
+  }) => BatchList(
+    data: data ?? this.data,
+    firstId: identical(firstId, unsetCopyWithValue)
+        ? this.firstId
+        : firstId as String?,
+    lastId: identical(lastId, unsetCopyWithValue)
+        ? this.lastId
+        : lastId as String?,
+    hasMore: hasMore ?? this.hasMore,
+    object: object,
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BatchList &&
           runtimeType == other.runtimeType &&
-          data.length == other.data.length;
+          object == other.object &&
+          firstId == other.firstId &&
+          lastId == other.lastId &&
+          hasMore == other.hasMore &&
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => data.length.hashCode;
+  int get hashCode =>
+      Object.hash(object, firstId, lastId, hasMore, listHash(data));
 
   @override
   String toString() => 'BatchList(${data.length} batches)';
@@ -267,20 +513,51 @@ class CreateBatchRequest {
     required this.endpoint,
     required this.completionWindow,
     this.metadata,
+    this.outputExpiresAfter,
   });
 
   /// Creates a [CreateBatchRequest] from JSON.
   factory CreateBatchRequest.fromJson(Map<String, dynamic> json) {
     return CreateBatchRequest(
-      inputFileId: json['input_file_id'] as String,
-      endpoint: BatchEndpoint.fromJson(json['endpoint'] as String),
-      completionWindow: CompletionWindow.fromJson(
-        json['completion_window'] as String,
+      outputExpiresAfter: json.containsKey('output_expires_after')
+          ? FileExpirationAfter.fromJson(
+              requireJsonObject(
+                json['output_expires_after'],
+                'CreateBatchRequest.output_expires_after',
+              ),
+            )
+          : null,
+      inputFileId: requireJsonString(
+        json['input_file_id'],
+        'CreateBatchRequest.input_file_id',
       ),
-      metadata: (json['metadata'] as Map<String, dynamic>?)
-          ?.cast<String, String>(),
+      endpoint: BatchEndpoint.fromJson(
+        requireJsonString(json['endpoint'], 'CreateBatchRequest.endpoint'),
+      ),
+      completionWindow: CompletionWindow.fromJson(
+        requireJsonString(
+          json['completion_window'],
+          'CreateBatchRequest.completion_window',
+        ),
+      ),
+      metadata: json['metadata'] == null
+          ? null
+          : Map.unmodifiable(
+              requireJsonObject(
+                json['metadata'],
+                'CreateBatchRequest.metadata',
+              ).map(
+                (key, value) => MapEntry(
+                  key,
+                  requireJsonString(value, 'CreateBatchRequest.metadata value'),
+                ),
+              ),
+            ),
     );
   }
+
+  /// Expiration of generated output and error files from each file's creation.
+  final FileExpirationAfter? outputExpiresAfter;
 
   /// The ID of the input file containing batch requests.
   ///
@@ -300,9 +577,29 @@ class CreateBatchRequest {
   Map<String, dynamic> toJson() => {
     'input_file_id': inputFileId,
     'endpoint': endpoint.toJson(),
+    'output_expires_after': ?outputExpiresAfter?.toJson(),
     'completion_window': completionWindow.toJson(),
     if (metadata != null) 'metadata': metadata,
   };
+
+  /// Copies this CreateBatchRequest with selected replacements.
+  CreateBatchRequest copyWith({
+    Object? outputExpiresAfter = unsetCopyWithValue,
+    String? inputFileId,
+    BatchEndpoint? endpoint,
+    CompletionWindow? completionWindow,
+    Object? metadata = unsetCopyWithValue,
+  }) => CreateBatchRequest(
+    outputExpiresAfter: identical(outputExpiresAfter, unsetCopyWithValue)
+        ? this.outputExpiresAfter
+        : outputExpiresAfter as FileExpirationAfter?,
+    inputFileId: inputFileId ?? this.inputFileId,
+    endpoint: endpoint ?? this.endpoint,
+    completionWindow: completionWindow ?? this.completionWindow,
+    metadata: identical(metadata, unsetCopyWithValue)
+        ? this.metadata
+        : metadata as Map<String, String>?,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -310,10 +607,19 @@ class CreateBatchRequest {
       other is CreateBatchRequest &&
           runtimeType == other.runtimeType &&
           inputFileId == other.inputFileId &&
-          endpoint == other.endpoint;
+          endpoint == other.endpoint &&
+          completionWindow == other.completionWindow &&
+          outputExpiresAfter == other.outputExpiresAfter &&
+          mapsEqual(metadata, other.metadata);
 
   @override
-  int get hashCode => Object.hash(inputFileId, endpoint);
+  int get hashCode => Object.hash(
+    inputFileId,
+    endpoint,
+    completionWindow,
+    outputExpiresAfter,
+    mapHash(metadata),
+  );
 
   @override
   String toString() => 'CreateBatchRequest(inputFileId: $inputFileId)';
@@ -327,11 +633,22 @@ class BatchErrors {
 
   /// Creates a [BatchErrors] from JSON.
   factory BatchErrors.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('object') && json['object'] != 'list') {
+      throw const FormatException('BatchErrors.object: expected list');
+    }
+    final data = json.containsKey('data') ? json['data'] : const <Object?>[];
+    if (data is! List) {
+      throw const FormatException('BatchErrors.data: expected list');
+    }
     return BatchErrors(
-      object: json['object'] as String,
-      data: (json['data'] as List<dynamic>)
-          .map((e) => BatchError.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      object: 'list',
+      data: List.unmodifiable(
+        data.indexed.map(
+          (entry) => BatchError.fromJson(
+            requireJsonObject(entry.$2, 'BatchErrors.data[${entry.$1}]'),
+          ),
+        ),
+      ),
     );
   }
 
@@ -352,10 +669,11 @@ class BatchErrors {
       identical(this, other) ||
       other is BatchErrors &&
           runtimeType == other.runtimeType &&
-          data.length == other.data.length;
+          object == other.object &&
+          listsEqual(data, other.data);
 
   @override
-  int get hashCode => data.length.hashCode;
+  int get hashCode => Object.hash(object, listHash(data));
 
   @override
   String toString() => 'BatchErrors(${data.length} errors)';
@@ -370,10 +688,18 @@ class BatchError {
   /// Creates a [BatchError] from JSON.
   factory BatchError.fromJson(Map<String, dynamic> json) {
     return BatchError(
-      code: json['code'] as String?,
-      message: json['message'] as String?,
-      param: json['param'] as String?,
-      line: json['line'] as int?,
+      code: json['code'] == null
+          ? null
+          : requireJsonString(json['code'], 'BatchError.code'),
+      message: json['message'] == null
+          ? null
+          : requireJsonString(json['message'], 'BatchError.message'),
+      param: json['param'] == null
+          ? null
+          : requireJsonString(json['param'], 'BatchError.param'),
+      line: json['line'] == null
+          ? null
+          : requireJsonInt(json['line'], 'BatchError.line'),
     );
   }
 
@@ -397,16 +723,33 @@ class BatchError {
     if (line != null) 'line': line,
   };
 
+  /// Copies this BatchError with selected replacements.
+  BatchError copyWith({
+    Object? code = unsetCopyWithValue,
+    Object? message = unsetCopyWithValue,
+    Object? param = unsetCopyWithValue,
+    Object? line = unsetCopyWithValue,
+  }) => BatchError(
+    code: identical(code, unsetCopyWithValue) ? this.code : code as String?,
+    message: identical(message, unsetCopyWithValue)
+        ? this.message
+        : message as String?,
+    param: identical(param, unsetCopyWithValue) ? this.param : param as String?,
+    line: identical(line, unsetCopyWithValue) ? this.line : line as int?,
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BatchError &&
           runtimeType == other.runtimeType &&
           code == other.code &&
+          message == other.message &&
+          param == other.param &&
           line == other.line;
 
   @override
-  int get hashCode => Object.hash(code, line);
+  int get hashCode => Object.hash(code, message, param, line);
 
   @override
   String toString() => 'BatchError(code: $code, line: $line)';
@@ -425,9 +768,12 @@ class BatchRequestCounts {
   /// Creates a [BatchRequestCounts] from JSON.
   factory BatchRequestCounts.fromJson(Map<String, dynamic> json) {
     return BatchRequestCounts(
-      total: json['total'] as int,
-      completed: json['completed'] as int,
-      failed: json['failed'] as int,
+      total: requireJsonInt(json['total'], 'BatchRequestCounts.total'),
+      completed: requireJsonInt(
+        json['completed'],
+        'BatchRequestCounts.completed',
+      ),
+      failed: requireJsonInt(json['failed'], 'BatchRequestCounts.failed'),
     );
   }
 
@@ -453,6 +799,14 @@ class BatchRequestCounts {
     'completed': completed,
     'failed': failed,
   };
+
+  /// Copies this BatchRequestCounts with selected replacements.
+  BatchRequestCounts copyWith({int? total, int? completed, int? failed}) =>
+      BatchRequestCounts(
+        total: total ?? this.total,
+        completed: completed ?? this.completed,
+        failed: failed ?? this.failed,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -495,16 +849,16 @@ enum BatchStatus {
   cancelling._('cancelling'),
 
   /// The batch was cancelled.
-  cancelled._('cancelled');
+  cancelled._('cancelled'),
+
+  /// Unrecognized status. [Batch.statusValue] retains the received value.
+  unknown._('unknown');
 
   const BatchStatus._(this._value);
 
   /// Creates from JSON string.
   factory BatchStatus.fromJson(String json) {
-    return values.firstWhere(
-      (e) => e._value == json,
-      orElse: () => throw FormatException('Unknown status: $json'),
-    );
+    return values.firstWhere((e) => e._value == json, orElse: () => unknown);
   }
 
   final String _value;
@@ -580,4 +934,134 @@ enum CompletionWindow {
 
   @override
   String toString() => _value;
+}
+
+const _batchKeys = {
+  'cancelled_at',
+  'cancelling_at',
+  'completed_at',
+  'completion_window',
+  'created_at',
+  'endpoint',
+  'error_file_id',
+  'errors',
+  'expired_at',
+  'expires_at',
+  'failed_at',
+  'finalizing_at',
+  'id',
+  'in_progress_at',
+  'input_file_id',
+  'metadata',
+  'model',
+  'object',
+  'output_file_id',
+  'request_counts',
+  'status',
+  'usage',
+};
+
+/// Token accounting for a batch. All five counts are reported independently.
+@immutable
+final class BatchUsage {
+  /// Creates token accounting from the reported totals and breakdowns.
+  const BatchUsage({
+    required this.inputTokens,
+    required this.cachedTokens,
+    required this.outputTokens,
+    required this.reasoningTokens,
+    required this.totalTokens,
+  });
+
+  /// Decodes a complete usage record without inferring missing counts.
+  factory BatchUsage.fromJson(Map<String, dynamic> json) {
+    final input = requireJsonObject(
+      json['input_tokens_details'],
+      'BatchUsage.input_tokens_details',
+    );
+    final output = requireJsonObject(
+      json['output_tokens_details'],
+      'BatchUsage.output_tokens_details',
+    );
+    return BatchUsage(
+      inputTokens: requireJsonInt(
+        json['input_tokens'],
+        'BatchUsage.input_tokens',
+      ),
+      cachedTokens: requireJsonInt(
+        input['cached_tokens'],
+        'BatchUsage.input_tokens_details.cached_tokens',
+      ),
+      outputTokens: requireJsonInt(
+        json['output_tokens'],
+        'BatchUsage.output_tokens',
+      ),
+      reasoningTokens: requireJsonInt(
+        output['reasoning_tokens'],
+        'BatchUsage.output_tokens_details.reasoning_tokens',
+      ),
+      totalTokens: requireJsonInt(
+        json['total_tokens'],
+        'BatchUsage.total_tokens',
+      ),
+    );
+  }
+
+  /// Input tokens across requests.
+  final int inputTokens;
+
+  /// Cached input tokens.
+  final int cachedTokens;
+
+  /// Output tokens across requests.
+  final int outputTokens;
+
+  /// Reasoning tokens in the output.
+  final int reasoningTokens;
+
+  /// Total tokens reported by the service.
+  final int totalTokens;
+
+  /// Restores the nested detail objects.
+  Map<String, dynamic> toJson() => {
+    'input_tokens': inputTokens,
+    'input_tokens_details': {'cached_tokens': cachedTokens},
+    'output_tokens': outputTokens,
+    'output_tokens_details': {'reasoning_tokens': reasoningTokens},
+    'total_tokens': totalTokens,
+  };
+
+  /// Replaces selected counts.
+  BatchUsage copyWith({
+    int? inputTokens,
+    int? cachedTokens,
+    int? outputTokens,
+    int? reasoningTokens,
+    int? totalTokens,
+  }) => BatchUsage(
+    inputTokens: inputTokens ?? this.inputTokens,
+    cachedTokens: cachedTokens ?? this.cachedTokens,
+    outputTokens: outputTokens ?? this.outputTokens,
+    reasoningTokens: reasoningTokens ?? this.reasoningTokens,
+    totalTokens: totalTokens ?? this.totalTokens,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is BatchUsage &&
+      inputTokens == other.inputTokens &&
+      cachedTokens == other.cachedTokens &&
+      outputTokens == other.outputTokens &&
+      reasoningTokens == other.reasoningTokens &&
+      totalTokens == other.totalTokens;
+  @override
+  int get hashCode => Object.hash(
+    inputTokens,
+    cachedTokens,
+    outputTokens,
+    reasoningTokens,
+    totalTokens,
+  );
+  @override
+  String toString() => 'BatchUsage(totalTokens: $totalTokens)';
 }

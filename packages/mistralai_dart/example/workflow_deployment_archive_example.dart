@@ -60,9 +60,7 @@ Future<void> main(List<String> args) async {
         name: args[1],
         spec: DeploymentWorkerSpecInput(
           archiveId: slot.archiveId,
-          backendSpec: const DeploymentMistralCloudBackendSpec(
-            dockerfilePath: 'Dockerfile',
-          ),
+          dockerfilePath: 'Dockerfile',
         ),
       ),
     );

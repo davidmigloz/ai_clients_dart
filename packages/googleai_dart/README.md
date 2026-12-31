@@ -108,6 +108,13 @@ Future<void> main() async {
 
 Use `GoogleAIClient.fromEnvironment()` for the default `GOOGLE_GENAI_API_KEY` workflow. Switch to `GoogleAIConfig.googleAI(...)` or `GoogleAIConfig.vertexAI(...)` when you need alternate auth placement, custom headers, or Vertex-specific project routing.
 
+`GoogleAIConfig.timeout` applies to each HTTP attempt, including the buffered
+response body. A timeout raises `TimeoutException` and signals cancellation
+to HTTP clients that support `http.Abortable`. Streaming requests time out during
+startup or when no bytes arrive for the configured interval. Each non-empty
+chunk resets the idle timer. Pausing the subscription suspends that timer.
+Automatic continuation retains one overall deadline across all hops.
+
 `apiVersion` selects the client-wide API version. Pass
 `interactionsApiVersion: ApiVersion.v1` to opt into stable Interactions on
 the Gemini Developer API while using the existing client-wide configuration
@@ -234,9 +241,22 @@ Google schedules this policy to take effect on January 12, 2027.
 Omit it to use project defaults. Use `MediaProcessing.auto` on video parts
 for automatic processing. On supported image models, `ImageConfig` accepts
 `ImageTask.upscale`, `ImageTask.svgLayering` and `ImageBackground.transparent`.
-Pair a transparent background with PNG or omit the MIME type. Set
+For a transparent background, omit the MIME type or request PNG.
+On supported Developer `v1beta` models, use this GenerateContent configuration.
+Stable `v1` discovery lists only JPEG as an explicit image format.
+
+```dart
+const config = GenerationConfig(
+  imageConfig: ImageConfig(background: ImageBackground.transparent),
+  responseFormat: ResponseFormatConfig(
+    image: ImageResponseFormat(mimeType: ImageResponseFormatMimeType.imagePng),
+  ),
+);
+```
+
+For masked editing, set
 `ImageMetadata(referenceType: ImageReferenceType.mask)` on the mask part
-and `ImageReferenceType.baseImage` on the source image for masked editing.
+and `ImageReferenceType.baseImage` on the source image.
 
 [Image generation example](example/image_generation_example.dart) ·
 [GenerateContent example](example/generate_content.dart)
@@ -1221,13 +1241,19 @@ and proactive audio controls with supported Gemini 2.5 Flash Live models.
 Vertex AI Gemini 3.8 Live enables both behaviors by default. Omit
 `enableAffectiveDialog` and `proactivity` for that model. Use
 `ThinkingConfig.thinkingLevel` only with models supporting Live thinking. Select a supported Live Translate
-model when setting `LiveGenerationConfig.translationConfig`.
+model when setting `LiveGenerationConfig.translationConfig`. Unary and
+streaming GenerateContent and Batch do not support speech translation.
 [Google Cloud model guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-live) ·
 [Developer Live thinking](https://aistudio.google.com/docs/live-api/thinking)
 
-For a supported Vertex AI session, `sendContextUpdate()` replaces the system
-instruction or tools during the session. Pass an empty tool list to clear the
-tools. On models that accept client content, `sendContent(turnComplete: true)`
+On supported Developer v1beta and Vertex AI sessions, use
+`sendContextUpdate()` to replace the system instruction or tools. Omit
+`tools` to keep them or pass an empty list to clear them. Updates may
+invalidate the cached prompt prefix. With `gemini-live-1` at low, medium
+or high thinking, declare a custom function during setup before adding
+or replacing custom tools mid-session. See the [Developer session guide](https://aistudio.google.com/docs/live-api/session-management#context-updates).
+
+On models that accept client content, `sendContent(turnComplete: true)`
 can finish a turn with the conversation already sent. Use client content to
 seed configured initial history on Vertex AI Gemini 3.8 Live, then send
 new text with `sendText()`. On the Gemini Developer API, pass

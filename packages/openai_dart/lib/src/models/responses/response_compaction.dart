@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../common/copy_with_sentinel.dart';
 import '../common/json_helpers.dart';
 import 'config/image_options.dart';
 import 'items/output_item.dart';
@@ -52,32 +53,27 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
   factory ResponseCompaction.fromJson(Map<String, dynamic> source) {
     final json = snapshotResponsesJson(source, 'ResponseCompaction');
     return ResponseCompaction(
-      id: json['id'] as String,
-      object: json['object'] as String,
-      output: List<OutputItem>.unmodifiable(
-        (json['output'] as List<dynamic>).map(
-          (e) => OutputItem.fromJson(e as Map<String, dynamic>),
-        ),
+      id: requireJsonString(json['id'], 'ResponseCompaction.id'),
+      object: responseObject(json, 'response.compaction', 'ResponseCompaction'),
+      output: responseRows(
+        json['output'],
+        'ResponseCompaction.output',
+        OutputItem.fromJson,
       ),
-      createdAt: json['created_at'] as int,
-      usage: ResponseUsage.fromJson(json['usage'] as Map<String, dynamic>),
-      image: json['image'] == null
-          ? null
-          : ResolvedImageOptions.fromJson(
-              requireJsonObject(json['image'], 'ResponseCompaction.image'),
-            ),
-      safetyIdentifier: optionalJsonString(
-        json,
-        'safety_identifier',
-        'ResponseCompaction',
-        nullable: true,
+      createdAt: requireJsonInt(
+        json['created_at'],
+        'ResponseCompaction.created_at',
       ),
-      serviceTier: optionalJsonString(
-        json,
-        'service_tier',
-        'ResponseCompaction',
-        nullable: true,
+      usage: ResponseUsage.fromJson(
+        requireJsonObject(json['usage'], 'ResponseCompaction.usage'),
       ),
+      image: ResolvedImageOptions.tryParse(json['image']),
+      safetyIdentifier: json['safety_identifier'] is String
+          ? json['safety_identifier'] as String
+          : null,
+      serviceTier: json['service_tier'] is String
+          ? json['service_tier'] as String
+          : null,
       wire: ResponsesWireSnapshot(json),
     );
   }
@@ -109,4 +105,39 @@ class ResponseCompaction extends ResponsesWireData with ResponsesWireValue {
   @override
   String toString() =>
       'ResponseCompaction(id: $id, output: ${output.length} items)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ResponseCompaction copyWith({
+    String? id,
+    List<OutputItem>? output,
+    int? createdAt,
+    ResponseUsage? usage,
+    Object? image = unsetCopyWithValue,
+    Object? safetyIdentifier = unsetCopyWithValue,
+    Object? serviceTier = unsetCopyWithValue,
+  }) => ResponseCompaction(
+    id: id ?? this.id,
+    object: object,
+    output: List.unmodifiable(output ?? this.output),
+    createdAt: createdAt ?? this.createdAt,
+    usage: usage ?? this.usage,
+    image: identical(image, unsetCopyWithValue)
+        ? this.image
+        : image as ResolvedImageOptions?,
+    safetyIdentifier: identical(safetyIdentifier, unsetCopyWithValue)
+        ? this.safetyIdentifier
+        : safetyIdentifier as String?,
+    serviceTier: identical(serviceTier, unsetCopyWithValue)
+        ? this.serviceTier
+        : serviceTier as String?,
+    wire: editResponsesWire(this, {
+      if (id != null) 'id',
+      if (output != null) 'output',
+      if (createdAt != null) 'created_at',
+      if (usage != null) 'usage',
+      if (!identical(image, unsetCopyWithValue)) 'image',
+      if (!identical(safetyIdentifier, unsetCopyWithValue)) 'safety_identifier',
+      if (!identical(serviceTier, unsetCopyWithValue)) 'service_tier',
+    }),
+  );
 }

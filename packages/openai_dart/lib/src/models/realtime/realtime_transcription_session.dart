@@ -188,7 +188,7 @@ class RealtimeTranscriptionSessionCreateResponse {
     required this.id,
     required this.object,
     required this.type,
-    required this.expiresAt,
+    this.expiresAt,
     this.audio,
     this.include,
   });
@@ -197,20 +197,23 @@ class RealtimeTranscriptionSessionCreateResponse {
   factory RealtimeTranscriptionSessionCreateResponse.fromJson(
     Map<String, dynamic> json,
   ) {
-    if (json['id'] == null ||
-        json['object'] == null ||
-        json['type'] == null ||
-        json['expires_at'] == null) {
+    if (json['id'] == null || json['object'] == null || json['type'] == null) {
       throw const FormatException(
         'RealtimeTranscriptionSessionCreateResponse.fromJson missing one or more '
-        'required fields (id, object, type, expires_at)',
+        'required fields (id, object, type)',
       );
     }
     return RealtimeTranscriptionSessionCreateResponse(
       id: json['id'] as String,
       object: json['object'] as String,
       type: json['type'] as String,
-      expiresAt: json['expires_at'] as int,
+      expiresAt: switch (json['expires_at']) {
+        null => null,
+        final int value => value,
+        _ => throw const FormatException(
+          'Expected an integer session expires_at',
+        ),
+      },
       audio: json['audio'] != null
           ? RealtimeTranscriptionSessionAudio.fromJson(
               json['audio'] as Map<String, dynamic>,
@@ -230,7 +233,7 @@ class RealtimeTranscriptionSessionCreateResponse {
   final String type;
 
   /// Expiration timestamp (Unix epoch seconds).
-  final int expiresAt;
+  final int? expiresAt;
 
   /// Audio configuration.
   final RealtimeTranscriptionSessionAudio? audio;
@@ -243,7 +246,7 @@ class RealtimeTranscriptionSessionCreateResponse {
     'id': id,
     'object': object,
     'type': type,
-    'expires_at': expiresAt,
+    if (expiresAt != null) 'expires_at': expiresAt,
     if (audio != null) 'audio': audio!.toJson(),
     if (include != null) 'include': include,
   };
@@ -255,14 +258,16 @@ class RealtimeTranscriptionSessionCreateResponse {
     String? id,
     String? object,
     String? type,
-    int? expiresAt,
+    Object? expiresAt = unsetCopyWithValue,
     Object? audio = unsetCopyWithValue,
     Object? include = unsetCopyWithValue,
   }) => RealtimeTranscriptionSessionCreateResponse(
     id: id ?? this.id,
     object: object ?? this.object,
     type: type ?? this.type,
-    expiresAt: expiresAt ?? this.expiresAt,
+    expiresAt: identical(expiresAt, unsetCopyWithValue)
+        ? this.expiresAt
+        : expiresAt as int?,
     audio: identical(audio, unsetCopyWithValue)
         ? this.audio
         : audio as RealtimeTranscriptionSessionAudio?,

@@ -75,6 +75,166 @@ OpenAIClient _client(Object Function(http.Request) reply) {
 
 void main() {
   test(
+    'poll deadlines skip reads and validate options before writes',
+    () async {
+      var count = 0;
+      final client = _client((_) {
+        count++;
+        return {..._file, 'status': 'in_progress'};
+      });
+      final files = client.vectorStores.files;
+      await expectLater(
+        files.poll('s', 'f', maxWait: Duration.zero),
+        throwsA(isA<TimeoutException>()),
+      );
+      await expectLater(
+        files.createAndPoll(
+          's',
+          const CreateVectorStoreFileRequest(fileId: 'f'),
+          maxWait: const Duration(seconds: -1),
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        client.vectorStores.fileBatches.uploadAndPoll(
+          's',
+          files: const [],
+          maxConcurrency: 0,
+        ),
+        throwsArgumentError,
+      );
+      expect(count, 0);
+      await expectLater(
+        files.poll('s', 'f', maxWait: const Duration(milliseconds: 50)),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(count, lessThanOrEqualTo(2));
+    },
+  );
+
+  test(
+    'upload helpers keep batch order, bound concurrency and poll returned IDs',
+    () async {
+      var running = 0;
+      var peak = 0;
+      var uploads = 0;
+      final paths = <String>[];
+      final client = OpenAIClient(
+        config: const OpenAIConfig(
+          authProvider: ApiKeyProvider('key'),
+          baseUrl: 'https://example.invalid/v1',
+        ),
+        httpClient: MockClient((request) async {
+          paths.add(request.url.path);
+          http.Response reply(Object value) =>
+              http.Response(jsonEncode(value), 200);
+          if (request.url.path == '/v1/files') {
+            expect(request.body, contains('assistants'));
+            final id = uploads++;
+            running++;
+            if (peak < running) peak = running;
+            await Future<void>.delayed(
+              Duration(milliseconds: id == 1 ? 20 : 1),
+            );
+            running--;
+            return reply({
+              'id': 'f$id',
+              'object': 'file',
+              'filename': 'f.txt',
+              'purpose': 'assistants',
+              'bytes': 1,
+              'created_at': 1,
+              'status': 'processed',
+            });
+          }
+          expect(request.headers['openai-beta'], 'assistants=v2');
+          if (request.method == 'POST') {
+            final body = jsonDecode(request.body) as Map;
+            if (request.url.path.endsWith('/file_batches')) {
+              expect(body['file_ids'], ['existing', 'f1', 'f2', 'f3']);
+              return reply(_batch);
+            }
+            expect(body['file_id'], 'f0');
+            return reply(_file);
+          }
+          if (request.url.path.endsWith('/file_batches/b')) {
+            return reply(_batch);
+          }
+          expect(request.url.path, '/v1/vector_stores/s/files/f');
+          return reply(_file);
+        }),
+      );
+      addTearDown(client.close);
+      final files = client.vectorStores.files;
+      expect(
+        (await files.uploadAndPoll(
+          's',
+          filename: 'f.txt',
+          bytes: const [1],
+        )).id,
+        'f',
+      );
+      final batch = await client.vectorStores.fileBatches.uploadAndPoll(
+        's',
+        files: List.filled(3, (filename: 'f.txt', bytes: [1])),
+        fileIds: const ['existing'],
+        maxConcurrency: 2,
+      );
+      expect(batch.id, 'b');
+      expect(peak, 2);
+      expect(paths.last, '/v1/vector_stores/s/file_batches/b');
+      expect(paths, hasLength(8));
+    },
+  );
+
+  test(
+    'failed upload leaves remaining files unscheduled and avoids attaching',
+    () async {
+      var writes = 0;
+      final client = OpenAIClient(
+        config: const OpenAIConfig(
+          authProvider: ApiKeyProvider('key'),
+          baseUrl: 'https://example.invalid/v1',
+        ),
+        httpClient: MockClient((request) async {
+          writes++;
+          expect(request.url.path, '/v1/files');
+          return http.Response(
+            '{"error":{"message":"secret_filename.pdf"}}',
+            400,
+          );
+        }),
+      );
+      addTearDown(client.close);
+      final redacted = throwsA(
+        isA<OpenAIException>().having(
+          (e) => e.toString(),
+          'diagnostics',
+          isNot(contains('secret_filename.pdf')),
+        ),
+      );
+      await expectLater(
+        client.vectorStores.fileBatches.uploadAndPoll(
+          's',
+          files: List.filled(3, (filename: 'f.txt', bytes: [1])),
+          maxConcurrency: 1,
+        ),
+        redacted,
+      );
+      expect(writes, 1);
+      await expectLater(
+        client.vectorStores.files.upload(
+          's',
+          filename: 'secret_filename.pdf',
+          bytes: const [1],
+        ),
+        redacted,
+      );
+      expect(writes, 2);
+    },
+  );
+
+  test(
     'Legacy SDK batch payload and HTTP request ID remain available',
     () async {
       final payload = Map<String, dynamic>.of(_batch)

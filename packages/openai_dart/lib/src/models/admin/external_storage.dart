@@ -1457,6 +1457,17 @@ final class CustomEndpointStorageProviderParams
     'endpoint_url': endpointUrl,
     'geography': ?geography,
   };
+
+  /// Copies this value, retaining fields that are omitted.
+  CustomEndpointStorageProviderParams copyWith({
+    String? endpointUrl,
+    Object? geography = unsetCopyWithValue,
+  }) => CustomEndpointStorageProviderParams(
+    endpointUrl: endpointUrl ?? this.endpointUrl,
+    geography: identical(geography, unsetCopyWithValue)
+        ? this.geography
+        : geography as String?,
+  );
 }
 
 /// Publicly returned endpoint details and the signing-secret hint.

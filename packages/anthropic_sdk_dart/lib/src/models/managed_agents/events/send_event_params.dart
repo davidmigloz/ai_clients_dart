@@ -76,7 +76,7 @@ sealed class EventParams {
       ),
       'user.tool_result' => UserToolResultEventParams.fromJson(json),
       'user.define_outcome' => UserDefineOutcomeEventParams.fromJson(json),
-      _ => UnknownEventParams(rawJson: json),
+      _ => UnknownEventParams(rawJson: copyJsonObject(json)),
     };
   }
 
@@ -99,9 +99,7 @@ class UserMessageEventParams extends EventParams {
   /// Creates a [UserMessageEventParams] from JSON.
   factory UserMessageEventParams.fromJson(Map<String, dynamic> json) {
     return UserMessageEventParams(
-      content: (json['content'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List).map(copyJsonObject).toList(),
     );
   }
 
@@ -124,7 +122,8 @@ class UserMessageEventParams extends EventParams {
   int get hashCode => listOfMapsHashCode(content);
 
   @override
-  String toString() => 'UserMessageEventParams(content: $content)';
+  String toString() =>
+      'UserMessageEventParams(content: ${content.length} items)';
 }
 
 /// Parameters for appending a mid-conversation system message.
@@ -149,9 +148,7 @@ class SystemMessageEventParams extends EventParams {
   /// Creates a [SystemMessageEventParams] from JSON.
   factory SystemMessageEventParams.fromJson(Map<String, dynamic> json) {
     return SystemMessageEventParams(
-      content: (json['content'] as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List).map(copyJsonObject).toList(),
     );
   }
 
@@ -174,7 +171,8 @@ class SystemMessageEventParams extends EventParams {
   int get hashCode => listOfMapsHashCode(content);
 
   @override
-  String toString() => 'SystemMessageEventParams(content: $content)';
+  String toString() =>
+      'SystemMessageEventParams(content: ${content.length} items)';
 }
 
 /// Parameters for sending an interrupt.
@@ -341,9 +339,7 @@ class UserCustomToolResultEventParams extends EventParams {
   factory UserCustomToolResultEventParams.fromJson(Map<String, dynamic> json) {
     return UserCustomToolResultEventParams(
       customToolUseId: json['custom_tool_use_id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List?)?.map(copyJsonObject).toList(),
       isError: json['is_error'] as bool?,
     );
   }
@@ -387,7 +383,7 @@ class UserCustomToolResultEventParams extends EventParams {
   @override
   String toString() =>
       'UserCustomToolResultEventParams(customToolUseId: $customToolUseId, '
-      'content: $content, isError: $isError)';
+      'content: ${content?.length} items, isError: $isError)';
 }
 
 /// Parameters for providing a generic tool execution result.
@@ -416,9 +412,7 @@ class UserToolResultEventParams extends EventParams {
   factory UserToolResultEventParams.fromJson(Map<String, dynamic> json) {
     return UserToolResultEventParams(
       toolUseId: json['tool_use_id'] as String,
-      content: (json['content'] as List?)
-          ?.map((e) => e as Map<String, dynamic>)
-          .toList(),
+      content: (json['content'] as List?)?.map(copyJsonObject).toList(),
       isError: json['is_error'] as bool?,
     );
   }
@@ -462,7 +456,7 @@ class UserToolResultEventParams extends EventParams {
   @override
   String toString() =>
       'UserToolResultEventParams(toolUseId: $toolUseId, '
-      'content: $content, isError: $isError)';
+      'content: ${content?.length} items, isError: $isError)';
 }
 
 /// Parameters for defining an outcome the agent should work toward. The agent
@@ -561,5 +555,5 @@ class UnknownEventParams extends EventParams {
   int get hashCode => mapDeepHashCode(rawJson);
 
   @override
-  String toString() => 'UnknownEventParams(rawJson: $rawJson)';
+  String toString() => 'UnknownEventParams(rawJson: ${rawJson.length} fields)';
 }

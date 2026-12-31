@@ -321,7 +321,9 @@ void main() {
               if (operation == 'conversation-create') {
                 expect(request.method, 'POST');
                 expect(request.url.path, '/v1/conversations');
-                expect(jsonDecode(request.body), {'items': calls});
+                expect(jsonDecode(request.body), {
+                  'items': _calls(beta: beta, replay: true),
+                });
                 return _jsonResponse({
                   'id': 'conv_web',
                   'object': 'conversation',
@@ -337,7 +339,9 @@ void main() {
                     : '/v1/conversations/conv_web/items',
               );
               if (operation == 'create') {
-                expect(jsonDecode(request.body), {'items': calls});
+                expect(jsonDecode(request.body), {
+                  'items': _calls(beta: beta, replay: true),
+                });
               }
               if (operation == 'list') {
                 expect(request.url.queryParameters, {
@@ -411,7 +415,7 @@ void main() {
               expect(request.url.path, '/v1/responses');
               expect(jsonDecode(request.body), {
                 'model': 'fixture-model',
-                'input': input,
+                'input': [..._calls(beta: beta, replay: true), input.last],
                 if (stream) 'stream': true,
               });
               final response = _responseJson(output: calls);
@@ -836,7 +840,7 @@ Map<String, (Map<String, dynamic>, Map<String, dynamic>)> _toolCases() {
   return cases;
 }
 
-List<Map<String, dynamic>> _calls({required bool beta}) {
+List<Map<String, dynamic>> _calls({required bool beta, bool replay = false}) {
   const image = <String, dynamic>{
     'type': 'image_result',
     'image_url': 'https://images.example/photo.png',
@@ -922,6 +926,7 @@ List<Map<String, dynamic>> _calls({required bool beta}) {
       'results': [
         {
           'type': 'image_result',
+          if (replay) ...{'thumbnail_url': null, 'caption': null},
           'image_url': 'https://images.example/photo.png',
           'source_website_url': 'https://source.example/article',
         },

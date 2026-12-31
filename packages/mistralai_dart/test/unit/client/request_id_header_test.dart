@@ -17,6 +17,7 @@ void main() {
       bool sendRequestIdHeader = false,
       Map<String, String> defaultHeaders = const {},
       int responseStatus = 200,
+      String streamBody = 'data: [DONE]\n\n',
       http.ClientException? transportError,
     }) {
       final mockClient = MockClient.streaming((request, _) async {
@@ -29,7 +30,7 @@ void main() {
             utf8.encode(
               responseStatus >= 400
                   ? '{"message":"service unavailable"}'
-                  : 'data: [DONE]\n\n',
+                  : streamBody,
             ),
           ),
           responseStatus,
@@ -89,6 +90,28 @@ void main() {
 
     for (final MapEntry(key: name, value: stream) in streams.entries) {
       group(name, () {
+        test('inline stream errors are private in logs', () async {
+          final records = captureStreamingLogs();
+          final client = createClient(
+            streamBody: 'event: error\ndata: private text\n\n',
+          );
+          await expectLater(
+            stream(client),
+            throwsA(
+              isA<StreamException>().having(
+                (e) => e.message,
+                'message',
+                'private text',
+              ),
+            ),
+          );
+          expect(records.where((r) => r.level >= Level.WARNING), hasLength(1));
+          for (final record in records) {
+            expect(record.message, isNot(contains('private text')));
+            expect(record.error, isNull);
+          }
+        });
+
         test('does not send X-Request-ID by default', () async {
           await stream(createClient());
 
@@ -168,7 +191,9 @@ void main() {
                 errorLog.message,
                 startsWith('STREAM ERROR [$requestId] '),
               );
-              expect(errorLog.error, errorMatcher);
+              expect(errorLog.error, isNull);
+              expect(errorLog.message, isNot(contains('service unavailable')));
+              expect(errorLog.message, isNot(contains('connection failed')));
             });
           }
         }

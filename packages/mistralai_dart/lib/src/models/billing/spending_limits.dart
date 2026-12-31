@@ -17,18 +17,14 @@ class BillingBudgetWindow {
     this.included,
   });
 
-  /// What the budget pays at most in the window, in the budget currency.
+  /// Window allowance. Deprecated on billing responses in favor of
+  /// [included] and [usagePercentage]. Still current on Admin seat windows.
   final double? amount;
 
-  /// Whose usage the window counts: `customer` (the organization), `seat` (one
-  /// seat, on a plan with seats: the seat the user asking holds, or the seat
-  /// listed) or `user` (the user asking, alone).
+  /// Scope of usage, such as customer, member or user.
   final String countsFor;
 
-  /// The window: `month` for the budget's billing period (a member's seat month
-  /// included, there), `seat_month` for a seat's own month in the list of the
-  /// organization's seats, or a window inside the month, such as `week` or
-  /// `5h`. A name this list doesn't show today may come later.
+  /// Period such as month, member_month, week or 5h. Other values may appear.
   final String name;
 
   /// When the window resets. Null for a user's window that starts with their
@@ -38,7 +34,8 @@ class BillingBudgetWindow {
   /// Percentage of the window's amount used (0-100).
   final double usagePercentage;
 
-  /// What the budget has paid in the window, in the budget currency.
+  /// Amount paid. Deprecated on billing responses in favor of
+  /// [usagePercentage]. Still current on Admin seat windows.
   final double? used;
 
   /// Whether this window is included in the budget.
@@ -75,7 +72,7 @@ class BillingBudgetWindow {
       resetsAt: json['resets_at'] == null ? null : json['resets_at'] as String,
       usagePercentage: (json['usage_percentage'] as num).toDouble(),
       used: json['used'] == null ? null : (json['used'] as num).toDouble(),
-      included: json['included'] == null ? null : json['included'] as bool,
+      included: json.containsKey('included') ? json['included'] as bool : null,
     );
   }
 

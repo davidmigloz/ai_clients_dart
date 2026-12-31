@@ -77,6 +77,7 @@ use the examples at the matching release tag.
 
 ### Tools and multimodal
 
+- Typed decoding of all six client-side memory tool commands
 - Async custom tools with running results, wait calls and late output
 - Custom tool calling with strict schemas, tool choice controls and inline changes (beta)
 - Mid-conversation tool changes: add or remove tools between turns with `tool_addition`/`tool_removal` blocks while preserving the prompt cache (beta)
@@ -337,6 +338,7 @@ Future<void> main() async {
     );
 
     await for (final event in stream) {
+      if (event is ErrorEvent) throw MessageStreamFailure(event);
       if (event is ContentBlockDeltaEvent && event.delta is TextDelta) {
         stdout.write((event.delta as TextDelta).text);
       }
@@ -350,7 +352,10 @@ Future<void> main() async {
 The stream emits a terminal `ErrorEvent` for an in-band API error. Its
 `requestId` and `errorCode` help diagnose the failure. The `finalMessage()`,
 `collectText()`, and delta helpers raise `MessageStreamFailure` carrying the
-same event. Future event types arrive as
+same event. Plain-text errors retain whitespace and blank lines. Messages
+skips empty non-error data and plain-text pings. Malformed nonempty delta JSON
+raises a `FormatException`, even if a stop event follows.
+Future event types arrive as
 `UnknownMessageStreamEvent` and retain their JSON payload.
 
 In the resumption beta, `Message.incompleteContent` holds unfinished output.
@@ -376,6 +381,29 @@ progress before displaying text. Failures propagate to the caller.
 Use `parseResuming` for structured output or `sendResuming` on a thread
 created with resumption enabled. Manual thread parameters, explicit opt-outs,
 batches and token counting bypass automatic continuation.
+
+For a [server-side fallback](example/fallback_example.dart) with
+`server-side-fallback-2026-07-01`, omitted settings inherit where supported.
+Use `FallbackConfigV2(clearSpeed: true, model: 'claude-opus-5')` for standard
+speed, or `outputConfig: OutputConfig(clearFormat: true)` to reset only the
+format. A non-null override takes precedence over its clear flag.
+For [cache diagnostics](example/diagnostics_example.dart), send
+`DiagnosticsParam.firstTurn()` on the first request and
+`DiagnosticsParam(previousMessageId: first.id)` on the next.
+
+For a manual [fallback credit retry](https://platform.claude.com/docs/en/build-with-claude/fallback-credit/redemption),
+send `fallback-credit-2026-07-01` on both calls. Supply the credit within
+five minutes on a full request with no fallback chain or enabled resumption.
+A token from a thread is single-use. A thread handle uses credit only for
+the first logical send or stream, even on failure. A buffered send can
+retry the same body after HTTP 429. Set `RetryPolicy(maxRetries: 0)` to
+prevent automatic retries. A later send can cost the normal price.
+The automatic helpers skip enabling
+resumption on the redemption request. In a threaded tool run, later
+turns can opt in only if the thread started with the resumption beta.
+Check `message.usage.fallbackCredit?.status`
+on the buffered response or after `finalMessage()`. A best-effort retry can
+succeed at the normal price. See the fallback example below.
 
 On supported models, stream with
 `ThinkingDisplayMode.titles` to receive short status lines instead of summaries.
@@ -490,6 +518,10 @@ final response = await client.messages.create(
   ),
 );
 ```
+
+For `MemoryTool()`, decode a completed call with `MemoryCommand.fromJson(call.input)`.
+Your application supplies storage and enforces access. Treat paths as untrusted
+and reject unknown commands. See the [offline memory example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/memory_command_example.dart).
 
 → [Full example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart)
 
@@ -838,6 +870,15 @@ With `Resumption.enabled()`, check `thread.nextToken != null` and call
 the new output. The handle joins complete blocks in local history and keeps
 the token for an expired thread replay. New input starts a fresh turn.
 After a stream ends early, call `send()` with no new messages to retry that turn.
+
+If later inputs can include MCP image results, pass
+`betas: const ['mcp-client-2026-11-21']` to `createThread` alongside any
+other required flags. Omit earlier MCP versions. The handle can infer this
+beta on creation. Adding it on a continuation would change the thread
+fingerprint, so the handle throws `ValidationException` before dispatch.
+Use a new thread with full history to change the beta set. A fork inherits
+explicit flags and can infer the image beta if no conflicting version was
+selected. A new thread resends the history and can incur additional costs.
 
 [Runnable thread example](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_threads_example.dart) · [Runnable thread helper](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_thread_helper_example.dart) · [Claude message threads guide](https://platform.claude.com/docs/en/build-with-claude/message-threads)
 
@@ -1320,6 +1361,8 @@ Set `azureHosted: true` for an Azure-hosted deployment. Files, Skills, code exec
 <summary><b>Show example</b></summary>
 
 Use `client.agents`, `client.sessions`, and `client.vaults` for the Managed Agents beta API. Create an agent configuration, start sessions to interact with Claude, list session events and session thread events as the agent works, and store vault credentials securely.
+
+Mount a public GitHub repository by passing `GitHubRepositoryResourceParams(url: url)` in `CreateSessionParams.resources`. Supply `authorizationToken` for a private repository. The example uses the optional `PUBLIC_GITHUB_REPO_URL` variable.
 
 Use `Multiagent20261001Params` to configure workflow workers, subagents, and the advisor. Agent and session responses expose the resolved topology. Updating a configuration within the same version preserves omitted fields, and an explicit `null` resets a field to its default.
 
@@ -2364,6 +2407,7 @@ Run an example from the package directory with `dart run example/<file>.dart`. T
 | [`auto_resume_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/auto_resume_example.dart) | Bound automatic continuations and inspect joined usage (beta) |
 | [`structured_output_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/structured_output_example.dart) | Typed JSON output with buffered or streamed responses |
 | [`tool_calling_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/tool_calling_example.dart) | Tool calling with schemas |
+| [`memory_command_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/memory_command_example.dart) | Decode a client-side memory command offline |
 | [`async_tools_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/async_tools_example.dart) | Offline running, wait and completed tool results |
 | [`message_tool_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_tool_runner_example.dart) | Bounded typed custom tool loop with optional streaming and threads |
 | [`message_toolset_runner_example.dart`](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/anthropic_sdk_dart/example/message_toolset_runner_example.dart) | Typed browser actions with a stub executor |

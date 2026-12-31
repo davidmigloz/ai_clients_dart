@@ -1,0 +1,66 @@
+{
+  "carriers": {
+    "digest": "5fa084269b7a4565b6591fe4097644ffdd755356a454a90d610866efdcc3b7b1",
+    "rows": 2925
+  },
+  "cases": 6825,
+  "copies": 3206,
+  "decisions": {
+    "digest": "60f9db28b53a9bca5d30a4052d612efdd6610b748234f55eab7ecda881177553",
+    "rows": 1600
+  },
+  "dispositions": {
+    "Dart representation": 125,
+    "JSON representation": 100,
+    "aliases": 3,
+    "collection projection": 104,
+    "date conversion": 148,
+    "default or normalization": 14,
+    "imports": 1,
+    "lookup / enum": 14,
+    "lookup / error envelope": 2,
+    "lookup / model projection": 268,
+    "lookup / scalar or open JSON": 2,
+    "lookup / source": 25,
+    "lookup / union": 2,
+    "partial diagnostic": 19,
+    "property scan / error envelope": 18,
+    "property scan / model projection": 378,
+    "property scan / source": 151,
+    "rawReason": 2,
+    "rawType": 2,
+    "resource paths": 143,
+    "string representation": 72,
+    "variant contract": 7
+  },
+  "errors": 322,
+  "evidence": {
+    "alias": 4,
+    "enum": 164,
+    "error envelope": 322,
+    "model projection": 1950,
+    "scalar or open JSON": 20,
+    "source": 204,
+    "union": 261
+  },
+  "fields": {
+    "digest": "7ab832db78a9935a1e1c5ab24fc997b76d75b699a33389dcb5f0386888f8148c",
+    "rows": 8484
+  },
+  "imports": {
+    "digest": "ab556e8b59e22ccb73a751212059ac5dd2cdd634a2429dddebf853ef3404a4cc",
+    "rows": 623
+  },
+  "imports_by_kind": {
+    "direction": 235,
+    "family": 155,
+    "spelling": 233
+  },
+  "omissions_hash": "f3407410a01fce9c500e17925ecd0f1cce665d664ca32e671d3b3235e2832f57",
+  "omitted_nulls": 1171,
+  "resources": {
+    "digest": "535a5a2ebc760cb44f04b01e62e25396b4bcb76810d81ccee445284ffb6fd072",
+    "rows": 146
+  },
+  "schemas": 2272
+}

@@ -66,6 +66,7 @@ export 'src/client/mistral_admin_client.dart';
 export 'src/client/mistral_client.dart';
 // --- Errors ---
 export 'src/errors/exceptions.dart';
+export 'src/errors/validation_response.dart';
 // --- Extensions ---
 export 'src/extensions/chat_completion_extensions.dart';
 export 'src/extensions/chat_stream_extensions.dart';
@@ -641,10 +642,13 @@ export 'src/resources/observability/destinations_resource.dart';
 export 'src/resources/realtime/realtime_audio.dart';
 export 'src/resources/realtime/realtime_resource.dart';
 export 'src/resources/service_accounts/service_accounts_resource.dart';
+export 'src/resources/studio_sessions_resource.dart';
 export 'src/resources/triggers/triggers_resource.dart';
 export 'src/resources/users/users_resource.dart';
 export 'src/resources/watermarking_resource.dart';
+export 'src/resources/web_filters_resource.dart';
 export 'src/resources/webhooks/webhooks_resource.dart';
+export 'src/resources/workspace_secrets_resource.dart';
 // --- Utils ---
 export 'src/utils/job_poller.dart';
 export 'src/utils/paginator.dart';

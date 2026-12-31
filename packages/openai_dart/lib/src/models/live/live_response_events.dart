@@ -1,3 +1,9 @@
+import '../responses/config/image_options.dart';
+import '../responses/items/item.dart' show FunctionCallOutput;
+import '../responses/reasoning_input_transformation.dart';
+import '../responses/response_tool_usage.dart';
+import '../responses/responses_wire_data.dart'
+    show UnsupportedResponsesDiscriminator;
 import '../responses/streaming/response_stream_event.dart';
 import 'live_json_helpers.dart';
 import 'live_server_events.dart';
@@ -393,6 +399,47 @@ final class LiveCompactResponse extends LiveJsonModel {
   bool get hasPromptCacheDiagnostics =>
       rawJson.containsKey('prompt_cache_diagnostics');
 
+  /// Hosted tool costs, separate from base model usage.
+  ResponseToolUsage? get toolUsage => !hasToolUsage
+      ? null
+      : ResponseToolUsage.fromJson(
+          requireLiveObject(
+            rawJson['tool_usage'],
+            'LiveCompactResponse.tool_usage',
+          ),
+        );
+
+  /// Whether tool usage was reported.
+  bool get hasToolUsage => rawJson.containsKey('tool_usage');
+
+  /// Effective image settings in the compact snapshot.
+  ResolvedImageOptions? get image =>
+      ResolvedImageOptions.tryParse(rawJson['image']);
+
+  /// Whether image settings were reported.
+  bool get hasImage => rawJson.containsKey('image');
+
+  /// Reasoning input transformations in source order.
+  List<ReasoningInputTransformation>? get inputTransformations =>
+      !hasInputTransformations
+      ? null
+      : List.unmodifiable([
+          for (final row in requireLiveList(
+            rawJson['input_transformations'],
+            'LiveCompactResponse.input_transformations',
+          ))
+            ReasoningInputTransformation.fromJson(
+              requireLiveObject(
+                row,
+                'LiveCompactResponse.input_transformations',
+              ),
+            ),
+        ]);
+
+  /// Whether the service reported transformations.
+  bool get hasInputTransformations =>
+      rawJson.containsKey('input_transformations');
+
   /// Present compact snapshot `moderation` value; absence is never synthesized.
   Map<String, dynamic>? get moderation =>
       rawJson['moderation'] as Map<String, dynamic>?;
@@ -491,6 +538,12 @@ final class LiveCompactResponse extends LiveJsonModel {
     bool clearPromptCacheOptions = false,
     Object? promptCacheDiagnostics = liveUnset,
     bool clearPromptCacheDiagnostics = false,
+    Object? image = liveUnset,
+    bool clearImage = false,
+    Object? toolUsage = liveUnset,
+    bool clearToolUsage = false,
+    Object? inputTransformations = liveUnset,
+    bool clearInputTransformations = false,
     Object? moderation = liveUnset,
     bool clearModeration = false,
     Object? parallelToolCalls = liveUnset,
@@ -549,6 +602,17 @@ final class LiveCompactResponse extends LiveJsonModel {
         'prompt_cache_options': promptCacheOptions,
       if (!identical(promptCacheDiagnostics, liveUnset))
         'prompt_cache_diagnostics': promptCacheDiagnostics,
+      if (!identical(image, liveUnset))
+        'image': image is ResolvedImageOptions ? image.toJson() : image,
+      if (!identical(toolUsage, liveUnset))
+        'tool_usage': toolUsage is ResponseToolUsage
+            ? toolUsage.toJson()
+            : toolUsage,
+      if (!identical(inputTransformations, liveUnset))
+        'input_transformations':
+            inputTransformations is List<ReasoningInputTransformation>
+            ? inputTransformations.map((v) => v.toJson()).toList()
+            : inputTransformations,
       if (!identical(moderation, liveUnset)) 'moderation': moderation,
       if (!identical(parallelToolCalls, liveUnset))
         'parallel_tool_calls': parallelToolCalls,
@@ -590,6 +654,9 @@ final class LiveCompactResponse extends LiveJsonModel {
       if (clearUsage) 'usage',
       if (clearPromptCacheOptions) 'prompt_cache_options',
       if (clearPromptCacheDiagnostics) 'prompt_cache_diagnostics',
+      if (clearToolUsage) 'tool_usage',
+      if (clearImage) 'image',
+      if (clearInputTransformations) 'input_transformations',
       if (clearModeration) 'moderation',
       if (clearParallelToolCalls) 'parallel_tool_calls',
       if (clearConversation) 'conversation',
@@ -618,6 +685,14 @@ void _validateResponseSchema(
   String context,
 ) {
   final ref = schema[r'$ref'];
+  if (ref == '#/components/schemas/FunctionAndCustomToolCallOutput') {
+    // Reject known content from other unions before future-branch handling.
+    try {
+      FunctionCallOutput.fromJson([value]);
+    } on UnsupportedResponsesDiscriminator {
+      return;
+    }
+  }
   if (ref is String) {
     _validateResponseSchema(
       _responseSchemas[ref.split('/').last] as Map<String, dynamic>,
@@ -723,7 +798,24 @@ void _validateResponseSchema(
             value.length > (schema['maxProperties'] as int))) {
       throw FormatException('$context: invalid property count');
     }
+    // These optional fields are interpreted by the shared received-item
+    // codecs. Keep the original value even when its typed view is absent.
+    final metadata = switch (value['type']) {
+      'input_file' => const {'filename', 'detail', 'prompt_cache_breakpoint'},
+      'input_image' => const {'detail', 'prompt_cache_breakpoint'},
+      'input_text' || 'input_audio' => const {'prompt_cache_breakpoint'},
+      'function_call_output' ||
+      'custom_tool_call_output' => const {'created_by', 'namespace', 'name'},
+      _ => const <String>{},
+    };
     for (final entry in value.entries) {
+      if (metadata.contains(entry.key)) continue;
+      if ((value['type'] == 'function_call_output' ||
+              value['type'] == 'custom_tool_call_output') &&
+          entry.key == 'status' &&
+          entry.value is String) {
+        continue;
+      }
       final child = properties[entry.key];
       if (child is Map<String, dynamic>) {
         _validateResponseSchema(child, entry.value, '$context.${entry.key}');
@@ -752,17 +844,7 @@ bool _requiresRawResponseView(Map<String, dynamic> event) {
   if (item is! Map<String, dynamic>) return false;
   // Explicit ordinary-codec admission, checked before parser invocation.
   // Known source branches without an ordinary codec remain complete raw views.
-  if (!_ordinaryOutputItemTypes.contains(item['type']) ||
-      item['id'] is! String) {
-    return true;
-  }
-  if (item['type'] == 'mcp_call') {
-    // The ordinary codec requires call_id and represents error as a string;
-    // canonical MCP output allows no call_id and a structured execution error.
-    return item['call_id'] is! String ||
-        (item['error'] != null && item['error'] is! String);
-  }
-  return false;
+  return !_ordinaryOutputItemTypes.contains(item['type']);
 }
 
 bool _hasFutureResponseBranch(Map<String, dynamic> schema, Object? value) {
@@ -962,9 +1044,17 @@ const Map<String, String> _granularComponents = {
   'error': 'ResponseErrorEvent',
 };
 
-// Structural source projections from immutable OpenAPI 0ef225c4; annotations
+// Structural source projections from immutable OpenAPI 832ebbf9; annotations
 // remain in the authoritative spec. No runtime schema fetch or checker policy.
 const Map<String, dynamic> _snapshotFields = {
+  'input_transformations': {
+    'items': {r'$ref': '#/components/schemas/ReasoningInputTransformation'},
+    'type': 'array',
+  },
+  // Optional provider metadata is projected by ResolvedImageOptions.tryParse.
+  'image': <String, dynamic>{},
+  'tool_usage': {r'$ref': '#/components/schemas/ResponseToolUsage'},
+
   'metadata': {r'$ref': '#/components/schemas/Metadata'},
   'top_logprobs': {
     'anyOf': [
@@ -1161,19 +1251,19 @@ const Map<String, dynamic> _responseSchemas = {
   },
   'AdditionalTools': {
     'properties': {
+      'id': {'type': 'string'},
+      'role': {r'$ref': '#/components/schemas/MessageRole'},
+      'tools': {
+        'items': {r'$ref': '#/components/schemas/ReplayTool'},
+        'type': 'array',
+      },
       'type': {
         'type': 'string',
         'enum': ['additional_tools'],
       },
-      'id': {'type': 'string'},
-      'role': {r'$ref': '#/components/schemas/MessageRole'},
-      'tools': {
-        'items': {r'$ref': '#/components/schemas/Tool'},
-        'type': 'array',
-      },
     },
-    'type': 'object',
     'required': ['type', 'id', 'role', 'tools'],
+    'type': 'object',
   },
   'AdditionalToolsItemParam': {
     'properties': {
@@ -1183,21 +1273,21 @@ const Map<String, dynamic> _responseSchemas = {
           {'type': 'null'},
         ],
       },
-      'type': {
-        'type': 'string',
-        'enum': ['additional_tools'],
-      },
       'role': {
         'type': 'string',
         'enum': ['developer'],
       },
       'tools': {
-        'items': {r'$ref': '#/components/schemas/Tool'},
+        'items': {r'$ref': '#/components/schemas/ReplayTool'},
         'type': 'array',
       },
+      'type': {
+        'type': 'string',
+        'enum': ['additional_tools'],
+      },
     },
-    'type': 'object',
     'required': ['type', 'role', 'tools'],
+    'type': 'object',
   },
   'Annotation': {
     'oneOf': [
@@ -1778,25 +1868,13 @@ const Map<String, dynamic> _responseSchemas = {
     'type': 'object',
     'required': ['call_id', 'type', 'output'],
   },
-  'ComputerCallOutputStatus': {
-    'type': 'string',
-    'enum': ['completed', 'incomplete', 'failed'],
-  },
+  // The SDK also returns in_progress. Preserve future status spellings
+  // on receive, then check replay eligibility in toInputItem.
+  'ComputerCallOutputStatus': {'type': 'string'},
   'ComputerCallSafetyCheckParam': {
+    // The typed parser preserves incompatible descriptive code and message values.
     'properties': {
       'id': {'type': 'string'},
-      'code': {
-        'anyOf': [
-          {'type': 'string'},
-          {'type': 'null'},
-        ],
-      },
-      'message': {
-        'anyOf': [
-          {'type': 'string'},
-          {'type': 'null'},
-        ],
-      },
     },
     'type': 'object',
     'required': ['id'],
@@ -1812,8 +1890,6 @@ const Map<String, dynamic> _responseSchemas = {
         'type': 'string',
         'enum': ['computer_screenshot'],
       },
-      'image_url': {'type': 'string'},
-      'file_id': {'type': 'string'},
     },
     'required': ['type'],
   },
@@ -1863,10 +1939,8 @@ const Map<String, dynamic> _responseSchemas = {
         'items': {r'$ref': '#/components/schemas/ComputerCallSafetyCheckParam'},
       },
       'output': {r'$ref': '#/components/schemas/ComputerScreenshotImage'},
-      'status': {
-        'type': 'string',
-        'enum': ['in_progress', 'completed', 'incomplete'],
-      },
+      // Stored results can also carry failed or a future status.
+      'status': {'type': 'string'},
     },
     'required': ['type', 'call_id', 'output'],
   },
@@ -1877,7 +1951,7 @@ const Map<String, dynamic> _responseSchemas = {
         'type': 'object',
         'properties': {
           'status': {r'$ref': '#/components/schemas/ComputerCallOutputStatus'},
-          'created_by': {'type': 'string'},
+          'created_by': <String, dynamic>{},
         },
         'required': ['id', 'status'],
       },
@@ -2369,6 +2443,7 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/InputTextContent'},
       {r'$ref': '#/components/schemas/InputImageContent'},
       {r'$ref': '#/components/schemas/InputFileContent'},
+      {r'$ref': '#/components/schemas/ToolAudioContent'},
     ],
   },
   'FunctionCallItemStatus': {
@@ -3050,45 +3125,6 @@ const Map<String, dynamic> _responseSchemas = {
   },
   'ImageGenToolCall': {
     'properties': {
-      'svg_usage': {r'$ref': '#/components/schemas/SvgUsage'},
-      'type': {
-        'type': 'string',
-        'enum': ['image_generation_call'],
-      },
-      'id': {'type': 'string'},
-      'status': {
-        'type': 'string',
-        'enum': ['in_progress', 'completed', 'generating', 'failed'],
-      },
-      'result': {
-        'anyOf': [
-          {'type': 'string'},
-          {'type': 'null'},
-        ],
-      },
-      'size': {
-        'anyOf': [
-          {
-            'anyOf': [
-              {'type': 'string'},
-              {
-                'type': 'string',
-                'enum': ['1024x1024', '1024x1536', '1536x1024'],
-              },
-            ],
-          },
-          {'type': 'null'},
-        ],
-      },
-      'quality': {
-        'anyOf': [
-          {
-            'type': 'string',
-            'enum': ['low', 'medium', 'high', 'xhigh', 'max', 'auto'],
-          },
-          {'type': 'null'},
-        ],
-      },
       'action': {
         'anyOf': [
           {r'$ref': '#/components/schemas/ImageGenActionEnum'},
@@ -3101,9 +3137,26 @@ const Map<String, dynamic> _responseSchemas = {
           {'type': 'null'},
         ],
       },
+      'error': {r'$ref': '#/components/schemas/ImageGenToolCallError'},
+      'id': {'type': 'string'},
       'output_format': {
         'anyOf': [
           {r'$ref': '#/components/schemas/ImageOutputFormat'},
+          {'type': 'null'},
+        ],
+      },
+      'quality': {
+        'anyOf': [
+          {
+            'enum': ['low', 'medium', 'high', 'xhigh', 'max', 'auto'],
+            'type': 'string',
+          },
+          {'type': 'null'},
+        ],
+      },
+      'result': {
+        'anyOf': [
+          {'type': 'string'},
           {'type': 'null'},
         ],
       },
@@ -3113,9 +3166,32 @@ const Map<String, dynamic> _responseSchemas = {
           {'type': 'null'},
         ],
       },
+      'size': {
+        'anyOf': [
+          {
+            'anyOf': [
+              {'type': 'string'},
+              {
+                'enum': ['1024x1024', '1024x1536', '1536x1024'],
+                'type': 'string',
+              },
+            ],
+          },
+          {'type': 'null'},
+        ],
+      },
+      'status': {
+        'enum': ['in_progress', 'completed', 'generating', 'failed'],
+        'type': 'string',
+      },
+      'svg_usage': {r'$ref': '#/components/schemas/SvgUsage'},
+      'type': {
+        'type': 'string',
+        'enum': ['image_generation_call'],
+      },
     },
-    'type': 'object',
     'required': ['type', 'id', 'status', 'result'],
+    'type': 'object',
   },
   ...liveResponsesImageSchemas,
   'InlineSkillParam': {
@@ -3346,7 +3422,6 @@ const Map<String, dynamic> _responseSchemas = {
     'required': ['type', 'text'],
   },
   'Item': {
-    'type': 'object',
     'oneOf': [
       {r'$ref': '#/components/schemas/InputMessage'},
       {r'$ref': '#/components/schemas/OutputMessage'},
@@ -3361,11 +3436,13 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/AdditionalToolsItemParam'},
       {r'$ref': '#/components/schemas/ResponseConfigurationUpdateItemParam'},
       {r'$ref': '#/components/schemas/ReasoningItem'},
+      {r'$ref': '#/components/schemas/ReasoningDeadlineItemParam'},
+      {r'$ref': '#/components/schemas/CurrentTimeReminderItemParam'},
+      {r'$ref': '#/components/schemas/ClockCallItemParam'},
+      {r'$ref': '#/components/schemas/ClockCallOutputItemParam'},
       {r'$ref': '#/components/schemas/CompactionSummaryItemParam'},
       {r'$ref': '#/components/schemas/ImageGenToolCall'},
       {r'$ref': '#/components/schemas/CodeInterpreterToolCall'},
-      {r'$ref': '#/components/schemas/LocalShellToolCall'},
-      {r'$ref': '#/components/schemas/LocalShellToolCallOutput'},
       {r'$ref': '#/components/schemas/FunctionShellCallItemParam'},
       {r'$ref': '#/components/schemas/FunctionShellCallOutputItemParam'},
       {r'$ref': '#/components/schemas/ApplyPatchToolCallItemParam'},
@@ -3376,7 +3453,10 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/MCPToolCall'},
       {r'$ref': '#/components/schemas/CustomToolCallOutput'},
       {r'$ref': '#/components/schemas/CustomToolCall'},
+      {r'$ref': '#/components/schemas/LocalShellToolCall'},
+      {r'$ref': '#/components/schemas/LocalShellToolCallOutput'},
     ],
+    'type': 'object',
   },
   'ItemReferenceParam': {
     'properties': {
@@ -3578,7 +3658,7 @@ const Map<String, dynamic> _responseSchemas = {
         ],
       },
     },
-    'required': ['type', 'request_id', 'approve', 'approval_request_id'],
+    'required': ['type', 'approve', 'approval_request_id'],
   },
   'MCPApprovalResponseResource': {
     'type': 'object',
@@ -3597,7 +3677,7 @@ const Map<String, dynamic> _responseSchemas = {
         ],
       },
     },
-    'required': ['type', 'id', 'request_id', 'approve', 'approval_request_id'],
+    'required': ['type', 'id', 'approve', 'approval_request_id'],
   },
   'MCPListTools': {
     'type': 'object',
@@ -4109,6 +4189,10 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/ComputerToolCall'},
       {r'$ref': '#/components/schemas/ComputerToolCallOutputResource'},
       {r'$ref': '#/components/schemas/ReasoningItem'},
+      {r'$ref': '#/components/schemas/ReasoningDeadline'},
+      {r'$ref': '#/components/schemas/CurrentTimeReminder'},
+      {r'$ref': '#/components/schemas/ClockCall'},
+      {r'$ref': '#/components/schemas/ClockCallOutput'},
       {r'$ref': '#/components/schemas/Program'},
       {r'$ref': '#/components/schemas/ProgramOutput'},
       {r'$ref': '#/components/schemas/ToolSearchCall'},
@@ -4117,8 +4201,6 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/CompactionBody'},
       {r'$ref': '#/components/schemas/ImageGenToolCall'},
       {r'$ref': '#/components/schemas/CodeInterpreterToolCall'},
-      {r'$ref': '#/components/schemas/LocalShellToolCall'},
-      {r'$ref': '#/components/schemas/LocalShellToolCallOutput'},
       {r'$ref': '#/components/schemas/FunctionShellCall'},
       {r'$ref': '#/components/schemas/FunctionShellCallOutput'},
       {r'$ref': '#/components/schemas/ApplyPatchToolCall'},
@@ -4129,6 +4211,13 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/MCPApprovalResponseResource'},
       {r'$ref': '#/components/schemas/CustomToolCall'},
       {r'$ref': '#/components/schemas/CustomToolCallOutputResource'},
+      {r'$ref': '#/components/schemas/VideoMetadataCall'},
+      {r'$ref': '#/components/schemas/VideoMetadataCallOutput'},
+      {r'$ref': '#/components/schemas/VideoReadCall'},
+      {r'$ref': '#/components/schemas/VideoReadCallOutput'},
+      {r'$ref': '#/components/schemas/ResponseConfigurationUpdate'},
+      {r'$ref': '#/components/schemas/LocalShellToolCall'},
+      {r'$ref': '#/components/schemas/LocalShellToolCallOutput'},
     ],
   },
   'OutputMessage': {
@@ -4308,9 +4397,13 @@ const Map<String, dynamic> _responseSchemas = {
         'type': 'string',
         'enum': ['explicit'],
       },
+      'ttl': {
+        'enum': ['30m', '12h'],
+        'type': 'string',
+      },
     },
-    'type': 'object',
     'required': ['mode'],
+    'type': 'object',
   },
   'PromptCacheBreakpointParam': {
     'properties': {
@@ -4318,9 +4411,13 @@ const Map<String, dynamic> _responseSchemas = {
         'type': 'string',
         'enum': ['explicit'],
       },
+      'ttl': {
+        'enum': ['30m', '12h'],
+        'type': 'string',
+      },
     },
-    'type': 'object',
     'required': ['mode'],
+    'type': 'object',
   },
   'PromptCacheComparisonResponseNotFoundDiagnosticsBody': {
     'properties': {
@@ -4412,38 +4509,41 @@ const Map<String, dynamic> _responseSchemas = {
     'required': <dynamic>[],
   },
   'Reasoning': {
-    'type': 'object',
     'properties': {
-      'mode': {r'$ref': '#/components/schemas/ReasoningModeEnum'},
-      'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
-      'summary': {
+      'context': {
         'anyOf': [
           {
+            'enum': ['auto', 'current_turn', 'all_turns'],
             'type': 'string',
-            'enum': ['auto', 'concise', 'detailed'],
           },
           {'type': 'null'},
         ],
       },
-      'context': {
-        'anyOf': [
-          {
-            'type': 'string',
-            'enum': ['auto', 'current_turn', 'all_turns'],
-          },
-          {'type': 'null'},
-        ],
+      'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+      'experimental': {
+        r'$ref': '#/components/schemas/ExperimentalReasoningParam',
       },
       'generate_summary': {
         'anyOf': [
           {
-            'type': 'string',
             'enum': ['auto', 'concise', 'detailed'],
+            'type': 'string',
+          },
+          {'type': 'null'},
+        ],
+      },
+      'mode': {r'$ref': '#/components/schemas/ReasoningModeEnum'},
+      'summary': {
+        'anyOf': [
+          {
+            'enum': ['auto', 'concise', 'detailed'],
+            'type': 'string',
           },
           {'type': 'null'},
         ],
       },
     },
+    'type': 'object',
   },
   'ReasoningEffort': {
     'anyOf': [
@@ -4641,65 +4741,42 @@ const Map<String, dynamic> _responseSchemas = {
     'required': ['type', 'sequence_number', 'output_index', 'item_id'],
   },
   'ResponseConfigurationUpdateItemParam': {
-    'type': 'object',
     'properties': {
-      'text': {
-        'type': 'object',
-        'properties': {
-          'format': {
-            'oneOf': [
-              {
-                'type': 'object',
-                'properties': {
-                  'type': {
-                    'type': 'string',
-                    'enum': ['text'],
-                  },
-                },
-                'required': ['type'],
-              },
-              {
-                'type': 'object',
-                'properties': {
-                  'type': {
-                    'type': 'string',
-                    'enum': ['json_schema'],
-                  },
-                  'name': {'type': 'string'},
-                  'schema': {'type': 'object'},
-                  'description': {'type': 'string'},
-                  'strict': {
-                    'anyOf': [
-                      {'type': 'boolean'},
-                      {'type': 'null'},
-                    ],
-                  },
-                },
-                'required': ['type', 'name', 'schema'],
-              },
-            ],
-          },
-        },
-        'required': ['format'],
-      },
       'id': {
         'anyOf': [
           {'type': 'string'},
           {'type': 'null'},
         ],
       },
+      'reasoning': {
+        'properties': {
+          'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+          'experimental': {
+            r'$ref': '#/components/schemas/ExperimentalReasoningParam',
+          },
+        },
+        'type': 'object',
+      },
+      'text': {
+        'properties': {
+          'format': {
+            'oneOf': [
+              {r'$ref': '#/components/schemas/ResponseFormatText'},
+              {r'$ref': '#/components/schemas/TextResponseFormatJsonSchema'},
+            ],
+          },
+        },
+        'required': ['format'],
+        'type': 'object',
+      },
+      'tools': {r'$ref': '#/components/schemas/ConfigurationToolUpdate'},
       'type': {
         'type': 'string',
         'enum': ['configuration_update'],
       },
-      'reasoning': {
-        'type': 'object',
-        'properties': {
-          'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
-        },
-      },
     },
     'required': ['type'],
+    'type': 'object',
   },
   'ResponseContentPartAddedEvent': {
     'type': 'object',
@@ -4783,15 +4860,27 @@ const Map<String, dynamic> _responseSchemas = {
   'ResponseError': {
     'anyOf': [
       {
-        'type': 'object',
         'properties': {
           'code': {r'$ref': '#/components/schemas/ResponseErrorCode'},
           'message': {'type': 'string'},
           'misalignment': {
             r'$ref': '#/components/schemas/MisalignmentErrorDetailsResource',
           },
+          'param': {
+            'anyOf': [
+              {'type': 'string'},
+              {'type': 'null'},
+            ],
+          },
+          'type': {
+            'anyOf': [
+              {'type': 'string'},
+              {'type': 'null'},
+            ],
+          },
         },
         'required': ['code', 'message'],
+        'type': 'object',
       },
       {'type': 'null'},
     ],
@@ -5815,15 +5904,17 @@ const Map<String, dynamic> _responseSchemas = {
       {r'$ref': '#/components/schemas/WebSearchTool'},
       {r'$ref': '#/components/schemas/MCPTool'},
       {r'$ref': '#/components/schemas/CodeInterpreterTool'},
+      {r'$ref': '#/components/schemas/ClockToolParam'},
       {r'$ref': '#/components/schemas/ProgrammaticToolCallingParam'},
       {r'$ref': '#/components/schemas/ImageGenTool'},
-      {r'$ref': '#/components/schemas/LocalShellToolParam'},
       {r'$ref': '#/components/schemas/FunctionShellToolParam'},
       {r'$ref': '#/components/schemas/CustomToolParam'},
       {r'$ref': '#/components/schemas/NamespaceToolParam'},
       {r'$ref': '#/components/schemas/ToolSearchToolParam'},
       {r'$ref': '#/components/schemas/WebSearchPreviewTool'},
       {r'$ref': '#/components/schemas/ApplyPatchToolParam'},
+      {r'$ref': '#/components/schemas/ResponseVideoReadTool'},
+      {r'$ref': '#/components/schemas/LocalShellToolParam'},
     ],
   },
   'ToolCallCaller': {
@@ -5988,27 +6079,27 @@ const Map<String, dynamic> _responseSchemas = {
   },
   'ToolSearchOutput': {
     'properties': {
-      'type': {
-        'type': 'string',
-        'enum': ['tool_search_output'],
-      },
-      'id': {'type': 'string'},
       'call_id': {
         'anyOf': [
           {'type': 'string'},
           {'type': 'null'},
         ],
       },
+      'created_by': {'type': 'string'},
       'execution': {r'$ref': '#/components/schemas/ToolSearchExecutionType'},
+      'id': {'type': 'string'},
+      'status': {r'$ref': '#/components/schemas/FunctionCallOutputStatusEnum'},
       'tools': {
-        'items': {r'$ref': '#/components/schemas/Tool'},
+        'items': {r'$ref': '#/components/schemas/ReplayTool'},
         'type': 'array',
       },
-      'status': {r'$ref': '#/components/schemas/FunctionCallOutputStatusEnum'},
-      'created_by': {'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['tool_search_output'],
+      },
     },
-    'type': 'object',
     'required': ['type', 'id', 'call_id', 'execution', 'tools', 'status'],
+    'type': 'object',
   },
   'ToolSearchOutputFunctionToolParam': {
     'properties': {
@@ -6240,16 +6331,21 @@ const Map<String, dynamic> _responseSchemas = {
     'required': ['type'],
   },
   'WebSearchActionFind': {
-    'type': 'object',
     'properties': {
+      'pattern': {'type': 'string'},
       'type': {
         'type': 'string',
         'enum': ['find_in_page'],
       },
-      'url': {'type': 'string'},
-      'pattern': {'type': 'string'},
+      'url': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
     },
-    'required': ['type', 'url', 'pattern'],
+    'required': ['type', 'pattern'],
+    'type': 'object',
   },
   'WebSearchActionOpenPage': {
     'type': 'object',
@@ -6362,61 +6458,68 @@ const Map<String, dynamic> _responseSchemas = {
     'required': ['type'],
   },
   'WebSearchTool': {
-    'type': 'object',
     'properties': {
-      'type': {
-        'type': 'string',
-        'enum': ['web_search', 'web_search_2025_08_26'],
-      },
       'external_web_access': {'type': 'boolean'},
       'filters': {
         'anyOf': [
           {
-            'type': 'object',
             'properties': {
               'allowed_domains': {
                 'anyOf': [
                   {
-                    'type': 'array',
                     'items': {'type': 'string'},
+                    'type': 'array',
                   },
                   {'type': 'null'},
                 ],
               },
             },
+            'type': 'object',
           },
           {'type': 'null'},
         ],
       },
+      'image_settings': {
+        r'$ref': '#/components/schemas/WebSearchImageSettingsParam',
+      },
+      'search_content_types': {
+        r'$ref': '#/components/schemas/search_content_types',
+      },
+      'search_context_size': {
+        'enum': ['low', 'medium', 'high'],
+        'type': 'string',
+      },
+      'type': {
+        'enum': ['web_search', 'web_search_2025_08_26'],
+        'type': 'string',
+      },
       'user_location': {
         r'$ref': '#/components/schemas/WebSearchApproximateLocation',
       },
-      'search_context_size': {
-        'type': 'string',
-        'enum': ['low', 'medium', 'high'],
-      },
     },
     'required': ['type'],
+    'type': 'object',
   },
   'WebSearchToolCall': {
-    'type': 'object',
     'properties': {
-      'id': {'type': 'string'},
-      'type': {
-        'type': 'string',
-        'enum': ['web_search_call'],
-      },
-      'status': {r'$ref': '#/components/schemas/WebSearchCallStatus'},
       'action': {
-        'type': 'object',
         'oneOf': [
           {r'$ref': '#/components/schemas/WebSearchActionSearch'},
           {r'$ref': '#/components/schemas/WebSearchActionOpenPage'},
           {r'$ref': '#/components/schemas/WebSearchActionFind'},
         ],
+        'type': 'object',
+      },
+      'id': {'type': 'string'},
+      'results': {r'$ref': '#/components/schemas/results'},
+      'status': {r'$ref': '#/components/schemas/WebSearchCallStatus'},
+      'type': {
+        'type': 'string',
+        'enum': ['web_search_call'],
       },
     },
     'required': ['id', 'type', 'status'],
+    'type': 'object',
   },
   '_MisalignmentErrorType': {
     'anyOf': [
@@ -6439,9 +6542,784 @@ const Map<String, dynamic> _responseSchemas = {
     'type': 'object',
     'required': ['message'],
   },
+  // Shared Responses contracts reachable through Live replay.
+  'ClockCall': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'id': {'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['clock_call'],
+      },
+    },
+    'required': ['type', 'id', 'call_id'],
+    'type': 'object',
+  },
+  'ClockCallOutput': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'id': {'type': 'string'},
+      'output': {'pattern': r'Z$', 'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['clock_call_output'],
+      },
+    },
+    'required': ['type', 'id', 'call_id', 'output'],
+    'type': 'object',
+  },
+  'ClockToolParam': {
+    'properties': {
+      'type': {
+        'type': 'string',
+        'enum': ['clock'],
+      },
+    },
+    'required': ['type'],
+    'type': 'object',
+  },
+  'ConfigurationToolDefinition': {
+    'oneOf': [
+      {r'$ref': '#/components/schemas/FunctionToolParam'},
+      {r'$ref': '#/components/schemas/FileSearchTool'},
+      {r'$ref': '#/components/schemas/ComputerTool'},
+      {r'$ref': '#/components/schemas/ComputerUsePreviewTool'},
+      {r'$ref': '#/components/schemas/WebSearchTool'},
+      {r'$ref': '#/components/schemas/MCPTool'},
+      {r'$ref': '#/components/schemas/CodeInterpreterTool'},
+      {r'$ref': '#/components/schemas/ClockToolParam'},
+      {r'$ref': '#/components/schemas/ProgrammaticToolCallingParam'},
+      {r'$ref': '#/components/schemas/ImageGenTool'},
+      {r'$ref': '#/components/schemas/FunctionShellToolParam'},
+      {r'$ref': '#/components/schemas/CustomToolParam'},
+      {r'$ref': '#/components/schemas/NamespaceToolParam'},
+      {r'$ref': '#/components/schemas/ToolSearchToolParam'},
+      {r'$ref': '#/components/schemas/WebSearchPreviewTool'},
+      {r'$ref': '#/components/schemas/ApplyPatchToolParam'},
+      {r'$ref': '#/components/schemas/ResponseVideoReadTool'},
+    ],
+  },
+  'ConfigurationToolEntry': {
+    'oneOf': [
+      {r'$ref': '#/components/schemas/ToolDefinitionEntryParam'},
+      {r'$ref': '#/components/schemas/ToolReferenceEntryParam'},
+    ],
+  },
+  'ConfigurationToolRef': {
+    'oneOf': [
+      {r'$ref': '#/components/schemas/FunctionToolRefParam'},
+      {r'$ref': '#/components/schemas/CustomToolRefParam'},
+      {r'$ref': '#/components/schemas/NamespaceToolRefParam'},
+      {r'$ref': '#/components/schemas/McpToolRefParam'},
+      {r'$ref': '#/components/schemas/HostedToolRefParam'},
+    ],
+  },
+  'ConfigurationToolUpdate': {
+    'oneOf': [
+      {r'$ref': '#/components/schemas/ReplaceToolUpdateParam'},
+      {r'$ref': '#/components/schemas/IncrementalToolUpdateParam'},
+    ],
+  },
+  'CurrentTimeReminder': {
+    'properties': {
+      'current_time': {'pattern': r'Z$', 'type': 'string'},
+      'id': {'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['current_time_reminder'],
+      },
+    },
+    'required': ['type', 'id', 'current_time'],
+    'type': 'object',
+  },
+  'CustomToolRefParam': {
+    'additionalProperties': false,
+    'properties': {
+      'name': {'minLength': 1, 'type': 'string'},
+      'namespace': {'minLength': 1, 'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['custom'],
+      },
+    },
+    'required': ['type', 'name'],
+    'type': 'object',
+  },
+  'ExperimentalReasoning': {
+    'properties': {
+      'persistent': {r'$ref': '#/components/schemas/PersistentReasoning'},
+    },
+    'required': ['persistent'],
+    'type': 'object',
+  },
+  'ExperimentalReasoningParam': {
+    'properties': {
+      'persistent': {r'$ref': '#/components/schemas/PersistentReasoningParam'},
+    },
+    'type': 'object',
+  },
+  'FunctionToolRefParam': {
+    'additionalProperties': false,
+    'properties': {
+      'name': {'minLength': 1, 'type': 'string'},
+      'namespace': {'minLength': 1, 'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['function'],
+      },
+    },
+    'required': ['type', 'name'],
+    'type': 'object',
+  },
+  'HostedToolRefParam': {
+    'additionalProperties': false,
+    'properties': {
+      'type': {
+        'enum': [
+          'code_interpreter',
+          'programmatic_tool_calling',
+          'clock',
+          'tool_search',
+          'file_search',
+          'web_search',
+          'web_search_preview',
+          'web_search_preview_2025_03_11',
+          'web_search_2025_08_26',
+          'image_generation',
+          'computer',
+          'computer_use_preview',
+          'shell',
+          'apply_patch',
+        ],
+        'type': 'string',
+      },
+    },
+    'required': ['type'],
+    'type': 'object',
+  },
+  'ImageGenToolCallError': {
+    'properties': {
+      'code': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
+      'message': {'type': 'string'},
+      'moderation_details': {
+        r'$ref': '#/components/schemas/ImageGenToolCallModerationDetails',
+      },
+      'param': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
+      'type': {'type': 'string'},
+    },
+    'required': ['code', 'type', 'message', 'param'],
+    'type': 'object',
+  },
+  'ImageGenToolCallModerationDetails': {
+    'properties': {
+      'categories': {
+        'items': {'type': 'string'},
+        'type': 'array',
+      },
+      'moderation_stage': {
+        'enum': ['input', 'output', 'unknown'],
+        'type': 'string',
+      },
+    },
+    'required': ['moderation_stage', 'categories'],
+    'type': 'object',
+  },
+  'IncrementalToolUpdateParam': {
+    'additionalProperties': false,
+    'properties': {
+      'add': {
+        'items': {r'$ref': '#/components/schemas/ConfigurationToolEntry'},
+        'type': 'array',
+      },
+      'remove': {
+        'items': {r'$ref': '#/components/schemas/ConfigurationToolRef'},
+        'type': 'array',
+      },
+    },
+    'type': 'object',
+  },
+  'McpToolRefParam': {
+    'additionalProperties': false,
+    'properties': {
+      'name': {'minLength': 1, 'type': 'string'},
+      'server_label': {
+        'maxLength': 128,
+        'pattern': r'^[A-Za-z][A-Za-z0-9_-]*$',
+        'type': 'string',
+      },
+      'type': {
+        'type': 'string',
+        'enum': ['mcp'],
+      },
+    },
+    'required': ['type', 'server_label'],
+    'type': 'object',
+  },
+  'NamespaceToolRefParam': {
+    'additionalProperties': false,
+    'properties': {
+      'name': {'minLength': 1, 'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['namespace'],
+      },
+    },
+    'required': ['type', 'name'],
+    'type': 'object',
+  },
+  'PersistentReasoning': {
+    'properties': {
+      'deadline': {
+        'enum': ['24h'],
+        'type': 'string',
+      },
+    },
+    'required': ['deadline'],
+    'type': 'object',
+  },
+  'PersistentReasoningParam': {
+    'properties': {
+      'deadline': {
+        'enum': ['24h'],
+        'type': 'string',
+      },
+    },
+    'required': ['deadline'],
+    'type': 'object',
+  },
+  'ReasoningDeadline': {
+    'properties': {
+      'deadline': {'pattern': r'Z$', 'type': 'string'},
+      'id': {'type': 'string'},
+      'reason': {r'$ref': '#/components/schemas/ReasoningDeadlineReason'},
+      'type': {
+        'type': 'string',
+        'enum': ['reasoning_deadline'],
+      },
+    },
+    'required': ['type', 'id', 'deadline', 'reason'],
+    'type': 'object',
+  },
+  'ReasoningDeadlineReason': {'type': 'string'},
+  'ReplaceToolUpdateParam': {
+    'additionalProperties': false,
+    'properties': {
+      'replace': {
+        'items': {r'$ref': '#/components/schemas/ConfigurationToolEntry'},
+        'type': 'array',
+      },
+    },
+    'required': ['replace'],
+    'type': 'object',
+  },
+  'ReplayTool': {
+    'oneOf': [
+      {r'$ref': '#/components/schemas/FunctionTool'},
+      {r'$ref': '#/components/schemas/FileSearchTool'},
+      {r'$ref': '#/components/schemas/ComputerTool'},
+      {r'$ref': '#/components/schemas/ComputerUsePreviewTool'},
+      {r'$ref': '#/components/schemas/WebSearchTool'},
+      {r'$ref': '#/components/schemas/MCPTool'},
+      {r'$ref': '#/components/schemas/CodeInterpreterTool'},
+      {r'$ref': '#/components/schemas/ProgrammaticToolCallingParam'},
+      {r'$ref': '#/components/schemas/ImageGenTool'},
+      {r'$ref': '#/components/schemas/FunctionShellToolParam'},
+      {r'$ref': '#/components/schemas/CustomToolParam'},
+      {r'$ref': '#/components/schemas/NamespaceToolParam'},
+      {r'$ref': '#/components/schemas/ToolSearchToolParam'},
+      {r'$ref': '#/components/schemas/WebSearchPreviewTool'},
+      {r'$ref': '#/components/schemas/ApplyPatchToolParam'},
+    ],
+  },
+  'ResponseConfigurationUpdate': {
+    'properties': {
+      'id': {'type': 'string'},
+      'reasoning': {
+        'properties': {
+          'effort': {r'$ref': '#/components/schemas/ReasoningEffort'},
+          'experimental': {
+            r'$ref': '#/components/schemas/ExperimentalReasoning',
+          },
+        },
+        'type': 'object',
+      },
+      'text': {
+        'properties': {
+          'format': {
+            'oneOf': [
+              {r'$ref': '#/components/schemas/ResponseFormatText'},
+              {r'$ref': '#/components/schemas/TextResponseFormatJsonSchema'},
+            ],
+          },
+        },
+        'required': ['format'],
+        'type': 'object',
+      },
+      'tools': {r'$ref': '#/components/schemas/ConfigurationToolUpdate'},
+      'type': {
+        'type': 'string',
+        'enum': ['configuration_update'],
+      },
+    },
+    'required': ['id', 'type'],
+    'type': 'object',
+  },
+  'ResponseVideoReadTool': {
+    'properties': {
+      'execution': {r'$ref': '#/components/schemas/VideoExecution'},
+      'type': {
+        'type': 'string',
+        'enum': ['video_read'],
+      },
+    },
+    'required': ['type', 'execution'],
+    'type': 'object',
+  },
+  'ReturnedInputAudioFormat': {
+    'properties': {
+      'sample_rate': {'type': 'integer'},
+      'type': {'type': 'string'},
+    },
+    'required': ['type'],
+    'type': 'object',
+  },
+  'ToolAudioContent': {
+    'anyOf': [
+      {
+        'required': ['file_id'],
+      },
+      {
+        'required': ['audio_url'],
+      },
+    ],
+    'not': {
+      'required': ['audio_url', 'file_id'],
+    },
+    'properties': {
+      'audio_url': {'type': 'string'},
+      'file_id': {'type': 'string'},
+      'format': {r'$ref': '#/components/schemas/ReturnedInputAudioFormat'},
+      'prompt_cache_breakpoint': {
+        'anyOf': [
+          {r'$ref': '#/components/schemas/PromptCacheBreakpointParam'},
+          {'type': 'null'},
+        ],
+      },
+      'type': {
+        'type': 'string',
+        'enum': ['input_audio'],
+      },
+    },
+    'required': ['type'],
+    'type': 'object',
+  },
+  'ToolDefinitionEntryParam': {
+    'additionalProperties': false,
+    'properties': {
+      'definition': {
+        r'$ref': '#/components/schemas/ConfigurationToolDefinition',
+      },
+    },
+    'required': ['definition'],
+    'type': 'object',
+  },
+  'ToolReferenceEntryParam': {
+    'additionalProperties': false,
+    'properties': {
+      'reference': {r'$ref': '#/components/schemas/ConfigurationToolRef'},
+    },
+    'required': ['reference'],
+    'type': 'object',
+  },
+  'VideoAudio': {
+    'properties': {
+      'audio_url': {'type': 'string'},
+      'start_seconds': {'type': 'number'},
+    },
+    'required': ['start_seconds'],
+    'type': 'object',
+  },
+  'VideoCrop': {
+    'properties': {
+      'height': {'type': 'integer'},
+      'width': {'type': 'integer'},
+      'x': {'type': 'integer'},
+      'y': {'type': 'integer'},
+    },
+    'required': ['width', 'height', 'x', 'y'],
+    'type': 'object',
+  },
+  'VideoDimensions': {
+    'properties': {
+      'height': {'type': 'integer'},
+      'width': {'type': 'integer'},
+    },
+    'required': ['width', 'height'],
+    'type': 'object',
+  },
+  'VideoExecution': {
+    'enum': ['client', 'server'],
+    'type': 'string',
+  },
+  'VideoFrame': {
+    'properties': {
+      'image_url': {'type': 'string'},
+      'timestamp_seconds': {'type': 'number'},
+    },
+    'required': ['timestamp_seconds'],
+    'type': 'object',
+  },
+  'VideoFrameOptions': {
+    'properties': {
+      'crop': {r'$ref': '#/components/schemas/VideoCrop'},
+      'fps': {'type': 'number'},
+      'size': {r'$ref': '#/components/schemas/VideoDimensions'},
+    },
+    'required': ['fps'],
+    'type': 'object',
+  },
+  'VideoMedia': {
+    'properties': {
+      'audio': {r'$ref': '#/components/schemas/VideoAudio'},
+      'frames': {
+        'items': {r'$ref': '#/components/schemas/VideoFrame'},
+        'type': 'array',
+      },
+      'prompt_cache_breakpoint': {
+        r'$ref': '#/components/schemas/PromptCacheBreakpointConfig',
+      },
+    },
+    'type': 'object',
+  },
+  'VideoMetadata': {
+    'properties': {
+      'duration_seconds': {'type': 'number'},
+      'has_audio': {'type': 'boolean'},
+      'height': {'type': 'integer'},
+      'source_fps': {'type': 'number'},
+      'width': {'type': 'integer'},
+    },
+    'required': ['width', 'height', 'duration_seconds', 'has_audio'],
+    'type': 'object',
+  },
+  'VideoMetadataCall': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'execution': {r'$ref': '#/components/schemas/VideoExecution'},
+      'file_id': {'type': 'string'},
+      'id': {'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['video_metadata_call'],
+      },
+      'video_id': {'type': 'string'},
+    },
+    'required': ['type', 'id', 'call_id', 'execution'],
+    'type': 'object',
+  },
+  'VideoMetadataCallOutput': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'execution': {r'$ref': '#/components/schemas/VideoExecution'},
+      'id': {'type': 'string'},
+      'output': {
+        'oneOf': [
+          {r'$ref': '#/components/schemas/VideoMetadata'},
+          {'type': 'string'},
+        ],
+      },
+      'type': {
+        'type': 'string',
+        'enum': ['video_metadata_call_output'],
+      },
+    },
+    'required': ['type', 'id', 'call_id', 'execution', 'output'],
+    'type': 'object',
+  },
+  'VideoModality': {
+    'enum': ['frames', 'audio'],
+    'type': 'string',
+  },
+  'VideoReadCall': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'compression': {'type': 'number'},
+      'end_seconds': {'type': 'number'},
+      'execution': {r'$ref': '#/components/schemas/VideoExecution'},
+      'file_id': {'type': 'string'},
+      'frames': {r'$ref': '#/components/schemas/VideoFrameOptions'},
+      'id': {'type': 'string'},
+      'modalities': {
+        'items': {r'$ref': '#/components/schemas/VideoModality'},
+        'type': 'array',
+      },
+      'start_seconds': {'type': 'number'},
+      'status': {r'$ref': '#/components/schemas/FunctionCallStatus'},
+      'type': {
+        'type': 'string',
+        'enum': ['video_read_call'],
+      },
+      'video_id': {'type': 'string'},
+    },
+    'required': ['type', 'id', 'call_id', 'status'],
+    'type': 'object',
+  },
+  'VideoReadCallOutput': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'execution': {r'$ref': '#/components/schemas/VideoExecution'},
+      'id': {'type': 'string'},
+      'output': {
+        'oneOf': [
+          {r'$ref': '#/components/schemas/VideoMedia'},
+          {'type': 'string'},
+        ],
+      },
+      'status': {r'$ref': '#/components/schemas/FunctionCallStatus'},
+      'type': {
+        'type': 'string',
+        'enum': ['video_read_call_output'],
+      },
+    },
+    'required': ['type', 'id', 'call_id', 'execution', 'status'],
+    'type': 'object',
+  },
+  'WebSearchImageResult': {
+    'properties': {
+      'caption': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
+      'image_height': {'type': 'integer'},
+      'image_url': {'type': 'string'},
+      'image_width': {'type': 'integer'},
+      'source_website_url': {'type': 'string'},
+      'thumbnail_height': {'type': 'integer'},
+      'thumbnail_url': {
+        'anyOf': [
+          {'type': 'string'},
+          {'type': 'null'},
+        ],
+      },
+      'thumbnail_width': {'type': 'integer'},
+      'type': {
+        'type': 'string',
+        'enum': ['image_result'],
+      },
+    },
+    'required': ['type', 'image_url', 'source_website_url'],
+    'type': 'object',
+  },
+  'WebSearchImageSettingsParam': {
+    'properties': {
+      'caption': {
+        'anyOf': [
+          {'type': 'boolean'},
+          {'type': 'null'},
+        ],
+      },
+      'max_results': {
+        'anyOf': [
+          {'minimum': 1, 'type': 'integer'},
+          {'type': 'null'},
+        ],
+      },
+    },
+    'type': 'object',
+  },
+  'WebSearchResult': {
+    'oneOf': [
+      {
+        'properties': {
+          'snippet': {'type': 'string'},
+          'title': {'type': 'string'},
+          'type': {
+            'type': 'string',
+            'enum': ['text_result'],
+          },
+          'url': {'type': 'string'},
+        },
+        'required': ['type'],
+        'type': 'object',
+      },
+      {r'$ref': '#/components/schemas/WebSearchImageResult'},
+    ],
+  },
+  'results': {
+    'anyOf': [
+      {
+        'items': {r'$ref': '#/components/schemas/WebSearchResult'},
+        'type': 'array',
+      },
+      {'type': 'null'},
+    ],
+  },
+  'search_content_types': {
+    'items': {r'$ref': '#/components/schemas/SearchContentType'},
+    'minItems': 1,
+    'type': 'array',
+  },
+  'CachedUsageDetails': {
+    'properties': {
+      'cached_image_tokens': {'type': 'integer'},
+      'cached_text_tokens': {'type': 'integer'},
+    },
+    'required': ['cached_text_tokens', 'cached_image_tokens'],
+    'type': 'object',
+  },
+  'ClockCallItemParam': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'id': {'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['clock_call'],
+      },
+    },
+    'required': ['type', 'id', 'call_id'],
+    'type': 'object',
+  },
+  'ClockCallOutputItemParam': {
+    'properties': {
+      'call_id': {'type': 'string'},
+      'id': {'type': 'string'},
+      'output': {'pattern': r'(Z|[+]00:00)$', 'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['clock_call_output'],
+      },
+    },
+    'required': ['type', 'id', 'call_id', 'output'],
+    'type': 'object',
+  },
+  'CurrentTimeReminderItemParam': {
+    'properties': {
+      'current_time': {'pattern': r'(Z|[+]00:00)$', 'type': 'string'},
+      'id': {'type': 'string'},
+      'type': {
+        'type': 'string',
+        'enum': ['current_time_reminder'],
+      },
+    },
+    'required': ['type', 'id', 'current_time'],
+    'type': 'object',
+  },
+  'ImageGenInputUsageDetails': {
+    'properties': {
+      'image_tokens': {'type': 'integer'},
+      'text_tokens': {'type': 'integer'},
+    },
+    'required': ['text_tokens', 'image_tokens'],
+    'type': 'object',
+  },
+  'ImageGenOutputTokensDetails': {
+    'properties': {
+      'image_tokens': {'type': 'integer'},
+      'text_tokens': {'type': 'integer'},
+    },
+    'required': ['image_tokens', 'text_tokens'],
+    'type': 'object',
+  },
+  'ImageGenToolUsage': {
+    'properties': {
+      'cached_tokens': {'type': 'integer'},
+      'cached_tokens_details': {
+        r'$ref': '#/components/schemas/CachedUsageDetails',
+      },
+      'input_tokens': {'type': 'integer'},
+      'input_tokens_details': {
+        r'$ref': '#/components/schemas/ImageGenInputUsageDetails',
+      },
+      'output_tokens': {'type': 'integer'},
+      'output_tokens_details': {
+        r'$ref': '#/components/schemas/ImageGenOutputTokensDetails',
+      },
+      'total_tokens': {'type': 'integer'},
+    },
+    'required': [
+      'input_tokens',
+      'total_tokens',
+      'output_tokens',
+      'input_tokens_details',
+    ],
+    'type': 'object',
+  },
+  'InputRemovalReason': {'type': 'string'},
+  'ReasoningDeadlineItemParam': {
+    'properties': {
+      'deadline': {'pattern': r'(Z|[+]00:00)$', 'type': 'string'},
+      'id': {'type': 'string'},
+      'reason': {r'$ref': '#/components/schemas/ReasoningDeadlineReason'},
+      'type': {
+        'type': 'string',
+        'enum': ['reasoning_deadline'],
+      },
+    },
+    'required': ['type', 'id', 'deadline', 'reason'],
+    'type': 'object',
+  },
+  'ReasoningInputTransformation': {
+    'properties': {
+      'action': {
+        'type': 'string',
+        'enum': ['removed'],
+      },
+      'id': {'type': 'string'},
+      'reason': {r'$ref': '#/components/schemas/InputRemovalReason'},
+      'type': {
+        'type': 'string',
+        'enum': ['reasoning'],
+      },
+    },
+    'required': ['type', 'id', 'action', 'reason'],
+    'type': 'object',
+  },
+  'ResponseToolUsage': {
+    'properties': {
+      'image_gen': {r'$ref': '#/components/schemas/ImageGenToolUsage'},
+      'web_search': {r'$ref': '#/components/schemas/WebSearchUsage'},
+    },
+    'required': ['image_gen', 'web_search'],
+    'type': 'object',
+  },
+  'WebSearchUsage': {
+    'properties': {
+      'num_requests': {'type': 'integer'},
+    },
+    'required': ['num_requests'],
+    'type': 'object',
+  },
 };
 
 const Set<String> _ordinaryOutputItemTypes = {
+  'computer_call_output',
+  'function_call_output',
+  'apply_patch_call',
+  'apply_patch_call_output',
+  'mcp_list_tools',
+  'mcp_approval_request',
+  'mcp_approval_response',
+  'clock_call',
+  'clock_call_output',
+  'current_time_reminder',
+  'reasoning_deadline',
+  'configuration_update',
+  'video_metadata_call',
+  'video_metadata_call_output',
+  'video_read_call',
+  'video_read_call_output',
   'message',
   'function_call',
   'reasoning',

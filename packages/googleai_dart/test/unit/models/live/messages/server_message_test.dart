@@ -3,6 +3,35 @@ import 'package:test/test.dart';
 
 void main() {
   group('BidiGenerateContentServerMessage', () {
+    test('round-trips transcribed content with activity and usage', () {
+      const wire = {
+        'serverContent': {
+          'turnComplete': true,
+          'interactionStatus': 'IDLE',
+          'outputTranscription': {
+            'languageCode': 'es-ES',
+            'text': 'Hola',
+            'startOffset': '0.100s',
+            'endOffset': '0.700s',
+          },
+        },
+        'voiceActivity': {'type': 'ACTIVITY_END', 'audioOffset': '0.700s'},
+        'usageMetadata': {
+          'responseTokenCount': 3,
+          'thoughtsTokenCount': 4,
+          'toolUsePromptTokenCount': 2,
+          'cachedContentTokenCount': 1,
+        },
+      };
+      final message =
+          BidiGenerateContentServerMessage.fromJson(wire)
+              as BidiGenerateContentServerContent;
+      expect(message.outputTranscription?.languageCode, 'es-ES');
+      expect(message.voiceActivity?.type, LiveVoiceActivityType.activityEnd);
+      expect(message.responseUsageMetadata?.counts.thoughtsTokenCount, 4);
+      expect(message.toJson(), wire);
+    });
+
     test('passes top-level usage through each existing message variant', () {
       const usage = {
         'promptTokenCount': 11,

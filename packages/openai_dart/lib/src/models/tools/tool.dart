@@ -5,8 +5,7 @@ import '../common/equality_helpers.dart';
 
 /// A tool available for the model to call.
 ///
-/// Currently only supports function tools, but the structure allows for
-/// future expansion to other tool types.
+/// Use [Tool.function] for JSON arguments or [Tool.custom] for raw text.
 ///
 /// ## Example
 ///
@@ -33,7 +32,14 @@ import '../common/equality_helpers.dart';
 @immutable
 class Tool {
   /// Creates a [Tool].
-  const Tool({required this.type, required this.function});
+  const Tool({required this.type, required FunctionDefinition this._function})
+    : custom = null;
+
+  /// Creates a Chat custom tool accepting free-form text or a grammar.
+  const Tool.custom({required ChatCustomToolDefinition definition})
+    : type = 'custom',
+      custom = definition,
+      _function = null;
 
   /// Creates a function tool.
   factory Tool.function({
@@ -55,6 +61,14 @@ class Tool {
 
   /// Creates a [Tool] from JSON.
   factory Tool.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'custom') {
+      if (json['custom'] case final Map<String, dynamic> custom) {
+        return Tool.custom(
+          definition: ChatCustomToolDefinition.fromJson(custom),
+        );
+      }
+      throw const FormatException('Missing Chat custom tool definition');
+    }
     return Tool(
       type: json['type'] as String,
       function: FunctionDefinition.fromJson(
@@ -63,21 +77,53 @@ class Tool {
     );
   }
 
-  /// The type of the tool (currently only "function").
+  /// The type of the tool, normally function or custom.
   final String type;
 
-  /// The function definition.
-  final FunctionDefinition function;
+  final FunctionDefinition? _function;
+
+  /// The function definition. Check [custom] first for free-form tools.
+  FunctionDefinition get function =>
+      _function ?? (throw StateError('Custom tool has no function'));
+
+  /// Free-form tool definition, absent on function tools.
+  final ChatCustomToolDefinition? custom;
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'function': function.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (type == 'custom' && custom == null) {
+      throw const FormatException('The custom tag requires a custom payload');
+    }
+    return {
+      'type': type,
+      if (custom case final value?)
+        'custom': value.toJson()
+      else
+        'function': function.toJson(),
+    };
+  }
 
   /// Creates a copy with the given fields replaced.
-  Tool copyWith({String? type, FunctionDefinition? function}) {
-    return Tool(type: type ?? this.type, function: function ?? this.function);
+  Tool copyWith({
+    String? type,
+    FunctionDefinition? function,
+    ChatCustomToolDefinition? custom,
+  }) {
+    if (custom != null && function != null) {
+      throw ArgumentError('Choose one Chat tool variant');
+    }
+    final definition = custom ?? (function == null ? this.custom : null);
+    if (definition != null) {
+      if (type != null && type != 'custom') {
+        throw ArgumentError('Expected custom type');
+      }
+      return Tool.custom(definition: definition);
+    }
+    if (type == 'custom') throw ArgumentError('Missing custom definition');
+    return Tool(
+      type: type ?? (this.custom == null ? this.type : 'function'),
+      function: function ?? this.function,
+    );
   }
 
   @override
@@ -86,13 +132,108 @@ class Tool {
       other is Tool &&
           runtimeType == other.runtimeType &&
           type == other.type &&
-          function == other.function;
+          _function == other._function &&
+          custom == other.custom;
 
   @override
-  int get hashCode => Object.hash(type, function);
+  int get hashCode => Object.hash(type, _function, custom);
 
   @override
-  String toString() => 'Tool(type: $type, function: $function)';
+  String toString() => 'Tool(type: $type, definition: ${custom ?? _function})';
+}
+
+/// Chat-specific free-form tool. A grammar nests syntax and definition
+/// inside format. A null format leaves the provider default intact.
+@immutable
+final class ChatCustomToolDefinition {
+  /// Creates a custom tool. Set [format] to text, grammar or null.
+  const ChatCustomToolDefinition({
+    required this.name,
+    this.description,
+    this.format,
+    this.grammar,
+  });
+
+  /// Parses the nested Chat shape.
+  factory ChatCustomToolDefinition.fromJson(Map<String, dynamic> json) {
+    final name = json['name'];
+    final format = json['format'];
+    if (name is! String ||
+        (json['description'] != null && json['description'] is! String)) {
+      throw const FormatException('Invalid Chat custom tool');
+    }
+    final description = json['description'] as String?;
+    return (switch (format) {
+      null => ChatCustomToolDefinition(name: name, description: description),
+      {'type': 'text'} when format.length == 1 => ChatCustomToolDefinition(
+        name: name,
+        description: description,
+        format: 'text',
+      ),
+      {
+        'type': 'grammar',
+        'grammar': {
+          'syntax': final String syntax,
+          'definition': final String definition,
+        },
+      }
+          when format.length == 2 =>
+        ChatCustomToolDefinition(
+          name: name,
+          description: description,
+          format: 'grammar',
+          grammar: (syntax: syntax, definition: definition),
+        ),
+      _ => throw const FormatException('Invalid Chat custom tool format'),
+    }).._validate();
+  }
+
+  /// The name used by tool selection and returned calls.
+  final String name;
+
+  /// Optional description of the tool.
+  final String? description;
+
+  /// The format tag, text or grammar.
+  final String? format;
+
+  /// Grammar in lark or regex syntax.
+  final ({String syntax, String definition})? grammar;
+
+  void _validate() {
+    if (format == 'grammar'
+        ? !const {'regex', 'lark'}.contains(grammar?.syntax)
+        : grammar != null || (format != null && format != 'text')) {
+      throw const FormatException('Invalid Chat custom tool grammar');
+    }
+  }
+
+  /// Encodes the nested Chat format.
+  Map<String, dynamic> toJson() {
+    _validate();
+    return {
+      'name': name,
+      'description': ?description,
+      if (format != null)
+        'format': {
+          'type': format,
+          if (grammar case final g?)
+            'grammar': {'syntax': g.syntax, 'definition': g.definition},
+        },
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatCustomToolDefinition &&
+      other.name == name &&
+      other.description == description &&
+      other.format == format &&
+      other.grammar == grammar;
+  @override
+  int get hashCode => Object.hash(name, description, format, grammar);
+  @override
+  String toString() => 'ChatCustomToolDefinition(format: $format)';
 }
 
 /// A function definition for a tool.
@@ -180,6 +321,6 @@ class FunctionDefinition {
 
   @override
   String toString() =>
-      'FunctionDefinition(name: $name, description: $description, '
-      'parameters: $parameters, strict: $strict)';
+      'FunctionDefinition(name: $name, description: [${description?.length ?? 0} chars], '
+      'parameters: [${parameters?.length ?? 0} keys], strict: $strict)';
 }

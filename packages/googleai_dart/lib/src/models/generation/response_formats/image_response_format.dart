@@ -7,6 +7,9 @@ enum ImageResponseFormatMimeType {
 
   /// JPEG image format.
   imageJpeg,
+
+  /// PNG output on supported Gemini Developer API v1beta models.
+  imagePng,
 }
 
 /// Converts a string to an [ImageResponseFormatMimeType] enum value.
@@ -15,6 +18,7 @@ ImageResponseFormatMimeType imageResponseFormatMimeTypeFromString(
 ) {
   return switch (value) {
     'IMAGE_JPEG' => ImageResponseFormatMimeType.imageJpeg,
+    'IMAGE_PNG' => ImageResponseFormatMimeType.imagePng,
     _ => ImageResponseFormatMimeType.unspecified,
   };
 }
@@ -23,6 +27,7 @@ ImageResponseFormatMimeType imageResponseFormatMimeTypeFromString(
 String imageResponseFormatMimeTypeToString(ImageResponseFormatMimeType value) {
   return switch (value) {
     ImageResponseFormatMimeType.imageJpeg => 'IMAGE_JPEG',
+    ImageResponseFormatMimeType.imagePng => 'IMAGE_PNG',
     ImageResponseFormatMimeType.unspecified => 'MIME_TYPE_UNSPECIFIED',
   };
 }

@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
-import '../chat/chat_annotations.dart';
 import '../chat/chat_audio.dart';
 import '../chat/chat_completion.dart';
 import '../chat/chat_completion_moderation.dart';
 import '../chat/chat_message.dart';
+import '../chat/chat_response_metadata.dart';
 import '../chat/reasoning_detail.dart';
 import '../chat/tool_call.dart';
 import '../common/copy_with_sentinel.dart';
@@ -49,29 +49,60 @@ class ChatStreamEvent {
     this.moderation,
     this.provider,
     this.obfuscation,
+  }) : additionalProperties = const {};
+
+  const ChatStreamEvent._({
+    required this.additionalProperties,
+    this.id,
+    this.object,
+    this.created,
+    this.model,
+    this.choices,
+    this.usage,
+    this.systemFingerprint,
+    this.serviceTier,
+    this.moderation,
+    this.provider,
+    this.obfuscation,
   });
 
   /// Creates a [ChatStreamEvent] from JSON.
   factory ChatStreamEvent.fromJson(Map<String, dynamic> json) {
-    return ChatStreamEvent(
-      id: json['id'] as String?,
-      object: json['object'] as String?,
-      created: json['created'] as int?,
-      model: json['model'] as String?,
-      choices: (json['choices'] as List<dynamic>?)
-          ?.map((e) => ChatStreamChoice.fromJson(e as Map<String, dynamic>))
-          .toList(),
+    final fields = ChatResponseMetadata(json, stream: true);
+    return ChatStreamEvent._(
+      additionalProperties: fields.additionalProperties,
+      id: optionalJsonString(json, 'id', 'ChatStreamEvent', nullable: true),
+      object: optionalJsonString(json, 'object', 'ChatStreamEvent'),
+      created: fields.created,
+      model: optionalJsonString(
+        json,
+        'model',
+        'ChatStreamEvent',
+        nullable: true,
+      ),
+      choices: json['choices'] == null
+          ? null
+          : responseRows(
+              json['choices'],
+              'ChatStreamEvent.choices',
+              ChatStreamChoice.fromJson,
+            ),
       usage: json['usage'] != null
-          ? Usage.fromJson(json['usage'] as Map<String, dynamic>)
-          : null,
-      systemFingerprint: json['system_fingerprint'] as String?,
-      serviceTier: json['service_tier'] as String?,
-      moderation: json['moderation'] != null
-          ? ChatCompletionModeration.fromJson(
-              json['moderation'] as Map<String, dynamic>,
+          ? Usage.fromJson(
+              requireJsonObject(json['usage'], 'ChatStreamEvent.usage'),
             )
           : null,
-      provider: json['provider'] as String?,
+      systemFingerprint: fields.systemFingerprint,
+      serviceTier: fields.serviceTier,
+      moderation: json['moderation'] != null
+          ? ChatCompletionModeration.fromJson(
+              requireJsonObject(
+                json['moderation'],
+                'ChatStreamEvent.moderation',
+              ),
+            )
+          : null,
+      provider: fields.provider,
       obfuscation: json.containsKey('obfuscation')
           ? requireJsonString(
               json['obfuscation'],
@@ -136,6 +167,9 @@ class ChatStreamEvent {
   /// supplied. Omission is supported; an explicitly null wire value is invalid.
   final String? obfuscation;
 
+  /// Immutable response-only provider fields and incompatible metadata.
+  final Map<String, dynamic> additionalProperties;
+
   /// Gets the text delta from the first choice.
   ///
   /// Returns null if there are no choices or no content delta.
@@ -148,6 +182,7 @@ class ChatStreamEvent {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     if (id != null) 'id': id,
     if (object != null) 'object': object,
     if (created != null) 'created': created,
@@ -174,7 +209,19 @@ class ChatStreamEvent {
     Object? moderation = unsetCopyWithValue,
     Object? provider = unsetCopyWithValue,
     Object? obfuscation = unsetCopyWithValue,
-  }) => ChatStreamEvent(
+  }) => ChatStreamEvent._(
+    additionalProperties: copyChatExtras(
+      additionalProperties,
+      usage: usage,
+      moderation: moderation,
+      choices: choices,
+      model: model,
+      id: id,
+      created: created,
+      systemFingerprint: systemFingerprint,
+      serviceTier: serviceTier,
+      provider: provider,
+    ),
     id: id == unsetCopyWithValue ? this.id : id as String?,
     object: object == unsetCopyWithValue ? this.object : object as String?,
     created: created == unsetCopyWithValue ? this.created : created as int?,
@@ -217,7 +264,8 @@ class ChatStreamEvent {
           serviceTier == other.serviceTier &&
           moderation == other.moderation &&
           provider == other.provider &&
-          obfuscation == other.obfuscation;
+          obfuscation == other.obfuscation &&
+          mapsDeepEqual(additionalProperties, other.additionalProperties);
 
   @override
   int get hashCode => Object.hash(
@@ -232,6 +280,7 @@ class ChatStreamEvent {
     moderation,
     provider,
     obfuscation,
+    mapDeepHashCode(additionalProperties),
   );
 
   @override
@@ -269,9 +318,11 @@ class ChatStreamChoice {
   factory ChatStreamChoice.fromJson(Map<String, dynamic> json) {
     final rawDelta = json['delta'];
     return ChatStreamChoice._(
-      index: json['index'] as int?,
+      index: json['index'] == null
+          ? null
+          : requireJsonInt(json['index'], 'ChatStreamChoice.index'),
       // Some providers may return null or omit the delta field
-      delta: rawDelta is Map
+      delta: rawDelta != null
           ? ChatDelta.fromJson(
               requireJsonObject(rawDelta, 'ChatStreamChoice.delta'),
             )
@@ -283,7 +334,10 @@ class ChatStreamChoice {
           : _DeltaPresence.present,
       finishReasonValue: json['finish_reason'] as String?,
       logprobs: json['logprobs'] != null
-          ? Logprobs.fromJson(json['logprobs'] as Map<String, dynamic>)
+          ? Logprobs.fromJson(
+              requireJsonObject(json['logprobs'], 'choice.logprobs'),
+              legacy: false,
+            )
           : null,
     );
   }
@@ -415,6 +469,7 @@ class ChatDelta {
         throw FormatException('ChatDelta.audio: ${error.message}');
       }
     }
+    final annotations = readChatAnnotations(json['annotations']);
     return ChatDelta._(
       role: json['role'] as String?,
       content: json['content'] as String?,
@@ -434,8 +489,9 @@ class ChatDelta {
           ?.map((e) => ReasoningDetail.fromJson(e as Map<String, dynamic>))
           .toList(),
       audio: audio,
-      annotations: snapshotChatAnnotations(json['annotations']),
+      annotations: annotations.typed,
       extraFields: freezeJsonObject({
+        ...annotations.fallback,
         for (final entry in json.entries)
           if (!_knownDeltaKeys.contains(entry.key) ||
               ((_providerReasoningKeys.contains(entry.key) ||
@@ -480,8 +536,11 @@ class ChatDelta {
   /// to inspect progress without requiring a complete output.
   final ChatAudioDelta? audio;
 
-  /// Annotations supplied by the provider, in wire order.
+  /// Object annotations in wire order. See [rawAnnotations] for other shapes.
   final List<Map<String, dynamic>>? annotations;
+
+  /// Original annotation value, including any non-object members.
+  Object? get rawAnnotations => _extraFields['annotations'] ?? annotations;
 
   // Unknown and provider-reasoning keys affect Node's pure-expiry predicate.
   // Preserve their parsed presence and JSON, including explicit nulls.
@@ -543,7 +602,7 @@ class ChatDelta {
     if (reasoningDetails != null)
       'reasoning_details': reasoningDetails!.map((rd) => rd.toJson()).toList(),
     if (audio != null) 'audio': audio!.toJson(),
-    if (annotations != null) 'annotations': annotations,
+    if (annotations != null) 'annotations': rawAnnotations,
   };
 
   /// Creates a copy, allowing every optional field to be explicitly cleared.
@@ -653,7 +712,13 @@ String _listSummary(List<dynamic>? value) =>
 @immutable
 class ToolCallDelta {
   /// Creates a [ToolCallDelta].
-  const ToolCallDelta({required this.index, this.id, this.type, this.function});
+  const ToolCallDelta({
+    required this.index,
+    this.id,
+    this.type,
+    this.function,
+    this.custom,
+  });
 
   /// Creates a [ToolCallDelta] from JSON.
   ///
@@ -664,10 +729,19 @@ class ToolCallDelta {
     Map<String, dynamic> json, {
     int fallbackIndex = 0,
   }) {
+    final custom = json['custom'];
     return ToolCallDelta(
       index: json['index'] as int? ?? fallbackIndex,
       id: json['id'] as String?,
       type: json['type'] as String?,
+      custom: switch (custom) {
+        null => null,
+        final Map<String, dynamic> c
+            when (c['input'] == null || c['input'] is String) &&
+                (c['name'] == null || c['name'] is String) =>
+          (name: c['name'] as String?, input: c['input'] as String?),
+        _ => throw const FormatException('Invalid custom tool delta'),
+      },
       function: json['function'] != null
           ? FunctionCallDelta.fromJson(json['function'] as Map<String, dynamic>)
           : null,
@@ -683,6 +757,9 @@ class ToolCallDelta {
   /// The type of the tool call (only in the first chunk).
   final String? type;
 
+  /// Partial Chat custom call as supported by the Node SDK.
+  final ({String? name, String? input})? custom;
+
   /// The function call delta.
   final FunctionCallDelta? function;
 
@@ -691,6 +768,7 @@ class ToolCallDelta {
     'index': index,
     if (id != null) 'id': id,
     if (type != null) 'type': type,
+    if (custom case final c?) 'custom': {'name': ?c.name, 'input': ?c.input},
     if (function != null) 'function': function!.toJson(),
   };
 
@@ -699,11 +777,15 @@ class ToolCallDelta {
     int? index,
     Object? id = unsetCopyWithValue,
     Object? type = unsetCopyWithValue,
+    Object? custom = unsetCopyWithValue,
     Object? function = unsetCopyWithValue,
   }) => ToolCallDelta(
     index: index ?? this.index,
     id: id == unsetCopyWithValue ? this.id : id as String?,
     type: type == unsetCopyWithValue ? this.type : type as String?,
+    custom: custom == unsetCopyWithValue
+        ? this.custom
+        : custom as ({String? name, String? input})?,
     function: function == unsetCopyWithValue
         ? this.function
         : function as FunctionCallDelta?,
@@ -717,10 +799,11 @@ class ToolCallDelta {
           index == other.index &&
           id == other.id &&
           type == other.type &&
-          function == other.function;
+          function == other.function &&
+          custom == other.custom;
 
   @override
-  int get hashCode => Object.hash(index, id, type, function);
+  int get hashCode => Object.hash(index, id, type, function, custom);
 
   @override
   String toString() =>
@@ -994,6 +1077,7 @@ class ChatStreamAccumulator {
   Usage? _usage;
   ChatCompletionModeration? _moderation;
   final List<_AccumulatedChoice> _choices = [];
+  final _metadata = <String, dynamic>{};
 
   _AccumulatedChoice _getOrCreateChoice(int index) {
     while (_choices.length <= index) {
@@ -1010,6 +1094,19 @@ class ChatStreamAccumulator {
     _systemFingerprint ??= event.systemFingerprint;
     _serviceTier ??= event.serviceTier;
     _provider ??= event.provider;
+    // Keep the first fallback for completion metadata. Chunk-specific
+    // extensions and padding stay on their original event.
+    for (final entry in event.additionalProperties.entries) {
+      if (const {
+        'created',
+        'system_fingerprint',
+        'service_tier',
+        'provider',
+        'metadata',
+      }.contains(entry.key)) {
+        _metadata[entry.key] ??= entry.value;
+      }
+    }
     if (event.usage != null) _usage = event.usage;
     if (event.moderation != null) _moderation = event.moderation;
 
@@ -1035,10 +1132,9 @@ class ChatStreamAccumulator {
       }
 
       if (choice._deltaPresence != _DeltaPresence.present) continue;
-      accumulated.audioDone = delta._isPureAudioExpiry;
-      if (delta.annotations case final annotations?) {
-        (accumulated.annotations ??= []).addAll(annotations);
-      }
+      accumulated
+        ..audioDone = delta._isPureAudioExpiry
+        ..addAnnotations(delta);
       if (delta.audio case final audio?) {
         accumulated.audioSeen = true;
         if (audio.id case final id?) accumulated.audioId = id;
@@ -1075,6 +1171,21 @@ class ChatStreamAccumulator {
         accumulated.reasoningDetails.addAll(delta.reasoningDetails!);
       }
 
+      if (delta._extraFields['function_call'] case final Object value) {
+        final call = requireJsonObject(value, 'delta.function_call');
+        final name = optionalJsonString(call, 'name', 'delta.function_call');
+        if (name != null && name.isNotEmpty) accumulated.legacyName = name;
+        final fragment = optionalJsonString(
+          call,
+          'arguments',
+          'delta.function_call',
+        );
+        if (fragment != null) {
+          (accumulated.legacyArguments ??= StringBuffer()).write(fragment);
+        }
+        // Empty provider placeholders still suppress audio expiry inference.
+        if (call.isNotEmpty) accumulated.hasLegacyCall = true;
+      }
       if (delta.toolCalls != null) {
         for (final tc in delta.toolCalls!) {
           _accumulateToolCall(accumulated, tc);
@@ -1089,12 +1200,50 @@ class ChatStreamAccumulator {
       choice.toolCalls.add(_AccumulatedToolCall());
     }
 
-    final accumulated = choice.toolCalls[delta.index]
-      ..id ??= delta.id
-      ..type ??= delta.type;
+    final previous = choice.toolCalls[delta.index];
+    if (previous.type != null &&
+            delta.type != null &&
+            delta.type != previous.type ||
+        previous.sawFunction &&
+            (delta.type == 'custom' || delta.custom != null)) {
+      throw const FormatException('Conflicting Chat tool types at one index');
+    }
+    String? mergeIdentity(String? current, String? incoming) {
+      if (incoming == null || incoming.isEmpty) return current;
+      if (current != null && current != incoming) {
+        throw const FormatException(
+          'Conflicting Chat tool identity at one index',
+        );
+      }
+      return incoming;
+    }
 
+    final id = mergeIdentity(previous.id, delta.id);
+    final name = mergeIdentity(previous.customName, delta.custom?.name);
+    final functionName = mergeIdentity(
+      previous.functionName,
+      delta.function?.name,
+    );
+    final type = previous.type ?? delta.type;
+    if (delta.custom != null &&
+            (type != null && type != 'custom' || delta.function != null) ||
+        delta.function != null && type == 'custom') {
+      throw const FormatException('Mixed Chat tool deltas');
+    }
+    final accumulated = previous
+      ..id = id
+      ..type = type;
+
+    if (delta.custom case final c?) {
+      accumulated
+        ..type = 'custom'
+        ..customName = name;
+      if (c.input case final input?) accumulated.customInput.write(input);
+    }
     if (delta.function case final fn?) {
-      accumulated.functionName ??= fn.name;
+      accumulated
+        ..sawFunction = true
+        ..functionName = functionName;
       if (fn.arguments case final args?) {
         accumulated.arguments.write(args);
       }
@@ -1102,19 +1251,25 @@ class ChatStreamAccumulator {
   }
 
   List<ToolCall> _buildToolCalls(_AccumulatedChoice choice) {
-    return choice.toolCalls
-        .where((tc) => tc.id != null && tc.functionName != null)
-        .map(
-          (tc) => ToolCall(
-            id: tc.id!,
-            type: tc.type ?? 'function',
-            function: FunctionCall(
-              name: tc.functionName!,
-              arguments: tc.arguments.toString(),
+    return [
+      for (final tc in choice.toolCalls)
+        if (tc.id != null)
+          if (tc.type == 'custom' && tc.customName != null)
+            ToolCall.customCall(
+              id: tc.id!,
+              name: tc.customName!,
+              input: tc.customInput.toString(),
+            )
+          else if (tc.functionName != null)
+            ToolCall(
+              id: tc.id!,
+              type: tc.type ?? 'function',
+              function: FunctionCall(
+                name: tc.functionName!,
+                arguments: tc.arguments.toString(),
+              ),
             ),
-          ),
-        )
-        .toList();
+    ];
   }
 
   Logprobs? _buildLogprobs(_AccumulatedChoice choice) {
@@ -1278,18 +1433,16 @@ class ChatStreamAccumulator {
               _buildChatChoice(i, _choices[i]),
           ];
 
-    return ChatCompletion(
-      id: _id,
-      object: 'chat.completion',
-      created: _created,
-      model: _model ?? '',
-      choices: chatChoices,
-      usage: _usage,
-      systemFingerprint: _systemFingerprint,
-      serviceTier: _serviceTier,
-      moderation: _moderation,
-      provider: _provider,
-    );
+    // A later typed value takes precedence over an earlier fallback.
+    return ChatCompletion.fromJson({
+      ..._metadata,
+      'id': ?_id,
+      'created': ?_created,
+      'model': ?_model,
+      'system_fingerprint': ?_systemFingerprint,
+      'service_tier': ?_serviceTier,
+      'provider': ?_provider,
+    }).copyWith(choices: chatChoices, usage: _usage, moderation: _moderation);
   }
 
   ChatChoice _buildChatChoice(int index, _AccumulatedChoice choice) {
@@ -1314,9 +1467,9 @@ class ChatStreamAccumulator {
           ? FinishReason.stop
           : null,
       logprobs: lp,
-      message: AssistantMessage(
+      message: choice.annotationMessage().copyWith(
+        functionCall: choice.legacyCall(index),
         audio: audio?.toCompleteAudio(),
-        annotations: choice.snapshotAnnotations(),
         content: contentStr.isNotEmpty ? contentStr : null,
         refusal: refusalStr.isNotEmpty ? refusalStr : null,
         toolCalls: tcs.isNotEmpty ? tcs : null,
@@ -1325,7 +1478,7 @@ class ChatStreamAccumulator {
             : null,
         reasoning: reasoningStr.isNotEmpty ? reasoningStr : null,
         reasoningDetails: choice.reasoningDetailsPresent
-            ? List.unmodifiable(rds)
+            ? List<ReasoningDetail>.unmodifiable(rds)
             : null,
       ),
     );
@@ -1341,18 +1494,59 @@ class ChatStreamAccumulator {
     _provider = null;
     _usage = null;
     _moderation = null;
+    _metadata.clear();
     _choices.clear();
   }
 }
 
 /// Internal helper for accumulating per-choice state.
 class _AccumulatedChoice {
+  String? legacyName;
+  StringBuffer? legacyArguments;
+  bool hasLegacyCall = false;
+  FunctionCall? legacyCall(int index) {
+    if (!hasLegacyCall && finishReasonValue != 'function_call') return null;
+    if (legacyName == null || legacyName!.isEmpty || legacyArguments == null) {
+      throw StateError('Incomplete function_call for choice $index');
+    }
+    return FunctionCall(
+      name: legacyName!,
+      arguments: legacyArguments.toString(),
+    );
+  }
+
   String? role;
   String? finishReasonValue;
-  List<Map<String, dynamic>>? annotations;
+  List<Object?>? _annotations;
+  bool _singleNonList = false;
 
-  List<Map<String, dynamic>>? snapshotAnnotations() =>
-      annotations == null ? null : List.unmodifiable(annotations!);
+  void addAnnotations(ChatDelta delta) {
+    final raw = delta.rawAnnotations;
+    if (raw == null) return;
+    _singleNonList = _annotations == null && raw is! List;
+    final items = _annotations ??= [];
+    if (raw is List) {
+      items.addAll(raw);
+    } else {
+      items.add(raw);
+    }
+  }
+
+  List<Map<String, dynamic>>? snapshotAnnotations() {
+    final items = _annotations;
+    if (items == null || _singleNonList) return null;
+    final typed = items.whereType<Map<String, dynamic>>();
+    return items.isNotEmpty && typed.isEmpty ? null : List.unmodifiable(typed);
+  }
+
+  AssistantMessage annotationMessage() {
+    final items = _annotations;
+    if (items == null) return const AssistantMessage();
+    return AssistantMessage.fromResponseJson({
+      'annotations': _singleNonList ? items.single : items,
+    });
+  }
+
   final StringBuffer content = StringBuffer();
   final StringBuffer refusal = StringBuffer();
   final StringBuffer reasoningContent = StringBuffer();
@@ -1372,8 +1566,11 @@ class _AccumulatedChoice {
 
 /// Internal helper for accumulating tool call data.
 class _AccumulatedToolCall {
+  String? customName;
+  final customInput = StringBuffer();
   String? id;
   String? type;
+  bool sawFunction = false;
   String? functionName;
   final StringBuffer arguments = StringBuffer();
 }

@@ -1,4 +1,6 @@
 import 'package:meta/meta.dart';
+
+import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 
@@ -59,10 +61,12 @@ class ThreadItem {
   }
 
   /// Parent thread, when present in historical records.
-  String? get threadId => json['thread_id'] as String?;
+  String? get threadId =>
+      json['thread_id'] is String ? json['thread_id'] as String : null;
 
   /// Creation time in Unix seconds.
-  int? get createdAt => json['created_at'] as int?;
+  int? get createdAt =>
+      json['created_at'] is int ? json['created_at'] as int : null;
 
   /// The item identifier.
   final String id;
@@ -115,12 +119,16 @@ class ThreadItem {
 class ThreadItemList {
   /// Creates a [ThreadItemList].
   const ThreadItemList({
+    this.additionalProperties = const {},
     required this.object,
     required this.data,
     this.firstId,
     this.lastId,
     required this.hasMore,
   });
+
+  /// Additional values retained on receipt, including unfamiliar metadata.
+  final Map<String, dynamic> additionalProperties;
 
   /// Creates a [ThreadItemList] from JSON.
   factory ThreadItemList.fromJson(Map<String, dynamic> json) {
@@ -131,15 +139,36 @@ class ThreadItemList {
       throw const FormatException('Incomplete ThreadItemList');
     }
     return ThreadItemList(
+      additionalProperties: freezeJsonObject({
+        for (final e in json.entries)
+          if (!const {
+            'object',
+            'data',
+            'first_id',
+            'last_id',
+            'has_more',
+          }.contains(e.key))
+            e.key: e.value,
+      }),
       object: json['object'] as String? ?? 'list',
-      data: List.unmodifiable(
-        (json['data'] as List<dynamic>).map(
-          (e) => ThreadItem.fromJson(e as Map<String, dynamic>),
-        ),
+      data: responseRows(
+        json['data'],
+        'ThreadItemList.data',
+        ThreadItem.fromJson,
       ),
-      firstId: json['first_id'] as String?,
-      lastId: json['last_id'] as String?,
-      hasMore: json['has_more'] as bool,
+      firstId: optionalJsonString(
+        json,
+        'first_id',
+        'ThreadItemList',
+        nullable: true,
+      ),
+      lastId: optionalJsonString(
+        json,
+        'last_id',
+        'ThreadItemList',
+        nullable: true,
+      ),
+      hasMore: responseHasMore(json, 'ThreadItemList'),
     );
   }
 
@@ -169,6 +198,7 @@ class ThreadItemList {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ...additionalProperties,
     'object': object,
     'data': data.map((i) => i.toJson()).toList(),
     'first_id': firstId,
@@ -193,6 +223,33 @@ class ThreadItemList {
 
   @override
   String toString() => 'ThreadItemList(${data.length} items)';
+
+  /// Copies this value, retaining fields that are omitted.
+  ThreadItemList copyWith({
+    List<ThreadItem>? data,
+    Object? firstId = unsetCopyWithValue,
+    Object? lastId = unsetCopyWithValue,
+    bool? hasMore,
+  }) {
+    final copy = ThreadItemList(
+      object: object,
+      data: List.unmodifiable(data ?? this.data),
+      firstId: identical(firstId, unsetCopyWithValue)
+          ? this.firstId
+          : firstId as String?,
+      lastId: identical(lastId, unsetCopyWithValue)
+          ? this.lastId
+          : lastId as String?,
+      hasMore: hasMore ?? this.hasMore,
+      additionalProperties: freezeJsonObject(additionalProperties),
+    );
+    validateResponseCursor(
+      copy.lastId,
+      'ThreadItemList.last_id',
+      more: copy.hasMore,
+    );
+    return copy;
+  }
 }
 
 typedef _Json = Map<String, dynamic>;

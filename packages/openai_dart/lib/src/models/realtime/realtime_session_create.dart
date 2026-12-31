@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../common/auto_or_value.dart';
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
 import 'realtime_audio_config.dart';
 import 'realtime_enums.dart';
 import 'realtime_reasoning.dart';
@@ -164,6 +165,7 @@ class RealtimeSessionCreateRequest {
 
   /// Serializes the session for GA call and client secret endpoints.
   Map<String, dynamic> toSessionJson() {
+    audio?.input?.transcription?.validateLanguages();
     if (type != null && type != 'realtime') {
       throw const FormatException('Expected a realtime session');
     }
@@ -295,7 +297,33 @@ class RealtimeSessionCreateResponse {
     this.tracing,
     this.truncation,
     this.include,
+    this.prompt,
+  }) : _nullPrompt = false;
+
+  const RealtimeSessionCreateResponse._parsed({
+    required this.id,
+    required this.object,
+    required this.type,
+    this.model,
+    this.expiresAt,
+    this.audio,
+    this.outputModalities,
+    this.instructions,
+    this.tools,
+    this.toolChoice,
+    this.maxOutputTokens,
+    this.parallelToolCalls,
+    this.reasoning,
+    this.tracing,
+    this.truncation,
+    this.include,
+    this.prompt,
+    required this._nullPrompt,
   });
+
+  /// Historical saved prompt data on received sessions only.
+  final Map<String, dynamic>? prompt;
+  final bool _nullPrompt;
 
   /// Creates a [RealtimeSessionCreateResponse] from JSON.
   ///
@@ -311,7 +339,11 @@ class RealtimeSessionCreateResponse {
         'fields (id, object, type)',
       );
     }
-    return RealtimeSessionCreateResponse(
+    return RealtimeSessionCreateResponse._parsed(
+      prompt: json['prompt'] == null
+          ? null
+          : freezeJsonObject(requireJsonObject(json['prompt'], 'prompt')),
+      nullPrompt: json.containsKey('prompt') && json['prompt'] == null,
       id: json['id'] as String,
       object: json['object'] as String,
       type: json['type'] as String,
@@ -404,6 +436,7 @@ class RealtimeSessionCreateResponse {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'id': id,
+    if (prompt != null || _nullPrompt) 'prompt': prompt,
     'object': object,
     'type': type,
     if (model != null) 'model': model,
@@ -441,7 +474,14 @@ class RealtimeSessionCreateResponse {
     Object? tracing = unsetCopyWithValue,
     Object? truncation = unsetCopyWithValue,
     Object? include = unsetCopyWithValue,
-  }) => RealtimeSessionCreateResponse(
+    Object? prompt = unsetCopyWithValue,
+  }) => RealtimeSessionCreateResponse._parsed(
+    prompt: identical(prompt, unsetCopyWithValue)
+        ? this.prompt
+        : prompt == null
+        ? null
+        : freezeJsonObject(requireJsonObject(prompt, 'prompt')),
+    nullPrompt: identical(prompt, unsetCopyWithValue) && _nullPrompt,
     id: id ?? this.id,
     object: object ?? this.object,
     type: type ?? this.type,
@@ -490,6 +530,8 @@ class RealtimeSessionCreateResponse {
       other is RealtimeSessionCreateResponse &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          mapsDeepEqual(prompt, other.prompt) &&
+          _nullPrompt == other._nullPrompt &&
           object == other.object &&
           type == other.type &&
           model == other.model &&
@@ -524,6 +566,8 @@ class RealtimeSessionCreateResponse {
     tracing,
     truncation,
     listHash(include),
+    mapDeepHashCode(prompt),
+    _nullPrompt,
   );
 
   @override

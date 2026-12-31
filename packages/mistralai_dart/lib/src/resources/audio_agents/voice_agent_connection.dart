@@ -5,6 +5,7 @@ import '../../models/audio_agents/audio_agent_config.dart';
 import '../../models/audio_agents/audio_agent_tools.dart';
 import '../../models/audio_agents/audio_session.dart';
 import '../../models/audio_agents/voice_agent_event.dart';
+import 'voice_tool_validation.dart';
 
 /// Participant credentials that a backend can return to its authenticated app.
 final class VoiceAgentRoomCredentials {
@@ -197,7 +198,7 @@ final class VoiceAgentConnection {
   /// RPC used for calls to application-defined functions.
   static const functionToolMethod = 'mistral.function_tool';
 
-  /// RPC used by the TypeScript SDK to update an active room session.
+  /// Legacy room update RPC. Use the backend session API on current servers.
   static const sessionUpdateMethod = 'mistral.session_update';
 
   /// Participant credentials and the session ID.
@@ -364,11 +365,13 @@ final class VoiceAgentConnection {
     Map<String, VoiceAgentFunctionHandler> functions = const {},
   }) async {
     if (isClosed) throw StateError('Voice room is closed.');
+    final payload = request.toJson();
+    validateVoiceTools(payload);
     final String raw;
     try {
       raw = await _transport.performAgentRpc(
         sessionUpdateMethod,
-        payload: jsonEncode(request.toJson()),
+        payload: jsonEncode(payload),
         timeout: const Duration(seconds: 5),
       );
     } catch (_) {

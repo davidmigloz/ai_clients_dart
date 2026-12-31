@@ -101,9 +101,9 @@ before importing it.
 
 ## Set operational limits
 
-`MistralConfig.timeout` defaults to five minutes. The Chat and Responses
-paths here do not enforce it. Set transport deadlines and an overall
-budget. A future timeout alone leaves underlying work running. Pass
+`MistralConfig.timeout` defaults to five minutes per HTTP attempt.
+It covers buffered body reads and streaming startup. On a stream it resets
+on nonempty chunks and pauses with the subscription. Set an overall budget. A future timeout alone leaves underlying work running. Pass
 `abortTrigger` to streams and signal it on timeout or disconnect.
 
 Budget buffered retries once. Default Chat POSTs can make four attempts
@@ -111,3 +111,11 @@ on persistent 429. Use `RetryPolicy(maxRetries: 0)` if your queue owns
 retries. Streams have no automatic replay. See `mistralai-dart-error-handling`.
 Filter SDK logs at the sink, including URL and stream error records.
 Prefer allowlisted status, elapsed time and a local correlation ID.
+
+## Cloud access
+
+Use the bearer client on a trusted backend for `webFilters`,
+`studioSessions` and `workspaceSecrets`. Domain filtering affects the
+organization and user keys need organization admin rights. Start with
+`getConfig()`. Never use secret writes as connectivity checks. The
+offline `example/cloud_example.dart` demonstrates all three resources.

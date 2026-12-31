@@ -19,33 +19,19 @@ Future<void> main() async {
     print('=== Create Upload ===\n');
 
     final data = utf8.encode(
-      '{"custom_id":"task-1","method":"POST","url":"/v1/responses","body":{"model":"gpt-4.1-mini","input":"Hello"}}\n',
+      '{"custom_id":"task-1","method":"POST","url":"/v1/responses","body":{"model":"gpt-6.2-sol","input":"Hello"}}\n',
     );
 
-    final upload = await client.uploads.create(
+    // On native platforms use file.openRead() and await file.length()
+    // to upload a large file without loading it all into memory.
+    final completed = await client.uploads.uploadFileChunked(
       CreateUploadRequest(
         filename: 'batch-input.jsonl',
         purpose: FilePurpose.batch,
         bytes: data.length,
         mimeType: 'application/jsonl',
       ),
-    );
-
-    print('Upload ID: ${upload.id}');
-    print('Status: ${upload.status}\n');
-
-    // Add a part
-    print('=== Add Part ===\n');
-
-    final part = await client.uploads.addPart(upload.id, data: data);
-    print('Part ID: ${part.id}\n');
-
-    // Complete the upload
-    print('=== Complete Upload ===\n');
-
-    final completed = await client.uploads.complete(
-      upload.id,
-      partIds: [part.id],
+      data: Stream.value(data),
     );
 
     print('Status: ${completed.status}');

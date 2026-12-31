@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../auth/auth_provider.dart';
+import '../../client/buffered_request.dart';
 import '../../errors/exceptions.dart';
 import '../../models/files/file.dart' as file_model;
 import '../../models/files/list_files_response.dart';
+import '../../utils/request_id.dart';
 import 'files_resource_base.dart';
 
 /// Resource for the Files API (Web/WASM implementation).
@@ -139,8 +141,12 @@ class FilesResource extends FilesResourceBase {
       ..headers.addAll(initiationHeaders)
       ..body = initiationBody;
 
-    final initiationResponse = await httpClient.send(initiationRequest);
-    final initResponse = await http.Response.fromStream(initiationResponse);
+    final initResponse = await sendBuffered(
+      httpClient,
+      initiationRequest,
+      timeout: config.timeout,
+      correlationId: generateRequestId(),
+    );
 
     if (initResponse.statusCode >= 400) {
       throw _mapHttpErrorForStreaming(initResponse);
@@ -166,8 +172,12 @@ class FilesResource extends FilesResourceBase {
       ..headers.addAll(uploadHeaders)
       ..bodyBytes = bytes;
 
-    final uploadResponse = await httpClient.send(uploadRequest);
-    final finalResponse = await http.Response.fromStream(uploadResponse);
+    final finalResponse = await sendBuffered(
+      httpClient,
+      uploadRequest,
+      timeout: config.timeout,
+      correlationId: generateRequestId(),
+    );
 
     if (finalResponse.statusCode >= 400) {
       throw _mapHttpErrorForStreaming(finalResponse);
