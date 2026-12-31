@@ -23,7 +23,7 @@ def settings(config, spec):
         raise ToolkitError("coverage.evidence must be keyed by configured spec")
     result = scopes.get(spec, {})
     if not isinstance(result, dict) or set(result) - {
-        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums", "contract_suites", "reviewed_models", "reviewed_advisories",
+        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums", "contract_suites", "reviewed_models", "reviewed_advisories", "reviewed_audits",
     }:
         raise ToolkitError("Unknown coverage.evidence section")
     return result
@@ -336,6 +336,55 @@ def global_checks(config, spec, methods, direct):
         "mapped": mapped, "direct": matched, "superseded": superseded,
         "stale": sorted(rules.keys() - methods),
     }, sorted(missing)
+
+
+def emits_tag(source, name, prop):
+    """Only accept the first literal entry of an unconditional returned map."""
+    values = prop.get("enum")
+    expected = prop.get("const")
+    if expected is None and "const" not in prop and isinstance(values, list) and len(values) == 1:
+        expected = values[0]
+    if (not isinstance(expected, str) or values not in (None, [expected])
+            or prop.get("type", "string") != "string"):
+        return False
+    body = Declaration(source, name).method("toJson")
+    code, literals = _dart_code_and_literals(body, mark_strings=True)
+    match = re.match(r"=>\s*(?:<String,\s*dynamic>\s*)?\{\s*(@)\s*:\s*(@)\s*[,}]", code)
+    if not match:
+        return False
+    end = _end(code, code.index("{"))
+    if not end or code[end:].strip() != ";":
+        return False
+    # Every later entry must have a single known, non-overriding key.
+    # Mask nested expressions before considering collection-level commas.
+    # Dart elides an initial blank line in triple-quoted strings. Only
+    # single-line literals prove the discriminator or a non-colliding key.
+    tokens = {
+        pos: value for pos, value in literals
+        if not body.startswith(("'''", '"' * 3), pos + int(body[pos] == "r"))
+    }
+    if tokens.get(match.start(1)) != "type" or tokens.get(match.start(2)) != expected:
+        return False
+    start = match.end()
+    depth = 0
+    for pos in range(start, end):
+        ch = code[pos]
+        if not depth and ch in ",}":
+            if not code[start:pos].strip():
+                return ch == "}"
+            condition = re.compile(r"\s*if\s*\(").match(code, start)
+            if condition:
+                start = _end(code, condition.end() - 1)
+                if start is None:
+                    return False
+            key = re.compile(r"\s*(@)\s*:").match(code, start)
+            if (not key or tokens.get(key.start(1)) in (None, "type")
+                    or re.search(r"\belse\b|\.\.\.", code[start:pos])):
+                return False
+            start = pos + 1
+        else:
+            depth += (ch in "({[") - (ch in ")}]")
+    return depth == 0
 
 
 def codec_keys(declaration, direction):

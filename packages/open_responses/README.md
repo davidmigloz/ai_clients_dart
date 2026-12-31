@@ -372,6 +372,10 @@ Future<void> main() async {
 
 </details>
 
+Providers can redact the schema on returned formats. Check
+`JsonSchemaFormat.hasSchema` before reusing one. A redacted response
+round-trips as JSON null. Requests require a schema object.
+
 ### How do I switch providers without changing my app code?
 
 <details>

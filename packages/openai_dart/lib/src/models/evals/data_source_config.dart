@@ -1,11 +1,19 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
+
+Map<String, dynamic>? _snapshot(Object? value) => value == null
+    ? null
+    : freezeJsonObject(requireJsonObject(value, 'Eval data source'));
+
 /// Configuration for the data source used in evaluations.
 ///
 /// The data source config defines where evaluation data comes from and
-/// what schema it follows. There are two types of data sources:
+/// what schema it follows. Historical data sources include:
 /// - [CustomDataSourceConfig] - Custom data with a user-defined schema
 /// - [LogsDataSourceConfig] - Data from stored logs
+/// - [StoredCompletionsDataSourceConfig] - Legacy stored completions
 @immutable
 sealed class EvalDataSourceConfig {
   const EvalDataSourceConfig();
@@ -15,6 +23,7 @@ sealed class EvalDataSourceConfig {
     final type = json['type'] as String;
     return switch (type) {
       'custom' => CustomDataSourceConfig.fromJson(json),
+      'stored_completions' => StoredCompletionsDataSourceConfig.fromJson(json),
       'logs' => LogsDataSourceConfig.fromJson(json),
       _ => throw FormatException('Unknown data source config type: $type'),
     };
@@ -53,12 +62,20 @@ sealed class EvalDataSourceConfig {
 @immutable
 class CustomDataSourceConfig extends EvalDataSourceConfig {
   /// Creates a [CustomDataSourceConfig].
-  const CustomDataSourceConfig({this.itemSchema, this.includeSampleSchema});
+  const CustomDataSourceConfig({
+    this.itemSchema,
+    this.includeSampleSchema,
+    this.schema,
+  });
+
+  /// Resolved schema on a returned evaluation, distinct from item_schema.
+  final Map<String, dynamic>? schema;
 
   /// Creates a [CustomDataSourceConfig] from JSON.
   factory CustomDataSourceConfig.fromJson(Map<String, dynamic> json) {
     return CustomDataSourceConfig(
-      itemSchema: json['item_schema'] as Map<String, dynamic>?,
+      schema: _snapshot(json['schema']),
+      itemSchema: _snapshot(json['item_schema']),
       includeSampleSchema: json['include_sample_schema'] as bool?,
     );
   }
@@ -80,6 +97,7 @@ class CustomDataSourceConfig extends EvalDataSourceConfig {
   @override
   Map<String, dynamic> toJson() => {
     'type': type,
+    if (schema != null) 'schema': schema,
     if (itemSchema != null) 'item_schema': itemSchema,
     if (includeSampleSchema != null)
       'include_sample_schema': includeSampleSchema,
@@ -90,14 +108,13 @@ class CustomDataSourceConfig extends EvalDataSourceConfig {
       identical(this, other) ||
       other is CustomDataSourceConfig &&
           runtimeType == other.runtimeType &&
-          itemSchema.toString() == other.itemSchema.toString() &&
-          includeSampleSchema == other.includeSampleSchema;
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(itemSchema.toString(), includeSampleSchema);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
-  String toString() => 'CustomDataSourceConfig(itemSchema: $itemSchema)';
+  String toString() => 'CustomDataSourceConfig(<redacted>)';
 }
 
 /// Logs-based data source configuration.
@@ -111,8 +128,8 @@ class LogsDataSourceConfig extends EvalDataSourceConfig {
   /// Creates a [LogsDataSourceConfig] from JSON.
   factory LogsDataSourceConfig.fromJson(Map<String, dynamic> json) {
     return LogsDataSourceConfig(
-      schema: json['schema'] as Map<String, dynamic>?,
-      metadata: json['metadata'] as Map<String, dynamic>?,
+      schema: _snapshot(json['schema']),
+      metadata: _snapshot(json['metadata']),
     );
   }
 
@@ -137,11 +154,33 @@ class LogsDataSourceConfig extends EvalDataSourceConfig {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LogsDataSourceConfig && runtimeType == other.runtimeType;
+      other is LogsDataSourceConfig &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => type.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
-  String toString() => 'LogsDataSourceConfig(metadata: $metadata)';
+  String toString() => 'LogsDataSourceConfig(<redacted>)';
+}
+
+/// A historical stored-completions configuration from an archived evaluation.
+@immutable
+class StoredCompletionsDataSourceConfig extends LogsDataSourceConfig {
+  const StoredCompletionsDataSourceConfig._({super.schema, super.metadata});
+
+  /// Reads a stored-completions record without changing its discriminator.
+  factory StoredCompletionsDataSourceConfig.fromJson(
+    Map<String, dynamic> json,
+  ) => StoredCompletionsDataSourceConfig._(
+    schema: _snapshot(json['schema']),
+    metadata: _snapshot(json['metadata']),
+  );
+
+  @override
+  String get type => 'stored_completions';
+
+  @override
+  String toString() => 'StoredCompletionsDataSourceConfig(<redacted>)';
 }

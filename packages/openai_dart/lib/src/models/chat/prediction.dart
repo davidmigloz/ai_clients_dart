@@ -1,5 +1,8 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+import 'content_part.dart';
+
 /// Predicted output for faster responses.
 ///
 /// When you have high confidence in a significant portion of the response,
@@ -43,11 +46,34 @@ sealed class Prediction {
   /// The more accurate the prediction, the faster the response.
   const factory Prediction.content(String content) = _ContentPrediction;
 
+  /// Creates a prediction from one or more ordered text parts.
+  factory Prediction.parts(Iterable<TextContentPart> parts) {
+    final snapshot = List<TextContentPart>.unmodifiable(parts);
+    if (snapshot.isEmpty) {
+      throw const FormatException('Expected prediction parts');
+    }
+    return _PartsPrediction(snapshot);
+  }
+
   /// Creates from JSON.
   factory Prediction.fromJson(Map<String, dynamic> json) {
     final type = json['type'] as String;
     if (type == 'content') {
-      return Prediction.content(json['content'] as String);
+      final value = json['content'];
+      if (value is String) return Prediction.content(value);
+      if (value is List) {
+        return Prediction.parts(
+          value.map((part) {
+            if (part is! Map<String, dynamic> ||
+                part['type'] != 'text' ||
+                part['text'] is! String) {
+              throw const FormatException('Expected a prediction text part');
+            }
+            return TextContentPart.fromJson(part);
+          }),
+        );
+      }
+      throw const FormatException('Expected prediction text or parts');
     }
     throw FormatException('Unknown Prediction type: $type');
   }
@@ -79,4 +105,27 @@ class _ContentPrediction extends Prediction {
 
   @override
   String toString() => 'Prediction.content(${content.length} chars)';
+}
+
+@immutable
+class _PartsPrediction extends Prediction {
+  const _PartsPrediction(this.parts) : super._();
+  final List<TextContentPart> parts;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'content',
+    'content': parts.map((p) => p.toJson()).toList(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _PartsPrediction && listsEqual(parts, other.parts);
+
+  @override
+  int get hashCode => listHash(parts);
+
+  @override
+  String toString() => 'Prediction.parts(${parts.length} parts)';
 }

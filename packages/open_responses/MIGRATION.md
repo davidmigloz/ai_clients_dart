@@ -6,6 +6,19 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased audit corrections
+
+- Check `JsonSchemaFormat.hasSchema` before using a response format for
+  another request. A returned null exposes an empty map for compatibility
+  and serializes back to null. Supply a real schema before submitting.
+  Likewise, a returned function choice without a name has `hasName == false`.
+- Requests validate tool and schema names, call IDs, metadata limits and
+  assistant content. Use output text or refusal for assistant input.
+  Replay omits output log probabilities. Returned functions and reasoning
+  serialize their required nullable fields.
+- Input images may omit the source. Editing another field preserves
+  the difference between absent and null URLs. Regenerate affected mocks.
+
 ## Unreleased request and status changes
 
 Use `statusValue` for the original open status string on a response or input

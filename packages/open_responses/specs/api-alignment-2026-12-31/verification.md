@@ -80,3 +80,24 @@ the response shape has different constraints. Compare nested tool schemas
 by JSON value. Keep the existing stronger required model and input
 parameters and the default empty log probabilities. See the [migration guide](../../MIGRATION.md)
 and [combined verification notes](../../../openai_dart/specs/api-alignment-2026-12-31/advisories.md).
+
+## Schema and reference follow-up
+
+[Issue #925](https://github.com/davidmigloz/ai_clients_dart/issues/925)
+keeps the previous Python revision in the effective config. Out of 104
+reachable schemas, the standalone check originally reported 22 unmatched
+names, 27 tag-only differences and two other property lists. Explicit
+aliases resolve shared classes, including the FunctionCallOutput envelope
+and its separate value union. Fixed tag detection and aliases remove 47
+warnings. The four [reviewed rows](../../.agents/skills/openapi-open-responses/references/audit_reviews.json)
+cover a nullable reference tag, two maps
+and optional null-only reasoning content. Explicit WebSocket models have
+separate fixtures. Four Python warnings expand to seven method and 342
+type comparisons. The SDK includes provider-specific operations beyond
+POST /responses and POST /responses/compact. Its type names do not define
+the Open Responses contract.
+
+The [offline regression suite](../../test/unit/models/audit_contracts_test.dart)
+covers redacted response schemas, nullable function and reasoning fields,
+sparse images, metadata limits and typed request replay. See the
+[combined review and commands](../../../openai_dart/specs/api-alignment-2026-12-31/source-audits.md).

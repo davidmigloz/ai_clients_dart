@@ -224,10 +224,17 @@ class ToolChoiceAllowedTools extends ToolChoice {
   }
 
   @override
-  Object toJson() => {
-    'type': 'allowed_tools',
-    'allowed_tools': {'mode': mode, 'tools': tools},
-  };
+  Object toJson() {
+    if (mode != 'auto' && mode != 'required') {
+      throw const FormatException(
+        'Expected auto or required for allowed tools',
+      );
+    }
+    return {
+      'type': 'allowed_tools',
+      'allowed_tools': {'mode': mode, 'tools': tools},
+    };
+  }
 
   @override
   bool operator ==(Object other) =>

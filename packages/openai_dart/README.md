@@ -1169,6 +1169,33 @@ For a recording-based voice, keep using `CustomVoiceCreateRequest` with a consen
 
 ### Files, batches, and model evaluation
 
+<a id="how-do-i-upload-and-wait-for-vector-store-files"></a>
+<details>
+<summary><b>How do I upload and wait for vector store files?</b></summary>
+
+Use `client.vectorStores.files.uploadAndPoll` for one file. For a batch,
+supply named records containing filenames and byte lists. Existing IDs
+come first, followed by newly uploaded files in input order.
+
+```dart
+final batch = await client.vectorStores.fileBatches.uploadAndPoll(
+  storeId,
+  files: [(filename: 'notes.txt', bytes: bytes)],
+  maxConcurrency: 3,
+  maxWait: const Duration(minutes: 2),
+);
+print(batch.fileCounts.failed);
+```
+
+Check the returned status and counts. Keep byte buffers unchanged during
+upload. A timeout limits polling after attachment. It skips new reads and
+allows in-flight reads to finish. Already uploaded files remain available
+if another upload fails. Use `createAndPoll` for existing file IDs.
+
+→ [Offline search example](example/vector_stores_example.dart)
+
+</details>
+
 <a id="how-do-i-search-vector-stores"></a>
 <details>
 <summary><b>How do I search vector stores?</b></summary>

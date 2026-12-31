@@ -135,11 +135,17 @@ class JsonSchemaFormat extends TextFormat {
   /// Optional description of the schema.
   final String? description;
 
-  /// The JSON Schema.
+  /// The JSON Schema, or an empty map for a redacted response.
+  ///
+  /// Check [hasSchema] before using this format for another request.
   final Map<String, dynamic> schema;
 
   /// Whether to enforce strict schema adherence.
   final bool? strict;
+
+  /// Whether this format contains an actual schema, including an empty one.
+  final bool hasSchema;
+  final bool _nullDescription;
 
   /// Creates a [JsonSchemaFormat].
   const JsonSchemaFormat({
@@ -147,14 +153,30 @@ class JsonSchemaFormat extends TextFormat {
     this.description,
     required this.schema,
     this.strict,
+  }) : hasSchema = true,
+       _nullDescription = false;
+
+  const JsonSchemaFormat._({
+    required this.name,
+    required this.description,
+    required this.schema,
+    required this.strict,
+    required this.hasSchema,
+    required this._nullDescription,
   });
 
   /// Creates a [JsonSchemaFormat] from JSON.
   factory JsonSchemaFormat.fromJson(Map<String, dynamic> json) {
-    return JsonSchemaFormat(
+    if (!json.containsKey('schema')) {
+      throw const FormatException('Missing JSON schema');
+    }
+    return JsonSchemaFormat._(
+      hasSchema: json['schema'] != null,
+      nullDescription:
+          json.containsKey('description') && json['description'] == null,
       name: json['name'] as String,
       description: json['description'] as String?,
-      schema: json['schema'] as Map<String, dynamic>,
+      schema: json['schema'] as Map<String, dynamic>? ?? const {},
       strict: json['strict'] as bool?,
     );
   }
@@ -163,8 +185,8 @@ class JsonSchemaFormat extends TextFormat {
   Map<String, dynamic> toJson() => {
     'type': 'json_schema',
     'name': name,
-    if (description != null) 'description': description,
-    'schema': schema,
+    if (description != null || _nullDescription) 'description': description,
+    'schema': hasSchema ? schema : null,
     if (strict != null) 'strict': strict,
   };
 
@@ -175,12 +197,20 @@ class JsonSchemaFormat extends TextFormat {
           runtimeType == other.runtimeType &&
           name == other.name &&
           description == other.description &&
+          hasSchema == other.hasSchema &&
+          _nullDescription == other._nullDescription &&
           mapsDeepEqual(schema, other.schema) &&
           strict == other.strict;
 
   @override
-  int get hashCode =>
-      Object.hash(name, description, mapDeepHashCode(schema), strict);
+  int get hashCode => Object.hash(
+    name,
+    description,
+    hasSchema,
+    _nullDescription,
+    mapDeepHashCode(schema),
+    strict,
+  );
 
   @override
   String toString() =>

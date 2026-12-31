@@ -22,7 +22,7 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 from . import config as toolkit_config
-from . import branches, contracts, evidence, reviews
+from . import audit_reviews, branches, contracts, evidence, reviews
 from .tokens import count_tokens, format_token_count
 from .config import (
     AuthConfig,
@@ -3465,7 +3465,7 @@ def _schema_property_coverage(
     schema_name: str,
     spec_payload: dict[str, Any],
 ) -> dict[str, Any]:
-    if not file_path.exists():
+    if not file_path.is_file():
         return {
             "covered_properties": [],
             "missing_properties": sorted(_openapi_property_info(spec_payload, schema_name)),
@@ -3480,6 +3480,12 @@ def _schema_property_coverage(
     inherited_fields = _inherited_member_fields(class_block)
     from_json_keys = extract_from_json_keys(content, class_name)
     properties = _openapi_property_info(spec_payload, schema_name)
+    # A non-polymorphic tag is often written directly by the variant, with
+    # dispatch handled by the enclosing factory rather than a stored field.
+    tag = spec_payload["components"]["schemas"][schema_name].get("properties", {}).get("type", {})
+    if ("type" in properties and "type" not in fields and "type" not in from_json_keys
+            and evidence.emits_tag(content, class_name, tag)):
+        constant_fields.add("type")
     covered: list[str] = []
     missing: list[str] = []
     for property_name in sorted(properties):
@@ -3756,7 +3762,7 @@ def _reference_types_from_init_exports(root: Path, config: ReferenceSymbolConfig
     exported = set()
     explicit_all: set[str] | None = None
     for node in module.body:
-        if isinstance(node, ast.ImportFrom):
+        if isinstance(node, ast.ImportFrom) and node.module != "__future__":
             for alias in node.names:
                 if alias.name != "*" and not alias.name.startswith("_"):
                     exported.add(alias.asname or alias.name)
@@ -4138,6 +4144,7 @@ def _run_schema_audit(
 
     issues: list[dict[str, Any]] = []
     schema_items: list[dict[str, Any]] = []
+    compared = {}
     for schema_name in included:
         if resolved_schema_filter and schema_name != resolved_schema_filter:
             continue
@@ -4198,13 +4205,14 @@ def _run_schema_audit(
         else:
             issues.append(_audit_issue("schema", "warning", schema_name, "Schema has no Dart model match"))
 
+        compared[schema_name] = item
         if _normalize_audit_scope(scope, status):
             schema_items.append(item)
 
     matched_count = sum(1 for item in schema_items if item["status"] == "matched")
     ambiguous_count = sum(1 for item in schema_items if item["status"] == "ambiguous")
     unmatched_count = sum(1 for item in schema_items if item["status"] == "unmatched")
-    return {
+    result = {
         "status": "ok",
         "scope": scope,
         "schema_filter": resolved_schema_filter,
@@ -4216,6 +4224,9 @@ def _run_schema_audit(
         "schemas": schema_items,
         "issues": issues,
     }
+    audit_reviews.schema(config, spec_name, spec_payload, result, compared,
+                         include_excluded and not resolved_schema_filter)
+    return result
 
 
 def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any]:
@@ -4242,6 +4253,7 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
         dart_client_methods = _dart_client_method_inventory(config)
         dart_types = set(_dart_class_index(config))
 
+        comparison_start = len(issues)
         method_evidence = {}
         missing_resources: list[str] = []
         missing_methods: list[dict[str, Any]] = []
@@ -4250,6 +4262,7 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
             for resource_name, methods in sorted(grouped.items()):
                 if resource_name not in dart_resources:
                     missing_resources.append(resource_name)
+                    missing_methods.append({"resource": resource_name, "methods": sorted(methods)})
                     issues.append(_audit_issue("reference", "warning", resource_name, "Reference resource has no Dart counterpart"))
                     continue
                 gaps = sorted(methods - dart_resources[resource_name])
@@ -4290,7 +4303,7 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
                 )
             )
 
-        return {
+        result = {
             "status": "ok",
             "repo": reference.repo,
             "ref": reference.ref,
@@ -4309,6 +4322,9 @@ def _run_reference_audit(config: ToolkitConfig, spec_name: str) -> dict[str, Any
             "missing_types": missing_types,
             "issues": issues,
         }
+        audit_reviews.reference(config, spec_name, result, reference_resources, reference_types,
+                                issues[comparison_start:])
+        return result
     finally:
         shutil.rmtree(temp_root, ignore_errors=True)
 
@@ -4347,7 +4363,10 @@ def command_audit(args: Any) -> tuple[int, dict[str, Any]]:
         results[check] = result
         issues.extend(result.get("issues", []))
 
-    return EXIT_SUCCESS, {
+    failed = any(issue["level"] == "error" for issue in issues)
+    if evidence.settings(config, spec_name).get("reviewed_audits"):
+        failed |= any(result.get("status") == "unavailable" for result in results.values())
+    return EXIT_FAILURE if failed else EXIT_SUCCESS, {
         "command": "audit",
         "surface": config.manifest.surface,
         "spec_name": spec_name,
@@ -4355,6 +4374,8 @@ def command_audit(args: Any) -> tuple[int, dict[str, Any]]:
         "results": results,
         "issues": issues,
         "summary": {
+            "error_count": sum(1 for issue in issues if issue["level"] == "error"),
+            "reviewed_count": sum(len(r.get("reviewed_issues", [])) for r in results.values()),
             "warning_count": sum(1 for issue in issues if issue["level"] == "warning"),
             "info_count": sum(1 for issue in issues if issue["level"] == "info"),
             "checks_with_findings": [name for name, result in results.items() if result.get("issues")],

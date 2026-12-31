@@ -52,12 +52,12 @@ EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
 # Independently pin every reviewed diagnostic and its disposition. The
 # package rules are human-readable. These fingerprints never feed the CLI.
 REVIEWED = {
-    "openai_dart/openapi-openai": [1444, "ebdafad61a29943d34d906cb556c3cd2eb8f82ddf7d04f67631e0a3c2a7c9710"],
+    "openai_dart/openapi-openai": [1440, "18b7fe28fe8463cd7f5ddb97e57291aab6d65ebc4521e81e78e93f8a8f855d7b"],
     "open_responses/openapi-open-responses": [1, "931c2b69ae6bc278a9b119886528210324600b9498c8a0ba86790348ff8e6198"],
     "mistralai_dart/openapi-mistral": [2, "34f5bb5cda006e1ea3b4c903b8a37688b68273a44cb88a960de66413c03db48d"],
 }
 ADVISORIES = {
-    ("openai_dart/openapi-openai", "implementation"): (909, "d03059e574879bcaac89d17c73927bf01a8fe48868bc41cc9ad6637a2ffdad4c"),
+    ("openai_dart/openapi-openai", "implementation"): (908, "5513a602e1ff980e0f79a2caf39485d7235318c787b2d9cec9af9b6c064aea6d"),
     ("openai_dart/openapi-openai", "consistency"): (138, "35daf8e9564da2a7c386d15e96c4730aef5dc0db46d6ee236324a92b06db1713"),
     ("open_responses/openapi-open-responses", "implementation"): (22, "471d540196c9e09ec36a07fe5df46057bab0957a9dc5336b612e00c234231b0a"),
     ("open_responses/openapi-open-responses", "consistency"): (3, "3ddfce962ce881c764b6f0cba10cdbcca7d36a528a71baf074afe7c99446faef"),

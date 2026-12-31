@@ -580,17 +580,7 @@ class RealtimeConnection extends _RealtimeConnection<RealtimeEvent> {
     if (input?.clearTranscription == true && speech == null) {
       throw ArgumentError('Transcription settings cannot be null');
     }
-    if (speech?.languages?.isEmpty == true ||
-        (speech?.language != null && speech?.languages != null)) {
-      throw ArgumentError(
-        'Supply either a language or a nonempty language list',
-      );
-    }
-    if ((speech?.model == 'gpt-live-transcribe' ||
-            speech?.model == 'gpt-transcribe') &&
-        speech?.language != null) {
-      throw ArgumentError('Use languages for this transcription model');
-    }
+    speech?.validateLanguages();
     if (speech?.model != null &&
         speech?.model != 'gpt-realtime-whisper' &&
         speech?.delay != null) {

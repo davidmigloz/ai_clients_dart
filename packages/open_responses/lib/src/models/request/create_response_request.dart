@@ -2,6 +2,8 @@ import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
+import '../content/annotation.dart';
+import '../content/output_content.dart';
 import '../items/item.dart';
 import '../metadata/include.dart';
 import '../metadata/reasoning_effort.dart';
@@ -79,7 +81,45 @@ class ResponseItemsInput extends ResponseInput {
   const ResponseItemsInput(this.items);
 
   @override
-  Object toJson() => items.map((e) => e.toJson()).toList();
+  Object toJson() => items.map(_requestItem).toList();
+
+  static Map<String, dynamic> _requestItem(Item item) {
+    if (item case FunctionCallItem(:final name)) _validateName(name);
+    if (item
+        case FunctionCallItem(:final callId) ||
+            FunctionCallOutputItem(:final callId)) {
+      if (callId.isEmpty || callId.runes.length > 64) {
+        throw const FormatException('call_id must contain 1 to 64 characters');
+      }
+    }
+    final result = item.toJson();
+    if (item case AssistantMessageItem(
+      content: AssistantMessagePartsContent(:final parts),
+    )) {
+      for (final part in parts) {
+        if (part is! OutputTextContent && part is! RefusalContent) {
+          throw const FormatException(
+            'Assistant input requires output text or refusal',
+          );
+        }
+        if (part is OutputTextContent) {
+          for (final citation in part.annotations ?? const <Annotation>[]) {
+            if (citation is UrlCitation &&
+                (citation.startIndex < 0 || citation.endIndex < 0)) {
+              throw const FormatException(
+                'Citation indices must be non-negative',
+              );
+            }
+          }
+        }
+      }
+      // Token probabilities belong to returned text, not the input union.
+      for (final part in result['content'] as List) {
+        (part as Map<String, dynamic>).remove('logprobs');
+      }
+    }
+    return result;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -93,6 +133,26 @@ class ResponseItemsInput extends ResponseInput {
 
   @override
   String toString() => 'ResponseItemsInput($items)';
+}
+
+Map<String, dynamic> _requestText(TextConfig text) {
+  final result = text.toJson();
+  if (text.format is JsonSchemaFormat) {
+    (result['format'] as Map<String, dynamic>).removeWhere(
+      (k, v) => k == 'description' && v == null,
+    );
+  }
+  return result;
+}
+
+void _validateName(String name) {
+  if (name.isEmpty ||
+      name.length > 64 ||
+      RegExp('[^a-zA-Z0-9_-]').hasMatch(name)) {
+    throw const FormatException(
+      'Expected 1 to 64 letters, digits, underscores or hyphens',
+    );
+  }
 }
 
 /// Request to create a response.
@@ -278,7 +338,36 @@ class CreateResponseRequest {
 
   /// Serializes a request, rejecting fallback choices and invalid tool counts.
   Map<String, dynamic> toJson() {
+    if (metadata case final values?) {
+      if (values.length > 16 ||
+          values.entries.any(
+            (e) => e.key.runes.length > 64 || e.value.runes.length > 512,
+          )) {
+        throw const FormatException(
+          'Metadata exceeds the entry, key or value limit',
+        );
+      }
+    }
+    for (final tool in tools ?? const <Tool>[]) {
+      if (tool is FunctionTool) _validateName(tool.name);
+    }
+    if (toolChoice case ToolChoiceFunction(hasName: false)) {
+      throw const FormatException('A function choice requires a name');
+    }
+    if (text?.format case JsonSchemaFormat(:final name, :final hasSchema)) {
+      if (!hasSchema) {
+        throw const FormatException(
+          'A returned null schema cannot be submitted',
+        );
+      }
+      _validateName(name);
+    }
     if (toolChoice case ToolChoiceAllowedTools(:final tools)) {
+      for (final choice in tools) {
+        if (choice case SpecificFunctionChoice(hasName: false)) {
+          throw const FormatException('An allowed function requires a name');
+        }
+      }
       if (tools.isEmpty || tools.length > 128) {
         throw const FormatException('allowed_tools requires 1 to 128 tools');
       }
@@ -306,7 +395,7 @@ class CreateResponseRequest {
       if (stream != null) 'stream': stream,
       if (streamOptions != null) 'stream_options': streamOptions!.toJson(),
       if (reasoning != null) 'reasoning': reasoning!.toJson(),
-      if (text != null) 'text': text!.toJson(),
+      if (text != null) 'text': _requestText(text!),
       if (truncation != null) 'truncation': truncation!.toJson(),
       if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
       if (serviceTier != null) 'service_tier': serviceTier!.toJson(),

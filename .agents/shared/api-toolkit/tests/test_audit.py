@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in os.sys.path:
     os.sys.path.insert(0, str(ROOT))
 
-from api_toolkit.config import ReferenceImplConfig, ReferenceSymbolConfig, ToolkitError
+from api_toolkit import audit_reviews, evidence
+from api_toolkit.reviews import _digest
+from api_toolkit.config import load_toolkit_config, ReferenceImplConfig, ReferenceSymbolConfig, ToolkitError
 from api_toolkit.operations import (
     _ReferenceUnavailableError,
     _download_reference_repo,
@@ -23,6 +25,7 @@ from api_toolkit.operations import (
     _load_reference_types,
     _python_module,
     _reference_symbol_path,
+    _run_schema_audit,
     command_audit,
 )
 
@@ -218,6 +221,124 @@ class AuditCommandTests(unittest.TestCase):
         }
         payload.update(overrides)
         return SimpleNamespace(**payload)
+
+    def test_literal_variant_tag_requires_exact_unconditional_serializer(self):
+        def emitted(body, **kw):
+            source = "class Part { Map<String, dynamic> toJson() => " + body + "; }"
+            return evidence.emits_tag(source, "Part", kw)
+
+        self.assertTrue(emitted("{'type':'text'}", const="text"))
+        self.assertTrue(emitted('{"type": "text", "x": 1}', enum=["text"]))
+        self.assertFalse(emitted("{'type':'text'}", enum=["text", "other"]))
+        for body in ["{'type':'other'}", "{'nested':{'type':'text'}}",
+                     "{if (ok) 'type':'text'}", "{'type':'text', ...extra}",
+                     "{'type':'text', key:'other'}", "{'type':'text','ty' 'pe':'other'}",
+                     r"{'type':'text','ty\x70e':'other'}", "{'type':'text', if(ok) 'x':1 else key:2}",
+                     "{'type':'text', '''\ntype''':'other'}", "{'type':'text', r'''\ntype''':'other'}",
+                     "{'type':'text'}..clear()", "{'type':'text' + suffix}", "{} /*'type':'text'*/"]:
+            self.assertFalse(emitted(body, const="text"), body)
+
+    def test_managed_schema_ledger_samples_and_unreviewed_drift(self):
+        for package, skill, key in [
+            ("openai_dart", "openapi-openai", "PredictionContent"),
+            ("open_responses", "openapi-open-responses", "MetadataParam"),
+        ]:
+            with self.subTest(package=package):
+                cfg = ROOT.parents[2] / "packages" / package / ".agents/skills" / skill / "config"
+                config = load_toolkit_config(cfg)
+                payload = json.loads(config.canonical_spec_path("main").read_text())
+                code = _run_schema_audit(config, "main", payload, scope="unmatched",
+                                         schema_filter=key, include_excluded=True)
+                self.assertEqual(code["issues"], [])
+                self.assertEqual(code["reviewed_issues"][0]["name"], key)
+                extra = dict(check="schema", level="warning", name="New", message="Unknown warning")
+                standalone = {"issues": [extra]}
+                audit_reviews.schema(config, "main", payload, standalone, {"New": {}}, False)
+                self.assertEqual(standalone["issues"], [extra])
+                self.assertFalse(standalone["reviewed_issues"])
+
+    def test_schema_review_requires_complete_evidence_and_selected_identity(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            package, cfg = self._create_openapi_config(Path(tmp_dir))
+            payload = {"openapi": "3.1.0", "paths": {}, "components": {"schemas": {"Foo": {"type": "string"}}}}
+            self._write_config(cfg, payload)
+            args = self._audit_args(cfg, checks="schema", schema="Foo")
+            result = command_audit(args)[1]["results"]["schema"]
+            issue, = result["issues"]
+            item, = result["schemas"]
+            test = "test/unit/foo_test.dart"
+            (package / test).parent.mkdir(parents=True)
+            (package / test).write_text("void main() {}")
+            data = {"files": [test], "schema": {"Foo": _digest([issue, item]) + " Scalar alias."},
+                    "methods": {"widgets.list": "List helper"}, "types": {"Foo": "Scalar alias"}}
+            (cfg.parent / "references").mkdir(exist_ok=True)
+            (cfg.parent / "references/audit_reviews.json").write_text(json.dumps(data))
+            pin = audit_reviews.fingerprint(load_toolkit_config(cfg), "main", payload, data, "schema")
+            pins = {"schema": pin, "reference": "unused"}
+            self._write_config(cfg, payload, coverage={"evidence": {"main": {"reviewed_audits": pins}}})
+            code, report = command_audit(args)
+            self.assertEqual((code, report["issues"]), (0, []))
+            self.assertEqual(report["results"]["schema"]["reviewed_issues"], [{**issue, "reason": "Scalar alias."}])
+            # A class-index or diagnostic change with identical source inputs.
+            with patch("api_toolkit.operations._heuristic_schema_match",
+                       return_value=("ambiguous", None, None, "exact_class")):
+                code, report = command_audit(args)
+                self.assertEqual(code, 1)
+                self.assertEqual([x["level"] for x in report["issues"]], ["warning", "error"])
+            for path in [package / test, package / "lib/sample_dart.dart", cfg.parent / "references/audit_reviews.json"]:
+                original = path.read_text()
+                path.write_text(original.replace("Scalar alias.", "Changed.") if path.suffix == ".json" else "// drift")
+                self.assertEqual(command_audit(args)[0], 1)
+                path.write_text(original)
+            payload["components"]["schemas"]["Foo"]["type"] = "integer"
+            self._write_config(cfg, payload, coverage={"evidence": {"main": {"reviewed_audits": pins}}})
+            self.assertEqual(command_audit(args)[0], 1)
+
+    def test_grouped_reviews_detect_same_count_changes_and_unavailable_sources(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            package, cfg = self._create_openapi_config(root)
+            repo = self._create_reference_repo(root / "reference")
+            ref = {"repo": "sample/python", "ref": "a" * 40,
+                   "resources": {"adapter": "python_stainless_resources", "path": "src/openai/resources"},
+                   "types": {"adapter": "python_init_exports", "path": "src/openai/types/__init__.py"}}
+            payload = {"openapi": "3.1.0", "paths": {}, "components": {"schemas": {}}}
+            audit = {"reference_impl": ref}
+            self._write_config(cfg, payload, audit=audit)
+            exports = repo / "src/openai/types/__init__.py"
+            exports.write_text("from __future__ import annotations\nfrom .models import Widget, Gadget\n")
+            args = self._audit_args(cfg, checks="reference")
+            with patch("api_toolkit.operations._download_reference_repo", return_value=(repo, root / "temp")):
+                result = command_audit(args)[1]["results"]["reference"]
+                self.assertEqual(result["missing_types"], ["Gadget", "Widget"])
+                test = "test/unit/widget_test.dart"
+                (package / test).parent.mkdir(parents=True)
+                (package / test).write_text("void main() {}")
+                groups = {"responses": ["create"], "widgets": ["create", "list", "stream"]}
+                data = {"files": [test], "schema": {"Foo": "Unused"},
+                        "methods": {k + "." + v: "Equivalent" for k, values in groups.items() for v in values},
+                        "types": {"Gadget": "Alias", "Widget": "Alias"}}
+                (cfg.parent / "references").mkdir(exist_ok=True)
+                (cfg.parent / "references/audit_reviews.json").write_text(json.dumps(data))
+                inventory = [groups, result["missing_types"], result["issues"]]
+                pin = audit_reviews.fingerprint(load_toolkit_config(cfg), "main", payload, data, "reference", inventory)
+                pins = {"reference": pin, "schema": "unused"}
+                self._write_config(cfg, payload, audit=audit, coverage={"evidence": {"main": {"reviewed_audits": pins}}})
+                code, report = command_audit(args)
+                self.assertEqual((code, report["issues"]), (0, []))
+                self.assertEqual(report["results"]["reference"]["reviewed_issues"], result["issues"])
+                for path, old, new in [(repo / "src/openai/resources/widgets.py", "list", "read"),
+                                       (exports, "Widget", "Other"), (cfg / "specs.json", ref["ref"], "b" * 40)]:
+                    original = path.read_text()
+                    path.write_text(original.replace(old, new))
+                    code, report = command_audit(args)
+                    self.assertEqual(code, 1)
+                    self.assertNotIn("reviewed_issues", report["results"]["reference"])
+                    path.write_text(original)
+            with patch("api_toolkit.operations._download_reference_repo", side_effect=_ReferenceUnavailableError("offline")):
+                code, report = command_audit(args)
+                self.assertEqual(code, 1)
+                self.assertEqual(report["summary"]["unavailable_checks"], ["reference"])
 
     def test_schema_audit_matches_manifest_skip_and_from_json_keys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -571,8 +692,9 @@ class AuditCommandTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             result = payload["results"]["reference"]
             self.assertEqual(result["status"], "ok")
-            self.assertIn("widgets", result["missing_methods"][0]["resource"])
-            self.assertIn("list", result["missing_methods"][0]["methods"])
+            missing = {g["resource"]: g["methods"] for g in result["missing_methods"]}
+            self.assertEqual(missing, {"responses": ["create"], "widgets": ["list", "stream"]})
+            self.assertEqual(result["missing_method_count"], 3)
             self.assertIn("Gadget", result["missing_types"])
 
     def test_reference_audit_returns_unavailable_when_reference_repo_cannot_be_downloaded(self) -> None:

@@ -6,6 +6,24 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased audit corrections
+
+- Embeddings requested with `EmbeddingEncodingFormat.base64` now decode
+  into read-only float32 values. Copy the list before editing. The wire
+  representation is preserved. Equality includes vector contents and encoding.
+- Use `Prediction.parts([TextContentPart(text: 'prefix')])` for ordered
+  Chat text parts. Allowed tool modes are auto and required. Supply a
+  single transcription language or a nonempty language list. For
+  gpt-transcribe and gpt-live-transcribe use the list form.
+- Returned Realtime sessions retain historical prompt data. Saved prompts
+  remain retired on requests. Historical Assistants ranking defaults to
+  auto when omitted. Evals distinguish returned schema from item_schema
+  and retain stored completions. Review exhaustive switches and collection
+  keys that rely on the former equality behavior.
+- Regenerate mocks of vector store resources and affected models. File
+  creation accepts an optional abort trigger. Polling accepts an optional
+  maxWait duration. Timeout stops polling and leaves server work intact.
+
 ## Unreleased Chat, uploads and Realtime changes
 
 - Chat now accepts custom tools alongside functions. Existing function

@@ -146,20 +146,21 @@ class FileSearchTool implements AssistantTool {
 @immutable
 class FileSearchRankingOptions {
   /// Creates a [FileSearchRankingOptions].
-  const FileSearchRankingOptions({required this.ranker, this.scoreThreshold});
+  const FileSearchRankingOptions({this._ranker, this.scoreThreshold});
 
   /// Creates a [FileSearchRankingOptions] from JSON.
   factory FileSearchRankingOptions.fromJson(Map<String, dynamic> json) {
     return FileSearchRankingOptions(
-      ranker: json['ranker'] as String,
+      ranker: json['ranker'] as String?,
       scoreThreshold: (json['score_threshold'] as num?)?.toDouble(),
     );
   }
 
   /// The ranker to use.
   ///
-  /// Currently only `default_2024_08_21` is available.
-  final String ranker;
+  /// Omission selects the automatic ranker.
+  String get ranker => _ranker ?? 'auto';
+  final String? _ranker;
 
   /// The minimum score threshold for results.
   ///
@@ -168,7 +169,7 @@ class FileSearchRankingOptions {
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
-    'ranker': ranker,
+    if (_ranker != null) 'ranker': _ranker,
     if (scoreThreshold != null) 'score_threshold': scoreThreshold,
   };
 
@@ -177,10 +178,11 @@ class FileSearchRankingOptions {
       identical(this, other) ||
       other is FileSearchRankingOptions &&
           runtimeType == other.runtimeType &&
-          ranker == other.ranker;
+          _ranker == other._ranker &&
+          scoreThreshold == other.scoreThreshold;
 
   @override
-  int get hashCode => ranker.hashCode;
+  int get hashCode => Object.hash(_ranker, scoreThreshold);
 
   @override
   String toString() => 'FileSearchRankingOptions(ranker: $ranker)';

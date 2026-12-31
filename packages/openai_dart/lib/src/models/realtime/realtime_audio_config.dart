@@ -167,6 +167,19 @@ class InputAudioTranscription {
   /// Supported by `gpt-transcribe` and `gpt-live-transcribe`.
   final List<String>? languages;
 
+  /// Checks the language hints when submitting a session.
+  void validateLanguages() {
+    if (languages?.isEmpty == true || (language != null && languages != null)) {
+      throw ArgumentError(
+        'Supply either a language or a nonempty language list',
+      );
+    }
+    if ((model == 'gpt-live-transcribe' || model == 'gpt-transcribe') &&
+        language != null) {
+      throw ArgumentError('Use languages for this transcription model');
+    }
+  }
+
   /// Transcription model identifier (e.g. `'whisper-1'`,
   /// `'gpt-realtime-whisper'`).
   final String? model;

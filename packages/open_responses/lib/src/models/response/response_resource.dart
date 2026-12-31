@@ -262,7 +262,20 @@ class ResponseResource {
     if (error != null) 'error': error!.toJson(),
     if (incompleteDetails != null)
       'incomplete_details': incompleteDetails!.toJson(),
-    if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
+    // Returned function tools require all three nullable fields.
+    if (tools != null)
+      'tools': [
+        for (final tool in tools!)
+          if (tool is FunctionTool)
+            <String, dynamic>{
+              'description': null,
+              'parameters': null,
+              'strict': null,
+              ...tool.toJson(),
+            }
+          else
+            tool.toJson(),
+      ],
     if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
     if (truncation != null) 'truncation': truncation!.toJson(),
     if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
@@ -272,7 +285,12 @@ class ResponseResource {
     if (presencePenalty != null) 'presence_penalty': presencePenalty,
     if (frequencyPenalty != null) 'frequency_penalty': frequencyPenalty,
     if (topLogprobs != null) 'top_logprobs': topLogprobs,
-    if (reasoning != null) 'reasoning': reasoning!.toJson(),
+    if (reasoning != null)
+      'reasoning': <String, dynamic>{
+        'effort': null,
+        'summary': null,
+        ...reasoning!.toJson(),
+      },
     if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
     if (maxToolCalls != null) 'max_tool_calls': maxToolCalls,
     if (store != null) 'store': store,
