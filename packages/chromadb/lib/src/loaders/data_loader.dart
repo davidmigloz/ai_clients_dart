@@ -5,21 +5,20 @@
 /// Validate server-provided URIs against the sources your app trusts
 /// before opening files or making network requests.
 ///
-/// Example:
-/// ```dart
-/// class ImageLoader implements DataLoader<List<String>> {
-///   final http.Client client;
+/// This example loads only images already present in a trusted cache.
 ///
-///   ImageLoader(this.client);
+/// ```dart
+/// class ImageLoader implements DataLoader<Loadable> {
+///   final Map<String, String> base64ByUri;
+///
+///   ImageLoader(this.base64ByUri);
 ///
 ///   @override
-///   Future<List<String>> call(List<String> uris) async {
-///     final results = <String>[];
-///     for (final uri in uris) {
-///       final response = await client.get(Uri.parse(uri));
-///       results.add(base64Encode(response.bodyBytes));
-///     }
-///     return results;
+///   Future<Loadable> call(List<String> uris) async {
+///     return [
+///       for (final uri in uris)
+///         base64ByUri[uri] ?? (throw StateError('Unknown image URI')),
+///     ];
 ///   }
 /// }
 /// ```
