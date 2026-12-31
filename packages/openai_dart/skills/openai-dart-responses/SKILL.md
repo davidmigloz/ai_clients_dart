@@ -104,6 +104,10 @@ as permission. Use `ResponseToolChoice.mcp` to require an MCP call,
 auto or required mode. Supply fresh credentials from the backend, review destinations
 before replay, and keep tool JSON, history and raw errors private.
 
+For typed Web Search history, check that `WebSearchCallItem.status` is
+present and known before replay. Partial calls remain readable. Preserve
+provider-specific actions and results only when the target supports them.
+
 ## Stream previews, then commit a verified answer
 
 `textDeltas()` streams text and `collectText()` joins it. Both filter out

@@ -287,6 +287,10 @@ received metadata and `toJson()` to build a typed request. A stored
 received record. Avoid logging these records because they can contain file
 data and tool results.
 
+For Web Search history, replay a complete call with a known status through
+`ResponseInput.items`. Provider-specific actions and results pass through.
+Use `item.toJson()` to inspect partial calls without resubmitting them.
+
 <a id="how-do-i-create-a-response"></a>
 <details>
 <summary><b>How do I create a response?</b></summary>

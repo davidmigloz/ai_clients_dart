@@ -8,6 +8,15 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Unreleased Responses history changes
 
+Web search history can omit status or contain future action and result
+variants. Inspect these records with `item.toJson()`. Before replay via
+`ResponseInput.items` or Conversations, supply a known status. Missing or
+unknown statuses throw `FormatException`. Provider-specific actions and results
+pass through as before.
+Image results include the required nullable thumbnail and caption keys on
+replay. For example, replace `ResponseInput.items([partial])` with
+`ResponseInput.items([complete])` after retrieving the complete call.
+
 Stored `additional_tools` records retain their original role. Use
 `item.toJson()` for inspection. Typed replay through `toInputJson()` accepts
 only the developer role. Conversation function tools retain required

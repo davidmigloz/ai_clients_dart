@@ -109,6 +109,20 @@
     "excluded_resources": [],
     "evidence": {
       "main": {
+        "reviewed_models": {
+          "reasons": {
+            "error-type": "Compatible providers return explicit null. Preserve it separately from omitted type and reject malformed non-strings."
+          },
+          "sources": {
+            "lib/src/models/response/error_payload.dart": {
+              "sha256": "c7ba057b21040ec7390afadc3a77d6788ec48d1517bf4db2cc01f6c242bc18ff",
+              "tests": ["test/unit/models/nullable_error_test.dart", "test/unit/models/schema_values_test.dart"],
+              "models": {
+                "ErrorPayload": {"nullable:type": "error-type"}
+              }
+            }
+          }
+        },
         "alternatives": {
           "ResponseResource": {
             "category": "provider-compatible codec",

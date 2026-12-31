@@ -4666,11 +4666,41 @@ void _checkReplayTools(List<ResponseTool> tools) {
 /// Writable projection for typed input. Raw replay remains explicit.
 extension WritableResponseItem on Item {
   /// Drops server-only attribution and checks the writable patch limits.
+  /// Web search replay requires a known status. Provider action and result
+  /// variants pass through unchanged. Use [Item.toJson] for inspection.
   Map<String, dynamic> toInputJson() {
     if (this case final ConfigurationUpdateItemResponse stored) {
       return stored.toConfigurationUpdateItem().toJson();
     }
     switch (this) {
+      case final WebSearchCallItem r:
+        if (r.status == null || r.status == WebSearchCallStatus.unknown) {
+          throw const FormatException(
+            'WebSearchCallItem.status: expected a known status',
+          );
+        }
+        return {
+          'type': r.type,
+          'id': r.id,
+          'status': r.status!.toJson(),
+          'agent': ?r.agent?.toJson(),
+          'action': ?r.action?.toJson(),
+          if (r.results != null || r.sendNullResults)
+            'results': r.results
+                ?.map(
+                  (result) => switch (result) {
+                    UnknownWebSearchResult() ||
+                    WebSearchTextResult() => result.toJson(),
+                    // A sparse received snapshot may omit both required nullable keys.
+                    WebSearchImageResult() => {
+                      ...result.toJson(),
+                      'thumbnail_url': result.thumbnailUrl,
+                      'caption': result.caption,
+                    },
+                  },
+                )
+                .toList(),
+        };
       case final FunctionCallOutputItem r:
         final typed = r.additionalProperties.isEmpty
             ? ({...r.toJson()}..remove('created_by'))

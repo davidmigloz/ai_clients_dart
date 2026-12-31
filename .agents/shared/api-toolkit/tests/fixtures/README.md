@@ -1,16 +1,14 @@
 # Real skill verification fixtures
 
-These expectations started at `2250e0e3` (#720). They only
-feed the contract tests. The CLI continues to return 1 for the two affected
-skills. A passing test confirms reproducible diagnostics, not API completeness.
+The contract tests require a successful CLI exit and zero blocking errors
+on every managed input. Since [#920](https://github.com/davidmigloz/ai_clients_dart/issues/920)
+the tests also fingerprint the sorted tuples of name, file, message and
+basis for every [reviewed convention](../../references/evidence.md#reviewed-model-diagnostics).
+Only the package manifests supply review evidence to the CLI. The tests
+independently reject changed dispositions or counts. The previous error
+files remain available at ae5f166f0db94634f344ab8c69d0cc472649a8d0.
 
-## Verification errors
-
-Each JSON Lines record holds a manifest key or resource name, a package-relative
-file (null for a missing resource), and the list of error messages. Both full
-and implementation-only tests check every occurrence, independent of order.
-The full run also checks the exact missing exports and rejects failures in
-other checks.
+## Historical verification errors
 
 - Mistral's [November verification](../../../../../packages/mistralai_dart/specs/api-alignment-2026-11-27/verification.md)
   records five missing copy methods and the Admin resource split (#722).
@@ -103,8 +101,8 @@ Run `python -m unittest discover -s .agents/shared/api-toolkit/tests` at the
 repository root. Compare the affected skill's full verification and manifest
 with the prior revision. Review the exact changes against Dart code, wire
 fixtures and package receipts before editing the relevant rows. Remove
-resolved findings, even when the error count is unchanged. When the last
-error disappears, remove its baseline entry and file. Keep the tests
+resolved findings, even when the error count is unchanged. When a convention
+changes, inspect the raw diagnostics and the corresponding review group. Keep the tests
 independent of the current verifier output.
 
 ## December 30 follow-up (#911)

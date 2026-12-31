@@ -22,7 +22,7 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 from . import config as toolkit_config
-from . import branches, contracts, evidence
+from . import branches, contracts, evidence, reviews
 from .tokens import count_tokens, format_token_count
 from .config import (
     AuthConfig,
@@ -875,21 +875,51 @@ def _type_issue(level: str, name: str, message: str, *, file: str | None = None)
     return issue
 
 
+def _nullable_object(schema: dict[str, Any]) -> dict[str, Any] | None:
+    """Only unwrap one concrete object paired with an explicit null."""
+    for key in ("anyOf", "oneOf"):
+        branches = schema.get(key, [])
+        if len(branches) != 2 or {"type": "null"} not in branches:
+            continue
+        for branch in branches:
+            if branch.get("type") == "object":
+                return branch
+    return None
+
+
 def _openapi_property_info(schema: dict[str, Any], schema_name: str) -> dict[str, dict[str, Any]]:
     all_schemas = schema.get("components", {}).get("schemas", {})
-    if schema_name not in all_schemas:
-        return {}
-    raw = all_schemas[schema_name]
     results: dict[str, dict[str, Any]] = {}
-    required = set(raw.get("required", []))
-    for name, prop in raw.get("properties", {}).items():
-        results[name] = _parse_openapi_property(prop, required, name)
-    for item in raw.get("allOf", []):
-        if "$ref" in item:
-            ref_name = _resolve_ref(item["$ref"])
-            results.update(_openapi_property_info(schema, ref_name))
-        for name, prop in item.get("properties", {}).items():
-            results[name] = _parse_openapi_property(prop, set(item.get("required", [])), name)
+    required: set[str] = set()
+    seen: set[str] = set()
+
+    def visit(raw: dict[str, Any]) -> None:
+        ref = raw.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/components/schemas/") and ref not in seen:
+            seen.add(ref)
+            visit(all_schemas.get(_resolve_ref(ref), {}))
+        required.update(raw.get("required", []))
+        for name, prop in raw.get("properties", {}).items():
+            info = _parse_openapi_property(prop, required, name)
+            # Nullable components such as ResponseError are also nullable
+            # when referenced by a required property without sibling constraints.
+            if (prop.get("$ref", "").startswith("#/components/schemas/")
+                    and prop.keys() <= {"$ref", "description", "title"}):
+                target = all_schemas.get(_resolve_ref(prop["$ref"]), {})
+                if target.keys() - {"description", "title"} in ({"anyOf"}, {"oneOf"}):
+                    info["nullable"] = _nullable_object(target) is not None
+            if name in results:
+                info["nullable"] &= results[name]["nullable"]
+            results[name] = info
+        for item in raw.get("allOf", []):
+            visit(item)
+        inner = _nullable_object(raw)
+        if inner:
+            visit(inner)
+
+    visit(all_schemas.get(schema_name, {}))
+    for name in required & results.keys():
+        results[name]["required"] = True
     return results
 
 
@@ -1129,19 +1159,64 @@ def _inherited_member_fields(class_block: str) -> set[str]:
     return names
 
 
-def _check_field_methods(entry: ManifestEntry, file_path: Path, fields: set[str], constant_fields: set[str]) -> list[dict[str, Any]]:
+def _decoder_initializers(block: str, name: str) -> dict[str, str]:
+    """Recognize assignments in a named generative constructor forwarding JSON."""
+    if ".fromJson(super.json)" not in block:
+        return {}
+    code, strings = _dart_code_and_literals(block, mark_strings=True)
+    start = re.search(rf"(?m)^  {re.escape(name)}\.fromJson\(super\.json\)\s*:", code)
+    if not start:
+        return {}
+    result = {}
+    literals = dict(strings)
+    # Only give credit for a field initialized from its exact wire key.
+    initializers = code[start.end():].split(";", 1)[0].split("{", 1)[0]
+    pattern = r"(?m)^\s*([a-zA-Z_]\w*)\s*=\s*(?:\w+\(\s*json,\s*(@)\s*,|json\[(@)\s*\])"
+    for match in re.finditer(pattern, initializers):
+        value = literals.get(start.end() + match.start(2 if match[2] else 3))
+        if value:
+            result[match[1]] = value
+    return result
+
+
+def _check_field_methods(
+    entry: ManifestEntry, file_path: Path, fields: set[str], constant_fields: set[str],
+    *, initializers: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
     content = read_text(file_path)
     class_block = extract_class_block(content, entry.dart_class)
     issues: list[dict[str, Any]] = []
     required_methods = {"fromJson", "toJson", "copyWith"}
+    map_type = r"Map<String,\s*(?:dynamic|Object\??)>"
     methods = {
         "fromJson": extract_method_body(class_block, rf"factory\s+{re.escape(entry.dart_class)}\.fromJson"),
-        "toJson": extract_method_body(class_block, r"(?:Map<String,\s*dynamic>|Object)\s+toJson"),
+        "toJson": extract_method_body(class_block, rf"(?:{map_type}|Object)\s+toJson\b"),
         "copyWith": extract_method_body(class_block, r"\bcopyWith\s*\("),
         "operator ==": extract_method_body(class_block, r"operator\s*=="),
         "hashCode": extract_method_body(class_block, r"hashCode\s*=>"),
         "toString": extract_method_body(class_block, r"toString\s*\(\)"),
     }
+    if initializers and not methods["fromJson"]:
+        methods["fromJson"] = " ".join(initializers)
+    # Follow the local zero-argument map factory used by snapshot encoders.
+    # An unrelated helper elsewhere in the file cannot satisfy the check.
+    encoder = methods["toJson"]
+    if encoder:
+        masked, _ = _dart_code_and_literals(encoder, mark_strings=True)
+        delegate = re.fullmatch(
+            r"\s*=>\s*(?:responsesWireJson\(\s*this\s*,\s*(_\w+)\s*,?\s*\)|(_\w+)\(\s*\))\s*",
+            masked,
+        )
+        if delegate:
+            helper = delegate[1] or delegate[2]
+            code, _ = _dart_code_and_literals(class_block, mark_strings=True)
+            pattern = rf"\b{map_type}\s+{helper}\s*\(\s*\)\s*(?==>|{{)"
+            if match := re.search(pattern, code):
+                body = extract_method_body(class_block[match.start():], pattern)
+                helper_code, literals = _dart_code_and_literals(body)
+                methods["toJson"] += helper_code + " " + " ".join(
+                    value for _, value in literals if re.fullmatch(r"\w+", value)
+                )
     effective_fields = fields - constant_fields
     if not effective_fields:
         # Const singleton sealed variant — no data fields means no fromJson/copyWith needed.
@@ -1429,6 +1504,7 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
     fields = extract_fields(file_path, entry.dart_class)
     content = read_text(file_path)
     class_block = extract_class_block(content, entry.dart_class)
+    initializers = _decoder_initializers(class_block, entry.dart_class)
     constant_fields = _constant_getter_fields(class_block)
     inherited_fields = _inherited_member_fields(class_block)
     known_concrete = _known_concrete_types(config)
@@ -1438,6 +1514,10 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
         if name in excluded:
             continue
         field_name = camel_case(name)
+        if "." in name:
+            flattened = camel_case(name.replace(".", "_"))
+            if initializers.get(flattened) == name and flattened in fields:
+                field_name = flattened
         expected_field_names.add(field_name)
         if field_name not in fields and field_name not in constant_fields and field_name not in inherited_fields:
             issues.append(_type_issue("error", entry.key, f"Missing property '{name}'", file=entry.file))
@@ -1456,7 +1536,13 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
                     name, dart_field.dart_type, expected_type, entry.key, entry.file, known_concrete,
                 ))
 
-    issues.extend(_check_field_methods(entry, file_path, expected_field_names, constant_fields))
+    initialized = {
+        field: key for field, key in initializers.items()
+        if key in props and camel_case(key.replace(".", "_")) == field
+    }
+    issues.extend(_check_field_methods(
+        entry, file_path, expected_field_names, constant_fields, initializers=initialized,
+    ))
 
     # Check open-object handling: schemas with additionalProperties: true
     # must have an overflow field to preserve extra keys.
@@ -1578,6 +1664,10 @@ def _verify_enum_entry(
         values = records.get(entry.schema_name, {}).get("enum_values", [])
     else:
         values = spec_payload.get("enums", {}).get(entry.schema_name, {}).get("values", [])
+    if not values and config.manifest.surface == "openapi":
+        raw = spec_payload.get("components", {}).get("schemas", {}).get(entry.schema_name, {})
+        if isinstance(raw.get("const"), str):
+            values = [raw["const"]]
     if not values and entry.enum_values:
         values = entry.enum_values
 
@@ -1955,6 +2045,7 @@ def _verify_implementation(
     class_index = _dart_class_index(config) if scope == "all" and config.manifest.surface == "openapi" else {}
     declaration_cache: dict[tuple[Path, str], Any] = {}
     enum_discovery: dict[str, Any] = {}
+    model_issues = []
     for entry in selected:
         if entry.kind == "skip":
             # Skip entries bypass full verification but still run type checks
@@ -1965,7 +2056,7 @@ def _verify_implementation(
         if entry.key in value_codecs:
             continue
         if entry.kind == "enum":
-            issues.extend(_verify_enum_entry(config, spec_payload, entry, schema_records=schema_records, class_index=class_index, declaration_cache=declaration_cache))
+            model_issues.extend(_verify_enum_entry(config, spec_payload, entry, schema_records=schema_records, class_index=class_index, declaration_cache=declaration_cache))
         elif entry.kind == "sealed_parent":
             continue
         elif entry.kind == "extension" and not entry.schema:
@@ -1978,7 +2069,10 @@ def _verify_implementation(
                     f"Unrecognized manifest entry kind '{entry.kind}' for {entry.key}; treating as object",
                     file=entry.file,
                 ))
-            issues.extend(_verify_object_entry(config, spec_payload, entry))
+            model_issues.extend(_verify_object_entry(config, spec_payload, entry))
+
+    remaining, reviewed = reviews.classify(config, spec_name, spec_payload, selected, scope == "all", model_issues)
+    issues.extend(remaining)
 
     # Run type checks on skip entries that weren't in the selected set.
     # _select_entries with scope="all" excludes skip entries, but their
@@ -2022,6 +2116,7 @@ def _verify_implementation(
         "check": "implementation",
         "scope": scope,
         "selected_types": [entry.key for entry in selected],
+        **({"reviewed_diagnostics": reviewed} if reviewed else {}),
         "enum_discovery": enum_discovery,
         "value_codecs": value_codecs,
         "field_evidence": field_evidence,
@@ -2031,6 +2126,7 @@ def _verify_implementation(
         "coverage_summary": coverage_summary,
         "issues": issues,
         "summary": {
+            **({"reviewed": len(reviewed)} if reviewed else {}),
             "errors": sum(1 for issue in issues if issue["level"] == "error"),
             "warnings": sum(1 for issue in issues if issue["level"] == "warning"),
             "infos": sum(1 for issue in issues if issue["level"] == "info"),

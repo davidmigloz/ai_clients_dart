@@ -9,6 +9,25 @@ import '../fixtures/agent_session_wire_fixtures.dart';
 void main() {
   group('Frozen durable-session canonical contracts', () {
     for (final fixture in agentSessionWireFixtures) {
+      if (fixture.schema.startsWith('SessionEvent') &&
+          fixture.schema != 'SessionEvent') {
+        test('${fixture.schema} inherits and copies event padding', () {
+          final json = {
+            ...fixture.minimal! as Map<String, dynamic>,
+            'obfuscation': 'PRIVATE-padding',
+          };
+          final event = AgentSessionEvent.fromJson(json);
+          expect(event, isNot(isA<UnknownAgentSessionEvent>()));
+          expect(event.obfuscation, 'PRIVATE-padding');
+          expect(event.toJson(), json);
+          expect(fixture.copy(event).toJson(), json);
+          expect(event.toString(), isNot(contains('PRIVATE-padding')));
+          expect(
+            () => AgentSessionEvent.fromJson({...json, 'obfuscation': 1}),
+            throwsFormatException,
+          );
+        });
+      }
       for (final entry in {
         'minimal': fixture.minimal,
         'full': fixture.full,

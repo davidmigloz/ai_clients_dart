@@ -180,6 +180,1201 @@
   "coverage": {
     "evidence": {
       "main": {
+        "reviewed_models": {
+          "reasons": {
+            "action": "Unknown required actions cannot be executed.",
+            "admin-field": "The Admin representation delegates to settings, nested records or flattened values.",
+            "branch-required": "Requiredness applies to a selected variant of the shared Dart representation.",
+            "builder": "Select the appropriate builder or variant to change the value.",
+            "codec-references": "The method projects the representation via a helper, fixed tag, nested value or snapshot.",
+            "constant": "The codec supplies the fixed wire value without an editable member.",
+            "copy-projection": "Copy the editable inputs. Derived, nested and fixed fields follow their owner.",
+            "counts": "Missing usage detail is distinct from a measured zero.",
+            "defaults": "Construct validated settings so defaults and exclusive choices stay consistent.",
+            "dispatch": "The parent discriminator selects the decoder for this variant.",
+            "envelope": "Rebuild the transport envelope or edit the contained value to preserve correlation and identity.",
+            "environment": "Hosted defaults project through the selected environment configuration.",
+            "event-fields": "Partial events or compatible provider messages can omit the field.",
+            "historical": "Historical Local Shell input has no current component. Preserve legacy decoding without enabling hosted creation.",
+            "idle": "The idleTimeoutSeconds field is serialized in seconds.",
+            "image-detail": "The enclosing received record retains unsupported image detail.",
+            "json-value": "The schema requires key presence while the JSON value can itself be null.",
+            "legacy": "The chat accumulator owns historical function call deltas.",
+            "live-decision": "Decision input shares a message or stored call representation.",
+            "live-envelope": "Correlation and payload fields belong to the enclosing Live event.",
+            "live-parent": "The Live codec validates a nested value against the parent contract.",
+            "multipart": "The HTTP form builder supplies the multipart representation.",
+            "nullable": "The received representation tolerates partial history and compatible provider values.",
+            "obfuscation": "AgentSessionEvent exposes padding through the inherited rawJson getter and copies it with extra fields.",
+            "presence": "Older response pages and records can omit metadata. Preserve absence.",
+            "receipt": "This received record has no independent editing contract. Inspect or reparse its wire value.",
+            "resolved-image": "The enclosing snapshot preserves unfamiliar image compression.",
+            "result-delegate": "The underlying patch item or function result owns the payload.",
+            "retired-field": "Hosted prompt references and deprecated create user fields are deliberately unavailable.",
+            "shape": "The binding represents a union, scalar, collection, empty object or historical branch without a standalone field set.",
+            "shared-decoder": "The stored value comes from a constructor, shared reader or parent dispatcher.",
+            "shared-encoder": "A shared encoder or retained JSON snapshot supplies the wire representation.",
+            "speech": "Unknown speech eagerness stays in received session data.",
+            "subscription": "Subscriptions allow only documented event names. Delivery has its own unknown handler.",
+            "thread": "The ThreadItem parent or nested task owns this field.",
+            "tool-mode": "Serialization and decoding both enforce auto or required.",
+            "vector": "The generic page or nested vector value owns the wire field.",
+            "web-status": "Sparse history remains readable. Typed Web Search replay requires a known status.",
+            "write-enum": "A closed selection has no writable fallback value.",
+            "write-only": "This outbound builder has no independent response decoder.",
+            "ws-create": "The WebSocket wrapper projects the HTTP request and restricts transport options."
+          },
+          "sources": {
+            "lib/src/models/admin/admin_keys.dart": {
+              "sha256": "8f8583b09a36bf50b53090c2f452c6ab17904c884a5f0f8135cad38f0b5ff3d6",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "AdminApiKey": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "AdminApiKeyCreateResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ApiKeyList": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/audit_logs.dart": {
+              "sha256": "fd1311eaa623a7b8d170f3adcd3c77701ced74ff3bfa5d5a412b3f696db3b545",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "AuditLog": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "AuditLogActor": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "AuditLogActorApiKey": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "AuditLogActorServiceAccount": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "AuditLogActorSession": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "AuditLogActorUser": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ListAuditLogsResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/certificates.dart": {
+              "sha256": "3aef2fecf0905850939f0cbfcb47d37cb8e0bab820c2e5fd268d5af1a43b78bd",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "Certificate": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "DeleteCertificateResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ListCertificatesResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ListProjectCertificatesResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ModifyCertificateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "OrganizationCertificate": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationCertificateActivationResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationCertificateDeactivationResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationProjectCertificate": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationProjectCertificateActivationResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationProjectCertificateDeactivationResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ToggleCertificatesRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "UploadCertificateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/external_storage.dart": {
+              "sha256": "5ffc4c45d52647f86e63eee6ce42499b60fb2613e37183d0acc6e8040f6dc4a2",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart", "test/unit/resources/admin/admin_project_contracts_test.dart"],
+              "models": {
+                "CreatedCustomEndpointProviderResponse": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder"},
+                "CustomEndpointProviderResponse": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder"}
+              }
+            },
+            "lib/src/models/admin/groups.dart": {
+              "sha256": "574c426be59d49a7d117cd89243edd9386a1b2251e268c9cdd5d9366b7c07481",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "CreateGroupBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "CreateGroupUserBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "GroupDeletedResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupMemberUser": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupResourceWithSuccess": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupUser": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupUserAssignment": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupUserDeletedResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UpdateGroupBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "UserListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/hard_limits.dart": {
+              "sha256": "6048f51508dcbd3897bba5d2b7ffc19e58f05f7f29549ff050882e767cee6e91",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "EmailNotificationChannel": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationSpendLimitDeletedResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationSpendLimitResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectSpendLimitDeletedResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectSpendLimitResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "SpendLimitEmailNotificationChannelParams": {"copyWith:type": "codec-references", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "SpendLimitEnforcement": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UpdateOrganizationSpendLimitBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "UpdateProjectSpendLimitBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/health_alerts.dart": {
+              "sha256": "35089f535e961a2375564c217d510fd1f37f9808c5647c154f0995f54fef592c",
+              "tests": ["test/unit/models/enum_carriers_test.dart", "test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart", "test/unit/resources/admin_health_reporting_test.dart"],
+              "models": {
+                "AlertRuleFilters": {"method:toJson": "shared-encoder", "nullable:models": "nullable", "nullable:observability_tags": "nullable", "nullable:project_ids": "nullable", "nullable:service_tiers": "nullable"},
+                "AlertRuleFiltersParams": {"method:toJson": "shared-encoder"},
+                "AlertRuleNotifications": {"copyWith:webhook": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "nullable:email": "nullable", "property:webhook": "admin-field"},
+                "AlertRuleNotificationsParams": {"copyWith:webhook": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:webhook": "admin-field"},
+                "CreateHealthAlertRuleBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:condition": "admin-field", "property:enabled": "admin-field", "property:filters": "admin-field", "property:name": "admin-field", "property:notifications": "admin-field"},
+                "DeletedHealthAlertRuleResource": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:object": "constant"},
+                "HealthAlertResource": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:object": "constant", "property:window": "admin-field"},
+                "HealthAlertRulePageResource": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:object": "constant"},
+                "HealthAlertRuleResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder", "property:object": "constant"},
+                "UpdateAlertRuleNotificationsParams": {"copyWith:webhook": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:webhook": "admin-field"},
+                "UpdateHealthAlertRuleBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:condition": "admin-field", "property:enabled": "admin-field", "property:expected_version": "admin-field", "property:filters": "admin-field", "property:name": "admin-field", "property:notifications": "admin-field"}
+              }
+            },
+            "lib/src/models/admin/organization_accounts.dart": {
+              "sha256": "38c9e50c6482c4400ff61ad56c905743a32428a688bcf749b480470c6ffb43b3",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "Invite": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "InviteDeleteResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "InviteListResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "InviteRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "OrganizationApiKeyExpiryPolicyResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationDataRetention": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UpdateOrganizationDataRetentionBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "User": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UserDeleteResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UserListResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UserRoleUpdateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/organization_reporting.dart": {
+              "sha256": "4bd70f6f8890fe47799d97a1d303b8912f05b661a458eca631aa1624530b4000",
+              "tests": ["test/unit/models/response_pages_test.dart", "test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "PublicOrganizationCostBucketModel": {"method:copyWith": "receipt", "property:object": "constant"},
+                "PublicOrganizationCostResultModel": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "property:amount": "admin-field", "property:list_amount": "admin-field", "property:object": "constant", "toJson:amount, listAmount, object": "codec-references"},
+                "PublicOrganizationCostsResource": {"fromJson:hasMore": "codec-references", "method:copyWith": "receipt", "property:object": "constant"},
+                "UsageCompletionsResult": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "property:object": "constant", "toJson:object": "codec-references"}
+              }
+            },
+            "lib/src/models/admin/organization_webhooks.dart": {
+              "sha256": "ccf35a3bf6dd25f84607ec7ef5b31e4796a83b9b0c8d5d13bf01e0832d1912c0",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "OrganizationCreateEndpointBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "OrganizationDeletedWebhookEndpointResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationRotateSecretBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "OrganizationTestEndpointBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "OrganizationUpdateEndpointBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "OrganizationWebhookEndpointBody": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationWebhookEndpointListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationWebhookEndpointTestResultResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationWebhookEndpointWithSecretResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "OrganizationWebhookEventTypeListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/project_api_key.dart": {
+              "sha256": "5172dffbedeb8cc52512d1f1775b0d03bf4b2740bc304285996cab5952f14ca1",
+              "tests": ["test/unit/models/admin/admin_models_test.dart", "test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "ProjectApiKey": {"nullable:status": "nullable"}
+              }
+            },
+            "lib/src/models/admin/project_management.dart": {
+              "sha256": "6d274f1a72a1d4947b75fc3c286ed2a4ea81063412d97d45fb20572844f20862",
+              "tests": ["test/unit/models/enum_carriers_test.dart", "test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "ApiKeySpendLimitEnforcementBody": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "EffectiveApiKeyExpiryLimit": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "HostedToolPermission": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "HostedToolPermissionUpdate": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "InviteProjectGroupBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "Project": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectApiKeyExpiryPolicyResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectCreateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectDataRetention": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectGroup": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectGroupDeletedResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectGroupListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectHostedToolPermissions": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectHostedToolPermissionsUpdateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectListResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectModelPermissions": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectModelPermissionsDeleteResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectModelPermissionsUpdateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectRateLimit": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectRateLimitListResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectRateLimitUpdateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectServiceAccount": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectServiceAccountApiKey": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectServiceAccountCreateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectServiceAccountCreateResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectServiceAccountDeleteResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectServiceAccountListResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectUpdateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectUser": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectUserCreateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "ProjectUserDeleteResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectUserListResponse": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "ProjectUserUpdateRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "PublicProjectAccessPrograms": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UpdateProjectAccessProgramsParam": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "UpdateProjectDataRetentionBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "UpdateProjectServiceAccountBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/project_service_tiers.dart": {
+              "sha256": "de428d9dc762042643466e3c6e5337c93981811b2707d58a48a71eaa88ab148a",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart", "test/unit/resources/admin/admin_service_tiers_and_oci_test.dart"],
+              "models": {
+                "ProjectServiceTierSettingsResource": {"copyWith:default": "codec-references", "property:default": "admin-field"},
+                "UpdateProjectServiceTierSettingsBody": {"copyWith:default": "codec-references", "property:default": "admin-field"}
+              }
+            },
+            "lib/src/models/admin/project_spend.dart": {
+              "sha256": "7fae89393788c37a52407cfb93df3ce3b352acb1c78e31eb66b258282fdd7f91",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart", "test/unit/resources/admin/admin_project_contracts_test.dart"],
+              "models": {
+                "ApiKeySpendLimitBody": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "property:enforcement": "admin-field", "toJson:currency, enforcement, interval, thresholdAmount": "codec-references"},
+                "CreateProjectServiceAccountApiKeyBody": {"method:fromJson": "write-only"},
+                "CreateSpendAlertBody": {"copyWith:currency, interval, notificationChannel": "copy-projection", "method:fromJson": "write-only", "property:currency": "constant", "property:interval": "constant", "property:notification_channel": "admin-field"},
+                "CreateSpendLimitParams": {"copyWith:currency, interval": "copy-projection", "property:currency": "constant", "property:interval": "constant"},
+                "ServiceAccountApiKeyBody": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "property:object": "constant", "toJson:createdAt, expiresAt, id, name, object, spendLimit, value": "codec-references"},
+                "SpendAlertNotificationChannel": {"copyWith:type": "copy-projection", "property:type": "constant"},
+                "UpdateProjectKeySpendLimitParams": {"copyWith:currency, interval": "copy-projection", "property:currency": "constant", "property:interval": "constant"}
+              }
+            },
+            "lib/src/models/admin/roles.dart": {
+              "sha256": "39eefeb230e2890d6bee315c82dde7d20c350ed72f5dddead4245f35bdfbadab",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "AssignedRoleDetails": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "DeletedRoleAssignmentResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "Group": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "GroupRoleAssignment": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "PublicAssignOrganizationGroupRoleBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "PublicCreateOrganizationRoleBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "PublicRoleListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "PublicUpdateOrganizationRoleBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder"},
+                "Role": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "RoleDeletedResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "RoleListResource": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UserRoleAssignment": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/usage_results.dart": {
+              "sha256": "ed42f262fd2b42959629157a5bd493664356561fe79b1c0ab77e757594249e24",
+              "tests": ["test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "UsageAudioSpeechesResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageAudioTranscriptionsResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageCodeInterpreterSessionsResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageEmbeddingsResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageFileSearchCallsResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageImagesResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageModerationsResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageVectorStoresResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"},
+                "UsageWebSearchCallsResult": {"method:copyWith": "receipt", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/admin/workload_identity.dart": {
+              "sha256": "38dfebcb862c46bfdd67f21e9d2f5abd3ed00d5dc54c025d33be8070c9173be0",
+              "tests": ["test/unit/models/admin/workload_identity_models_test.dart", "test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart"],
+              "models": {
+                "DefaultPermissions": {"method:copyWith": "builder", "method:fromJson": "dispatch", "property:type": "constant"},
+                "DefaultPermissionsParam": {"method:copyWith": "builder", "method:fromJson": "dispatch", "property:type": "constant"},
+                "DiscoveryVerification": {"copyWith:type": "copy-projection", "method:fromJson": "dispatch", "property:type": "constant"},
+                "DiscoveryVerificationParam": {"copyWith:type": "copy-projection", "method:fromJson": "dispatch", "property:type": "constant"},
+                "PlatformFederationRuleDeletedResource": {"copyWith:object": "copy-projection"},
+                "PlatformProviderDeletedResource": {"copyWith:object": "copy-projection"},
+                "RestrictedPermissions": {"copyWith:type": "copy-projection", "method:fromJson": "dispatch", "property:type": "constant"},
+                "RestrictedPermissionsParam": {"copyWith:type": "copy-projection", "method:fromJson": "dispatch", "property:type": "constant"},
+                "UploadedJwksVerification": {"copyWith:type": "copy-projection", "method:fromJson": "dispatch", "property:type": "constant"},
+                "UploadedJwksVerificationParam": {"copyWith:type": "copy-projection", "method:fromJson": "dispatch", "property:type": "constant"}
+              }
+            },
+            "lib/src/models/agents/agent_defaults.dart": {
+              "sha256": "1ed4fc6663fdadd09b842ce5b8c33610fb9325b074dd5ea66d357d79230fff31",
+              "tests": ["test/unit/models/agent_environment_contract_test.dart", "test/unit/resources/agent_outcomes_test.dart"],
+              "models": {
+                "AgentEnvironmentParam": {"non-object": "shape"},
+                "AgentEnvironmentParamOpenaiHosted": {"method:copyWith": "defaults", "property:capability_directories": "environment", "property:container_size": "environment", "property:desktop": "environment", "property:env": "environment", "property:files": "environment", "property:network": "environment", "property:packages": "environment", "property:plugins": "environment", "property:setup_commands": "environment", "property:skills": "environment", "toJson:capabilityDirectories, desktop, env, files, network, packages, plugins, setupCommands, skills": "codec-references"},
+                "AgentEnvironmentResource": {"non-object": "shape"},
+                "AgentEnvironmentResourceNone": {"method:copyWith": "defaults", "toJson:type": "codec-references"},
+                "AgentEnvironmentResourceOpenaiHosted": {"method:copyWith": "defaults", "nullable:packages": "branch-required", "toJson:containerSize, desktop, network, packages, setupCommands, skills, type": "codec-references"},
+                "AgentEnvironmentSkillResource": {"non-object": "shape"},
+                "AgentEnvironmentSkillResourceSkillReference": {"method:copyWith": "defaults", "property:type": "environment", "toJson:skillId, type, version": "codec-references"},
+                "SetupCommandResource": {"method:copyWith": "defaults", "toJson:command, cwd": "codec-references"}
+              }
+            },
+            "lib/src/models/agents/agent_outcomes.dart": {
+              "sha256": "e40fcabcf8e82a9d6d662fcfabf07b34ec4027787cf553e36e623905d1014852",
+              "tests": ["test/unit/resources/agent_outcomes_test.dart"],
+              "models": {
+                "OutcomeInput": {"non-object": "shape"},
+                "OutcomeInputResource": {"non-object": "shape"},
+                "SessionBudgetPercentageSpendControlResource": {"copyWith:currency": "codec-references"},
+                "SessionEventAgentSessionBudgetConsumedPercentage": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeCleared": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeEvaluationCompleted": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeEvaluationFailed": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeEvaluationHeartbeat": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeEvaluationInterrupted": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeEvaluationStarted": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionOutcomeSet": {"copyWith:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"}
+              }
+            },
+            "lib/src/models/agents/agent_session_core.dart": {
+              "sha256": "50a55f8c4d5f2129994cd34df8829478200782560bf89c8ab60f3ab596956aa5",
+              "tests": ["test/unit/models/agent_session_models_test.dart", "test/unit/resources/agent_session_november_test.dart"],
+              "models": {
+                "BetaSessionAgentParam": {"copyWith:object": "codec-references", "property:object": "constant"},
+                "SessionExpirationParam": {"toJson:minutes": "codec-references"},
+                "SessionExpirationResource": {"toJson:minutes": "codec-references"},
+                "SessionRequiredActionResourceFunctionCall": {"nullable:arguments": "nullable"},
+                "SessionResource": {"nullable:spend_control": "nullable"}
+              }
+            },
+            "lib/src/models/agents/agent_session_events.dart": {
+              "sha256": "f08f620594a805a3667f4667da61f6c46e8ccaf02b898f7ae6f2e326ec4c414b",
+              "tests": ["test/unit/models/agent_session_models_test.dart", "test/unit/resources/agent_outcomes_test.dart", "test/unit/resources/agent_session_november_test.dart"],
+              "models": {
+                "SessionEventAgentOutputCommandExecutionOutputDelta": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionBudgetReached": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionCreated": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentConnected": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentDisconnected": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentExpired": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentFailed": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentPending": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentReady": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentReset": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionEnvironmentSuspended": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionExpired": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionFailed": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionIdle": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionInProgress": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionRequiresAction": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionSubagentActive": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionSubagentClosed": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionSubagentCreated": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnCancelled": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnCompleted": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnContentPartAdded": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnContentPartDone": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnCreated": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnFailed": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnInProgress": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnItemAdded": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnItemDone": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnOutputTextDelta": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnOutputTextDone": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnReasoningSummaryPartAdded": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnReasoningSummaryPartDone": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnReasoningSummaryTextDelta": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventAgentSessionTurnReasoningSummaryTextDone": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"},
+                "SessionEventError": {"copyWith:obfuscation": "codec-references", "fromJson:obfuscation": "codec-references", "property:obfuscation": "obfuscation", "toJson:obfuscation": "codec-references"}
+              }
+            },
+            "lib/src/models/agents/agent_session_items.dart": {
+              "sha256": "9c87107f90f04be4e0f4320a0c387a72db756d8382c124b92c43b0ed721c908b",
+              "tests": ["test/unit/models/agent_session_history_test.dart", "test/unit/models/agent_session_models_test.dart"],
+              "models": {
+                "FunctionCallItemResource": {"nullable:arguments": "nullable"},
+                "McpCallItemResource": {"nullable:arguments": "nullable"}
+              }
+            },
+            "lib/src/models/agents/agent_session_mcp_approvals.dart": {
+              "sha256": "1415539845929fc008917df5eb49cabd4247a68bb13d556e02c8c8d62c5c828f",
+              "tests": ["test/unit/resources/agent_tool_approvals_test.dart"],
+              "models": {
+                "McpApprovalDecisionParam": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/agents/agent_stores.dart": {
+              "sha256": "fec00930609fdc69abfdfdae91e51616de07ef7765847330c9f77aaae3521be3",
+              "tests": ["test/unit/models/copy_alignment_test.dart"],
+              "models": {
+                "HistoryStoreList": {"copyWith:object": "copy-projection", "property:object": "constant"},
+                "MemoryStoreList": {"copyWith:object": "copy-projection", "property:object": "constant"}
+              }
+            },
+            "lib/src/models/audio/audio_voice.dart": {
+              "sha256": "1dd585540fe21adfc6f5af46febb2f251eebb210ec409866817c22336b5295db",
+              "tests": ["test/unit/models/chat_audio_config_contract_test.dart", "test/unit/models/file_audio_boundaries_test.dart"],
+              "models": {
+                "VoiceIdsOrCustomVoice": {"non-object": "shape"}
+              }
+            },
+            "lib/src/models/audio/custom_voice.dart": {
+              "sha256": "a2051c6248bbcf60349673f9c0e0db7842f3fd7250088129504e94f7b004ce24",
+              "tests": ["test/unit/models/custom_voice_models_test.dart"],
+              "models": {
+                "CreateVoiceFromConsentRequest": {"method:fromJson": "write-only", "method:toJson": "multipart"}
+              }
+            },
+            "lib/src/models/audio/voice_consent.dart": {
+              "sha256": "e7722b81671902a4dc4a9c0e26b6c0bb2c3efc690e6375aba23fefeeebcafdd6",
+              "tests": ["test/unit/models/voice_consent_models_test.dart"],
+              "models": {
+                "CreateVoiceConsentRequest": {"method:fromJson": "write-only", "method:toJson": "multipart"},
+                "VoiceConsentResource": {"fromJson:createdAt, id, language, name": "codec-references"}
+              }
+            },
+            "lib/src/models/batches/batch.dart": {
+              "sha256": "660a8ab7571b6e4ea5e15f830484467a9eb63e37f4c41cc01382ce889a2d4d8c",
+              "tests": ["test/unit/models/batches_test.dart"],
+              "models": {
+                "Batch": {"copyWith:object": "codec-references"},
+                "ListBatchesResponse": {"copyWith:object": "codec-references"}
+              }
+            },
+            "lib/src/models/chat/chat_completion.dart": {
+              "sha256": "76f140a53cf49c36ba12b08de92c4d4ef27c40b4ea93638fd9d73d275c74e412",
+              "tests": ["test/unit/models/chat_completion_test.dart"],
+              "models": {
+                "CreateChatCompletionResponse": {"nullable:created": "nullable", "nullable:id": "nullable"}
+              }
+            },
+            "lib/src/models/chat/chat_message.dart": {
+              "sha256": "0767cc6f3016734ea8d3a4673fbf40e79edd2d350039d4b0b8fa4d2aa3f4a875",
+              "tests": ["test/unit/models/chat_completion_test.dart", "test/unit/models/history_replay_test.dart"],
+              "models": {
+                "ChatCompletionRequestAssistantMessage": {"fromJson:audio, content, functionCall, name, refusal, toolCalls": "codec-references"},
+                "ChatCompletionResponseMessage": {"fromJson:annotations, audio, content, functionCall, refusal, toolCalls": "codec-references", "toJson:annotations": "codec-references"}
+              }
+            },
+            "lib/src/models/chat/content_part.dart": {
+              "sha256": "9cce85745b8708a0f00def61665b8b0b37afc15ee409bf4bf2bf718c0326a91e",
+              "tests": ["test/unit/models/chat_completion_test.dart"],
+              "models": {
+                "ImageDetailParam": {"fallback": "image-detail"}
+              }
+            },
+            "lib/src/models/chat/stored_chat.dart": {
+              "sha256": "1f2835a48c177abb561b86d148b1646351c98cad5c3c928e83318d1edadedc07",
+              "tests": ["test/unit/resources/stored_chat_models_test.dart"],
+              "models": {
+                "ChatCompletionDeleted": {"method:copyWith": "receipt", "property:object": "constant"},
+                "ChatCompletionList": {"method:copyWith": "receipt", "property:object": "constant"},
+                "ChatCompletionMessageList": {"method:copyWith": "receipt", "property:object": "constant"}
+              }
+            },
+            "lib/src/models/chatkit/chat_session.dart": {
+              "sha256": "41c5c7cd9b11b778011a269d133f0b55f010166d710450456de13f8f4035c822",
+              "tests": ["test/unit/resources/chatkit_contract_test.dart"],
+              "models": {
+                "ChatSessionResource": {"copyWith:object": "copy-projection"},
+                "ChatkitWorkflow": {"nullable:tracing": "nullable"}
+              }
+            },
+            "lib/src/models/chatkit/chatkit_request.dart": {
+              "sha256": "c7b40096b3e6b1bfa619f3f85fa510ac480d259327b8adbbd20fbd8758248ebb",
+              "tests": ["test/unit/resources/chatkit_contract_test.dart"],
+              "models": {
+                "AutomaticThreadTitlingParam": {"method:fromJson": "write-only"},
+                "ChatkitConfigurationParam": {"method:fromJson": "write-only"},
+                "CreateChatSessionBody": {"method:fromJson": "write-only"},
+                "FileUploadParam": {"method:fromJson": "write-only"},
+                "HistoryParam": {"method:fromJson": "write-only"},
+                "RateLimitsParam": {"method:fromJson": "write-only"},
+                "WorkflowParam": {"method:fromJson": "write-only"},
+                "WorkflowTracingParam": {"method:fromJson": "write-only"}
+              }
+            },
+            "lib/src/models/chatkit/chatkit_thread.dart": {
+              "sha256": "ed8dab5a4ffdfee1ab254449bad189b8c202b69ba5bc6a2bf5825eab8edc54c2",
+              "tests": ["test/unit/resources/chatkit_contract_test.dart"],
+              "models": {
+                "DeletedThreadResource": {"copyWith:object": "copy-projection"},
+                "ThreadListResource": {"copyWith:object": "copy-projection"},
+                "ThreadResource": {"copyWith:object": "copy-projection"}
+              }
+            },
+            "lib/src/models/chatkit/thread_item.dart": {
+              "sha256": "0e0cc6d001e700706bba5f0dd5416410cbc97c844903867a2f479bc569da4fb9",
+              "tests": ["test/unit/resources/chatkit_contract_test.dart"],
+              "models": {
+                "AssistantMessageItem": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:created_at": "thread", "property:object": "thread", "property:thread_id": "thread"},
+                "ClientToolCallItem": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:created_at": "thread", "property:object": "thread", "property:thread_id": "thread"},
+                "TaskGroupItem": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:created_at": "thread", "property:object": "thread", "property:thread_id": "thread"},
+                "TaskItem": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:created_at": "thread", "property:heading": "thread", "property:object": "thread", "property:summary": "thread", "property:task_type": "thread", "property:thread_id": "thread"},
+                "ThreadItem": {"non-object": "shape"},
+                "ThreadItemListResource": {"copyWith:object": "copy-projection"},
+                "UserMessageItem": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:created_at": "thread", "property:object": "thread", "property:thread_id": "thread"},
+                "WidgetMessageItem": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:created_at": "thread", "property:object": "thread", "property:thread_id": "thread"}
+              }
+            },
+            "lib/src/models/common/usage.dart": {
+              "sha256": "ad20526360ca651746bdefe38805601bbddbab70cb1a1b8ec58546f3c871f2d9",
+              "tests": ["test/unit/models/chat_completion_test.dart", "test/unit/models/chat_usage_details_test.dart"],
+              "models": {
+                "CompletionUsage": {"nullable:completion_tokens": "counts"}
+              }
+            },
+            "lib/src/models/containers/container.dart": {
+              "sha256": "f446ae848255741f3e69a5a53e6d6606ea6a623117c60b1a7b0ad1607e7d25e5",
+              "tests": ["test/unit/models/containers_test.dart", "test/unit/models/response_pages_test.dart"],
+              "models": {
+                "ContainerListResource": {"nullable:first_id": "presence", "nullable:last_id": "presence"}
+              }
+            },
+            "lib/src/models/conversations/conversation_item.dart": {
+              "sha256": "5b67457f31cfdeaa22433b624ea3d3e242a738593b81e21f6faccfaeb407877b",
+              "tests": ["test/unit/models/conversations_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart"],
+              "models": {
+                "BetaWebSearchToolCallConversation": {"nullable:status": "web-status"},
+                "ConversationCustomToolCallResource": {"nullable:id": "nullable", "nullable:status": "nullable"},
+                "ConversationFunctionToolCallResource": {"nullable:status": "nullable"},
+                "ToolSearchConversation:ToolSearchCall": {"nullable:arguments": "json-value"},
+                "WebSearchToolCallConversation": {"nullable:status": "web-status"}
+              }
+            },
+            "lib/src/models/decisions/decision_history.dart": {
+              "sha256": "6395f6db0d8cd4ee255718460fbcf23f63750c1ebc830c7b77b538d5abc13668",
+              "tests": ["test/unit/models/decisions_ga_test.dart"],
+              "models": {
+                "FunctionCallStatusParam": {"fallback": "write-enum"},
+                "MessagePhaseParam": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/files/file_object.dart": {
+              "sha256": "8bdfbd414ed295e25676ceb8f6ee34af0550b207215981fc7d3dcafdc8877152",
+              "tests": ["test/unit/models/files_test.dart", "test/unit/models/response_pages_test.dart"],
+              "models": {
+                "DeleteFileResponse": {"copyWith:object": "copy-projection"},
+                "ListFilesResponse": {"copyWith:object": "copy-projection", "nullable:first_id": "presence", "nullable:has_more": "presence", "nullable:last_id": "presence"},
+                "OpenAIFile": {"copyWith:object": "copy-projection", "nullable:status": "presence"}
+              }
+            },
+            "lib/src/models/files/upload.dart": {
+              "sha256": "6dac95b285397b17a4d4824c62775cb22a303312f726ecea09cd4d7e4a6d9f95",
+              "tests": ["test/unit/client/transport_alignment_test.dart", "test/unit/models/file_audio_boundaries_test.dart"],
+              "models": {
+                "AddUploadPartRequest": {"method:fromJson": "write-only", "method:toJson": "multipart"},
+                "BatchFileExpirationAfter": {"copyWith:anchor": "codec-references", "property:anchor": "constant"},
+                "FileExpirationAfter": {"copyWith:anchor": "codec-references", "property:anchor": "constant"},
+                "Upload": {"copyWith:object": "copy-projection", "nullable:expires_at": "presence"},
+                "UploadPart": {"copyWith:object": "copy-projection"}
+              }
+            },
+            "lib/src/models/images/image_common.dart": {
+              "sha256": "41b51e989b9fe3e51e89ad1dccb982fb5e4da46310e0f2d5f43fdbf04ef57f94",
+              "tests": ["test/unit/models/image_alignment_test.dart", "test/unit/resources/image_26_test.dart"],
+              "models": {
+                "complexity": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/images/image_request.dart": {
+              "sha256": "f4869af975a4a21baa90ffe812325cd824d255d448b0baba8a9d6ebfd7fdfe93",
+              "tests": ["test/unit/models/image_request_contracts_test.dart", "test/unit/resources/image_edit_continuation_test.dart"],
+              "models": {
+                "CreateImageEditRequest": {"method:fromJson": "write-only", "method:toJson": "multipart"}
+              }
+            },
+            "lib/src/models/images/svg_options.dart": {
+              "sha256": "1e2ef9faffb2253628fb74c629900f632052b17f05f39d418b9f03fd57e25fe1",
+              "tests": ["test/unit/resources/image_26_test.dart"],
+              "models": {
+                "svg": {"nullable:model": "nullable"}
+              }
+            },
+            "lib/src/models/live/live_config.dart": {
+              "sha256": "436d2b212f07ae2324c33b51cf7f38e19f55796281b8e6d66e9c3f263a397111",
+              "tests": ["test/unit/models/live_config_constraints_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
+              "models": {
+                "LiveMediaSessionCreateParams": {"copyWith:idleTimeoutS": "codec-references", "property:idle_timeout_s": "idle"},
+                "LiveSessionResourceParam": {"nullable:speech_eagerness": "nullable"},
+                "LiveSpeechEagerness": {"fallback": "speech"}
+              }
+            },
+            "lib/src/models/live/live_decision_items.dart": {
+              "sha256": "a67028249821cd65a0ccb6aca4e3628649707dd7c9bea9558be892573a6dfd61",
+              "tests": ["test/unit/models/live_decision_items_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
+              "models": {
+                "LiveDecisionCustomToolCallOutputParam": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "method:toJson": "shared-encoder"},
+                "LiveDecisionCustomToolCallParam": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "method:toJson": "shared-encoder"},
+                "LiveDecisionFunctionCallOutputParam": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "method:toJson": "shared-encoder"},
+                "LiveDecisionFunctionCallParam": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "method:toJson": "shared-encoder"},
+                "LiveDecisionStoredAssistantMessageParam": {"copyWith:content, phase, role": "codec-references", "fromJson:content, phase, role": "codec-references", "property:content": "live-decision", "property:phase": "live-decision", "property:role": "live-decision", "toJson:content, phase, role": "codec-references"},
+                "LiveDecisionStoredCustomToolCallOutputParam": {"copyWith:callId, output, status": "codec-references", "fromJson:callId, output, status": "codec-references", "property:call_id": "live-decision", "property:output": "live-decision", "property:status": "live-decision", "toJson:callId, output, status": "codec-references"},
+                "LiveDecisionStoredCustomToolCallParam": {"copyWith:callId, input, name, namespace, status": "codec-references", "fromJson:callId, input, name, namespace, status": "codec-references", "property:call_id": "live-decision", "property:input": "live-decision", "property:name": "live-decision", "property:namespace": "live-decision", "property:status": "live-decision", "toJson:callId, input, name, namespace, status": "codec-references"},
+                "LiveDecisionStoredDeveloperMessageParam": {"copyWith:content, role": "codec-references", "fromJson:content, role": "codec-references", "property:content": "live-decision", "property:role": "live-decision", "toJson:content, role": "codec-references"},
+                "LiveDecisionStoredFunctionCallOutputParam": {"copyWith:callId, output, status": "codec-references", "fromJson:callId, output, status": "codec-references", "property:call_id": "live-decision", "property:output": "live-decision", "property:status": "live-decision", "toJson:callId, output, status": "codec-references"},
+                "LiveDecisionStoredFunctionCallParam": {"copyWith:arguments, callId, name, namespace, status": "codec-references", "fromJson:arguments, callId, name, namespace, status": "codec-references", "property:arguments": "live-decision", "property:call_id": "live-decision", "property:name": "live-decision", "property:namespace": "live-decision", "property:status": "live-decision", "toJson:arguments, callId, name, namespace, status": "codec-references"},
+                "LiveDecisionStoredInputItemParam": {"non-object": "shape"},
+                "LiveDecisionStoredSystemMessageParam": {"copyWith:content, role": "codec-references", "fromJson:content, role": "codec-references", "property:content": "live-decision", "property:role": "live-decision", "toJson:content, role": "codec-references"},
+                "LiveDecisionStoredUserMessageParam": {"copyWith:content, role": "codec-references", "fromJson:content, role": "codec-references", "property:content": "live-decision", "property:role": "live-decision", "toJson:content, role": "codec-references"}
+              }
+            },
+            "lib/src/models/live/live_delegation.dart": {
+              "sha256": "35ed08272f348c76cd0c37da7d9a02f04dc47e6aaa8a0adedbaccf084fc82d48",
+              "tests": ["test/unit/models/live_delegation_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
+              "models": {
+                "LiveReasoningEffort": {"fallback": "write-enum"},
+                "LiveReasoningSummary": {"fallback": "write-enum"},
+                "LiveResponsesServiceTier": {"fallback": "write-enum"},
+                "LiveTextVerbosity": {"fallback": "write-enum"},
+                "LiveToolChoiceEnum": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/live/live_history.dart": {
+              "sha256": "58b76e6b98d73598f0fa047ba4e9a4bf414a398b18554304a433f0a6a3973e71",
+              "tests": ["test/unit/models/live_history_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
+              "models": {
+                "LiveInitialMessageStatus": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/live/live_input_item.dart": {
+              "sha256": "cf067a6e4af5855cfc0b3c5c979877a6e8ac3872208a1b5100c0d7e3ffc87110",
+              "tests": ["test/unit/models/live_input_alias_test.dart", "test/unit/models/live_input_item_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
+              "models": {
+                "LiveInputComputerActionList": {"non-object": "shape"},
+                "LiveInputEmptyModelParam": {"non-object": "shape"},
+                "LiveInputFileSearchToolCallResultsItemValue": {"copyWith:id, queries, results, status, type": "codec-references", "method:fromJson": "shared-decoder", "property:id": "live-parent", "property:queries": "live-parent", "property:results": "live-parent", "property:status": "live-parent", "property:type": "live-parent", "toJson:id, queries, results, status, type": "codec-references"},
+                "LiveInputHistoryItemBranch11": {"non-object": "shape"},
+                "LiveInputHistoryItemBranch16": {"non-object": "shape"},
+                "LiveInputHistoryItemBranch17": {"non-object": "shape"},
+                "LiveInputHistoryItemBranch26": {"non-object": "shape"},
+                "LiveInputImageOutputFormat": {"non-object": "shape"},
+                "LiveInputLocalShellExecAction": {"non-object": "historical"},
+                "LiveInputLocalShellToolCall": {"non-object": "historical"},
+                "LiveInputLocalShellToolCallOutput": {"non-object": "historical"},
+                "LiveInputLocalShellToolParam": {"non-object": "historical"},
+                "LiveInputMCPToolExecutionError": {"nullable:content": "branch-required"},
+                "LiveInputMCPToolRequireApprovalValueBranch0Value": {"copyWith:allowedCallers, allowedTools, authorization, connectorId, deferLoading, headers, requireApproval, serverDescription, serverLabel, serverUrl, tunnelId, type": "codec-references", "method:fromJson": "shared-decoder", "property:allowed_callers": "live-parent", "property:allowed_tools": "live-parent", "property:authorization": "live-parent", "property:connector_id": "live-parent", "property:defer_loading": "live-parent", "property:headers": "live-parent", "property:require_approval": "live-parent", "property:server_description": "live-parent", "property:server_label": "live-parent", "property:server_url": "live-parent", "property:tunnel_id": "live-parent", "property:type": "live-parent", "toJson:allowedCallers, allowedTools, authorization, connectorId, deferLoading, headers, requireApproval, serverDescription, serverLabel, serverUrl, tunnelId, type": "codec-references"},
+                "LiveInputMessageContentList": {"non-object": "shape"},
+                "LiveInputToolBranch9": {"non-object": "shape"},
+                "LiveInputToolSearchOutputToolBranch9": {"non-object": "shape"},
+                "LiveInputWebSearchActionSearchSourcesItemValue": {"copyWith:queries, query, sources": "codec-references", "method:fromJson": "shared-decoder", "property:queries": "live-parent", "property:query": "live-parent", "property:sources": "live-parent", "toJson:queries, query, sources": "codec-references"},
+                "LiveInputWebSearchToolFiltersValue": {"copyWith:externalWebAccess, filters, imageSettings, searchContentTypes, searchContextSize, type, userLocation": "codec-references", "method:fromJson": "shared-decoder", "property:external_web_access": "live-parent", "property:filters": "live-parent", "property:image_settings": "live-parent", "property:search_content_types": "live-parent", "property:search_context_size": "live-parent", "property:type": "live-parent", "property:user_location": "live-parent", "toJson:externalWebAccess, filters, imageSettings, searchContentTypes, searchContextSize, type, userLocation": "codec-references"}
+              }
+            },
+            "lib/src/models/live/live_mcp_tools.dart": {
+              "sha256": "6d87298829771f2875f13c2e4e8a3adb09b2225fa64e1a086ea1d978e63051d5",
+              "tests": ["test/unit/models/live_replay_alignment_test.dart", "test/unit/resources/live_delegation_alignment_test.dart"],
+              "models": {
+                "LiveCallableToolAllowedCaller": {"fallback": "write-enum"},
+                "LiveMCPRequireApprovalFilterParam": {"fromJson:always, never": "codec-references", "toJson:always, never": "codec-references"},
+                "LiveMCPToolFilterParam": {"fromJson:readOnly, toolNames": "codec-references", "toJson:readOnly, toolNames": "codec-references"},
+                "LiveMCPToolInputParam": {"fromJson:allowedCallers, allowedTools, authorization, connectorId, deferLoading, headers, requireApproval, serverDescription, serverLabel, serverUrl, tunnelId": "codec-references", "toJson:allowedCallers, allowedTools, authorization, connectorId, deferLoading, headers, requireApproval, serverDescription, serverLabel, serverUrl, tunnelId": "codec-references"}
+              }
+            },
+            "lib/src/models/live/live_response_events.dart": {
+              "sha256": "375c6955a8a7a777f456827cd12e71128a04cac1be330b46bea6a9e5e6d4a748",
+              "tests": ["test/unit/models/live/live_response_events_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
+              "models": {
+                "LiveResponsesEvent": {"nullable:type": "event-fields"},
+                "LiveResponsesGranularEvent": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:client_event_id": "live-envelope", "property:delegation_id": "live-envelope", "property:event": "live-envelope", "property:event_id": "live-envelope", "property:type": "live-envelope"},
+                "LiveResponsesLifecycleEvent": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:client_event_id": "live-envelope", "property:delegation_id": "live-envelope", "property:event": "live-envelope", "property:event_id": "live-envelope", "property:type": "live-envelope"},
+                "LiveResponsesRawEvent": {"method:copyWith": "envelope", "method:fromJson": "dispatch", "method:toJson": "shared-encoder", "property:client_event_id": "live-envelope", "property:delegation_id": "live-envelope", "property:event": "live-envelope", "property:event_id": "live-envelope", "property:type": "live-envelope"}
+              }
+            },
+            "lib/src/models/live/live_server_events.dart": {
+              "sha256": "5a76af39c56e19b8e979ad35b68f4274953a55f7f16574c3d019fff230e3a8b2",
+              "tests": ["test/unit/models/live_replay_alignment_test.dart", "test/unit/models/live_server_events_test.dart"],
+              "models": {
+                "LiveLiveError": {"nullable:code": "event-fields"},
+                "UnknownLiveServerEvent": {"non-object": "shape"}
+              }
+            },
+            "lib/src/models/live/live_tools.dart": {
+              "sha256": "7c66ea2cc9ba08dbe248a65a604f8227e6c1b9ca46216715d0658139819238eb",
+              "tests": ["test/unit/models/live_replay_alignment_test.dart", "test/unit/models/live_tools_test.dart"],
+              "models": {
+                "LiveContainerMemoryLimit": {"fallback": "write-enum"},
+                "LiveToolChoiceValueEnum": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/models/model.dart": {
+              "sha256": "de88419707f5cd33723db875bc9e936f0101566c7e5d81a3f7a2361631c433f2",
+              "tests": ["test/unit/models/models_test.dart", "test/unit/models/response_pages_test.dart"],
+              "models": {
+                "CreationOrder": {"fallback": "write-enum"},
+                "ListModelsResponse": {"copyWith:object": "copy-projection", "nullable:first_id": "presence", "nullable:has_more": "presence", "nullable:last_id": "presence"},
+                "Model": {"copyWith:object": "copy-projection", "nullable:created": "presence", "nullable:owned_by": "presence"}
+              }
+            },
+            "lib/src/models/realtime/realtime_event.dart": {
+              "sha256": "3c017429aeca475cd0b526e3ed8738ff32d819593942c05daaccdb27c4acb6df",
+              "tests": ["test/unit/models/realtime_notifications_test.dart", "test/unit/models/realtime_replay_test.dart"],
+              "models": {
+                "RealtimeServerEventError": {"method:copyWith": "envelope"},
+                "RealtimeServerEventResponseCreated": {"method:copyWith": "envelope"},
+                "RealtimeServerEventResponseOutputItemDone": {"method:copyWith": "envelope"},
+                "RealtimeServerEventSessionCreated": {"method:copyWith": "envelope"},
+                "RealtimeServerEventSessionUpdated": {"method:copyWith": "envelope"}
+              }
+            },
+            "lib/src/models/realtime/realtime_session_create.dart": {
+              "sha256": "db649e91c42938082d967df638018057b0f124ddb03f5ab8de22981d100ab1f0",
+              "tests": ["test/unit/models/realtime_audio_controls_test.dart"],
+              "models": {
+                "RealtimeSessionCreateRequestGA": {"copyWith:prompt": "codec-references", "fromJson:prompt": "codec-references", "nullable:type": "branch-required", "property:prompt": "retired-field", "toJson:prompt": "codec-references"},
+                "RealtimeSessionCreateResponseGA": {"copyWith:prompt": "codec-references", "fromJson:prompt": "codec-references", "property:prompt": "retired-field", "toJson:prompt": "codec-references"}
+              }
+            },
+            "lib/src/models/realtime/realtime_transcription_session.dart": {
+              "sha256": "b8a24362e0c157ee85b9c55f7dda3953e08cb276eacec2058eaebe64d502d713",
+              "tests": ["test/unit/models/realtime_audio_controls_test.dart"],
+              "models": {
+                "RealtimeTranscriptionSessionCreateRequestGA": {"nullable:type": "branch-required"}
+              }
+            },
+            "lib/src/models/responses/config/background_options.dart": {
+              "sha256": "6e74fd04d567828c259d315881216ea5e307c8c028e4f7c96bffcb822d589559",
+              "tests": ["test/unit/resources/responses_background_options_test.dart"],
+              "models": {
+                "BackgroundCompletionWindowEnum": {"fallback": "write-enum"},
+                "BetaBackgroundCompletionWindowEnum": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/responses/config/configuration_tool_update.dart": {
+              "sha256": "59a7cd6914ca307287444ac54badcca29754c85a5099076411f207be58e7fbd0",
+              "tests": ["test/unit/resources/responses_tool_changes_test.dart"],
+              "models": {
+                "BetaConfigurationToolEntry": {"non-object": "shape"},
+                "BetaConfigurationToolRef": {"non-object": "shape"},
+                "BetaConfigurationToolUpdate": {"non-object": "shape"},
+                "BetaCustomToolRefParam": {"method:copyWith": "builder", "nullable:name": "branch-required"},
+                "BetaFunctionToolRefParam": {"method:copyWith": "builder", "nullable:name": "branch-required"},
+                "BetaHostedToolRefParam": {"method:copyWith": "builder"},
+                "BetaIncrementalToolUpdateParam": {"method:copyWith": "builder"},
+                "BetaMcpToolRefParam": {"method:copyWith": "builder", "nullable:server_label": "branch-required"},
+                "BetaNamespaceToolRefParam": {"method:copyWith": "builder", "nullable:name": "branch-required"},
+                "BetaReplaceToolUpdateParam": {"method:copyWith": "builder", "nullable:replace": "branch-required"},
+                "BetaToolDefinitionEntryParam": {"nullable:definition": "branch-required"},
+                "BetaToolReferenceEntryParam": {"nullable:reference": "branch-required"},
+                "ConfigurationToolEntry": {"non-object": "shape"},
+                "ConfigurationToolRef": {"non-object": "shape"},
+                "ConfigurationToolUpdate": {"non-object": "shape"},
+                "CustomToolRefParam": {"method:copyWith": "builder", "nullable:name": "branch-required"},
+                "FunctionToolRefParam": {"method:copyWith": "builder", "nullable:name": "branch-required"},
+                "HostedToolRefParam": {"method:copyWith": "builder"},
+                "IncrementalToolUpdateParam": {"method:copyWith": "builder"},
+                "McpToolRefParam": {"method:copyWith": "builder", "nullable:server_label": "branch-required"},
+                "NamespaceToolRefParam": {"method:copyWith": "builder", "nullable:name": "branch-required"},
+                "ReplaceToolUpdateParam": {"method:copyWith": "builder", "nullable:replace": "branch-required"},
+                "ToolDefinitionEntryParam": {"nullable:definition": "branch-required"},
+                "ToolReferenceEntryParam": {"nullable:reference": "branch-required"}
+              }
+            },
+            "lib/src/models/responses/config/cyber_access_program.dart": {
+              "sha256": "8593fa3590d4751592de441462c6897c3e19752433200664db787db8afb54a14",
+              "tests": ["test/unit/models/responses/access_programs_contract_test.dart"],
+              "models": {
+                "BetaCyberAccessProgramEnum": {"fallback": "write-enum"},
+                "CyberAccessProgramEnum": {"fallback": "write-enum"}
+              }
+            },
+            "lib/src/models/responses/config/image_options.dart": {
+              "sha256": "7c3a0b73ff3066b2166b6408c11d90acd2697efd0e4b93b5d73b0f5dd3bc8194",
+              "tests": ["test/unit/resources/image_26_test.dart"],
+              "models": {
+                "BetaImageContextCompression": {"fallback": "write-enum"},
+                "BetaResolvedImageContextCompressionEnum": {"fallback": "resolved-image"},
+                "ImageContextCompression": {"fallback": "write-enum"},
+                "ResolvedImageContextCompressionEnum": {"fallback": "resolved-image"}
+              }
+            },
+            "lib/src/models/responses/config/text_config.dart": {
+              "sha256": "1991ce7040b4d9e574a4a969c2bab4a608de3e80faeb108e3413826625790ff7",
+              "tests": ["test/unit/models/response_contracts_test.dart", "test/unit/models/responses/items/configuration_update_text_test.dart"],
+              "models": {
+                "BetaResponsesResponseFormatJsonObject": {"method:copyWith": "builder", "method:fromJson": "dispatch", "property:type": "constant"},
+                "BetaResponsesResponseFormatText": {"method:copyWith": "builder", "method:fromJson": "dispatch", "property:type": "constant"},
+                "BetaResponsesTextResponseFormatJsonSchema": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"},
+                "ResponsesResponseFormatJsonObject": {"method:copyWith": "builder", "method:fromJson": "dispatch", "property:type": "constant"},
+                "ResponsesResponseFormatText": {"method:copyWith": "builder", "method:fromJson": "dispatch", "property:type": "constant"},
+                "ResponsesTextResponseFormatJsonSchema": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"}
+              }
+            },
+            "lib/src/models/responses/content/input_audio_content.dart": {
+              "sha256": "c1826925735018b30a4e27e10b772802c7410020023196e280dffe02cef55564",
+              "tests": ["test/unit/resources/responses_audio_test.dart"],
+              "models": {
+                "BetaContentPartBufferReference": {"method:copyWith": "builder", "property:type": "constant"},
+                "BetaInputAudioFileParam": {"method:copyWith": "builder", "nullable:file_id": "branch-required", "property:type": "constant"},
+                "BetaInputAudioParam": {"non-object": "shape"},
+                "BetaInputAudioUrlParam": {"method:copyWith": "builder", "nullable:audio_url": "branch-required", "property:type": "constant"},
+                "BetaToolAudioContent": {"method:copyWith": "builder", "property:type": "constant"},
+                "ContentPartBufferReference": {"method:copyWith": "builder", "property:type": "constant"},
+                "InputAudioFileParam": {"method:copyWith": "builder", "nullable:file_id": "branch-required", "property:type": "constant"},
+                "InputAudioParam": {"non-object": "shape"},
+                "InputAudioUrlParam": {"method:copyWith": "builder", "nullable:audio_url": "branch-required", "property:type": "constant"},
+                "ToolAudioContent": {"method:copyWith": "builder", "property:type": "constant"}
+              }
+            },
+            "lib/src/models/responses/content/input_audio_output_content.dart": {
+              "sha256": "fcb0d1ede8b772089db857021fbd16774c5baedcc8b818151c37976ccf5e1415",
+              "tests": ["test/unit/resources/responses_audio_test.dart"],
+              "models": {
+                "BetaInputAudioContent": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"},
+                "InputAudioContent": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"}
+              }
+            },
+            "lib/src/models/responses/content/output_content.dart": {
+              "sha256": "fe14d57d8b7485ba3dbf4e8f306fc1afb9f1698faa7ea6c12b3bb7071819bdbe",
+              "tests": ["test/unit/models/live_input_item_test.dart", "test/unit/models/responses/content/output_content_echoes_test.dart"],
+              "models": {
+                "BetaInputFileContent": {"toJson:detail, fileData, fileId, fileUrl, filename, promptCacheBreakpoint": "codec-references"},
+                "BetaResponsesReasoningTextContent": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant", "toJson:text": "codec-references"},
+                "InputFileContent": {"toJson:detail, fileData, fileId, fileUrl, filename, promptCacheBreakpoint": "codec-references"},
+                "ResponsesReasoningTextContent": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant", "toJson:text": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/content/responses_video.dart": {
+              "sha256": "644ec5d9b175a7b6695ede65c194c3ccc43180f80f3c7b40ac0d90cd818a6595",
+              "tests": ["test/unit/resources/responses_video_test.dart"],
+              "models": {
+                "BetaClientVideoReferenceParam": {"method:copyWith": "builder", "nullable:video_id": "branch-required", "property:type": "constant"},
+                "BetaHostedVideoReferenceParam": {"method:copyWith": "builder", "nullable:file_id": "branch-required", "property:type": "constant"},
+                "ClientVideoReferenceParam": {"method:copyWith": "builder", "nullable:video_id": "branch-required", "property:type": "constant"},
+                "HostedVideoReferenceParam": {"method:copyWith": "builder", "nullable:file_id": "branch-required", "property:type": "constant"}
+              }
+            },
+            "lib/src/models/responses/create_response_request.dart": {
+              "sha256": "e48b8ab75919770c64e6175200c9d9afe5a95a7cc4b8b25b8a464e22972466df",
+              "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/response_contracts_test.dart"],
+              "models": {
+                "BetaCreateResponse": {"copyWith:prompt, user": "codec-references", "fromJson:prompt, user": "codec-references", "property:prompt": "retired-field", "property:user": "retired-field", "toJson:prompt, user": "codec-references"},
+                "CreateResponse": {"copyWith:prompt, user": "codec-references", "fromJson:prompt, user": "codec-references", "property:prompt": "retired-field", "property:user": "retired-field", "toJson:prompt, user": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/items/item.dart": {
+              "sha256": "a19266adf7c745c1efc1c8821f6b24c4e05af29f6c735f94fe763964c724a33d",
+              "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/tool_search_item_contract_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart", "test/unit/resources/responses_tool_changes_test.dart", "test/unit/resources/responses_web_search_test.dart"],
+              "models": {
+                "ApplyPatchToolCallItemParam": {"nullable:operation": "nullable"},
+                "BetaApplyPatchToolCallItemParam": {"nullable:operation": "nullable"},
+                "BetaFunctionCallOutputItemParam": {"copyWith:type": "codec-references", "property:type": "constant", "toJson:agent, callId, caller, id, name, namespace, output, status, type": "codec-references"},
+                "BetaResponsesCustomToolCallOutputItemParam": {"copyWith:type": "copy-projection", "property:type": "constant", "toJson:agent, callId, caller, id, output, status, type": "codec-references"},
+                "BetaResponsesFunctionCallOutputItemParam": {"copyWith:type": "codec-references", "property:type": "constant", "toJson:agent, callId, caller, id, name, namespace, output, status, type": "codec-references"},
+                "BetaWebSearchToolCallInput": {"nullable:status": "web-status"},
+                "FunctionCallOutputItemParam": {"copyWith:type": "codec-references", "property:type": "constant", "toJson:callId, caller, id, name, namespace, output, status, type": "codec-references"},
+                "ResponsesCustomToolCallOutputItemParam": {"copyWith:type": "copy-projection", "property:type": "constant", "toJson:callId, caller, id, output, status, type": "codec-references"},
+                "ResponsesFunctionCallOutputItemParam": {"copyWith:type": "codec-references", "property:type": "constant", "toJson:callId, caller, id, name, namespace, output, status, type": "codec-references"},
+                "ToolSearchResource:BetaToolSearchCall": {"nullable:arguments": "json-value"},
+                "ToolSearchResource:ToolSearchCall": {"nullable:arguments": "json-value"},
+                "WebSearchToolCallInput": {"nullable:status": "web-status"}
+              }
+            },
+            "lib/src/models/responses/items/output_item.dart": {
+              "sha256": "95e688a9e81a0aec84b6c92a1f694322555482ef6569fbbe907e6483f6f0b9b1",
+              "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/responses_wire_data_test.dart", "test/unit/models/responses/tool_search_item_contract_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart", "test/unit/models/responses_test.dart"],
+              "models": {
+                "ApplyPatchToolCall": {"fromJson:callId, caller, createdBy, id, operation, status, type": "codec-references", "method:copyWith": "envelope", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:created_by": "result-delegate", "property:id": "result-delegate", "property:operation": "result-delegate", "property:status": "result-delegate", "property:type": "constant", "toJson:callId, caller, createdBy, id, operation, status, type": "codec-references"},
+                "ApplyPatchToolCallOutput": {"fromJson:callId, caller, createdBy, id, output, status, type": "codec-references", "method:copyWith": "envelope", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:created_by": "result-delegate", "property:id": "result-delegate", "property:output": "result-delegate", "property:status": "result-delegate", "property:type": "constant", "toJson:callId, caller, createdBy, id, output, status, type": "codec-references"},
+                "BetaApplyPatchToolCall": {"fromJson:agent, callId, caller, createdBy, id, operation, status, type": "codec-references", "method:copyWith": "envelope", "property:agent": "result-delegate", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:created_by": "result-delegate", "property:id": "result-delegate", "property:operation": "result-delegate", "property:status": "result-delegate", "property:type": "constant", "toJson:agent, callId, caller, createdBy, id, operation, status, type": "codec-references"},
+                "BetaApplyPatchToolCallOutput": {"fromJson:agent, callId, caller, createdBy, id, output, status, type": "codec-references", "method:copyWith": "envelope", "property:agent": "result-delegate", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:created_by": "result-delegate", "property:id": "result-delegate", "property:output": "result-delegate", "property:status": "result-delegate", "property:type": "constant", "toJson:agent, callId, caller, createdBy, id, output, status, type": "codec-references"},
+                "BetaCustomToolCallOutputResource": {"nullable:status": "nullable", "toJson:agent, callId, caller, createdBy, id, output, status": "codec-references"},
+                "BetaCustomToolCallResource": {"nullable:id": "nullable", "nullable:status": "nullable"},
+                "BetaFunctionToolCallOutputResource": {"fromJson:agent, callId, caller, name, namespace": "codec-references", "method:copyWith": "envelope", "property:agent": "result-delegate", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:name": "result-delegate", "property:namespace": "result-delegate", "property:output": "result-delegate", "toJson:agent, callId, caller, createdBy, id, name, namespace, output, status": "codec-references"},
+                "BetaFunctionToolCallResource": {"nullable:id": "nullable", "nullable:status": "nullable"},
+                "BetaHTTPError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaImageGenToolCall": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPApprovalRequest": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPApprovalResponseResource": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPListTools": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPListToolsTool": {"nullable:input_schema": "nullable"},
+                "BetaMCPProtocolError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPToolCall": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPToolExecutionError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:content": "nullable", "property:type": "constant"},
+                "BetaToolSearchCall": {"nullable:arguments": "json-value"},
+                "BetaWebSearchToolCall": {"nullable:status": "web-status"},
+                "CustomToolCallOutputResource": {"nullable:status": "nullable", "toJson:callId, caller, createdBy, id, output, status": "codec-references"},
+                "CustomToolCallResource": {"nullable:id": "nullable", "nullable:status": "nullable"},
+                "FunctionToolCallOutputResource": {"fromJson:callId, caller, name, namespace": "codec-references", "method:copyWith": "envelope", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:name": "result-delegate", "property:namespace": "result-delegate", "property:output": "result-delegate", "toJson:callId, caller, createdBy, id, name, namespace, output, status": "codec-references"},
+                "FunctionToolCallResource": {"nullable:id": "nullable", "nullable:status": "nullable"},
+                "HTTPError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "ImageGenToolCall": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPApprovalRequest": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPApprovalResponseResource": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPListTools": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPListToolsTool": {"nullable:input_schema": "nullable"},
+                "MCPProtocolError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPToolCall": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPToolExecutionError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:content": "nullable", "property:type": "constant"},
+                "ToolSearchCall": {"nullable:arguments": "json-value"},
+                "WebSearchToolCall": {"nullable:status": "web-status"}
+              }
+            },
+            "lib/src/models/responses/misalignment_details.dart": {
+              "sha256": "361da84c7ce902b8b637b6500526650142571dbfccf2be904c4290c168db8009",
+              "tests": ["test/unit/models/responses/cache_usage_alignment_test.dart"],
+              "models": {
+                "BetaMisalignmentErrorDetailsResource": {"toJson:detailedExplanation, errorType, reviewTarget, steer": "codec-references"},
+                "MisalignmentErrorDetailsResource": {"toJson:detailedExplanation, errorType, reviewTarget, steer": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/multi_agent/response_inject_event.dart": {
+              "sha256": "c07a7ce3d4bfdad3d5456922807fc0f42dbc0329f19532cd9cc61c039f3dc9d8",
+              "tests": ["test/unit/models/responses/multi_agent/response_inject_contract_test.dart"],
+              "models": {
+                "BetaResponseInjectEvent": {"toJson:responseId": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/response.dart": {
+              "sha256": "92283d9476541bb57fc9eb130619d713a599a29c50465d64853a7570e59b9da7",
+              "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/responses_wire_data_test.dart", "test/unit/models/responses_test.dart", "test/unit/resources/responses_raw_test.dart"],
+              "models": {
+                "BetaResponse": {"copyWith:outputText, prompt": "copy-projection", "fromJson:accessPrograms, background, completedAt, conversation, createdAt, error, id, image, incompleteDetails, inputTransformations, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, object, output, outputText, parallelToolCalls, previousResponseId, prompt, promptCacheDiagnostics, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, status, temperature, text, toolChoice, toolUsage, tools, topLogprobs, topP, truncation, usage, user": "codec-references", "nullable:created_at": "nullable", "nullable:model": "nullable", "nullable:parallel_tool_calls": "nullable", "nullable:tool_choice": "nullable", "nullable:tools": "nullable", "property:prompt": "retired-field", "toJson:background, completedAt, conversation, createdAt, error, id, image, incompleteDetails, inputTransformations, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, object, output, outputText, parallelToolCalls, previousResponseId, prompt, promptCacheDiagnostics, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, status, temperature, text, toolChoice, toolUsage, tools, topLogprobs, topP, truncation, user": "codec-references"},
+                "Response": {"copyWith:outputText, prompt": "copy-projection", "fromJson:accessPrograms, background, completedAt, conversation, createdAt, error, id, image, incompleteDetails, inputTransformations, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, object, output, outputText, parallelToolCalls, previousResponseId, prompt, promptCacheDiagnostics, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, status, temperature, text, toolChoice, toolUsage, tools, topLogprobs, topP, truncation, usage, user": "codec-references", "nullable:created_at": "nullable", "nullable:model": "nullable", "nullable:parallel_tool_calls": "nullable", "nullable:tool_choice": "nullable", "nullable:tools": "nullable", "property:prompt": "retired-field", "toJson:background, completedAt, conversation, createdAt, error, id, image, incompleteDetails, inputTransformations, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, object, output, outputText, parallelToolCalls, previousResponseId, prompt, promptCacheDiagnostics, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, status, temperature, text, toolChoice, toolUsage, tools, topLogprobs, topP, truncation, user": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/response_compaction.dart": {
+              "sha256": "c3a005eb0449c87bd71fc9f59ec07e91ac9aa227647e0525770d519438d8f8a8",
+              "tests": ["test/unit/models/copy_alignment_test.dart", "test/unit/resources/responses_compaction_alignment_test.dart"],
+              "models": {
+                "BetaCompactResource": {"copyWith:object": "copy-projection"},
+                "CompactResource": {"copyWith:object": "copy-projection"}
+              }
+            },
+            "lib/src/models/responses/response_error.dart": {
+              "sha256": "a8d3ec04f8733e7ceee9003083af77881d0d1362692170898815653053cf70a3",
+              "tests": ["test/unit/models/responses/monitoring_details_test.dart", "test/unit/models/responses/monitoring_sse_error_test.dart"],
+              "models": {
+                "BetaResponseError": {"nullable:code": "nullable", "toJson:code, message, misalignment, param, type": "codec-references"},
+                "ResponseError": {"nullable:code": "nullable", "toJson:code, message, misalignment, param, type": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/response_usage.dart": {
+              "sha256": "68eea1e0f7c22a97fce07d3852ca506e719efabc073a9824645dcd9ab9d91a04",
+              "tests": ["test/unit/models/responses/cache_usage_alignment_test.dart", "test/unit/resources/responses_cache_usage_test.dart"],
+              "models": {
+                "BetaResponseUsage": {"nullable:input_tokens_details": "counts", "nullable:output_tokens_details": "counts"},
+                "InputTokensDetailsResource": {"nullable:cache_write_tokens": "counts", "nullable:cached_tokens": "counts"},
+                "OutputTokensDetailsResource": {"nullable:reasoning_tokens": "counts"},
+                "ResponseUsage": {"nullable:input_tokens_details": "counts", "nullable:output_tokens_details": "counts"},
+                "ResponseUsageResource": {"nullable:input_tokens_details": "counts", "nullable:output_tokens_details": "counts"}
+              }
+            },
+            "lib/src/models/responses/streaming/response_stream_event.dart": {
+              "sha256": "2a48606432b7132b2f01a46ff1ce3704bfabf5c2e510a66e2984c0fd47091335",
+              "tests": ["test/unit/models/responses/monitoring_sse_error_test.dart", "test/unit/models/responses/streaming/annotation_event_contract_test.dart", "test/unit/models/responses/streaming/shell_stream_event_test.dart"],
+              "models": {
+                "BetaResponseCompactionCompactingStreamingEvent": {"toJson:agent, itemId, outputIndex, sequenceNumber": "codec-references"},
+                "BetaResponseErrorEvent": {"nullable:sequence_number": "event-fields"},
+                "BetaResponseOutputTextAnnotationAddedEvent": {"nullable:item_id": "event-fields", "nullable:sequence_number": "event-fields", "toJson:agent, annotation, annotationIndex, contentIndex, itemId, outputIndex, sequenceNumber": "codec-references"},
+                "BetaResponseShellCallCommandAddedStreamingEvent": {"toJson:agent, command, commandIndex, outputIndex, sequenceNumber": "codec-references"},
+                "BetaResponseShellCallCommandDeltaStreamingEvent": {"toJson:agent, commandIndex, delta, obfuscation, outputIndex, sequenceNumber": "codec-references"},
+                "BetaResponseShellCallCommandDoneStreamingEvent": {"toJson:agent, command, commandIndex, outputIndex, sequenceNumber": "codec-references"},
+                "BetaResponseShellCallOutputContentDeltaStreamingEvent": {"toJson:agent, commandIndex, delta, itemId, outputIndex, sequenceNumber": "codec-references"},
+                "BetaResponseShellCallOutputContentDoneStreamingEvent": {"toJson:agent, commandIndex, itemId, output, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseCompactionCompactingStreamingEvent": {"toJson:itemId, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseErrorEvent": {"nullable:sequence_number": "event-fields"},
+                "ResponseOutputTextAnnotationAddedEvent": {"nullable:item_id": "event-fields", "nullable:sequence_number": "event-fields", "toJson:annotation, annotationIndex, contentIndex, itemId, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseShellCallCommandAddedStreamingEvent": {"toJson:command, commandIndex, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseShellCallCommandDeltaStreamingEvent": {"toJson:commandIndex, delta, obfuscation, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseShellCallCommandDoneStreamingEvent": {"toJson:command, commandIndex, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseShellCallOutputContentDeltaStreamingEvent": {"toJson:commandIndex, delta, itemId, outputIndex, sequenceNumber": "codec-references"},
+                "ResponseShellCallOutputContentDoneStreamingEvent": {"toJson:commandIndex, itemId, output, outputIndex, sequenceNumber": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/tools/response_tool.dart": {
+              "sha256": "e45ccf6d3bb119df289ec140de47597a5b2795f970d4a891b687b234dee89686",
+              "tests": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/copy_alignment_test.dart", "test/unit/models/responses_test.dart"],
+              "models": {
+                "ApplyPatchToolParam": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaApplyPatchToolParam": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaClockToolParam": {"method:copyWith": "builder", "property:type": "constant"},
+                "BetaImageGenTool": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaMCPTool": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "BetaNamespaceToolParam": {"fromJson:description, name, tools": "codec-references"},
+                "BetaResponseVideoReadTool": {"copyWith:type": "copy-projection", "property:type": "constant"},
+                "BetaToolSearchOutputNamespaceToolParam": {"fromJson:description, name, tools": "codec-references"},
+                "ClockToolParam": {"method:copyWith": "builder", "property:type": "constant"},
+                "ImageGenTool": {"copyWith:type": "copy-projection", "fromJson:type": "codec-references", "property:type": "constant"},
+                "MCPTool": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
+                "NamespaceToolParam": {"fromJson:description, name, tools": "codec-references"},
+                "ResponseVideoReadTool": {"copyWith:type": "copy-projection", "property:type": "constant"},
+                "ToolSearchOutputNamespaceToolParam": {"fromJson:description, name, tools": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/tools/response_tool_choice.dart": {
+              "sha256": "3146d671f2594c8818c1ca764183cba4ff99604e07ed09978123f8d291d55d15",
+              "tests": ["test/unit/models/responses/tools/shell_choice_contract_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart"],
+              "models": {
+                "BetaToolChoiceAllowed": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:mode": "tool-mode", "property:type": "constant"},
+                "ToolChoiceAllowed": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:mode": "tool-mode", "property:type": "constant"}
+              }
+            },
+            "lib/src/models/responses/websocket/responses_create_event.dart": {
+              "sha256": "47b380522bc4c7d0beeb81b1d39e2cb7471385cebb549807f766535796851806",
+              "tests": ["test/unit/models/responses/websocket/responses_websocket_model_test.dart", "test/unit/resources/responses_websocket_session_test.dart"],
+              "models": {
+                "BetaResponsesClientEventResponseCreate": {"copyWith:accessPrograms, backgroundOptions, contextManagement, conversation, image, include, input, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, multiAgent, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, tools, topLogprobs, topP, truncation, user": "codec-references", "fromJson:accessPrograms, backgroundOptions, conversation, image, instructions, maxOutputTokens, maxToolCalls, model, moderation, multiAgent, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, topLogprobs, topP, truncation, user": "codec-references", "property:access_programs": "ws-create", "property:background": "ws-create", "property:background_options": "ws-create", "property:context_management": "ws-create", "property:conversation": "ws-create", "property:image": "ws-create", "property:include": "ws-create", "property:input": "ws-create", "property:instructions": "ws-create", "property:max_output_tokens": "ws-create", "property:max_tool_calls": "ws-create", "property:metadata": "ws-create", "property:model": "ws-create", "property:moderation": "ws-create", "property:multi_agent": "ws-create", "property:parallel_tool_calls": "ws-create", "property:previous_response_id": "ws-create", "property:prompt": "retired-field", "property:prompt_cache_key": "ws-create", "property:prompt_cache_options": "ws-create", "property:prompt_cache_retention": "ws-create", "property:reasoning": "ws-create", "property:safety_identifier": "ws-create", "property:service_tier": "ws-create", "property:storage_routing": "ws-create", "property:store": "ws-create", "property:stream": "ws-create", "property:stream_options": "ws-create", "property:temperature": "ws-create", "property:text": "ws-create", "property:tool_choice": "ws-create", "property:tools": "ws-create", "property:top_logprobs": "ws-create", "property:top_p": "ws-create", "property:truncation": "ws-create", "property:user": "retired-field", "toJson:accessPrograms, backgroundOptions, contextManagement, conversation, image, include, input, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, multiAgent, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, tools, topLogprobs, topP, truncation, user": "codec-references"},
+                "ResponsesClientEventResponseCreate": {"copyWith:accessPrograms, backgroundOptions, contextManagement, conversation, image, include, input, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, tools, topLogprobs, topP, truncation, user": "codec-references", "fromJson:accessPrograms, backgroundOptions, conversation, image, instructions, maxOutputTokens, maxToolCalls, model, moderation, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, topLogprobs, topP, truncation, user": "codec-references", "property:access_programs": "ws-create", "property:background": "ws-create", "property:background_options": "ws-create", "property:context_management": "ws-create", "property:conversation": "ws-create", "property:image": "ws-create", "property:include": "ws-create", "property:input": "ws-create", "property:instructions": "ws-create", "property:max_output_tokens": "ws-create", "property:max_tool_calls": "ws-create", "property:metadata": "ws-create", "property:model": "ws-create", "property:moderation": "ws-create", "property:parallel_tool_calls": "ws-create", "property:previous_response_id": "ws-create", "property:prompt": "retired-field", "property:prompt_cache_key": "ws-create", "property:prompt_cache_options": "ws-create", "property:prompt_cache_retention": "ws-create", "property:reasoning": "ws-create", "property:safety_identifier": "ws-create", "property:service_tier": "ws-create", "property:storage_routing": "ws-create", "property:store": "ws-create", "property:stream": "ws-create", "property:stream_options": "ws-create", "property:temperature": "ws-create", "property:text": "ws-create", "property:tool_choice": "ws-create", "property:tools": "ws-create", "property:top_logprobs": "ws-create", "property:top_p": "ws-create", "property:truncation": "ws-create", "property:user": "retired-field", "toJson:accessPrograms, backgroundOptions, contextManagement, conversation, image, include, input, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, tools, topLogprobs, topP, truncation, user": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/websocket/responses_inject_server_events.dart": {
+              "sha256": "a3ad70a42a88279b722be608e6215f685f07629e1102e0e2d5a45f80e62bd65d",
+              "tests": ["test/unit/models/responses/multi_agent/response_inject_contract_test.dart"],
+              "models": {
+                "BetaResponseInjectCreatedEvent": {"toJson:responseId, sequenceNumber, streamId": "codec-references"},
+                "BetaResponseInjectFailedEvent": {"toJson:input, responseId, sequenceNumber, streamId": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/websocket/responses_server_event.dart": {
+              "sha256": "e255d78393663a8625be9ce7bbf431abe01d68307e4fbb4f34ffb62d965eaf3f",
+              "tests": ["test/unit/models/responses/websocket/monitoring_websocket_test.dart"],
+              "models": {
+                "BetaErrorPayload": {"toJson:code, headers, message, param, type": "codec-references"},
+                "BetaResponseWsError": {"toJson:agent, sequenceNumber, status, streamId": "codec-references"},
+                "ErrorPayload": {"toJson:code, headers, message, param, type": "codec-references"},
+                "ResponseWsError": {"toJson:sequenceNumber, status, streamId": "codec-references"}
+              }
+            },
+            "lib/src/models/responses/websocket/responses_steer_event.dart": {
+              "sha256": "0103b86eb47f701aa30142232aa3f9c6b67e237622bd0ff45eb22d4e20be955e",
+              "tests": ["test/unit/models/responses/websocket/responses_steering_model_test.dart"],
+              "models": {
+                "BetaResponseSteerInputItem": {"non-object": "shape"},
+                "BetaResponseSteerInputItemList": {"non-object": "shape"},
+                "ResponseSteerInputItem": {"non-object": "shape"},
+                "ResponseSteerInputItemList": {"non-object": "shape"}
+              }
+            },
+            "lib/src/models/responses/websocket/responses_steer_server_events.dart": {
+              "sha256": "e000c5359f51190f036c953a359c4cce2a6a78f438353508118a46f68c683e1e",
+              "tests": ["test/unit/models/responses/websocket/responses_steering_model_test.dart"],
+              "models": {
+                "BetaResponseSteerAcceptedEvent": {"toJson:sequenceNumber, steer, streamId": "codec-references"},
+                "BetaResponseSteerFailedEvent": {"toJson:error, sequenceNumber, streamId": "codec-references"},
+                "BetaResponseSteerPendingEvent": {"toJson:reason, sequenceNumber, steer, streamId": "codec-references"},
+                "ResponseSteerAcceptedEvent": {"toJson:sequenceNumber, steer, streamId": "codec-references"},
+                "ResponseSteerFailedEvent": {"toJson:error, sequenceNumber, streamId": "codec-references"},
+                "ResponseSteerPendingEvent": {"toJson:reason, sequenceNumber, steer, streamId": "codec-references"}
+              }
+            },
+            "lib/src/models/streaming/chat_stream_event.dart": {
+              "sha256": "1411c2483bca730c40b8983ca085abe07b8a17965a2f56c33024100fe2752cd7",
+              "tests": ["test/unit/models/chat_stream_obfuscation_test.dart", "test/unit/models/history_replay_test.dart"],
+              "models": {
+                "ChatCompletionStreamResponseDelta": {"copyWith:functionCall": "codec-references", "fromJson:functionCall": "codec-references", "property:function_call": "legacy", "toJson:functionCall": "codec-references"},
+                "CreateChatCompletionStreamResponse": {"nullable:choices": "event-fields", "nullable:created": "event-fields", "nullable:id": "event-fields", "nullable:model": "event-fields", "nullable:object": "event-fields"}
+              }
+            },
+            "lib/src/models/vector_stores/vector_search.dart": {
+              "sha256": "00306dbf26c40be1a65c3c96e81ef3eeded07ef0d95e09932f80cf85d098a881",
+              "tests": ["test/unit/models/copy_alignment_test.dart", "test/unit/models/response_pages_test.dart", "test/unit/models/vector_stores_test.dart", "test/unit/resources/vector_stores_test.dart"],
+              "models": {
+                "CreateVectorStoreFileBatchRequest": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:attributes": "vector"},
+                "VectorStoreFileBatchObject": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:file_counts": "vector", "property:status": "vector"},
+                "VectorStoreFileContentResponse": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:data": "vector", "property:has_more": "vector", "property:next_page": "vector", "property:object": "constant"},
+                "VectorStoreSearchRequest": {"copyWith:rankingOptions": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:ranking_options": "vector"},
+                "VectorStoreSearchResultContentObject": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:type": "constant"},
+                "VectorStoreSearchResultItem": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:attributes": "vector", "property:content": "vector"},
+                "VectorStoreSearchResultsPage": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:data": "vector", "property:has_more": "vector", "property:next_page": "vector", "property:object": "constant", "property:search_query": "vector"}
+              }
+            },
+            "lib/src/models/vector_stores/vector_store.dart": {
+              "sha256": "de1853df39274d44d3b80927fb8ffe825c84a42ffea21ae0ba3538f68fd895fc",
+              "tests": ["test/unit/models/copy_alignment_test.dart", "test/unit/models/vector_stores_test.dart", "test/unit/resources/vector_stores_test.dart"],
+              "models": {
+                "DeleteVectorStoreResponse": {"copyWith:object": "copy-projection"},
+                "ListVectorStoresResponse": {"copyWith:object": "copy-projection", "nullable:first_id": "presence", "nullable:last_id": "presence"},
+                "VectorStoreObject": {"copyWith:object": "copy-projection", "nullable:name": "presence"}
+              }
+            },
+            "lib/src/models/vector_stores/vector_store_file.dart": {
+              "sha256": "7a9884738f355ebe2337e65f4cfd01fe5c39460ca1a93b546b6aeafd5bc35c71",
+              "tests": ["test/unit/models/response_pages_test.dart", "test/unit/models/vector_stores_test.dart", "test/unit/resources/vector_stores_test.dart"],
+              "models": {
+                "DeleteVectorStoreFileResponse": {"copyWith:object": "copy-projection"},
+                "ListVectorStoreFilesResponse": {"copyWith:object": "copy-projection", "nullable:first_id": "presence", "nullable:last_id": "presence"},
+                "VectorStoreFileObject": {"copyWith:object": "copy-projection"}
+              }
+            },
+            "lib/src/models/videos/video.dart": {
+              "sha256": "d51b014a82541663488e1ecbfb08b900f3a5e9f70dd71e7197b9a534a5e7ec01",
+              "tests": ["test/unit/models/schema_carriers_test.dart"],
+              "models": {
+                "Error-2": {"nullable:code": "nullable", "nullable:message": "nullable"}
+              }
+            },
+            "lib/src/models/webhooks/health_alert_webhook_event.dart": {
+              "sha256": "81ff5058cc212b35d2c0bcb01ecc150dc1a3cae3c1406f6289f177953c7abbf7",
+              "tests": ["test/unit/resources/admin_health_reporting_test.dart"],
+              "models": {
+                "WebhookHealthAlertResolved": {"method:copyWith": "envelope", "method:toJson": "shared-encoder"},
+                "WebhookHealthAlertTriggered": {"method:copyWith": "envelope", "method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/webhooks/webhook_endpoint.dart": {
+              "sha256": "b6fea80fa2e13f97efbfcccd8cc742017752094c4824d69d0f8d7873b593669f",
+              "tests": ["test/unit/models/webhooks/webhook_endpoint_test.dart"],
+              "models": {
+                "DeletedWebhookEndpointResource": {"method:toJson": "shared-encoder"},
+                "ProjectEventTypeEnum": {"fallback": "subscription"},
+                "PublicCreateEndpointBody": {"method:toJson": "shared-encoder"},
+                "PublicRotateSecretBody": {"method:toJson": "shared-encoder"},
+                "PublicTestEndpointBody": {"method:toJson": "shared-encoder"},
+                "PublicUpdateEndpointBody": {"method:toJson": "shared-encoder"},
+                "WebhookEndpointBody": {"method:toJson": "shared-encoder"},
+                "WebhookEndpointListResource": {"method:toJson": "shared-encoder"},
+                "WebhookEndpointTestResultResource": {"method:toJson": "shared-encoder"},
+                "WebhookEndpointWithSecretResource": {"method:toJson": "shared-encoder"},
+                "WebhookEventTypeListResource": {"method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/webhooks/webhook_event.dart": {
+              "sha256": "ee1ffd69b06b626db96245bd8d9d819dbec38ab2293083f327ab917258fb341e",
+              "tests": ["test/unit/models/webhooks/agent_environment_webhooks_test.dart", "test/unit/models/webhooks/webhook_event_test.dart", "test/unit/resources/agent_environment_webhooks_test.dart", "test/unit/resources/live_delegation_alignment_test.dart"],
+              "models": {
+                "WebhookAgentEnvironmentExpired": {"method:toJson": "shared-encoder"},
+                "WebhookAgentEnvironmentFailed": {"method:toJson": "shared-encoder"},
+                "WebhookAgentEnvironmentReady": {"method:toJson": "shared-encoder"},
+                "WebhookAgentEnvironmentSuspended": {"method:toJson": "shared-encoder"},
+                "WebhookAgentSessionActionRequired": {"method:toJson": "shared-encoder"},
+                "WebhookAgentSessionAsyncActionRequested": {"method:toJson": "shared-encoder"},
+                "WebhookAgentSessionCreated": {"method:toJson": "shared-encoder"},
+                "WebhookAgentSessionFailed": {"method:toJson": "shared-encoder"},
+                "WebhookAgentSessionIdle": {"method:toJson": "shared-encoder"},
+                "WebhookAgentSessionInProgress": {"method:toJson": "shared-encoder"},
+                "WebhookBatchCancelled": {"method:toJson": "shared-encoder"},
+                "WebhookBatchCompleted": {"method:toJson": "shared-encoder"},
+                "WebhookBatchExpired": {"method:toJson": "shared-encoder"},
+                "WebhookBatchFailed": {"method:toJson": "shared-encoder"},
+                "WebhookEvalRunCanceled": {"method:toJson": "shared-encoder"},
+                "WebhookEvalRunFailed": {"method:toJson": "shared-encoder"},
+                "WebhookEvalRunSucceeded": {"method:toJson": "shared-encoder"},
+                "WebhookFineTuningJobCancelled": {"method:toJson": "shared-encoder"},
+                "WebhookFineTuningJobFailed": {"method:toJson": "shared-encoder"},
+                "WebhookFineTuningJobSucceeded": {"method:toJson": "shared-encoder"},
+                "WebhookLiveCallIncoming": {"method:toJson": "shared-encoder"},
+                "WebhookLiveTransportConnected": {"method:toJson": "shared-encoder"},
+                "WebhookLiveTransportIncoming": {"method:toJson": "shared-encoder"},
+                "WebhookRealtimeCallIncoming": {"method:toJson": "shared-encoder"},
+                "WebhookResponseCancelled": {"method:toJson": "shared-encoder"},
+                "WebhookResponseCompleted": {"method:toJson": "shared-encoder"},
+                "WebhookResponseFailed": {"method:toJson": "shared-encoder"},
+                "WebhookResponseIncomplete": {"method:toJson": "shared-encoder"},
+                "WebhookSafetyAlertCreated": {"method:toJson": "shared-encoder"},
+                "WebhookSafetyDeactivationIssued": {"method:toJson": "shared-encoder"},
+                "WebhookSafetyOrgAlertCreated": {"method:toJson": "shared-encoder"},
+                "WebhookSafetyWarningIssued": {"method:toJson": "shared-encoder"}
+              }
+            },
+            "lib/src/models/webhooks/webhook_payloads.dart": {
+              "sha256": "11668740937436dd1a36d498e87d5a02027c738a323d77797f1e9558b4b09b11",
+              "tests": ["test/unit/models/webhooks/webhook_event_test.dart"],
+              "models": {
+                "AgentEnvironmentEvent": {"method:toJson": "shared-encoder"},
+                "AgentSessionActionRequiredPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionAsyncActionRequestedPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionConnectPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionCreatedPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionEnvironmentPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionRequestedActionPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionRequiredActionPayloadResource": {"method:toJson": "shared-encoder"},
+                "AgentSessionRequiredActionTypeResource": {"fallback": "action"}
+              }
+            },
+            "lib/src/resources/responses_resource.dart": {
+              "sha256": "b786a862835817263e2e66a7f0b036da4479e0f9bda878bcd5b536fc394fd8de",
+              "tests": ["test/unit/models/history_replay_test.dart"],
+              "models": {
+                "BetaResponseItemList": {"nullable:first_id": "presence", "nullable:last_id": "presence"},
+                "ResponseItemList": {"nullable:first_id": "presence", "nullable:last_id": "presence"}
+              }
+            }
+          }
+        },
         "resources": {
           "projects": [],
           "webhook_endpoints": []
@@ -10475,7 +11670,7 @@
     },
     "ListOrderParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentListOrder",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "ListOrderParam",
@@ -10483,7 +11678,7 @@
     },
     "McpConnectionOriginParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentMcpConnectionOriginParam",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "McpConnectionOriginParam",
@@ -10491,7 +11686,7 @@
     },
     "McpConnectionOriginResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentMcpConnectionOriginResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "McpConnectionOriginResource",
@@ -10691,7 +11886,7 @@
     },
     "ReasoningEffortParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentReasoningEffortParam",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "ReasoningEffortParam",
@@ -10699,7 +11894,7 @@
     },
     "ReasoningEffortResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentReasoningEffortResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "ReasoningEffortResource",
@@ -10723,7 +11918,7 @@
     },
     "ReasoningSummaryParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentReasoningSummaryParam",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "ReasoningSummaryParam",
@@ -10731,7 +11926,7 @@
     },
     "ReasoningSummaryResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentReasoningSummaryResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "ReasoningSummaryResource",
@@ -10747,7 +11942,7 @@
     },
     "ServiceTierResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentServiceTierResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "ServiceTierResource",
@@ -10831,7 +12026,7 @@
     },
     "VerbosityParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentVerbosityParam",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "VerbosityParam",
@@ -10839,7 +12034,7 @@
     },
     "VerbosityResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentVerbosityResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "VerbosityResource",
@@ -10847,7 +12042,7 @@
     },
     "WebSearchContextSizeParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentWebSearchContextSizeParam",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "WebSearchContextSizeParam",
@@ -10855,7 +12050,7 @@
     },
     "WebSearchContextSizeResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentWebSearchContextSizeResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "WebSearchContextSizeResource",
@@ -10879,7 +12074,7 @@
     },
     "WebSearchModeParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentWebSearchModeParam",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "WebSearchModeParam",
@@ -10887,7 +12082,7 @@
     },
     "WebSearchModeResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentWebSearchModeResource",
       "file": "lib/src/models/agents/agent_enums.dart",
       "schema": "WebSearchModeResource",
@@ -11094,7 +12289,7 @@
     },
     "BrowserOriginAccessDecisionParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionBrowserOriginAccessDecision",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "BrowserOriginAccessDecisionParam",
@@ -11242,7 +12437,7 @@
     },
     "ContainerSizeParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionContainerSizeConfig",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "ContainerSizeParam",
@@ -11250,7 +12445,7 @@
     },
     "ContainerSizeResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionContainerSizeResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "ContainerSizeResource",
@@ -11444,7 +12639,7 @@
     },
     "FunctionCallStatusResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionFunctionCallStatusResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "FunctionCallStatusResource",
@@ -11789,7 +12984,7 @@
     },
     "MessagePhaseResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionMessagePhaseResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "MessagePhaseResource",
@@ -11797,7 +12992,7 @@
     },
     "NetworkAccessParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionNetworkAccessConfig",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "NetworkAccessParam",
@@ -11805,7 +13000,7 @@
     },
     "NetworkAccessResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionNetworkAccessResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "NetworkAccessResource",
@@ -11829,7 +13024,7 @@
     },
     "OutputItemStatusResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionOutputItemStatusResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "OutputItemStatusResource",
@@ -11913,7 +13108,7 @@
     },
     "SessionEnvironmentStatusResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionEnvironmentStatusResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "SessionEnvironmentStatusResource",
@@ -12286,7 +13481,7 @@
     },
     "SessionMessageRoleResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionMessageRoleResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "SessionMessageRoleResource",
@@ -12377,7 +13572,7 @@
     },
     "SubagentObjectResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionSubagentObjectResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "SubagentObjectResource",
@@ -12393,7 +13588,7 @@
     },
     "SubagentStatusResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionSubagentStatusResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "SubagentStatusResource",
@@ -12417,7 +13612,7 @@
     },
     "TurnObjectResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionTurnObjectResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "TurnObjectResource",
@@ -12433,7 +13628,7 @@
     },
     "TurnStatusResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentSessionTurnStatusResource",
       "file": "lib/src/models/agents/agent_session_enums.dart",
       "schema": "TurnStatusResource",
@@ -12924,7 +14119,7 @@
     },
     "VaultStatusParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "VaultStatus",
       "file": "lib/src/models/vaults/vault_core.dart",
       "schema": "VaultStatusParam",
@@ -12981,7 +14176,7 @@
     },
     "EnvironmentStatusResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentEnvironmentStatus",
       "file": "lib/src/models/agents/agent_environment_core.dart",
       "schema": "EnvironmentStatusResource",
@@ -13005,7 +14200,7 @@
     },
     "EnvironmentTypeParam": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentEnvironmentType",
       "file": "lib/src/models/agents/agent_environment_core.dart",
       "schema": "EnvironmentTypeParam",
@@ -13013,7 +14208,7 @@
     },
     "EnvironmentTypeResource": {
       "spec": "main",
-      "kind": "object",
+      "kind": "enum",
       "dart_class": "AgentEnvironmentTypeResource",
       "file": "lib/src/models/agents/agent_environment_core.dart",
       "schema": "EnvironmentTypeResource",
@@ -13104,7 +14299,7 @@
       "note": "Actual frozen file/artifact contract; source/public/platform tests cover exact wire and private owned values."
     },
     "EnvironmentFilePageObjectResource": {
-      "kind": "object",
+      "kind": "enum",
       "file": "lib/src/models/agents/agent_file_models.dart",
       "dart_class": "AgentEnvironmentFilePageObject",
       "spec": "main",

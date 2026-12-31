@@ -42,3 +42,18 @@ disposition of 20 hints and three sibling warnings still applies. No schema
 changed. The source and reference audits retain 51 and four warnings.
 Run both the contract suite and the request compatibility tests offline.
 No live provider compliance run was performed.
+
+## Strict follow-up in [#920](https://github.com/davidmigloz/ai_clients_dart/issues/920)
+
+Starting at ae5f166f0db94634f344ab8c69d0cc472649a8d0 with the same
+2.3.0 specification, the only error was ErrorPayload.type. The schema
+requires a non-null string. Compatible providers send null. Omission
+defaults to error while preserving absence on the wire. The
+[nullable error fixture](../../test/unit/models/nullable_error_test.dart)
+and [schema fixture](../../test/unit/models/schema_values_test.dart) cover
+these differences. No change to the client or canonical contract is needed.
+The exact field now appears in reviewed_diagnostics. Changes to its
+schema, source, test evidence or diagnostic invalidate the review.
+Full verification has zero blocking errors, 20 hints and three sibling
+warnings. Use the [shared commands](../../../openai_dart/specs/api-alignment-2026-12-31/strict.md#reproduction)
+with open_responses and its openapi-open-responses config.
