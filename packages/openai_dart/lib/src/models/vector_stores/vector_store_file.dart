@@ -374,9 +374,21 @@ class CreateVectorStoreFileRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateVectorStoreFileRequest &&
-          mapsDeepEqual(toJson(), other.toJson());
+          runtimeType == other.runtimeType &&
+          fileId == other.fileId &&
+          mapsDeepEqual(attributes, other.attributes) &&
+          chunkingStrategy == other.chunkingStrategy &&
+          (attributes != null ||
+              sendNullAttributes == other.sendNullAttributes);
+
   @override
-  int get hashCode => mapDeepHashCode(toJson());
+  int get hashCode => Object.hash(
+    runtimeType,
+    fileId,
+    mapDeepHashCode(attributes),
+    chunkingStrategy,
+    attributes == null && sendNullAttributes,
+  );
 
   @override
   String toString() => 'CreateVectorStoreFileRequest(fileId: $fileId)';

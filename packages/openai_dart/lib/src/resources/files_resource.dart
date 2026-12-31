@@ -135,7 +135,7 @@ class FilesResource extends ResourceBase {
     request.files.add(
       http.MultipartFile.fromBytes('file', bytes, filename: filename),
     );
-    request.fields['purpose'] = purpose.toJson();
+    request.fields['purpose'] = purpose.toUploadPurpose();
     if (expiresAfter != null) {
       request.fields['expires_after[anchor]'] = 'created_at';
       request.fields['expires_after[seconds]'] = expiresAfter.seconds

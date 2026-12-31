@@ -238,13 +238,6 @@ class CompactResponseRequest {
 
   @override
   String toString() =>
-      'CompactResponseRequest('
-      'model: $model, '
-      'input: $input, '
-      'previousResponseId: $previousResponseId, '
-      'instructions: $instructions, '
-      'promptCacheKey: $promptCacheKey, '
-      'promptCacheRetention: $promptCacheRetention, '
-      'promptCacheOptions: $promptCacheOptions, '
-      'serviceTier: $serviceTier)';
+      'CompactResponseRequest(hasInput: ${input != null}, '
+      'hasPreviousResponse: ${previousResponseId != null})';
 }

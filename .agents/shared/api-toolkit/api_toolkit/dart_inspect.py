@@ -14,6 +14,8 @@ class DartField:
 
 
 FIELD_PATTERN = re.compile(r"^\s*final\s+([\w<>?,.\s]+?)\s+(\w+)\s*;", re.MULTILINE)
+# Named records on wire variants, e.g. ({String name, String input})?.
+RECORD_FIELD_PATTERN = re.compile(r"^\s*final\s+(\(\s*\{[\w<>?,.\s]+\}\s*\)\??)\s+(\w+)\s*;", re.MULTILINE)
 GETTER_PATTERN = re.compile(r"^\s*([\w<>?,.\s]+?)\s+get\s+(\w+)\s*(?:=>|{)", re.MULTILINE)
 CLASS_PATTERN = re.compile(r"(?:sealed\s+class|class|enum)\s+(\w+)")
 FROM_JSON_KEY_RE = re.compile(r"""\bjson\s*\[\s*(['"])([^'"]+)\1\s*\]""")
@@ -302,7 +304,7 @@ def extract_fields(path: Path, class_name: str | None = None) -> dict[str, DartF
     if class_name:
         content = extract_class_block(content, class_name)
     fields: dict[str, DartField] = {}
-    for pattern in (FIELD_PATTERN, GETTER_PATTERN):
+    for pattern in (FIELD_PATTERN, RECORD_FIELD_PATTERN, GETTER_PATTERN):
         for match in pattern.finditer(content):
             full_type = match.group(1).strip()
             name = match.group(2)

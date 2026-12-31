@@ -52,9 +52,15 @@ EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
 # Independently pin every reviewed diagnostic and its disposition. The
 # package rules are human-readable. These fingerprints never feed the CLI.
 REVIEWED = {
-    "openai_dart/openapi-openai": [1440, "0407920fc5ce3c3ca43f25b0824577a74ef1e1dba2361950409af61131f8f4e9"],
+    "openai_dart/openapi-openai": [1444, "ebdafad61a29943d34d906cb556c3cd2eb8f82ddf7d04f67631e0a3c2a7c9710"],
     "open_responses/openapi-open-responses": [1, "931c2b69ae6bc278a9b119886528210324600b9498c8a0ba86790348ff8e6198"],
     "mistralai_dart/openapi-mistral": [2, "34f5bb5cda006e1ea3b4c903b8a37688b68273a44cb88a960de66413c03db48d"],
+}
+ADVISORIES = {
+    ("openai_dart/openapi-openai", "implementation"): (909, "dc0f8058f6c3a5e2f182ab937068da063221e2574a97871f34b1275ed87a9a41"),
+    ("openai_dart/openapi-openai", "consistency"): (138, "35daf8e9564da2a7c386d15e96c4730aef5dc0db46d6ee236324a92b06db1713"),
+    ("open_responses/openapi-open-responses", "implementation"): (22, "471d540196c9e09ec36a07fe5df46057bab0957a9dc5336b612e00c234231b0a"),
+    ("open_responses/openapi-open-responses", "consistency"): (3, "3ddfce962ce881c764b6f0cba10cdbcca7d36a528a71baf074afe7c99446faef"),
 }
 OPENAI_INTERNAL_MODELS = [
     "lib/src/models/admin/admin_json.dart",
@@ -585,6 +591,15 @@ class MigratedSkillContractTests(unittest.TestCase):
         for check in checks:
             errors = [issue for issue in results[check].get("issues", []) if issue["level"] == "error"]
             self.assertEqual(errors, [], msg=check)
+            rows = sorted(
+                [r["name"], _diagnostic_path(r.get("file")), r["level"], r["message"], r["basis"]]
+                for r in results[check].get("reviewed_advisories", [])
+            )
+            if (label, check) in ADVISORIES:
+                self.assertEqual((len(rows), sha256(json.dumps(rows).encode()).hexdigest()), ADVISORIES[label, check])
+                self.assertFalse(results[check]["issues"])
+            else:
+                self.assertFalse(rows)
         reviewed = sorted(
             [row["name"], _diagnostic_path(row["file"]), row["message"], row["basis"]]
             for row in results["implementation"].get("reviewed_diagnostics", [])

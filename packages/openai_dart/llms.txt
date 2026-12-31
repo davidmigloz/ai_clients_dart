@@ -6,9 +6,9 @@ For this package version, run `dart run skills@ get` to install `openai-dart-err
 
 ## Docs
 
-- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/README.md) (~28.2k tokens): Primary package documentation with installation, configuration, and usage examples.
+- [README](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/README.md) (~28.3k tokens): Primary package documentation with installation, configuration, and usage examples.
 - [CHANGELOG](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/CHANGELOG.md) (~32.7k tokens): Release history and version-by-version changes.
-- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/MIGRATION.md) (~38.3k tokens): Upgrade notes and breaking-change guidance.
+- [MIGRATION](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/MIGRATION.md) (~38.6k tokens): Upgrade notes and breaking-change guidance.
 
 ## Examples
 
@@ -28,6 +28,7 @@ For this package version, run `dart run skills@ get` to install `openai-dart-err
 - [web_search_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/web_search_example.dart) (~1.1k tokens): Web search with Responses API.
 - [web_search_controls_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/web_search_controls_example.dart) (~1.3k tokens): Local GA filters, image results, sources, and REST/SSE parsing without API calls.
 - [input_tokens_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/input_tokens_example.dart) (~487 tokens): Input token counting.
+- [chat_custom_tool_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/chat_custom_tool_example.dart) (~441 tokens): Offline Chat custom grammar, streamed raw input and validated lookup.
 - [chat_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/chat_example.dart) (~461 tokens): Chat completions, multi-turn conversations, and legacy cache retention.
 - [streaming_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/streaming_example.dart) (~760 tokens): Content streaming, detailed final usage, and obfuscation controls.
 - [decisions_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/decisions_example.dart) (~639 tokens): Typed Decisions questions, refusals, usage, and inline images.
@@ -115,11 +116,11 @@ For this package version, run `dart run skills@ get` to install `openai-dart-err
 - [error_handling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/error_handling_example.dart) (~1.3k tokens): Exception handling patterns.
 - [retry_guidance_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/retry_guidance_example.dart) (~696 tokens): Local transient, permanent-quota, and long-hint scenarios without API calls.
 - [openai_dart_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/openai_dart_example.dart) (~540 tokens): Quick-start overview.
-- [tool_calling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/tool_calling_example.dart) (~742 tokens): Function calling with tool definitions.
+- [tool_calling_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/tool_calling_example.dart) (~776 tokens): Function calling with tool definitions.
 - [assistants_example.dart](https://github.com/davidmigloz/ai_clients_dart/blob/main/packages/openai_dart/example/assistants_example.dart) (~1.4k tokens): Historical Assistants reference; endpoint retired.
 
 ## Optional
 
 - [Package directory](https://github.com/davidmigloz/ai_clients_dart/tree/main/packages/openai_dart): Source tree, pubspec, and package-local files.
 
-**Total: ~218k tokens**
+**Total: ~219k tokens**

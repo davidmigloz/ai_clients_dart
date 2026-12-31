@@ -6,6 +6,36 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased Chat, uploads and Realtime changes
+
+- Chat now accepts custom tools alongside functions. Existing function
+  definitions and calls keep their non-null function getters. On a custom
+  variant, access `custom` first. Reading its `function` throws `StateError`.
+  Regenerate mocks implementing Tool, ToolCall or ToolCallDelta.
+- A decoded nested Chat JSON schema can omit its schema and strict flag.
+  An omitted schema exposes an empty map. An absent or null strict flag
+  exposes false. Serialization preserves those wire distinctions. Direct
+  construction still defaults to strict mode.
+- `RealtimeTranscriptionSessionCreateResponse.expiresAt` is now nullable.
+  Treat null as an unspecified session expiry. The enclosing client secret
+  still has its own expiry. Passing null to copyWith clears session expiry.
+- Files and upload creation reject output-only purposes. For instance, use
+  `FilePurpose.batch` to submit input for a batch. Keep `batchOutput` for
+  returned files and list filters.
+- Typed shell and tool search replay omits unfamiliar optional statuses.
+  An unknown tool search execution mode throws `FormatException`. Inspect
+  the stored item before choosing a supported client or server mode.
+
+```dart
+// Before
+final String name = call.function.name;
+final int expiry = session.expiresAt;
+
+// After
+final String name = call.custom?.name ?? call.function.name;
+final int? expiry = session.expiresAt;
+```
+
 ## Unreleased Responses history changes
 
 Web search history can omit status or contain future action and result

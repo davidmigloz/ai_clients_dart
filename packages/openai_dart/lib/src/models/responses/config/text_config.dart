@@ -169,8 +169,7 @@ class JsonSchemaFormat extends TextFormat {
       Object.hash(name, description, mapDeepHashCode(schema), strict);
 
   @override
-  String toString() =>
-      'JsonSchemaFormat(name: $name, description: $description, schema: $schema, strict: $strict)';
+  String toString() => 'JsonSchemaFormat(strict: $strict)';
 
   /// Copies this value, retaining fields that are omitted.
   JsonSchemaFormat copyWith({

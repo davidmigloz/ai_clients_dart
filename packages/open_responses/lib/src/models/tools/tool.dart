@@ -116,16 +116,16 @@ class FunctionTool extends Tool {
           runtimeType == other.runtimeType &&
           name == other.name &&
           description == other.description &&
-          mapsEqual(parameters, other.parameters) &&
+          mapsDeepEqual(parameters, other.parameters) &&
           strict == other.strict;
 
   @override
   int get hashCode =>
-      Object.hash(name, description, mapHash(parameters), strict);
+      Object.hash(name, description, mapDeepHashCode(parameters), strict);
 
   @override
   String toString() =>
-      'FunctionTool(name: $name, description: $description, parameters: $parameters, strict: $strict)';
+      'FunctionTool(name: $name, description: [${description?.length ?? 0} chars], parameters: [${parameters?.length ?? 0} keys], strict: $strict)';
 }
 
 /// A Model Context Protocol (MCP) tool.

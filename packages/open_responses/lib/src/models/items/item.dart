@@ -19,7 +19,15 @@ sealed class Item {
 
   /// Creates an [Item] from JSON.
   factory Item.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String;
+    final type = json['type'];
+    if (type == null &&
+        json['id'] is String &&
+        json.keys.every((key) => key == 'type' || key == 'id')) {
+      return ItemReference.fromJson(json);
+    }
+    if (type is! String) {
+      throw const FormatException('Missing or invalid Item type');
+    }
     return switch (type) {
       'message' => MessageItem.fromJson(json),
       'function_call' => FunctionCallItem.fromJson(json),
@@ -53,7 +61,14 @@ sealed class MessageItem extends Item {
   ItemStatus? get status;
 
   /// Creates a [MessageItem].
-  const MessageItem();
+  const MessageItem({this._providerStatus});
+
+  final String? _providerStatus;
+
+  /// The original open status string, including unfamiliar provider values.
+  String? get statusValue => status == ItemStatus.unknown
+      ? _providerStatus ?? status?.toJson()
+      : status?.toJson();
 
   /// Creates a user message.
   static MessageItem user(
@@ -370,13 +385,19 @@ class UserMessageItem extends MessageItem {
   final ItemStatus? status;
 
   /// Creates a [UserMessageItem].
-  const UserMessageItem({this.id, required this.content, this.status});
+  const UserMessageItem({
+    this.id,
+    required this.content,
+    this.status,
+    super.providerStatus,
+  });
 
   /// Creates a [UserMessageItem] from JSON.
   factory UserMessageItem.fromJson(Map<String, dynamic> json) {
     return UserMessageItem(
       id: json['id'] as String?,
       content: UserMessageContent.fromJson(json['content']),
+      providerStatus: json['status'] as String?,
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
@@ -389,7 +410,7 @@ class UserMessageItem extends MessageItem {
     if (id != null) 'id': id,
     'role': role.toJson(),
     'content': content.toJson(),
-    if (status != null) 'status': status!.toJson(),
+    if (statusValue != null) 'status': statusValue,
   };
 
   /// Creates a copy with replaced values.
@@ -401,6 +422,7 @@ class UserMessageItem extends MessageItem {
     return UserMessageItem(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
+      providerStatus: status == unsetCopyWithValue ? statusValue : null,
       status: status == unsetCopyWithValue
           ? this.status
           : status as ItemStatus?,
@@ -414,10 +436,11 @@ class UserMessageItem extends MessageItem {
           runtimeType == other.runtimeType &&
           id == other.id &&
           content == other.content &&
-          status == other.status;
+          status == other.status &&
+          statusValue == other.statusValue;
 
   @override
-  int get hashCode => Object.hash(id, content, status);
+  int get hashCode => Object.hash(id, content, status, statusValue);
 
   @override
   String toString() =>
@@ -443,7 +466,12 @@ class SystemMessageItem extends MessageItem {
   final ItemStatus? status;
 
   /// Creates a [SystemMessageItem].
-  const SystemMessageItem({this.id, required this.content, this.status});
+  const SystemMessageItem({
+    this.id,
+    required this.content,
+    this.status,
+    super.providerStatus,
+  });
 
   /// Creates a [SystemMessageItem] from JSON.
   factory SystemMessageItem.fromJson(Map<String, dynamic> json) {
@@ -468,6 +496,7 @@ class SystemMessageItem extends MessageItem {
     return SystemMessageItem(
       id: json['id'] as String?,
       content: text,
+      providerStatus: json['status'] as String?,
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
@@ -482,7 +511,7 @@ class SystemMessageItem extends MessageItem {
     'content': [
       {'type': 'input_text', 'text': content},
     ],
-    if (status != null) 'status': status!.toJson(),
+    if (statusValue != null) 'status': statusValue,
   };
 
   /// Creates a copy with replaced values.
@@ -494,6 +523,7 @@ class SystemMessageItem extends MessageItem {
     return SystemMessageItem(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
+      providerStatus: status == unsetCopyWithValue ? statusValue : null,
       status: status == unsetCopyWithValue
           ? this.status
           : status as ItemStatus?,
@@ -507,10 +537,11 @@ class SystemMessageItem extends MessageItem {
           runtimeType == other.runtimeType &&
           id == other.id &&
           content == other.content &&
-          status == other.status;
+          status == other.status &&
+          statusValue == other.statusValue;
 
   @override
-  int get hashCode => Object.hash(id, content, status);
+  int get hashCode => Object.hash(id, content, status, statusValue);
 
   @override
   String toString() =>
@@ -536,7 +567,12 @@ class DeveloperMessageItem extends MessageItem {
   final ItemStatus? status;
 
   /// Creates a [DeveloperMessageItem].
-  const DeveloperMessageItem({this.id, required this.content, this.status});
+  const DeveloperMessageItem({
+    this.id,
+    required this.content,
+    this.status,
+    super.providerStatus,
+  });
 
   /// Creates a [DeveloperMessageItem] from JSON.
   factory DeveloperMessageItem.fromJson(Map<String, dynamic> json) {
@@ -561,6 +597,7 @@ class DeveloperMessageItem extends MessageItem {
     return DeveloperMessageItem(
       id: json['id'] as String?,
       content: text,
+      providerStatus: json['status'] as String?,
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
@@ -575,7 +612,7 @@ class DeveloperMessageItem extends MessageItem {
     'content': [
       {'type': 'input_text', 'text': content},
     ],
-    if (status != null) 'status': status!.toJson(),
+    if (statusValue != null) 'status': statusValue,
   };
 
   /// Creates a copy with replaced values.
@@ -587,6 +624,7 @@ class DeveloperMessageItem extends MessageItem {
     return DeveloperMessageItem(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
+      providerStatus: status == unsetCopyWithValue ? statusValue : null,
       status: status == unsetCopyWithValue
           ? this.status
           : status as ItemStatus?,
@@ -600,10 +638,11 @@ class DeveloperMessageItem extends MessageItem {
           runtimeType == other.runtimeType &&
           id == other.id &&
           content == other.content &&
-          status == other.status;
+          status == other.status &&
+          statusValue == other.statusValue;
 
   @override
-  int get hashCode => Object.hash(id, content, status);
+  int get hashCode => Object.hash(id, content, status, statusValue);
 
   @override
   String toString() =>
@@ -638,6 +677,7 @@ class AssistantMessageItem extends MessageItem {
     required this.content,
     this.status,
     this.phase,
+    super.providerStatus,
   });
 
   /// Creates an [AssistantMessageItem] from JSON.
@@ -645,6 +685,7 @@ class AssistantMessageItem extends MessageItem {
     return AssistantMessageItem(
       id: json['id'] as String?,
       content: AssistantMessageContent.fromJson(json['content']),
+      providerStatus: json['status'] as String?,
       status: json['status'] != null
           ? ItemStatus.fromJson(json['status'] as String)
           : null,
@@ -660,8 +701,9 @@ class AssistantMessageItem extends MessageItem {
     if (id != null) 'id': id,
     'role': role.toJson(),
     'content': content.toJson(),
-    if (status != null) 'status': status!.toJson(),
-    if (phase != null) 'phase': phase!.toJson(),
+    if (statusValue != null) 'status': statusValue,
+    if (phase != null && phase != MessagePhase.unknown)
+      'phase': phase!.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -674,6 +716,7 @@ class AssistantMessageItem extends MessageItem {
     return AssistantMessageItem(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
+      providerStatus: status == unsetCopyWithValue ? statusValue : null,
       status: status == unsetCopyWithValue
           ? this.status
           : status as ItemStatus?,
@@ -689,10 +732,11 @@ class AssistantMessageItem extends MessageItem {
           id == other.id &&
           content == other.content &&
           status == other.status &&
+          statusValue == other.statusValue &&
           phase == other.phase;
 
   @override
-  int get hashCode => Object.hash(id, content, status, phase);
+  int get hashCode => Object.hash(id, content, status, statusValue, phase);
 
   @override
   String toString() =>
@@ -746,7 +790,8 @@ class FunctionCallItem extends Item {
     'call_id': callId,
     'name': name,
     'arguments': arguments,
-    if (status != null) 'status': status!.toJson(),
+    if (status != null && status != ItemStatus.unknown)
+      'status': status!.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -921,7 +966,8 @@ class FunctionCallOutputItem extends Item {
     if (id != null) 'id': id,
     'call_id': callId,
     'output': output.toJson(),
-    if (status != null) 'status': status!.toJson(),
+    if (status != null && status != FunctionCallStatus.unknown)
+      'status': status!.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -1066,7 +1112,7 @@ class ReasoningInputItem extends Item {
 
   @override
   String toString() =>
-      'ReasoningInputItem(id: $id, summary: $summary, encryptedContent: $encryptedContent)';
+      'ReasoningInputItem(id: $id, summary: $summary, encryptedContent: [${encryptedContent?.length ?? 0} chars])';
 }
 
 /// A compaction item used as input.

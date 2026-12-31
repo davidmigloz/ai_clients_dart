@@ -4,8 +4,11 @@ import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../items/item.dart';
 import '../metadata/include.dart';
+import '../metadata/reasoning_effort.dart';
+import '../metadata/reasoning_summary.dart';
 import '../metadata/service_tier.dart';
 import '../metadata/truncation.dart';
+import '../metadata/verbosity.dart';
 import '../tools/tool.dart';
 import '../tools/tool_choice.dart';
 import 'reasoning_config.dart';
@@ -273,35 +276,50 @@ class CreateResponseRequest {
     );
   }
 
-  /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'model': model,
-    'input': input.toJson(),
-    if (instructions != null) 'instructions': instructions,
-    if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
-    if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
-    if (previousResponseId != null) 'previous_response_id': previousResponseId,
-    if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
-    if (temperature != null) 'temperature': temperature,
-    if (topP != null) 'top_p': topP,
-    if (presencePenalty != null) 'presence_penalty': presencePenalty,
-    if (frequencyPenalty != null) 'frequency_penalty': frequencyPenalty,
-    if (stream != null) 'stream': stream,
-    if (streamOptions != null) 'stream_options': streamOptions!.toJson(),
-    if (reasoning != null) 'reasoning': reasoning!.toJson(),
-    if (text != null) 'text': text!.toJson(),
-    if (truncation != null) 'truncation': truncation!.toJson(),
-    if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
-    if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
-    if (metadata != null) 'metadata': metadata,
-    if (include != null) 'include': include!.map((e) => e.toJson()).toList(),
-    if (store != null) 'store': store,
-    if (background != null) 'background': background,
-    if (maxToolCalls != null) 'max_tool_calls': maxToolCalls,
-    if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
-    if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
-    if (topLogprobs != null) 'top_logprobs': topLogprobs,
-  };
+  /// Serializes a request, rejecting fallback choices and invalid tool counts.
+  Map<String, dynamic> toJson() {
+    if (toolChoice case ToolChoiceAllowedTools(:final tools)) {
+      if (tools.isEmpty || tools.length > 128) {
+        throw const FormatException('allowed_tools requires 1 to 128 tools');
+      }
+    }
+    if ((include?.contains(Include.unknown) ?? false) ||
+        truncation == Truncation.unknown ||
+        reasoning?.effort == ReasoningEffort.unknown ||
+        reasoning?.summary == ReasoningSummary.unknown ||
+        text?.verbosity == Verbosity.unknown) {
+      throw const FormatException('Unknown option in CreateResponseRequest');
+    }
+    return {
+      'model': model,
+      'input': input.toJson(),
+      if (instructions != null) 'instructions': instructions,
+      if (tools != null) 'tools': tools!.map((e) => e.toJson()).toList(),
+      if (toolChoice != null) 'tool_choice': toolChoice!.toJson(),
+      if (previousResponseId != null)
+        'previous_response_id': previousResponseId,
+      if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
+      if (temperature != null) 'temperature': temperature,
+      if (topP != null) 'top_p': topP,
+      if (presencePenalty != null) 'presence_penalty': presencePenalty,
+      if (frequencyPenalty != null) 'frequency_penalty': frequencyPenalty,
+      if (stream != null) 'stream': stream,
+      if (streamOptions != null) 'stream_options': streamOptions!.toJson(),
+      if (reasoning != null) 'reasoning': reasoning!.toJson(),
+      if (text != null) 'text': text!.toJson(),
+      if (truncation != null) 'truncation': truncation!.toJson(),
+      if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
+      if (serviceTier != null) 'service_tier': serviceTier!.toJson(),
+      if (metadata != null) 'metadata': metadata,
+      if (include != null) 'include': include!.map((e) => e.toJson()).toList(),
+      if (store != null) 'store': store,
+      if (background != null) 'background': background,
+      if (maxToolCalls != null) 'max_tool_calls': maxToolCalls,
+      if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+      if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
+      if (topLogprobs != null) 'top_logprobs': topLogprobs,
+    };
+  }
 
   /// Creates a copy with replaced values.
   CreateResponseRequest copyWith({

@@ -105,7 +105,7 @@ class CreateUploadRequest {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'filename': filename,
-    'purpose': purpose.toJson(),
+    'purpose': purpose.toUploadPurpose(),
     'bytes': bytes,
     'mime_type': mimeType,
     'expires_after': ?expiresAfter?.toJson(),

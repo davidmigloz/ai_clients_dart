@@ -186,3 +186,42 @@ print(ReviewInputs(config, payload).digest(
 Record only reviewed changes. Run all scopes again and compare the
 complete raw identities, including any removed diagnostics. Never update
 a fingerprint solely to repair a failing check.
+
+## Reviewed warnings and hints
+
+Use `coverage.evidence.<spec>.reviewed_advisories` for a bounded review of
+the implementation and consistency checks on an OpenAPI input. This is
+independent of `reviewed_models`. Errors never enter this classifier.
+Reports retain the original level, owner, file where applicable and full
+message in `reviewed_advisories`, with the human basis, reason and unit
+suite paths. Each check counts these separately in its summary. The
+ordinary issues list includes new findings and stale review errors.
+
+- `reasons` describes each decision. `fixtures` maps each owning Dart
+  file to nonempty package-relative unit test paths.
+- `implementation` and `consistency` each map a manifest key to a
+  review containing `rules`, `sha256` and optionally `related` Dart files.
+  Rules distinguish type and optionality by property, value methods by
+  name, union warnings by union and member, and sibling types and
+  nullability by field. See `advisory_rule` in
+  [reviews.py](../api_toolkit/reviews.py) for exact identities.
+- `advisory_digest` binds the entire sorted diagnostic set for this owner
+  and check, including severity and field lists. It covers the binding,
+  schema and local source closure described above, rules, reasons,
+  related sources, tests, and all participants in sibling comparisons.
+  For discriminator warnings it also follows the actual spec union.
+  Pass the selected parent map used by the implementation check or the
+  participant map filled by the sibling check. A group with changed
+  membership, absent issues, duplicates or stale evidence fails closed.
+- To revise a decision, inspect the raw issues and each affected codec,
+  run the linked unit suites, recompute only the reviewed records and
+  compare the full inventories. Update the independent test fingerprints
+  after reviewing the delta. A suite path is a dependency, not proof
+  of execution or an assertion about every field. Run full scope for
+  Dart-only edits and removals. Changed scope follows the selected schemas.
+
+The shared number check accepts Dart num for a direct JSON number. It
+keeps integer, named reference and incompatible primitive checks.
+Field extraction handles simple named records. Display inspection looks
+for the String toString declaration. The scanner remains lexical and
+cannot prove redaction or value equivalence.

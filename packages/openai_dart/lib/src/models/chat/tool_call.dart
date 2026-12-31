@@ -13,6 +13,7 @@ import 'package:meta/meta.dart';
 /// ```dart
 /// if (response.choices.first.message.hasToolCalls) {
 ///   for (final toolCall in response.choices.first.message.toolCalls!) {
+///     if (toolCall.custom != null) continue;
 ///     final result = executeFunction(
 ///       toolCall.function.name,
 ///       toolCall.function.arguments,
@@ -31,8 +32,17 @@ class ToolCall {
   const ToolCall({
     required this.id,
     required this.type,
-    required this.function,
-  });
+    required FunctionCall this._function,
+  }) : custom = null;
+
+  /// Creates a custom call with raw input, which need not be JSON.
+  const ToolCall.customCall({
+    required this.id,
+    required String name,
+    required String input,
+  }) : type = 'custom',
+       _function = null,
+       custom = (name: name, input: input);
 
   /// Creates a function [ToolCall] with [type] set to `'function'`.
   factory ToolCall.functionCall({
@@ -42,6 +52,15 @@ class ToolCall {
 
   /// Creates a [ToolCall] from JSON.
   factory ToolCall.fromJson(Map<String, dynamic> json) {
+    if (json['type'] == 'custom') {
+      if (json case {
+        'id': final String id,
+        'custom': {'name': final String name, 'input': final String input},
+      }) {
+        return ToolCall.customCall(id: id, name: name, input: input);
+      }
+      throw const FormatException('Invalid Chat custom call');
+    }
     return ToolCall(
       id: json['id'] as String,
       // Some providers omit type (e.g., vLLM, custom proxies)
@@ -53,21 +72,59 @@ class ToolCall {
   /// The unique ID of this tool call.
   final String id;
 
-  /// The type of the tool call (always "function" currently).
+  /// The type of the tool call (function or custom).
   ///
   /// Defaults to "function" if omitted by the provider (e.g., some vLLM
   /// configurations and custom proxies may not include this field).
   final String type;
 
-  /// The function call details.
-  final FunctionCall function;
+  final FunctionCall? _function;
+
+  /// The function call details. Check [custom] first on mixed histories.
+  FunctionCall get function =>
+      _function ?? (throw StateError('Custom call has no function'));
+
+  /// Custom call details. Treat input as untrusted raw text.
+  final ({String name, String input})? custom;
+
+  /// Copy this call while retaining the selected variant.
+  ToolCall copyWith({
+    String? id,
+    FunctionCall? function,
+    ({String name, String input})? custom,
+  }) {
+    if (custom != null && function != null) {
+      throw ArgumentError('Choose one Chat call variant');
+    }
+    final value = custom ?? (function == null ? this.custom : null);
+    if (value != null) {
+      return ToolCall.customCall(
+        id: id ?? this.id,
+        name: value.name,
+        input: value.input,
+      );
+    }
+    return ToolCall(
+      id: id ?? this.id,
+      type: this.custom == null ? type : 'function',
+      function: function ?? this.function,
+    );
+  }
 
   /// Converts to JSON.
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'type': type,
-    'function': function.toJson(),
-  };
+  Map<String, dynamic> toJson() {
+    if (type == 'custom' && custom == null) {
+      throw const FormatException('The custom tag requires a custom payload');
+    }
+    return {
+      'id': id,
+      'type': type,
+      if (custom case final c?)
+        'custom': {'name': c.name, 'input': c.input}
+      else
+        'function': function.toJson(),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -76,13 +133,15 @@ class ToolCall {
           runtimeType == other.runtimeType &&
           id == other.id &&
           type == other.type &&
-          function == other.function;
+          _function == other._function &&
+          custom == other.custom;
 
   @override
-  int get hashCode => Object.hash(id, type, function);
+  int get hashCode => Object.hash(id, type, _function, custom);
 
   @override
-  String toString() => 'ToolCall(id: $id, function: ${function.name})';
+  String toString() =>
+      'ToolCall(id: $id, type: $type, name: ${custom?.name ?? function.name})';
 }
 
 /// A function call within a tool call.

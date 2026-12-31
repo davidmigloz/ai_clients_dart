@@ -145,29 +145,49 @@ class JsonSchemaResponseFormat extends ResponseFormat {
     required this.schema,
     this.description,
     this.strict = true,
+  }) : _hasSchema = true,
+       _hasStrict = true,
+       _nullStrict = false;
+
+  const JsonSchemaResponseFormat._({
+    required this.name,
+    required this.description,
+    required this.schema,
+    required this.strict,
+    required this._hasSchema,
+    required this._hasStrict,
+    required this._nullStrict,
   });
+
+  final bool _hasSchema;
+  final bool _hasStrict;
+  final bool _nullStrict;
 
   /// Creates a [JsonSchemaResponseFormat] from JSON.
   factory JsonSchemaResponseFormat.fromJson(Map<String, dynamic> json) {
     final jsonSchema = json['json_schema'] as Map<String, dynamic>;
-    return JsonSchemaResponseFormat(
+    return JsonSchemaResponseFormat._(
       name: jsonSchema['name'] as String,
-      schema: jsonSchema['schema'] as Map<String, dynamic>,
+      schema: jsonSchema['schema'] as Map<String, dynamic>? ?? const {},
+      hasSchema:
+          jsonSchema.containsKey('schema') && jsonSchema['schema'] != null,
+      hasStrict: jsonSchema.containsKey('strict'),
+      nullStrict: jsonSchema['strict'] == null,
       description: jsonSchema['description'] as String?,
-      strict: jsonSchema['strict'] as bool? ?? true,
+      strict: jsonSchema['strict'] as bool? ?? false,
     );
   }
 
   /// The name of the response format.
   final String name;
 
-  /// The JSON Schema that the output must conform to.
+  /// The JSON Schema, empty if absent. Omission is preserved on replay.
   final Map<String, dynamic> schema;
 
   /// A description of the response format.
   final String? description;
 
-  /// Whether to enable strict schema adherence.
+  /// Whether to enable strict schema adherence. Defaults to false on read.
   ///
   /// When true, the model will be constrained to only generate
   /// outputs that conform exactly to the schema.
@@ -180,13 +200,16 @@ class JsonSchemaResponseFormat extends ResponseFormat {
     Object? description = unsetCopyWithValue,
     bool? strict,
   }) {
-    return JsonSchemaResponseFormat(
+    return JsonSchemaResponseFormat._(
       name: name ?? this.name,
       schema: schema ?? this.schema,
       description: description == unsetCopyWithValue
           ? this.description
           : description as String?,
       strict: strict ?? this.strict,
+      hasSchema: schema != null || _hasSchema,
+      hasStrict: strict != null || _hasStrict,
+      nullStrict: strict == null && _nullStrict,
     );
   }
 
@@ -198,9 +221,9 @@ class JsonSchemaResponseFormat extends ResponseFormat {
     'type': type,
     'json_schema': {
       'name': name,
-      'schema': schema,
+      if (_hasSchema) 'schema': schema,
       if (description != null) 'description': description,
-      'strict': strict,
+      if (_hasStrict) 'strict': _nullStrict ? null : strict,
     },
   };
 
@@ -211,12 +234,22 @@ class JsonSchemaResponseFormat extends ResponseFormat {
           runtimeType == other.runtimeType &&
           name == other.name &&
           strict == other.strict &&
+          _hasSchema == other._hasSchema &&
+          _hasStrict == other._hasStrict &&
+          _nullStrict == other._nullStrict &&
           description == other.description &&
           mapsDeepEqual(schema, other.schema);
 
   @override
-  int get hashCode =>
-      Object.hash(name, strict, description, mapDeepHashCode(schema));
+  int get hashCode => Object.hash(
+    name,
+    strict,
+    _hasSchema,
+    _hasStrict,
+    _nullStrict,
+    description,
+    mapDeepHashCode(schema),
+  );
 
   @override
   String toString() =>

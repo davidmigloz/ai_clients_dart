@@ -116,3 +116,14 @@ See the [occurrence reconciliation](../../../../../packages/openai_dart/specs/ap
 The [Open Responses exception](../../../../../packages/open_responses/specs/api-alignment-2026-12-30/verification.md)
 stays in the error fixture. Provider compatibility and the canonical
 constraint are independently tested. Neither client adds a skip.
+
+## December 31 advisory review (#922)
+
+Four Chat components moved from nested to direct coverage. Two custom
+payloads are required only on the custom branch and both tool call branches
+derive their type on copy. The strict OpenAI fingerprint now covers 1,444
+occurrences. Independent advisory fingerprints cover 909 implementation and
+138 sibling occurrences in OpenAI, 22 and three in Open Responses.
+See the [reconciliation](../../../../../packages/openai_dart/specs/api-alignment-2026-12-31/advisories.md).
+A changed tuple or missing review must be investigated before updating
+these test-only fingerprints.

@@ -1,7 +1,6 @@
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
-import '../common/equality_helpers.dart';
 import '../common/json_helpers.dart';
 import 'audio_json_helpers.dart';
 import 'audio_voice.dart';
@@ -181,15 +180,34 @@ class SpeechRequest {
     );
   }
 
+  AudioVoice get _voiceValue => voice is SpeechVoice
+      ? NamedAudioVoice((voice as SpeechVoice).toJson())
+      : voice;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SpeechRequest &&
           runtimeType == other.runtimeType &&
-          mapsDeepEqual(toJson(), other.toJson());
+          model == other.model &&
+          input == other.input &&
+          _voiceValue == other._voiceValue &&
+          instructions == other.instructions &&
+          responseFormat == other.responseFormat &&
+          speed == other.speed &&
+          streamFormat == other.streamFormat;
 
   @override
-  int get hashCode => Object.hash(runtimeType, mapDeepHashCode(toJson()));
+  int get hashCode => Object.hash(
+    runtimeType,
+    model,
+    input,
+    _voiceValue,
+    instructions,
+    responseFormat,
+    speed,
+    streamFormat,
+  );
 
   @override
   String toString() =>

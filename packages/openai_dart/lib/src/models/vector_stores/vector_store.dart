@@ -381,9 +381,26 @@ class CreateVectorStoreRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CreateVectorStoreRequest &&
-          mapsDeepEqual(toJson(), other.toJson());
+          runtimeType == other.runtimeType &&
+          listsEqual(fileIds, other.fileIds) &&
+          name == other.name &&
+          description == other.description &&
+          expiresAfter == other.expiresAfter &&
+          chunkingStrategy == other.chunkingStrategy &&
+          mapsDeepEqual(metadata, other.metadata) &&
+          (metadata != null || sendNullMetadata == other.sendNullMetadata);
+
   @override
-  int get hashCode => mapDeepHashCode(toJson());
+  int get hashCode => Object.hash(
+    runtimeType,
+    listHash(fileIds),
+    name,
+    description,
+    expiresAfter,
+    chunkingStrategy,
+    mapDeepHashCode(metadata),
+    metadata == null && sendNullMetadata,
+  );
 
   @override
   String toString() => 'CreateVectorStoreRequest(name: $name)';
@@ -499,9 +516,24 @@ class ModifyVectorStoreRequest {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ModifyVectorStoreRequest &&
-          mapsDeepEqual(toJson(), other.toJson());
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          clearName == other.clearName &&
+          clearExpiresAfter == other.clearExpiresAfter &&
+          clearMetadata == other.clearMetadata &&
+          expiresAfter == other.expiresAfter &&
+          mapsDeepEqual(metadata, other.metadata);
+
   @override
-  int get hashCode => mapDeepHashCode(toJson());
+  int get hashCode => Object.hash(
+    runtimeType,
+    name,
+    clearName,
+    clearExpiresAfter,
+    clearMetadata,
+    expiresAfter,
+    mapDeepHashCode(metadata),
+  );
 
   @override
   String toString() => 'ModifyVectorStoreRequest(name: $name)';

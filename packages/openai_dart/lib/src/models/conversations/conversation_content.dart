@@ -97,7 +97,8 @@ class ConversationInputTextContent extends ConversationContent {
   @override
   int get hashCode => mapDeepHashCode(toJson());
   @override
-  String toString() => 'ConversationInputTextContent(text: $text)';
+  String toString() =>
+      'ConversationInputTextContent(text: [${text.length} chars])';
 }
 
 /// Input image content in a conversation.
@@ -171,8 +172,7 @@ class ConversationInputImageContent extends ConversationContent {
   @override
   int get hashCode => mapDeepHashCode(toJson());
   @override
-  String toString() =>
-      'ConversationInputImageContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail)';
+  String toString() => 'ConversationInputImageContent([redacted])';
 }
 
 /// Input file content in a conversation.
@@ -267,8 +267,7 @@ class ConversationInputFileContent extends ConversationContent {
   @override
   int get hashCode => mapDeepHashCode(toJson());
   @override
-  String toString() =>
-      'ConversationInputFileContent(fileId: $fileId, filename: $filename)';
+  String toString() => 'ConversationInputFileContent([redacted])';
 }
 
 /// Output text content in a conversation.
@@ -341,7 +340,7 @@ class ConversationOutputTextContent extends ConversationContent {
   int get hashCode => mapDeepHashCode(toJson());
   @override
   String toString() =>
-      'ConversationOutputTextContent(text: $text, annotations: $annotations)';
+      'ConversationOutputTextContent(text: [${text.length} chars])';
 }
 
 /// Refusal content in a conversation.
@@ -372,7 +371,8 @@ class ConversationRefusalContent extends ConversationContent {
   int get hashCode => refusal.hashCode;
 
   @override
-  String toString() => 'ConversationRefusalContent(refusal: $refusal)';
+  String toString() =>
+      'ConversationRefusalContent(refusal: [${refusal.length} chars])';
 }
 
 /// Simple text content (used in some conversation contexts).
@@ -403,7 +403,7 @@ class ConversationTextContent extends ConversationContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ConversationTextContent(text: $text)';
+  String toString() => 'ConversationTextContent(text: [${text.length} chars])';
 }
 
 /// Summary text content from reasoning output.
@@ -434,7 +434,8 @@ class ConversationSummaryTextContent extends ConversationContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ConversationSummaryTextContent(text: $text)';
+  String toString() =>
+      'ConversationSummaryTextContent(text: [${text.length} chars])';
 }
 
 /// Reasoning text content from reasoning models.
@@ -465,7 +466,8 @@ class ConversationReasoningTextContent extends ConversationContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'ConversationReasoningTextContent(text: $text)';
+  String toString() =>
+      'ConversationReasoningTextContent(text: [${text.length} chars])';
 }
 
 /// Image URL content for conversation items.
@@ -507,8 +509,7 @@ class ConversationImageUrlContent extends ConversationContent {
   int get hashCode => Object.hash(url, detail);
 
   @override
-  String toString() =>
-      'ConversationImageUrlContent(url: $url, detail: $detail)';
+  String toString() => 'ConversationImageUrlContent([redacted])';
 }
 
 /// Unknown content type (for forward compatibility).

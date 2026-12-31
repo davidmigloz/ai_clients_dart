@@ -4657,7 +4657,7 @@ void _projectOutput(Map<String, dynamic> input, FunctionCallOutput output) {
 
 void _checkReplayTools(List<ResponseTool> tools) {
   for (final (index, tool) in tools.indexed) {
-    if (tool is FileSearchTool) tool.toRequestJson();
+    if (tool is FileSearchTool || tool is ToolSearchTool) tool.toRequestJson();
     if (tool is ClockTool || tool is VideoReadTool) {
       throw FormatException(
         'Response input tools[$index]: clock and video_read require top-level tools',
@@ -4735,7 +4735,7 @@ extension WritableResponseItem on Item {
       case final ReturnedVideoToolItem r:
         return r.toInputItem().toJson();
       case final ToolSearchCallResourceItem r:
-        return r.toToolSearchCallItemParam().toJson();
+        return r.toToolSearchCallItemParam().toInputJson();
       case final AdditionalToolsItemParam r:
         if (r.role != 'developer') {
           throw const FormatException(
@@ -4753,9 +4753,9 @@ extension WritableResponseItem on Item {
       case final ToolSearchOutputResourceItem r:
         return r.toToolSearchOutputItemParam().toInputJson();
       case final ShellCallResourceItem r:
-        return r.toShellCallInputItem().toJson();
+        return r.toShellCallInputItem().toInputJson();
       case final ShellCallOutputResourceItem r:
-        return r.toShellCallOutputInputItem().toJson();
+        return r.toShellCallOutputInputItem().toInputJson();
       case final MessageItem m:
         if (m.role != MessageRole.assistant &&
             m.content.any((e) => e is AssistantRefusalContent)) {
@@ -4782,7 +4782,23 @@ extension WritableResponseItem on Item {
       default:
         break;
     }
+    if (this
+        case ToolSearchCallItemParam(
+              execution: ToolSearchExecutionType.unknown,
+            ) ||
+            ToolSearchOutputItemParam(
+              execution: ToolSearchExecutionType.unknown,
+            )) {
+      throw const FormatException('Unknown tool search execution mode');
+    }
     final json = toJson();
+    if (this
+        case ToolSearchCallItemParam(status: ItemStatus.unknown) ||
+            ToolSearchOutputItemParam(status: ItemStatus.unknown) ||
+            ShellCallInputItem(status: ItemStatus.unknown) ||
+            ShellCallOutputInputItem(status: ItemStatus.unknown)) {
+      return {...json}..remove('status');
+    }
     if (this is CustomToolCallInputItem) {
       return {...json}
         ..remove('created_by')
