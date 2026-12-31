@@ -11,6 +11,10 @@ metadata:
 
 # Build a response with openai_dart
 
+For mixed Chat tools, check `call.custom` before using `call.function`.
+Treat custom input as untrusted text. For Responses tool search replay,
+use a known execution mode. See [Chat tools](references/chat-completions.md).
+
 Use `client.responses` for new work. Keep existing Chat Completions code
 unless asked to migrate. Use [Chat Completions](references/chat-completions.md)
 for providers that only support that API. Check the installed version and use

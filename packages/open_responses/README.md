@@ -180,6 +180,11 @@ Future<void> main() async {
 
 </details>
 
+For provider-specific status strings, read `response.statusValue`. Use
+`response.status` for known cases. Typed creation requires model and input
+and validates closed configuration choices and the 1–128 allowed-tool limit.
+See [request and status migration](MIGRATION.md#unreleased-request-and-status-changes).
+
 ### How do I stream events?
 
 <details>

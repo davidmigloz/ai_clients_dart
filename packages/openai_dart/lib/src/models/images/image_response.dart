@@ -401,8 +401,7 @@ class GeneratedImage {
   @override
   String toString() {
     if (hasUrl) {
-      final preview = url!.length > 50 ? '${url!.substring(0, 50)}...' : url!;
-      return 'GeneratedImage(url: $preview)';
+      return 'GeneratedImage(url: [${url!.length} chars])';
     }
     if (hasBase64) return 'GeneratedImage(b64_json: ${b64Json!.length} chars)';
     return 'GeneratedImage()';

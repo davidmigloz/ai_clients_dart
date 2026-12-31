@@ -1247,7 +1247,8 @@ def _check_field_methods(
         "copyWith": extract_method_body(class_block, r"\bcopyWith\s*\("),
         "operator ==": extract_method_body(class_block, r"operator\s*=="),
         "hashCode": extract_method_body(class_block, r"hashCode\s*=>"),
-        "toString": extract_method_body(class_block, r"toString\s*\(\)"),
+        # A conversion in a serializer can precede the actual declaration.
+        "toString": extract_method_body(class_block, r"\bString\s+toString\s*\(\s*\)\s*(?==>|{)"),
     }
     if initializers and not methods["fromJson"]:
         methods["fromJson"] = " ".join(initializers)
@@ -1485,6 +1486,17 @@ def _type_issues_for_field(
     return issues
 
 
+def _field_expectation(prop, actual, config, spec_name):
+    expected = _expected_dart_type(prop, config, spec_name)
+    # JSON Schema number admits both integers and fractional values. Only
+    # relax the double suggestion for a direct numeric schema, never an
+    # integer, a named component or an unrelated container.
+    if (config.manifest.surface == "openapi" and actual == "num" and expected == "double"
+            and not prop.get("ref") and _resolve_openapi31_type(prop.get("type")) == "number"):
+        return "num"
+    return expected
+
+
 def _verify_field_types(
     config: ToolkitConfig,
     spec_payload: dict[str, Any],
@@ -1513,7 +1525,7 @@ def _verify_field_types(
         dart_field = fields.get(field_name)
         if dart_field is None:
             continue
-        expected_type = _expected_dart_type(prop, config, entry.spec)
+        expected_type = _field_expectation(prop, dart_field.dart_type, config, entry.spec)
         if expected_type is None:
             continue
         issues.extend(_type_issues_for_field(
@@ -1586,7 +1598,7 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
                 issues.append(_type_issue("error", entry.key, f"Property '{name}' is required in spec but nullable in Dart", file=entry.file))
             if not required and not dart_field.is_nullable and config.manifest.surface == "openapi":
                 issues.append(_type_issue("info", entry.key, f"Property '{name}' is optional in spec but non-nullable in Dart", file=entry.file))
-            expected_type = _expected_dart_type(prop, config, entry.spec)
+            expected_type = _field_expectation(prop, dart_field.dart_type, config, entry.spec)
             if expected_type is not None:
                 issues.extend(_type_issues_for_field(
                     name, dart_field.dart_type, expected_type, entry.key, entry.file, known_concrete,
@@ -2163,13 +2175,17 @@ def _verify_implementation(
         endpoint_action_mismatches = _endpoint_action_issues(config, spec_payload, resource_filter=resource_filter)
         issues.extend(endpoint_action_mismatches)
 
-    exit_code = EXIT_SUCCESS
-    if any(issue["level"] == "error" for issue in issues):
-        exit_code = EXIT_FAILURE
+    active = {entry.key for entry in selected} | parent_keys
+    issues, advisories = reviews.advisories(
+        config, spec_name, spec_payload, "implementation", active, scope == "all", issues,
+        {key: [entry.key for entry in children] for key, children in by_parent.items()},
+    )
+    exit_code = EXIT_FAILURE if any(issue["level"] == "error" for issue in issues) else EXIT_SUCCESS
 
     payload = {
         "command": "verify",
         "check": "implementation",
+        **({"reviewed_advisories": advisories} if advisories else {}),
         "scope": scope,
         "selected_types": [entry.key for entry in selected],
         **({"reviewed_diagnostics": reviewed} if reviewed else {}),
@@ -2183,6 +2199,7 @@ def _verify_implementation(
         "issues": issues,
         "summary": {
             **({"reviewed": len(reviewed)} if reviewed else {}),
+            **({"reviewed_advisories": len(advisories)} if advisories else {}),
             "errors": sum(1 for issue in issues if issue["level"] == "error"),
             "warnings": sum(1 for issue in issues if issue["level"] == "warning"),
             "infos": sum(1 for issue in issues if issue["level"] == "info"),
@@ -2195,6 +2212,7 @@ def _verify_sibling_consistency(
     config: ToolkitConfig,
     selected: list[ManifestEntry],
     entries_for_spec: list[ManifestEntry],
+    participants: dict[str, list[str]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     issues: list[dict[str, Any]] = []
 
@@ -2205,7 +2223,7 @@ def _verify_sibling_consistency(
             relevant_parent_names.update(
                 _parent_reference_names(entries_for_spec, entry.parent)
             )
-        elif entry.kind in ("sealed_parent", "skip"):
+        elif entry.kind in ("sealed_parent", "skip", "extension"):
             relevant_parent_names.update(
                 _parent_reference_names(entries_for_spec, entry.key)
             )
@@ -2227,6 +2245,8 @@ def _verify_sibling_consistency(
 
     compared_parents: list[str] = []
     for parent_key, siblings in by_parent.items():
+        if participants is not None:
+            participants[parent_key] = [entry.key for entry in siblings]
         if len(siblings) < 2:
             continue
 
@@ -2311,9 +2331,17 @@ def _verify_consistency(
     entries_for_spec = _entries_for_spec(config, spec_name)
     issues = list(selection_issues)
 
+    participants: dict[str, list[str]] = {}
     sibling_issues, checked_parents = _verify_sibling_consistency(
-        config, selected, entries_for_spec,
+        config, selected, entries_for_spec, participants,
     )
+    advisories = []
+    if evidence.settings(config, spec_name).get("reviewed_advisories"):
+        spec = new_spec if scope == "changed" else _load_spec_payload(config.canonical_spec_path(spec_name))
+        sibling_issues, advisories = reviews.advisories(
+            config, spec_name, spec, "consistency", set(participants) | {e.key for e in selected},
+            scope == "all", sibling_issues, participants,
+        )
     issues.extend(sibling_issues)
 
     error_count = sum(1 for i in issues if i["level"] == "error")
@@ -2326,8 +2354,10 @@ def _verify_consistency(
         "selected_types": sorted(entry.key for entry in selected),
         "checked_parent_groups": checked_parents,
         "sibling_group_count": len(checked_parents),
+        **({"reviewed_advisories": advisories} if advisories else {}),
         "issues": issues,
         "summary": {
+            **({"reviewed_advisories": len(advisories)} if advisories else {}),
             "errors": error_count,
             "warnings": sum(1 for i in issues if i["level"] == "warning"),
             "infos": sum(1 for i in issues if i["level"] == "info"),

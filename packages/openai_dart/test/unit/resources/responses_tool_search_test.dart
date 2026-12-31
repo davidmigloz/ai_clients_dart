@@ -545,22 +545,26 @@ void main() {
       }
       expect(_parseWritable(factory, input), input);
     });
-    test('$factory retains existing unknown enum normalization', () {
+    test('$factory omits unknown statuses and rejects unknown execution', () {
       final input = _writableItems();
+      final expected = [
+        for (final item in input) _clone(item)..remove('status'),
+      ];
       for (final item in input) {
-        item['execution'] = 'future_execution';
         item['status'] = 'future_status';
+      }
+      expect(_parseWritable(factory, input), expected);
+      for (final item in input) {
+        expect(
+          () => _parseWritable(factory, [
+            {...item, 'execution': 'future_execution'},
+          ]),
+          throwsFormatException,
+        );
       }
       final tools = input[1]['tools'] as List<Map<String, dynamic>>;
       tools[3]['execution'] = 'future_execution';
-      final expected = [for (final item in input) _clone(item)];
-      for (final item in expected) {
-        item['execution'] = 'unknown';
-        item['status'] = 'unknown';
-      }
-      ((expected[1]['tools'] as List)[3] as Map<String, dynamic>)['execution'] =
-          'unknown';
-      expect(_parseWritable(factory, input), expected);
+      expect(() => _parseWritable(factory, input), throwsFormatException);
     });
     test('$factory preserves future discovered namespace definitions', () {
       final input = _writableItems();

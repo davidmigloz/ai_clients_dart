@@ -712,7 +712,13 @@ String _listSummary(List<dynamic>? value) =>
 @immutable
 class ToolCallDelta {
   /// Creates a [ToolCallDelta].
-  const ToolCallDelta({required this.index, this.id, this.type, this.function});
+  const ToolCallDelta({
+    required this.index,
+    this.id,
+    this.type,
+    this.function,
+    this.custom,
+  });
 
   /// Creates a [ToolCallDelta] from JSON.
   ///
@@ -723,10 +729,19 @@ class ToolCallDelta {
     Map<String, dynamic> json, {
     int fallbackIndex = 0,
   }) {
+    final custom = json['custom'];
     return ToolCallDelta(
       index: json['index'] as int? ?? fallbackIndex,
       id: json['id'] as String?,
       type: json['type'] as String?,
+      custom: switch (custom) {
+        null => null,
+        final Map<String, dynamic> c
+            when (c['input'] == null || c['input'] is String) &&
+                (c['name'] == null || c['name'] is String) =>
+          (name: c['name'] as String?, input: c['input'] as String?),
+        _ => throw const FormatException('Invalid custom tool delta'),
+      },
       function: json['function'] != null
           ? FunctionCallDelta.fromJson(json['function'] as Map<String, dynamic>)
           : null,
@@ -742,6 +757,9 @@ class ToolCallDelta {
   /// The type of the tool call (only in the first chunk).
   final String? type;
 
+  /// Partial Chat custom call as supported by the Node SDK.
+  final ({String? name, String? input})? custom;
+
   /// The function call delta.
   final FunctionCallDelta? function;
 
@@ -750,6 +768,7 @@ class ToolCallDelta {
     'index': index,
     if (id != null) 'id': id,
     if (type != null) 'type': type,
+    if (custom case final c?) 'custom': {'name': ?c.name, 'input': ?c.input},
     if (function != null) 'function': function!.toJson(),
   };
 
@@ -758,11 +777,15 @@ class ToolCallDelta {
     int? index,
     Object? id = unsetCopyWithValue,
     Object? type = unsetCopyWithValue,
+    Object? custom = unsetCopyWithValue,
     Object? function = unsetCopyWithValue,
   }) => ToolCallDelta(
     index: index ?? this.index,
     id: id == unsetCopyWithValue ? this.id : id as String?,
     type: type == unsetCopyWithValue ? this.type : type as String?,
+    custom: custom == unsetCopyWithValue
+        ? this.custom
+        : custom as ({String? name, String? input})?,
     function: function == unsetCopyWithValue
         ? this.function
         : function as FunctionCallDelta?,
@@ -776,10 +799,11 @@ class ToolCallDelta {
           index == other.index &&
           id == other.id &&
           type == other.type &&
-          function == other.function;
+          function == other.function &&
+          custom == other.custom;
 
   @override
-  int get hashCode => Object.hash(index, id, type, function);
+  int get hashCode => Object.hash(index, id, type, function, custom);
 
   @override
   String toString() =>
@@ -1176,12 +1200,50 @@ class ChatStreamAccumulator {
       choice.toolCalls.add(_AccumulatedToolCall());
     }
 
-    final accumulated = choice.toolCalls[delta.index]
-      ..id ??= delta.id
-      ..type ??= delta.type;
+    final previous = choice.toolCalls[delta.index];
+    if (previous.type != null &&
+            delta.type != null &&
+            delta.type != previous.type ||
+        previous.sawFunction &&
+            (delta.type == 'custom' || delta.custom != null)) {
+      throw const FormatException('Conflicting Chat tool types at one index');
+    }
+    String? mergeIdentity(String? current, String? incoming) {
+      if (incoming == null || incoming.isEmpty) return current;
+      if (current != null && current != incoming) {
+        throw const FormatException(
+          'Conflicting Chat tool identity at one index',
+        );
+      }
+      return incoming;
+    }
 
+    final id = mergeIdentity(previous.id, delta.id);
+    final name = mergeIdentity(previous.customName, delta.custom?.name);
+    final functionName = mergeIdentity(
+      previous.functionName,
+      delta.function?.name,
+    );
+    final type = previous.type ?? delta.type;
+    if (delta.custom != null &&
+            (type != null && type != 'custom' || delta.function != null) ||
+        delta.function != null && type == 'custom') {
+      throw const FormatException('Mixed Chat tool deltas');
+    }
+    final accumulated = previous
+      ..id = id
+      ..type = type;
+
+    if (delta.custom case final c?) {
+      accumulated
+        ..type = 'custom'
+        ..customName = name;
+      if (c.input case final input?) accumulated.customInput.write(input);
+    }
     if (delta.function case final fn?) {
-      accumulated.functionName ??= fn.name;
+      accumulated
+        ..sawFunction = true
+        ..functionName = functionName;
       if (fn.arguments case final args?) {
         accumulated.arguments.write(args);
       }
@@ -1189,19 +1251,25 @@ class ChatStreamAccumulator {
   }
 
   List<ToolCall> _buildToolCalls(_AccumulatedChoice choice) {
-    return choice.toolCalls
-        .where((tc) => tc.id != null && tc.functionName != null)
-        .map(
-          (tc) => ToolCall(
-            id: tc.id!,
-            type: tc.type ?? 'function',
-            function: FunctionCall(
-              name: tc.functionName!,
-              arguments: tc.arguments.toString(),
+    return [
+      for (final tc in choice.toolCalls)
+        if (tc.id != null)
+          if (tc.type == 'custom' && tc.customName != null)
+            ToolCall.customCall(
+              id: tc.id!,
+              name: tc.customName!,
+              input: tc.customInput.toString(),
+            )
+          else if (tc.functionName != null)
+            ToolCall(
+              id: tc.id!,
+              type: tc.type ?? 'function',
+              function: FunctionCall(
+                name: tc.functionName!,
+                arguments: tc.arguments.toString(),
+              ),
             ),
-          ),
-        )
-        .toList();
+    ];
   }
 
   Logprobs? _buildLogprobs(_AccumulatedChoice choice) {
@@ -1498,8 +1566,11 @@ class _AccumulatedChoice {
 
 /// Internal helper for accumulating tool call data.
 class _AccumulatedToolCall {
+  String? customName;
+  final customInput = StringBuffer();
   String? id;
   String? type;
+  bool sawFunction = false;
   String? functionName;
   final StringBuffer arguments = StringBuffer();
 }

@@ -902,6 +902,12 @@ for (final completion in page.data) {
 }
 ```
 
+For free-form Chat tools, use `Tool.custom` with a
+`ChatCustomToolDefinition`. Check `call.custom` before using `call.function`.
+A custom call carries raw text. Validate the name and input before dispatch.
+The accumulator supports indexed custom fragments on providers that emit
+them. See the [offline Chat custom tool example](example/chat_custom_tool_example.dart).
+
 → [Full example](example/chat_example.dart)
 
 For an OpenAI-compatible provider, pass provider-specific fields using the per-call `extraBody` argument on `create`, `createStream`, or `createStreamWithAccumulator`.
@@ -2557,6 +2563,7 @@ Complete runnable workflows are in [example/](example/). Examples marked **offli
 | [conversations_example.dart](example/conversations_example.dart) | Conversations API for state management |
 | [chat_example.dart](example/chat_example.dart) | Chat completions, multi-turn conversations, and legacy cache retention |
 | [streaming_example.dart](example/streaming_example.dart) | Content streaming, detailed final usage, and obfuscation controls |
+| [chat_custom_tool_example.dart](example/chat_custom_tool_example.dart) | Offline Chat custom grammar, streamed raw input and validated lookup |
 | [tool_calling_example.dart](example/tool_calling_example.dart) | Function calling with tool definitions |
 | [vision_example.dart](example/vision_example.dart) | Image analysis with vision models |
 | [decisions_example.dart](example/decisions_example.dart) | Typed Decisions questions, refusals, usage, and inline images |

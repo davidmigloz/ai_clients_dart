@@ -35,6 +35,13 @@ class ResponseResource {
   /// The response status.
   final ResponseStatus status;
 
+  final String? _providerStatus;
+
+  /// The original status string when the provider uses an unfamiliar value.
+  String get statusValue => status == ResponseStatus.unknown
+      ? _providerStatus ?? status.toJson()
+      : status.toJson();
+
   /// ID of the previous response in the chain (if any).
   final String? previousResponseId;
 
@@ -143,16 +150,52 @@ class ResponseResource {
     this.metadata,
     this.safetyIdentifier,
     this.promptCacheKey,
+  }) : _providerStatus = null;
+
+  const ResponseResource._({
+    required this.id,
+    this.object = 'response',
+    this.createdAt,
+    this.completedAt,
+    this.model,
+    required this.status,
+    this._providerStatus,
+    this.previousResponseId,
+    this.instructions,
+    this.output,
+    this.usage,
+    this.error,
+    this.incompleteDetails,
+    this.tools,
+    this.toolChoice,
+    this.truncation,
+    this.parallelToolCalls,
+    this.text,
+    this.temperature,
+    this.topP,
+    this.presencePenalty,
+    this.frequencyPenalty,
+    this.topLogprobs,
+    this.reasoning,
+    this.maxOutputTokens,
+    this.maxToolCalls,
+    this.store,
+    this.background,
+    this.serviceTier,
+    this.metadata,
+    this.safetyIdentifier,
+    this.promptCacheKey,
   });
 
   /// Creates a [ResponseResource] from JSON.
   factory ResponseResource.fromJson(Map<String, dynamic> json) {
-    return ResponseResource(
+    return ResponseResource._(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'response',
       createdAt: json['created_at'] as int?,
       completedAt: json['completed_at'] as int?,
       model: json['model'] as String?,
+      providerStatus: json['status'] as String,
       status: ResponseStatus.fromJson(json['status'] as String),
       previousResponseId: json['previous_response_id'] as String?,
       instructions: json['instructions'] as String?,
@@ -211,7 +254,7 @@ class ResponseResource {
     if (createdAt != null) 'created_at': createdAt,
     if (completedAt != null) 'completed_at': completedAt,
     if (model != null) 'model': model,
-    'status': status.toJson(),
+    'status': statusValue,
     if (previousResponseId != null) 'previous_response_id': previousResponseId,
     if (instructions != null) 'instructions': instructions,
     if (output != null) 'output': output!.map((e) => e.toJson()).toList(),
@@ -274,7 +317,7 @@ class ResponseResource {
     Object? safetyIdentifier = unsetCopyWithValue,
     Object? promptCacheKey = unsetCopyWithValue,
   }) {
-    return ResponseResource(
+    return ResponseResource._(
       id: id ?? this.id,
       object: object ?? this.object,
       createdAt: createdAt == unsetCopyWithValue
@@ -285,6 +328,7 @@ class ResponseResource {
           : completedAt as int?,
       model: model == unsetCopyWithValue ? this.model : model as String?,
       status: status ?? this.status,
+      providerStatus: status == null ? statusValue : null,
       previousResponseId: previousResponseId == unsetCopyWithValue
           ? this.previousResponseId
           : previousResponseId as String?,
@@ -362,6 +406,7 @@ class ResponseResource {
           completedAt == other.completedAt &&
           model == other.model &&
           status == other.status &&
+          statusValue == other.statusValue &&
           previousResponseId == other.previousResponseId &&
           instructions == other.instructions &&
           listsEqual(output, other.output) &&
@@ -396,6 +441,7 @@ class ResponseResource {
     completedAt,
     model,
     status,
+    statusValue,
     previousResponseId,
     instructions,
     listHash(output),

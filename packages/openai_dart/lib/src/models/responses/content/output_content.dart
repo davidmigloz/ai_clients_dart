@@ -166,8 +166,7 @@ class OutputTextContent extends OutputContent {
   }
 
   @override
-  String toString() =>
-      'OutputTextContent(text: $text, annotations: $annotations, logprobs: $logprobs)';
+  String toString() => 'OutputTextContent(text: [${text.length} chars])';
 }
 
 /// Reasoning text content from reasoning models.
@@ -195,7 +194,7 @@ class ReasoningTextContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
-  String toString() => 'ReasoningTextContent(text: $text)';
+  String toString() => 'ReasoningTextContent(text: [${text.length} chars])';
 
   /// Replaces the text while retaining provider fields.
   ReasoningTextContent copyWith({String? text}) => ReasoningTextContent(
@@ -229,7 +228,7 @@ class SummaryTextContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
-  String toString() => 'SummaryTextContent(text: $text)';
+  String toString() => 'SummaryTextContent(text: [${text.length} chars])';
 }
 
 /// Refusal content when model declines to respond.
@@ -257,7 +256,7 @@ class RefusalContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'refusal': refusal};
 
   @override
-  String toString() => 'RefusalContent(refusal: $refusal)';
+  String toString() => 'RefusalContent(refusal: [${refusal.length} chars])';
 }
 
 /// Input text content preserved in compact output.
@@ -353,7 +352,7 @@ class TextOutputContent extends OutputContent {
   Map<String, dynamic> _typedJson() => {'text': text};
 
   @override
-  String toString() => 'TextOutputContent(text: $text)';
+  String toString() => 'TextOutputContent(text: [${text.length} chars])';
 }
 
 /// Image content echoed as output.
@@ -415,8 +414,7 @@ class InputImageOutputContent extends OutputContent {
   };
 
   @override
-  String toString() =>
-      'InputImageOutputContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputImageOutputContent([redacted])';
 }
 
 /// A screenshot of a computer, echoed as output.
@@ -483,8 +481,7 @@ class ComputerScreenshotOutputContent extends OutputContent {
   };
 
   @override
-  String toString() =>
-      'ComputerScreenshotOutputContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'ComputerScreenshotOutputContent([redacted])';
 }
 
 /// File content echoed as output.
@@ -561,8 +558,7 @@ class InputFileOutputContent extends OutputContent {
   };
 
   @override
-  String toString() =>
-      'InputFileOutputContent(fileUrl: $fileUrl, fileId: $fileId, fileData: $fileData, filename: $filename, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputFileOutputContent([redacted])';
 
   /// Replaces selected fields and preserves unedited response metadata.
   InputFileOutputContent copyWith({
@@ -633,7 +629,7 @@ class EncryptedOutputContent extends OutputContent {
 
   @override
   String toString() =>
-      'EncryptedOutputContent(encryptedContent: $encryptedContent)';
+      'EncryptedOutputContent(encryptedContent: [${encryptedContent.length} chars])';
 }
 
 /// An opaque output content with a discriminator the SDK cannot interpret.

@@ -92,7 +92,7 @@ class UrlCitation extends Annotation {
 
   @override
   String toString() =>
-      'UrlCitation(startIndex: $startIndex, endIndex: $endIndex, url: $url, title: $title)';
+      'UrlCitation(startIndex: $startIndex, endIndex: $endIndex, url: [${url.length} chars], title: [${title.length} chars])';
 }
 
 /// File citation annotation.

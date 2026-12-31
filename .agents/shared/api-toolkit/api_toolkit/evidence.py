@@ -23,7 +23,7 @@ def settings(config, spec):
         raise ToolkitError("coverage.evidence must be keyed by configured spec")
     result = scopes.get(spec, {})
     if not isinstance(result, dict) or set(result) - {
-        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums", "contract_suites", "reviewed_models",
+        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums", "contract_suites", "reviewed_models", "reviewed_advisories",
     }:
         raise ToolkitError("Unknown coverage.evidence section")
     return result

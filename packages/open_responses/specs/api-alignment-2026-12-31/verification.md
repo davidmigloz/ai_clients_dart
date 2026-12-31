@@ -57,3 +57,26 @@ schema, source, test evidence or diagnostic invalidate the review.
 Full verification has zero blocking errors, 20 hints and three sibling
 warnings. Use the [shared commands](../../../openai_dart/specs/api-alignment-2026-12-31/strict.md#reproduction)
 with open_responses and its openapi-open-responses config.
+
+## Warning and hint follow-up
+
+[Issue #922](https://github.com/davidmigloz/ai_clients_dart/issues/922)
+continues from 82098231d4859737592f87bd994c01026d896851. The
+[December 30 dispositions](../api-alignment-2026-12-30/verification.md#full-verifier-disposition)
+still describe the 20 hints and three sibling warnings. Two more summary
+warnings reflect intentionally redacted file and video fields. All 25
+are reviewed in the [manifest](../../.agents/skills/openapi-open-responses/config/manifest.json).
+The nullable provider error field remains separately reviewed. The
+reference and schema audits retain four and 51 warnings. The compliance
+template blob at upstream file revision fa436fe4073e4a2385534bda975d87b7a5e2b711
+matches the earlier comparison (117080c7ff67a2d6453dee3c01d5feadee3b2600).
+
+The [provider fixtures](../../test/unit/models/provider_fields_test.dart)
+distinguish open status strings from closed optional function statuses
+and assistant phases. Compare raw provider values, including through
+streamed responses, and preserve them when copying other fields. Accept
+ID-only item references. Check allowed tools at request submission because
+the response shape has different constraints. Compare nested tool schemas
+by JSON value. Keep the existing stronger required model and input
+parameters and the default empty log probabilities. See the [migration guide](../../MIGRATION.md)
+and [combined verification notes](../../../openai_dart/specs/api-alignment-2026-12-31/advisories.md).

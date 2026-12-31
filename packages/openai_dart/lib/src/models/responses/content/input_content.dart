@@ -194,8 +194,7 @@ class InputTextContent extends InputContent {
   int get hashCode => Object.hash(text, promptCacheBreakpoint);
 
   @override
-  String toString() =>
-      'InputTextContent(text: $text, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputTextContent(text: [${text.length} chars])';
 }
 
 /// Text content for assistant messages.
@@ -264,7 +263,7 @@ class AssistantTextContent extends InputContent {
   int get hashCode => mapDeepHashCode(toJson());
 
   @override
-  String toString() => 'AssistantTextContent(text: $text)';
+  String toString() => 'AssistantTextContent(text: [${text.length} chars])';
 }
 
 /// Image content via URL or file ID.
@@ -383,8 +382,7 @@ class InputImageContent extends InputContent {
       Object.hash(imageUrl, fileId, detail, promptCacheBreakpoint);
 
   @override
-  String toString() =>
-      'InputImageContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputImageContent([redacted])';
 }
 
 /// File content via URL, file ID, or base64-encoded data.
@@ -536,8 +534,7 @@ class InputFileContent extends InputContent {
   );
 
   @override
-  String toString() =>
-      'InputFileContent(fileUrl: $fileUrl, fileId: $fileId, fileData: $fileData, filename: $filename, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'InputFileContent([redacted])';
 
   /// Replaces selected fields. Null removes an optional value from the copy.
   InputFileContent copyWith({
@@ -616,7 +613,7 @@ class InputVideoContent extends InputContent {
   int get hashCode => videoUrl.hashCode;
 
   @override
-  String toString() => 'InputVideoContent(videoUrl: $videoUrl)';
+  String toString() => 'InputVideoContent([redacted])';
 }
 
 /// A screenshot of a computer, used as input for the computer use tool.
@@ -702,8 +699,7 @@ class ComputerScreenshotContent extends InputContent {
       Object.hash(imageUrl, fileId, detail, promptCacheBreakpoint);
 
   @override
-  String toString() =>
-      'ComputerScreenshotContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail, promptCacheBreakpoint: $promptCacheBreakpoint)';
+  String toString() => 'ComputerScreenshotContent([redacted])';
 }
 
 /// Opaque encrypted content that the Responses API decrypts inside trusted
@@ -741,7 +737,8 @@ class EncryptedContent extends InputContent {
   int get hashCode => encryptedContent.hashCode;
 
   @override
-  String toString() => 'EncryptedContent(encryptedContent: $encryptedContent)';
+  String toString() =>
+      'EncryptedContent(encryptedContent: [${encryptedContent.length} chars])';
 }
 
 /// Detail level for file inputs.

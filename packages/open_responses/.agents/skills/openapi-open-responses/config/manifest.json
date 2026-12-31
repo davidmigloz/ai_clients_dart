@@ -123,6 +123,55 @@
             }
           }
         },
+        "reviewed_advisories": {
+          "reasons": {
+            "call-status": "Calls use ItemStatus and results use FunctionCallStatus. Both support in_progress, completed and incomplete.",
+            "encrypted": "Compaction requires encrypted content. Reasoning can omit it.",
+            "item-reference": "Only an item reference in this comparison requires an ID. The other item types permit omission.",
+            "json-map": "The value is represented by a JSON map. The schema name need not be a Dart class.",
+            "logprobs": "Omitted log probabilities default to an empty list. Empty lists serialize as omission.",
+            "open-status": "Unfamiliar provider statuses survive editing and replay through statusValue.",
+            "provider-tier": "ServiceTier retains open provider tier strings.",
+            "representation": "The binding uses a shared or domain-specific Dart type. The component name alone cannot determine a field type.",
+            "request-required": "Typed creation intentionally requires model and input even where the schema permits sparse provider requests.",
+            "sequence": "The collection uses the public Dart element type for this context. Check the item codec and the enclosing list.",
+            "string-choice": "The Dart choice or value object encodes its wire spelling as a string.",
+            "summary": "Diagnostic summaries may omit wire fields. Keep the payload in the codec and avoid logging its contents."
+          },
+          "fixtures": {
+            "lib/src/models/content/input_content.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/items/item.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/items/output_item.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/request/create_response_request.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/request_compatibility_test.dart"],
+            "lib/src/models/request/reasoning_config.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/request/text_config.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/request_compatibility_test.dart"],
+            "lib/src/models/response/response_resource.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"],
+            "lib/src/models/streaming/streaming_event.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/responses_resource_test.dart"],
+            "lib/src/models/tools/tool.dart": ["test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart", "test/unit/resources/request_compatibility_test.dart"],
+            "lib/src/models/tools/tool_choice.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"]
+          },
+          "implementation": {
+            "AllowedToolsParam": {"sha256": "679ea5b50f4dd9cdee72a42c0388edf4f779879f5d86be8c5ae61331b263e00e", "rules": {"type:tools": "sequence"}},
+            "AssistantMessageItemParam": {"sha256": "2812dae5eb1441ebbcb74ac3d69010aec66b82be80a6e92006e0f59ecfdaa8ee", "rules": {"type:phase": "string-choice", "type:role": "string-choice", "type:status": "open-status"}},
+            "CreateResponseBody": {"sha256": "2f08e93e46a9a2b9476397edc574468d8cf46eb0ddb3f4ea07956311f5c0dbc8", "rules": {"optional:input": "request-required", "optional:model": "request-required", "type:include": "sequence", "type:tools": "sequence"}},
+            "DeveloperMessageItemParam": {"sha256": "2de02dc1cd62884e3cdcaf82e32f1bce8af332aef8c47d7517f3a702948b1e42", "rules": {"type:status": "open-status"}},
+            "FunctionToolParam": {"sha256": "55b5132a2f2af022b2132142033884e12ae495391d3efa33afe2816765ef1ba0", "rules": {"type:parameters": "json-map"}},
+            "InputFileContentParam": {"sha256": "15a324c70728c1f87afe2234d47d84eb886b7ac1895c7daffbff402df70448ed", "rules": {"toString": "summary"}},
+            "InputVideoContent": {"sha256": "1c7fe4ec2cd767e0fe60cae2a063da1213cf7dbd70061c1280d611173c790ca1", "rules": {"toString": "summary"}},
+            "Message": {"sha256": "27c6b06f0b394a4ba1464a5f6698f9be0092409aa721000642edc4927a568c0f", "rules": {"type:phase": "string-choice"}},
+            "ReasoningItemParam": {"sha256": "84b9c7e11dd5dd0c829e8beacd4bf8ff59a695b671033f7b56929c5909a88cbf", "rules": {"type:summary": "sequence"}},
+            "ReasoningParam": {"sha256": "f0a63c1be25a2a78a82f5aea0e361cc99feaf388b24fc785805db4d0e557d17f", "rules": {"type:effort": "representation"}},
+            "ResponseOutputTextDeltaStreamingEvent": {"sha256": "192e821dca9e0f4ffee0fcd6bcc48460cd74b0f2fdefcee876ac8b6018eefe55", "rules": {"optional:logprobs": "logprobs"}},
+            "ResponseOutputTextDoneStreamingEvent": {"sha256": "5eb1302ce8ce6150bc8d257a8a44c902aae17a32709962c7c0b9e72ba038fd8a", "rules": {"optional:logprobs": "logprobs"}},
+            "ResponseResource": {"sha256": "3061086a95af8dbe1b15624021c845d68b1807d4b59235ce3150530ccad3a3fb", "rules": {"type:service_tier": "provider-tier", "type:status": "open-status"}},
+            "SystemMessageItemParam": {"sha256": "1cbcc8fe5754782c12e1af6411dbbb846a74f144ce265116f9504e7b484bfd7b", "rules": {"type:status": "open-status"}},
+            "TextParam": {"sha256": "d5ea7b382ab69d800546efc709fa3f92da0cf365ea51fe9a65e725371c1a9ac2", "rules": {"type:format": "representation"}},
+            "UserMessageItemParam": {"sha256": "8f12714f5f6ce58fa83af2de832957dfd589b7526172f18e3396e2411b4749e8", "rules": {"type:status": "open-status"}}
+          },
+          "consistency": {
+            "ItemParam": {"sha256": "65966be10548855ac2ab35562ce0b025d0cb4c05def620df9bb6e9146362acf8", "rules": {"nullability:encryptedContent": "encrypted", "nullability:id": "item-reference", "types:status": "call-status"}}
+          }
+        },
         "alternatives": {
           "ResponseResource": {
             "category": "provider-compatible codec",

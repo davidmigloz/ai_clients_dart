@@ -6,6 +6,28 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased request and status changes
+
+Use `statusValue` for the original open status string on a response or input
+message. A future status still maps to the typed unknown fallback. Values
+with different raw statuses now compare unequal. Nested function and
+structured output schemas compare by JSON content. Regenerate mocks for
+the affected models.
+
+Creation rejects empty allowed-tool lists, lists longer than 128, and
+fallback values for include, truncation, verbosity and reasoning settings.
+Choose a supported value or omit the option. Optional unknown assistant
+phases, image detail and function statuses are omitted from input.
+Item references with an ID alone now serialize with an explicit type.
+
+```dart
+// Before
+final String status = response.status.toJson();
+
+// After
+final String status = response.statusValue;
+```
+
 ## Unreleased content part changes
 
 ContentPartAddedEvent and ContentPartDoneEvent can carry plain text and

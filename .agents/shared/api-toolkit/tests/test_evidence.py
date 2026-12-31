@@ -224,7 +224,12 @@ class EvidenceTests(unittest.TestCase):
         spec = json.loads(config.canonical_spec_path("main").read_text())
         inventory = operations._schema_inventory(spec, config.manifest.types.values())
         self.assertEqual(len(inventory["unmapped"]), 369)
-        self.assertEqual(len(inventory["nested_only"]), 653)
+        self.assertEqual(len(inventory["nested_only"]), 649)
+        self.assertEqual(inventory["bound_count"], 1664)
+        for key in ("CustomToolChatCompletions", "ChatCompletionMessageToolCall",
+                    "ChatCompletionMessageCustomToolCall", "ChatCompletionMessageToolCallChunk"):
+            self.assertIn(key, config.manifest.types)
+            self.assertNotIn(key, inventory["nested_only"])
         self.assertNotIn("BetaHybridSearchOptions", inventory["nested_only"])
         self.assertNotIn("BetaMessageStatus", inventory["nested_only"])
         self.assertIn("Tool", inventory["nested_only"])

@@ -172,3 +172,79 @@ class Other { Map<String, Object?> _wire() => {'id': id}; }"""
                 self.assertEqual(operations._changed_type_names(self.config, diff), ["Value"])
         empty = operations._compare_openapi(spec({}), spec({"description": "help"}))
         self.assertFalse(operations._changed_type_names(self.config, empty))
+
+    def test_advisory_identity_and_severity_drift(self):
+        c = self.config
+        kind = "implementation"
+        key = "CreateResponseBody"
+        entry = c.manifest.types[key]
+        issues = operations._verify_object_entry(c, self.payload, entry)
+        items = [i for i in issues if reviews.advisory_rule(kind, i)]
+        self.assertEqual(len(items), 4)
+
+        def classify(rows, active=True):
+            return reviews.advisories(c, "main", self.payload, kind, {key} if active else set(), False, rows, {})
+
+        extra = dict(items[0], message="Unrelated coverage warning")
+        error = dict(items[0], level="error")
+        remaining, reviewed = classify(items + [extra, error])
+        self.assertEqual(remaining, [extra, error])
+        self.assertEqual(len(reviewed), 4)
+        self.assertEqual(classify([], False), ([], []))
+        for changed in [
+            items[:-1], items + items[:1],
+            [dict(items[0], message=items[0]["message"].replace("List<Include>", "List<Other>")), *items[1:]],
+            [dict(items[0], file="lib/other.dart"), *items[1:]],
+            [error, *items[1:]],
+        ]:
+            with self.subTest(changed=changed):
+                remaining, reviewed = classify(changed)
+                self.assertFalse(reviewed)
+                self.assertEqual(remaining[:-1], changed)
+                self.assertEqual(remaining[-1]["level"], "error")
+
+    def test_scoped_extension_parent_checks_its_reviewed_siblings(self):
+        path = TOOLKIT.parents[2] / "packages/openai_dart/.agents/skills/openapi-openai/config"
+        config = load_toolkit_config(path)
+        for key in ["ResponsesSteerContentPart", "ShellToolEnvironment", "WebhookEvent"]:
+            with self.subTest(key=key):
+                code, result = operations._verify_consistency(config, "main", "type", key, None, None)
+                self.assertEqual(code, 0, result["issues"])
+                self.assertIn(key, result["checked_parent_groups"])
+                self.assertTrue(result["reviewed_advisories"])
+
+    def test_sibling_binding_and_scoped_coverage_drift(self):
+        c = self.config
+        selected = [c.manifest.types["FunctionCallItemParam"]]
+        peers = {}
+        issues, _ = operations._verify_sibling_consistency(
+            c, selected, operations._entries_for_spec(c, "main"), peers,
+        )
+        self.assertEqual(len(issues), 3)
+
+        def classify():
+            return reviews.advisories(c, "main", self.payload, "consistency", set(peers), False, issues, peers)
+
+        self.assertEqual(len(classify()[1]), 3)
+        # A renamed member or a change to an apparently unrelated peer
+        # invalidates the entire comparison even when the message is identical.
+        sibling = c.manifest.types["ItemReferenceParam"]
+        sibling.note = "binding changed"
+        self.assertFalse(classify()[1])
+        self.assertEqual(classify()[0][-1]["level"], "error")
+
+    def test_number_representation_and_record_field(self):
+        for kind, expected in [("number", "num"), (["number", "null"], "num"), ("integer", "int")]:
+            self.assertEqual(operations._field_expectation({"type": kind}, "num", self.config, "main"), expected)
+        self.assertEqual(operations._field_expectation({"type": "number"}, "String", self.config, "main"), "double")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, "call.dart")
+            path.write_text("""class Call {
+  final ({String name, String input})? custom;
+  String encode() => custom.toString();
+  String toString() => 'Call';
+}""")
+            self.assertTrue(operations.extract_fields(path, "Call")["custom"].is_nullable)
+            entry = ManifestEntry("Call", "main", "object", "Call", path.name)
+            issues = operations._check_field_methods(entry, path, {"custom"}, set())
+            self.assertTrue(any(i["message"].startswith("toString does not reference") for i in issues))

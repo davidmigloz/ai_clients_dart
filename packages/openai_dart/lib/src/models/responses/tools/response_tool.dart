@@ -2418,6 +2418,14 @@ class ToolSearchTool extends ResponseTool {
   }
 
   @override
+  Map<String, dynamic> toRequestJson() {
+    if (execution == ToolSearchExecutionType.unknown) {
+      throw const FormatException('Unknown tool search execution mode');
+    }
+    return toJson();
+  }
+
+  @override
   Map<String, dynamic> toJson() => {
     'type': type,
     if (execution != null) 'execution': execution!.toJson(),

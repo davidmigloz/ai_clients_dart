@@ -94,7 +94,7 @@ class InputTextContent extends InputContent {
   int get hashCode => text.hashCode;
 
   @override
-  String toString() => 'InputTextContent(text: $text)';
+  String toString() => 'InputTextContent(text: [${text.length} chars])';
 }
 
 /// Image content via URL.
@@ -160,7 +160,8 @@ class InputImageContent extends InputContent {
     'type': 'input_image',
     if (imageUrl != null || _nullUrl) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
-    if (detail != null) 'detail': detail!.toJson(),
+    if (detail != null && detail != ImageDetail.unknown)
+      'detail': detail!.toJson(),
   };
 
   /// Creates a copy with replaced values.
@@ -196,8 +197,7 @@ class InputImageContent extends InputContent {
   int get hashCode => Object.hash(imageUrl, fileId, detail, _nullUrl);
 
   @override
-  String toString() =>
-      'InputImageContent(imageUrl: $imageUrl, fileId: $fileId, detail: $detail)';
+  String toString() => 'InputImageContent([redacted])';
 }
 
 /// File content via URL, file ID, or base64-encoded data.
@@ -310,8 +310,7 @@ class InputFileContent extends InputContent {
   int get hashCode => Object.hash(fileUrl, fileId, fileData, filename);
 
   @override
-  String toString() =>
-      'InputFileContent(fileUrl: $fileUrl, fileId: $fileId, fileData: $fileData, filename: $filename)';
+  String toString() => 'InputFileContent([redacted])';
 }
 
 /// Video content via URL.
@@ -350,5 +349,5 @@ class InputVideoContent extends InputContent {
   int get hashCode => videoUrl.hashCode;
 
   @override
-  String toString() => 'InputVideoContent(videoUrl: $videoUrl)';
+  String toString() => 'InputVideoContent([redacted])';
 }

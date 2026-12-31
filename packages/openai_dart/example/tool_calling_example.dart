@@ -50,6 +50,7 @@ Future<void> main() async {
     if (response.hasToolCalls) {
       print('Tool calls requested:');
       for (final toolCall in response.allToolCalls) {
+        if (toolCall.custom != null) throw StateError('Unexpected custom tool');
         print('  - ${toolCall.function.name}(${toolCall.function.arguments})');
       }
 
@@ -105,6 +106,7 @@ Future<void> main() async {
     if (response3.hasToolCalls) {
       print('Forced tool call:');
       for (final toolCall in response3.allToolCalls) {
+        if (toolCall.custom != null) throw StateError('Unexpected custom tool');
         print('  - ${toolCall.function.name}(${toolCall.function.arguments})');
       }
     }

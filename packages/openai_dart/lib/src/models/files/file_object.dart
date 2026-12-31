@@ -393,6 +393,13 @@ enum FilePurpose {
 
   const FilePurpose._(this._value);
 
+  /// Returns a purpose accepted for file creation by the SDKs.
+  /// Output-only values remain valid for reading and list filters.
+  String toUploadPurpose() => switch (this) {
+    fineTune || assistants || batch || vision || evals || userData => _value,
+    _ => throw ArgumentError('Expected a writable file purpose'),
+  };
+
   /// Accepts unfamiliar values only when decoding a server record.
   static FilePurpose fromResponse(String value) =>
       values.firstWhere((v) => v._value == value, orElse: () => unknown);

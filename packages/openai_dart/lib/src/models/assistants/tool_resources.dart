@@ -274,10 +274,11 @@ class StaticChunkingStrategy implements ChunkingStrategy {
       identical(this, other) ||
       other is StaticChunkingStrategy &&
           runtimeType == other.runtimeType &&
-          maxChunkSizeTokens == other.maxChunkSizeTokens;
+          maxChunkSizeTokens == other.maxChunkSizeTokens &&
+          chunkOverlapTokens == other.chunkOverlapTokens;
 
   @override
-  int get hashCode => maxChunkSizeTokens.hashCode;
+  int get hashCode => Object.hash(maxChunkSizeTokens, chunkOverlapTokens);
 
   @override
   String toString() =>
