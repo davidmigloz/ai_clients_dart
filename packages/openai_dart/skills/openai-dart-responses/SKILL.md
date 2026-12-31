@@ -108,6 +108,10 @@ For typed Web Search history, check that `WebSearchCallItem.status` is
 present and known before replay. Partial calls remain readable. Preserve
 provider-specific actions and results only when the target supports them.
 
+Before replaying MCP tool lists, verify that each `input_schema` is an
+object and that any non-null `annotations` are objects. Typed replay
+omits unknown optional function call statuses.
+
 ## Stream previews, then commit a verified answer
 
 `textDeltas()` streams text and `collectText()` joins it. Both filter out

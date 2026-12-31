@@ -52,7 +52,7 @@ EXPECTED_SKIPS = json.loads((FIXTURES / "manifest_skips.json").read_text())
 # Independently pin every reviewed diagnostic and its disposition. The
 # package rules are human-readable. These fingerprints never feed the CLI.
 REVIEWED = {
-    "openai_dart/openapi-openai": [1440, "7ac422c7e5a55d27f1c2f9d6aed7223c44535317dc5b5165d4eec59137abd783"],
+    "openai_dart/openapi-openai": [1440, "0407920fc5ce3c3ca43f25b0824577a74ef1e1dba2361950409af61131f8f4e9"],
     "open_responses/openapi-open-responses": [1, "931c2b69ae6bc278a9b119886528210324600b9498c8a0ba86790348ff8e6198"],
     "mistralai_dart/openapi-mistral": [2, "34f5bb5cda006e1ea3b4c903b8a37688b68273a44cb88a960de66413c03db48d"],
 }

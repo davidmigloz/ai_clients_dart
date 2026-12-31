@@ -186,6 +186,7 @@
             "admin-field": "The Admin representation delegates to settings, nested records or flattened values.",
             "branch-required": "Requiredness applies to a selected variant of the shared Dart representation.",
             "builder": "Select the appropriate builder or variant to change the value.",
+            "chatkit-tracing": "The compatibility constructor allows omission. The ChatKit response parser requires tracing.",
             "codec-references": "The method projects the representation via a helper, fixed tag, nested value or snapshot.",
             "constant": "The codec supplies the fixed wire value without an editable member.",
             "copy-projection": "Copy the editable inputs. Derived, nested and fixed fields follow their owner.",
@@ -195,6 +196,7 @@
             "envelope": "Rebuild the transport envelope or edit the contained value to preserve correlation and identity.",
             "environment": "Hosted defaults project through the selected environment configuration.",
             "event-fields": "Partial events or compatible provider messages can omit the field.",
+            "health-rule": "Shared request settings are optional. HealthAlertRule requires returned filter arrays and email settings.",
             "historical": "Historical Local Shell input has no current component. Preserve legacy decoding without enabling hosted creation.",
             "idle": "The idleTimeoutSeconds field is serialized in seconds.",
             "image-detail": "The enclosing received record retains unsupported image detail.",
@@ -203,6 +205,7 @@
             "live-decision": "Decision input shares a message or stored call representation.",
             "live-envelope": "Correlation and payload fields belong to the enclosing Live event.",
             "live-parent": "The Live codec validates a nested value against the parent contract.",
+            "mcp-descriptor": "Provider SDKs expose arbitrary JSON. Typed replay requires an object input_schema and object or null annotations.",
             "multipart": "The HTTP form builder supplies the multipart representation.",
             "nullable": "The received representation tolerates partial history and compatible provider values.",
             "obfuscation": "AgentSessionEvent exposes padding through the inherited rawJson getter and copies it with extra fields.",
@@ -211,11 +214,13 @@
             "resolved-image": "The enclosing snapshot preserves unfamiliar image compression.",
             "result-delegate": "The underlying patch item or function result owns the payload.",
             "retired-field": "Hosted prompt references and deprecated create user fields are deliberately unavailable.",
+            "session-tag": "The enclosing session serializer adds the required type.",
             "shape": "The binding represents a union, scalar, collection, empty object or historical branch without a standalone field set.",
             "shared-decoder": "The stored value comes from a constructor, shared reader or parent dispatcher.",
             "shared-encoder": "A shared encoder or retained JSON snapshot supplies the wire representation.",
             "speech": "Unknown speech eagerness stays in received session data.",
             "subscription": "Subscriptions allow only documented event names. Delivery has its own unknown handler.",
+            "svg-model": "The outer Images generation request enforces model selection for SVG.",
             "thread": "The ThreadItem parent or nested task owns this field.",
             "tool-mode": "Serialization and decoding both enforce auto or required.",
             "vector": "The generic page or nested vector value owns the wire field.",
@@ -308,12 +313,12 @@
               }
             },
             "lib/src/models/admin/health_alerts.dart": {
-              "sha256": "35089f535e961a2375564c217d510fd1f37f9808c5647c154f0995f54fef592c",
+              "sha256": "410b3c16fe520cce68003eefb5d424dc8cc8208250a8a75239d4e0f570ef7354",
               "tests": ["test/unit/models/enum_carriers_test.dart", "test/unit/resources/admin/admin_management_contracts_test.dart", "test/unit/resources/admin/admin_management_test.dart", "test/unit/resources/admin_health_reporting_test.dart"],
               "models": {
-                "AlertRuleFilters": {"method:toJson": "shared-encoder", "nullable:models": "nullable", "nullable:observability_tags": "nullable", "nullable:project_ids": "nullable", "nullable:service_tiers": "nullable"},
+                "AlertRuleFilters": {"method:toJson": "shared-encoder", "nullable:models": "health-rule", "nullable:observability_tags": "health-rule", "nullable:project_ids": "health-rule", "nullable:service_tiers": "health-rule"},
                 "AlertRuleFiltersParams": {"method:toJson": "shared-encoder"},
-                "AlertRuleNotifications": {"copyWith:webhook": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "nullable:email": "nullable", "property:webhook": "admin-field"},
+                "AlertRuleNotifications": {"copyWith:webhook": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "nullable:email": "health-rule", "property:webhook": "admin-field"},
                 "AlertRuleNotificationsParams": {"copyWith:webhook": "copy-projection", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:webhook": "admin-field"},
                 "CreateHealthAlertRuleBody": {"method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:condition": "admin-field", "property:enabled": "admin-field", "property:filters": "admin-field", "property:name": "admin-field", "property:notifications": "admin-field"},
                 "DeletedHealthAlertRuleResource": {"method:copyWith": "receipt", "method:fromJson": "shared-decoder", "method:toJson": "shared-encoder", "property:object": "constant"},
@@ -519,13 +524,13 @@
               }
             },
             "lib/src/models/agents/agent_session_core.dart": {
-              "sha256": "50a55f8c4d5f2129994cd34df8829478200782560bf89c8ab60f3ab596956aa5",
+              "sha256": "0d2d811965320c92ba6fafd3b1c953b0eae71252ee441eacc4c2bc4a73a4d163",
               "tests": ["test/unit/models/agent_session_models_test.dart", "test/unit/resources/agent_session_november_test.dart"],
               "models": {
                 "BetaSessionAgentParam": {"copyWith:object": "codec-references", "property:object": "constant"},
                 "SessionExpirationParam": {"toJson:minutes": "codec-references"},
                 "SessionExpirationResource": {"toJson:minutes": "codec-references"},
-                "SessionRequiredActionResourceFunctionCall": {"nullable:arguments": "nullable"},
+                "SessionRequiredActionResourceFunctionCall": {"nullable:arguments": "json-value"},
                 "SessionResource": {"nullable:spend_control": "nullable"}
               }
             },
@@ -571,11 +576,11 @@
               }
             },
             "lib/src/models/agents/agent_session_items.dart": {
-              "sha256": "9c87107f90f04be4e0f4320a0c387a72db756d8382c124b92c43b0ed721c908b",
+              "sha256": "1b1c6ba5f32831d2e9bcef8011d825768059051b17ce5793580c0c6e773e790b",
               "tests": ["test/unit/models/agent_session_history_test.dart", "test/unit/models/agent_session_models_test.dart"],
               "models": {
-                "FunctionCallItemResource": {"nullable:arguments": "nullable"},
-                "McpCallItemResource": {"nullable:arguments": "nullable"}
+                "FunctionCallItemResource": {"nullable:arguments": "json-value"},
+                "McpCallItemResource": {"nullable:arguments": "json-value"}
               }
             },
             "lib/src/models/agents/agent_session_mcp_approvals.dart": {
@@ -631,7 +636,7 @@
               }
             },
             "lib/src/models/chat/chat_message.dart": {
-              "sha256": "0767cc6f3016734ea8d3a4673fbf40e79edd2d350039d4b0b8fa4d2aa3f4a875",
+              "sha256": "6805bf8d665d79d2737d7599e27627cab95be1fa65c5fa82807b3222c2f542a4",
               "tests": ["test/unit/models/chat_completion_test.dart", "test/unit/models/history_replay_test.dart"],
               "models": {
                 "ChatCompletionRequestAssistantMessage": {"fromJson:audio, content, functionCall, name, refusal, toolCalls": "codec-references"},
@@ -655,11 +660,11 @@
               }
             },
             "lib/src/models/chatkit/chat_session.dart": {
-              "sha256": "41c5c7cd9b11b778011a269d133f0b55f010166d710450456de13f8f4035c822",
+              "sha256": "873c3d1365c9b9d11d7d4cf30345036cd7cba7b7f352460b3ab1da6a091cf627",
               "tests": ["test/unit/resources/chatkit_contract_test.dart"],
               "models": {
                 "ChatSessionResource": {"copyWith:object": "copy-projection"},
-                "ChatkitWorkflow": {"nullable:tracing": "nullable"}
+                "ChatkitWorkflow": {"nullable:tracing": "chatkit-tracing"}
               }
             },
             "lib/src/models/chatkit/chatkit_request.dart": {
@@ -714,7 +719,7 @@
               }
             },
             "lib/src/models/conversations/conversation_item.dart": {
-              "sha256": "5b67457f31cfdeaa22433b624ea3d3e242a738593b81e21f6faccfaeb407877b",
+              "sha256": "2bc172700aabfdff2dd53a0e16d595f71f9105030c3fa4a4d6a8005af24c5461",
               "tests": ["test/unit/models/conversations_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart"],
               "models": {
                 "BetaWebSearchToolCallConversation": {"nullable:status": "web-status"},
@@ -767,10 +772,10 @@
               }
             },
             "lib/src/models/images/svg_options.dart": {
-              "sha256": "1e2ef9faffb2253628fb74c629900f632052b17f05f39d418b9f03fd57e25fe1",
+              "sha256": "f33be63d6cc8b66502c7aa9eb0a4fbdb8fd8723f3cabe9a1958542fd7b525ea5",
               "tests": ["test/unit/resources/image_26_test.dart"],
               "models": {
-                "svg": {"nullable:model": "nullable"}
+                "svg": {"nullable:model": "svg-model"}
               }
             },
             "lib/src/models/live/live_config.dart": {
@@ -820,7 +825,7 @@
               }
             },
             "lib/src/models/live/live_input_item.dart": {
-              "sha256": "cf067a6e4af5855cfc0b3c5c979877a6e8ac3872208a1b5100c0d7e3ffc87110",
+              "sha256": "4c3d874c84d1ce529d5f4cda5484eefd9b6ec2863a8dde5ca9c3a0a0cfac9fca",
               "tests": ["test/unit/models/live_input_alias_test.dart", "test/unit/models/live_input_item_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
               "models": {
                 "LiveInputComputerActionList": {"non-object": "shape"},
@@ -835,7 +840,7 @@
                 "LiveInputLocalShellToolCall": {"non-object": "historical"},
                 "LiveInputLocalShellToolCallOutput": {"non-object": "historical"},
                 "LiveInputLocalShellToolParam": {"non-object": "historical"},
-                "LiveInputMCPToolExecutionError": {"nullable:content": "branch-required"},
+                "LiveInputMCPToolExecutionError": {"nullable:content": "json-value"},
                 "LiveInputMCPToolRequireApprovalValueBranch0Value": {"copyWith:allowedCallers, allowedTools, authorization, connectorId, deferLoading, headers, requireApproval, serverDescription, serverLabel, serverUrl, tunnelId, type": "codec-references", "method:fromJson": "shared-decoder", "property:allowed_callers": "live-parent", "property:allowed_tools": "live-parent", "property:authorization": "live-parent", "property:connector_id": "live-parent", "property:defer_loading": "live-parent", "property:headers": "live-parent", "property:require_approval": "live-parent", "property:server_description": "live-parent", "property:server_label": "live-parent", "property:server_url": "live-parent", "property:tunnel_id": "live-parent", "property:type": "live-parent", "toJson:allowedCallers, allowedTools, authorization, connectorId, deferLoading, headers, requireApproval, serverDescription, serverLabel, serverUrl, tunnelId, type": "codec-references"},
                 "LiveInputMessageContentList": {"non-object": "shape"},
                 "LiveInputToolBranch9": {"non-object": "shape"},
@@ -855,7 +860,7 @@
               }
             },
             "lib/src/models/live/live_response_events.dart": {
-              "sha256": "375c6955a8a7a777f456827cd12e71128a04cac1be330b46bea6a9e5e6d4a748",
+              "sha256": "00e7beabba4ecc4874709457c45f6a7ba3889364a4f9a1eef9de400827d32b78",
               "tests": ["test/unit/models/live/live_response_events_test.dart", "test/unit/models/live_replay_alignment_test.dart"],
               "models": {
                 "LiveResponsesEvent": {"nullable:type": "event-fields"},
@@ -901,18 +906,18 @@
               }
             },
             "lib/src/models/realtime/realtime_session_create.dart": {
-              "sha256": "db649e91c42938082d967df638018057b0f124ddb03f5ab8de22981d100ab1f0",
+              "sha256": "325f7fab10563e9f4aa81d52d903b6185d545af344ad4234a28dc7ad934890e4",
               "tests": ["test/unit/models/realtime_audio_controls_test.dart"],
               "models": {
-                "RealtimeSessionCreateRequestGA": {"copyWith:prompt": "codec-references", "fromJson:prompt": "codec-references", "nullable:type": "branch-required", "property:prompt": "retired-field", "toJson:prompt": "codec-references"},
+                "RealtimeSessionCreateRequestGA": {"copyWith:prompt": "codec-references", "fromJson:prompt": "codec-references", "nullable:type": "session-tag", "property:prompt": "retired-field", "toJson:prompt": "codec-references"},
                 "RealtimeSessionCreateResponseGA": {"copyWith:prompt": "codec-references", "fromJson:prompt": "codec-references", "property:prompt": "retired-field", "toJson:prompt": "codec-references"}
               }
             },
             "lib/src/models/realtime/realtime_transcription_session.dart": {
-              "sha256": "b8a24362e0c157ee85b9c55f7dda3953e08cb276eacec2058eaebe64d502d713",
+              "sha256": "be8f3e1aa117ee3364650f618225fc8edae4b0bfdfa7c873d5de4983caa55e0d",
               "tests": ["test/unit/models/realtime_audio_controls_test.dart"],
               "models": {
-                "RealtimeTranscriptionSessionCreateRequestGA": {"nullable:type": "branch-required"}
+                "RealtimeTranscriptionSessionCreateRequestGA": {"nullable:type": "session-tag"}
               }
             },
             "lib/src/models/responses/config/background_options.dart": {
@@ -924,7 +929,7 @@
               }
             },
             "lib/src/models/responses/config/configuration_tool_update.dart": {
-              "sha256": "59a7cd6914ca307287444ac54badcca29754c85a5099076411f207be58e7fbd0",
+              "sha256": "d4ce0d085f7dfbca849c709d9979d8090b249c603dbe176d8a5e7275eba50288",
               "tests": ["test/unit/resources/responses_tool_changes_test.dart"],
               "models": {
                 "BetaConfigurationToolEntry": {"non-object": "shape"},
@@ -1028,7 +1033,7 @@
               }
             },
             "lib/src/models/responses/create_response_request.dart": {
-              "sha256": "e48b8ab75919770c64e6175200c9d9afe5a95a7cc4b8b25b8a464e22972466df",
+              "sha256": "bb1b64dbb2f1b0dc90b6f175636c5b2eef8283e578b275e3ffa814dfcdf32489",
               "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/response_contracts_test.dart"],
               "models": {
                 "BetaCreateResponse": {"copyWith:prompt, user": "codec-references", "fromJson:prompt, user": "codec-references", "property:prompt": "retired-field", "property:user": "retired-field", "toJson:prompt, user": "codec-references"},
@@ -1036,11 +1041,11 @@
               }
             },
             "lib/src/models/responses/items/item.dart": {
-              "sha256": "a19266adf7c745c1efc1c8821f6b24c4e05af29f6c735f94fe763964c724a33d",
+              "sha256": "561226a404ef5c7b44bb6d66c1e37c27f35d3b9e166d9b214110a8b5afe86086",
               "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/tool_search_item_contract_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart", "test/unit/resources/responses_tool_changes_test.dart", "test/unit/resources/responses_web_search_test.dart"],
               "models": {
-                "ApplyPatchToolCallItemParam": {"nullable:operation": "nullable"},
-                "BetaApplyPatchToolCallItemParam": {"nullable:operation": "nullable"},
+                "ApplyPatchToolCallItemParam": {"nullable:operation": "branch-required"},
+                "BetaApplyPatchToolCallItemParam": {"nullable:operation": "branch-required"},
                 "BetaFunctionCallOutputItemParam": {"copyWith:type": "codec-references", "property:type": "constant", "toJson:agent, callId, caller, id, name, namespace, output, status, type": "codec-references"},
                 "BetaResponsesCustomToolCallOutputItemParam": {"copyWith:type": "copy-projection", "property:type": "constant", "toJson:agent, callId, caller, id, output, status, type": "codec-references"},
                 "BetaResponsesFunctionCallOutputItemParam": {"copyWith:type": "codec-references", "property:type": "constant", "toJson:agent, callId, caller, id, name, namespace, output, status, type": "codec-references"},
@@ -1054,8 +1059,8 @@
               }
             },
             "lib/src/models/responses/items/output_item.dart": {
-              "sha256": "95e688a9e81a0aec84b6c92a1f694322555482ef6569fbbe907e6483f6f0b9b1",
-              "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/responses_wire_data_test.dart", "test/unit/models/responses/tool_search_item_contract_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart", "test/unit/models/responses_test.dart"],
+              "sha256": "425de5c8a35e1dbf93f125980bafcd76bc23bd8c98e14f5b355a5ee8dddda0b8",
+              "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/items/mcp_forward_compatibility_test.dart", "test/unit/models/responses/items/mcp_output_test.dart", "test/unit/models/responses/responses_wire_data_test.dart", "test/unit/models/responses/tool_search_item_contract_test.dart", "test/unit/models/responses/web_search_input_and_choice_test.dart", "test/unit/models/responses_test.dart", "test/unit/resources/responses_tool_changes_test.dart"],
               "models": {
                 "ApplyPatchToolCall": {"fromJson:callId, caller, createdBy, id, operation, status, type": "codec-references", "method:copyWith": "envelope", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:created_by": "result-delegate", "property:id": "result-delegate", "property:operation": "result-delegate", "property:status": "result-delegate", "property:type": "constant", "toJson:callId, caller, createdBy, id, operation, status, type": "codec-references"},
                 "ApplyPatchToolCallOutput": {"fromJson:callId, caller, createdBy, id, output, status, type": "codec-references", "method:copyWith": "envelope", "property:call_id": "result-delegate", "property:caller": "result-delegate", "property:created_by": "result-delegate", "property:id": "result-delegate", "property:output": "result-delegate", "property:status": "result-delegate", "property:type": "constant", "toJson:callId, caller, createdBy, id, output, status, type": "codec-references"},
@@ -1070,10 +1075,10 @@
                 "BetaMCPApprovalRequest": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
                 "BetaMCPApprovalResponseResource": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
                 "BetaMCPListTools": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
-                "BetaMCPListToolsTool": {"nullable:input_schema": "nullable"},
+                "BetaMCPListToolsTool": {"nullable:input_schema": "mcp-descriptor"},
                 "BetaMCPProtocolError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
                 "BetaMCPToolCall": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
-                "BetaMCPToolExecutionError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:content": "nullable", "property:type": "constant"},
+                "BetaMCPToolExecutionError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:content": "json-value", "property:type": "constant"},
                 "BetaToolSearchCall": {"nullable:arguments": "json-value"},
                 "BetaWebSearchToolCall": {"nullable:status": "web-status"},
                 "CustomToolCallOutputResource": {"nullable:status": "nullable", "toJson:callId, caller, createdBy, id, output, status": "codec-references"},
@@ -1085,10 +1090,10 @@
                 "MCPApprovalRequest": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
                 "MCPApprovalResponseResource": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
                 "MCPListTools": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
-                "MCPListToolsTool": {"nullable:input_schema": "nullable"},
+                "MCPListToolsTool": {"nullable:input_schema": "mcp-descriptor"},
                 "MCPProtocolError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
                 "MCPToolCall": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "property:type": "constant"},
-                "MCPToolExecutionError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:content": "nullable", "property:type": "constant"},
+                "MCPToolExecutionError": {"copyWith:type": "codec-references", "fromJson:type": "codec-references", "nullable:content": "json-value", "property:type": "constant"},
                 "ToolSearchCall": {"nullable:arguments": "json-value"},
                 "WebSearchToolCall": {"nullable:status": "web-status"}
               }
@@ -1102,14 +1107,14 @@
               }
             },
             "lib/src/models/responses/multi_agent/response_inject_event.dart": {
-              "sha256": "c07a7ce3d4bfdad3d5456922807fc0f42dbc0329f19532cd9cc61c039f3dc9d8",
+              "sha256": "3761f92e9c61add8387fd24544db60937015f7b580f54009584dbda87ec1daed",
               "tests": ["test/unit/models/responses/multi_agent/response_inject_contract_test.dart"],
               "models": {
                 "BetaResponseInjectEvent": {"toJson:responseId": "codec-references"}
               }
             },
             "lib/src/models/responses/response.dart": {
-              "sha256": "92283d9476541bb57fc9eb130619d713a599a29c50465d64853a7570e59b9da7",
+              "sha256": "b071ec33e90905c674384b36ac49ded8672791269ec8094972cc68cba1130188",
               "tests": ["test/unit/models/history_replay_test.dart", "test/unit/models/responses/responses_wire_data_test.dart", "test/unit/models/responses_test.dart", "test/unit/resources/responses_raw_test.dart"],
               "models": {
                 "BetaResponse": {"copyWith:outputText, prompt": "copy-projection", "fromJson:accessPrograms, background, completedAt, conversation, createdAt, error, id, image, incompleteDetails, inputTransformations, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, object, output, outputText, parallelToolCalls, previousResponseId, prompt, promptCacheDiagnostics, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, status, temperature, text, toolChoice, toolUsage, tools, topLogprobs, topP, truncation, usage, user": "codec-references", "nullable:created_at": "nullable", "nullable:model": "nullable", "nullable:parallel_tool_calls": "nullable", "nullable:tool_choice": "nullable", "nullable:tools": "nullable", "property:prompt": "retired-field", "toJson:background, completedAt, conversation, createdAt, error, id, image, incompleteDetails, inputTransformations, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, object, output, outputText, parallelToolCalls, previousResponseId, prompt, promptCacheDiagnostics, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, status, temperature, text, toolChoice, toolUsage, tools, topLogprobs, topP, truncation, user": "codec-references"},
@@ -1117,7 +1122,7 @@
               }
             },
             "lib/src/models/responses/response_compaction.dart": {
-              "sha256": "c3a005eb0449c87bd71fc9f59ec07e91ac9aa227647e0525770d519438d8f8a8",
+              "sha256": "9fb0c3e227c23f01a228ee6b151e7253d16a311740e6a4d456cf66f922cdf292",
               "tests": ["test/unit/models/copy_alignment_test.dart", "test/unit/resources/responses_compaction_alignment_test.dart"],
               "models": {
                 "BetaCompactResource": {"copyWith:object": "copy-projection"},
@@ -1144,7 +1149,7 @@
               }
             },
             "lib/src/models/responses/streaming/response_stream_event.dart": {
-              "sha256": "2a48606432b7132b2f01a46ff1ce3704bfabf5c2e510a66e2984c0fd47091335",
+              "sha256": "e97ee295fa5fc17e2ae1e07ff13cd39730154a2b504a86171b29063967a1f1a2",
               "tests": ["test/unit/models/responses/monitoring_sse_error_test.dart", "test/unit/models/responses/streaming/annotation_event_contract_test.dart", "test/unit/models/responses/streaming/shell_stream_event_test.dart"],
               "models": {
                 "BetaResponseCompactionCompactingStreamingEvent": {"toJson:agent, itemId, outputIndex, sequenceNumber": "codec-references"},
@@ -1194,7 +1199,7 @@
               }
             },
             "lib/src/models/responses/websocket/responses_create_event.dart": {
-              "sha256": "47b380522bc4c7d0beeb81b1d39e2cb7471385cebb549807f766535796851806",
+              "sha256": "89c0e16a603e1680537c26aa4772aef86f2efcd9c0b86c6aa3a164129999716a",
               "tests": ["test/unit/models/responses/websocket/responses_websocket_model_test.dart", "test/unit/resources/responses_websocket_session_test.dart"],
               "models": {
                 "BetaResponsesClientEventResponseCreate": {"copyWith:accessPrograms, backgroundOptions, contextManagement, conversation, image, include, input, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, multiAgent, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, tools, topLogprobs, topP, truncation, user": "codec-references", "fromJson:accessPrograms, backgroundOptions, conversation, image, instructions, maxOutputTokens, maxToolCalls, model, moderation, multiAgent, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, reasoning, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, topLogprobs, topP, truncation, user": "codec-references", "property:access_programs": "ws-create", "property:background": "ws-create", "property:background_options": "ws-create", "property:context_management": "ws-create", "property:conversation": "ws-create", "property:image": "ws-create", "property:include": "ws-create", "property:input": "ws-create", "property:instructions": "ws-create", "property:max_output_tokens": "ws-create", "property:max_tool_calls": "ws-create", "property:metadata": "ws-create", "property:model": "ws-create", "property:moderation": "ws-create", "property:multi_agent": "ws-create", "property:parallel_tool_calls": "ws-create", "property:previous_response_id": "ws-create", "property:prompt": "retired-field", "property:prompt_cache_key": "ws-create", "property:prompt_cache_options": "ws-create", "property:prompt_cache_retention": "ws-create", "property:reasoning": "ws-create", "property:safety_identifier": "ws-create", "property:service_tier": "ws-create", "property:storage_routing": "ws-create", "property:store": "ws-create", "property:stream": "ws-create", "property:stream_options": "ws-create", "property:temperature": "ws-create", "property:text": "ws-create", "property:tool_choice": "ws-create", "property:tools": "ws-create", "property:top_logprobs": "ws-create", "property:top_p": "ws-create", "property:truncation": "ws-create", "property:user": "retired-field", "toJson:accessPrograms, backgroundOptions, contextManagement, conversation, image, include, input, instructions, maxOutputTokens, maxToolCalls, metadata, model, moderation, multiAgent, parallelToolCalls, previousResponseId, prompt, promptCacheKey, promptCacheOptions, promptCacheRetention, safetyIdentifier, serviceTier, storageRouting, store, streamOptions, temperature, text, toolChoice, tools, topLogprobs, topP, truncation, user": "codec-references"},
@@ -1202,7 +1207,7 @@
               }
             },
             "lib/src/models/responses/websocket/responses_inject_server_events.dart": {
-              "sha256": "a3ad70a42a88279b722be608e6215f685f07629e1102e0e2d5a45f80e62bd65d",
+              "sha256": "58916076c01df667b546be4e6d110178b265730ebbe25c3dc983a03675e72b73",
               "tests": ["test/unit/models/responses/multi_agent/response_inject_contract_test.dart"],
               "models": {
                 "BetaResponseInjectCreatedEvent": {"toJson:responseId, sequenceNumber, streamId": "codec-references"},
@@ -1210,7 +1215,7 @@
               }
             },
             "lib/src/models/responses/websocket/responses_server_event.dart": {
-              "sha256": "e255d78393663a8625be9ce7bbf431abe01d68307e4fbb4f34ffb62d965eaf3f",
+              "sha256": "55c4dc3d80604384648bc190ad6c1ba6426c18a5a744724cf73090dcfaf71483",
               "tests": ["test/unit/models/responses/websocket/monitoring_websocket_test.dart"],
               "models": {
                 "BetaErrorPayload": {"toJson:code, headers, message, param, type": "codec-references"},
@@ -1220,7 +1225,7 @@
               }
             },
             "lib/src/models/responses/websocket/responses_steer_event.dart": {
-              "sha256": "0103b86eb47f701aa30142232aa3f9c6b67e237622bd0ff45eb22d4e20be955e",
+              "sha256": "21ecdd97e9964e192354e650df3218ab337d6e7c9f7366bf26c6374b9ae01f77",
               "tests": ["test/unit/models/responses/websocket/responses_steering_model_test.dart"],
               "models": {
                 "BetaResponseSteerInputItem": {"non-object": "shape"},
@@ -1230,7 +1235,7 @@
               }
             },
             "lib/src/models/responses/websocket/responses_steer_server_events.dart": {
-              "sha256": "e000c5359f51190f036c953a359c4cce2a6a78f438353508118a46f68c683e1e",
+              "sha256": "c54cd44d73419e222d48b46aad863325321c82e0aa6c01c6b89f2405b48f396b",
               "tests": ["test/unit/models/responses/websocket/responses_steering_model_test.dart"],
               "models": {
                 "BetaResponseSteerAcceptedEvent": {"toJson:sequenceNumber, steer, streamId": "codec-references"},
@@ -1242,7 +1247,7 @@
               }
             },
             "lib/src/models/streaming/chat_stream_event.dart": {
-              "sha256": "1411c2483bca730c40b8983ca085abe07b8a17965a2f56c33024100fe2752cd7",
+              "sha256": "ee2428e397e8a1ab0cae5bef2f359c98eced69050b32d5bf25064ef9fa8a4f29",
               "tests": ["test/unit/models/chat_stream_obfuscation_test.dart", "test/unit/models/history_replay_test.dart"],
               "models": {
                 "ChatCompletionStreamResponseDelta": {"copyWith:functionCall": "codec-references", "fromJson:functionCall": "codec-references", "property:function_call": "legacy", "toJson:functionCall": "codec-references"},
@@ -1366,7 +1371,7 @@
               }
             },
             "lib/src/resources/responses_resource.dart": {
-              "sha256": "b786a862835817263e2e66a7f0b036da4479e0f9bda878bcd5b536fc394fd8de",
+              "sha256": "9d1e10ad93474bec368e356e4614972a8890006d52c966f256c87322ac7ff423",
               "tests": ["test/unit/models/history_replay_test.dart"],
               "models": {
                 "BetaResponseItemList": {"nullable:first_id": "presence", "nullable:last_id": "presence"},
@@ -4700,7 +4705,7 @@
       "file": "lib/src/models/responses/items/output_item.dart",
       "schema": "WebSearchToolCall",
       "parent": "OutputItem",
-      "note": "Real contextual web call. Complete action/results/status parsing; existing optional status tolerance retained and guide-only results not excluded."
+      "note": "Stored calls tolerate sparse statuses. Typed replay requires a known status and restores both nullable image result keys."
     },
     "WebSearchToolCallInput": {
       "spec": "main",
@@ -4709,7 +4714,7 @@
       "file": "lib/src/models/responses/items/item.dart",
       "schema": "WebSearchToolCall",
       "parent": "Item",
-      "note": "Real contextual web call. Complete action/results/status parsing; existing optional status tolerance retained and guide-only results not excluded."
+      "note": "Stored calls tolerate sparse statuses. Typed replay requires a known status and restores both nullable image result keys."
     },
     "WebSearchToolCallConversation": {
       "spec": "main",
@@ -4718,7 +4723,7 @@
       "file": "lib/src/models/conversations/conversation_item.dart",
       "schema": "WebSearchToolCall",
       "parent": "ConversationItem",
-      "note": "Real contextual web call. Complete action/results/status parsing; existing optional status tolerance retained and guide-only results not excluded."
+      "note": "Stored calls tolerate sparse statuses. Typed replay requires a known status and restores both nullable image result keys."
     },
     "WebSearchActionSearch": {
       "spec": "main",
@@ -4784,7 +4789,7 @@
       "file": "lib/src/models/responses/items/output_item.dart",
       "schema": "BetaWebSearchToolCall",
       "parent": "OutputItem",
-      "note": "Real contextual web call. Complete action/results/status parsing; existing optional status tolerance retained and guide-only results not excluded."
+      "note": "Stored calls tolerate sparse statuses. Typed replay requires a known status and restores both nullable image result keys."
     },
     "BetaWebSearchToolCallInput": {
       "spec": "main",
@@ -4793,7 +4798,7 @@
       "file": "lib/src/models/responses/items/item.dart",
       "schema": "BetaWebSearchToolCall",
       "parent": "Item",
-      "note": "Real contextual web call. Complete action/results/status parsing; existing optional status tolerance retained and guide-only results not excluded."
+      "note": "Stored calls tolerate sparse statuses. Typed replay requires a known status and restores both nullable image result keys."
     },
     "BetaWebSearchToolCallConversation": {
       "spec": "main",
@@ -4802,7 +4807,7 @@
       "file": "lib/src/models/conversations/conversation_item.dart",
       "schema": "BetaWebSearchToolCall",
       "parent": "ConversationItem",
-      "note": "Real contextual web call. Complete action/results/status parsing; existing optional status tolerance retained and guide-only results not excluded."
+      "note": "Stored calls tolerate sparse statuses. Typed replay requires a known status and restores both nullable image result keys."
     },
     "BetaWebSearchActionSearch": {
       "spec": "main",
@@ -4890,7 +4895,7 @@
       "dart_class": "WebSearchResult",
       "file": "lib/src/models/responses/items/web_search_result.dart",
       "schema": null,
-      "note": "Guide-defined results union; no canonical named schema and no invented text result."
+      "note": "Shared WebSearchResult and BetaWebSearchResult union with an inline text_result and referenced image_result. Public Web Search tests exercise both branches."
     },
     "WebSearchImageResult": {
       "spec": "main",
@@ -4899,7 +4904,7 @@
       "file": "lib/src/models/responses/items/web_search_result.dart",
       "schema": null,
       "parent": "WebSearchResult",
-      "note": "Guide-defined image result with required image/source URL and client optional-null metadata normalization."
+      "note": "Shared WebSearchImageResult and BetaWebSearchImageResult. Typed replay supplies required nullable thumbnail_url and caption even for sparse history."
     },
     "UnknownWebSearchResult": {
       "spec": "main",

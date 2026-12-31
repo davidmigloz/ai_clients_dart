@@ -494,6 +494,14 @@ def _extract_openapi_schemas(spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return results
 
 
+def _schema_constraints(schema: dict[str, Any]) -> str:
+    # Preserve JSON types (in particular, true and 1 compare equal in Python).
+    return json.dumps(
+        {key: value for key, value in schema.items() if key not in {"description", "title", "examples", "example"}},
+        sort_keys=True,
+    )
+
+
 def _compare_openapi(old_spec: dict[str, Any], new_spec: dict[str, Any]) -> dict[str, Any]:
     old_endpoints = _extract_openapi_endpoints(old_spec)
     new_endpoints = _extract_openapi_endpoints(new_spec)
@@ -548,6 +556,18 @@ def _compare_openapi(old_spec: dict[str, Any], new_spec: dict[str, Any]) -> dict
                 "old": old_schema["union_members"],
                 "new": new_schema["union_members"],
             })
+        # A property inventory misses changes inside an existing property
+        # or nullable branch, and constants need not have an enum array.
+        # Keep such schemas in the changed selection even if the normalized
+        # summary cannot describe the difference. Be conservative about
+        # nested annotations. Ignore only top-level descriptive metadata.
+        if not changes:
+            old_raw = old_spec["components"]["schemas"][key]
+            new_raw = new_spec["components"]["schemas"][key]
+            if old_schema["required"] != new_schema["required"]:
+                changes.append({"type": "required_changed", "old": old_schema["required"], "new": new_schema["required"]})
+            elif _schema_constraints(old_raw) != _schema_constraints(new_raw):
+                changes.append({"type": "schema_constraints_changed"})
         if changes:
             modified_schemas.append({"schema": new_schema, "changes": changes})
 
@@ -1181,7 +1201,7 @@ def _decoder_initializers(block: str, name: str) -> dict[str, str]:
 
 def _check_field_methods(
     entry: ManifestEntry, file_path: Path, fields: set[str], constant_fields: set[str],
-    *, initializers: dict[str, str] | None = None,
+    *, initializers: dict[str, str] | None = None, wire_names: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     content = read_text(file_path)
     class_block = extract_class_block(content, entry.dart_class)
@@ -1200,6 +1220,7 @@ def _check_field_methods(
         methods["fromJson"] = " ".join(initializers)
     # Follow the local zero-argument map factory used by snapshot encoders.
     # An unrelated helper elsewhere in the file cannot satisfy the check.
+    delegated_keys = None
     encoder = methods["toJson"]
     if encoder:
         masked, _ = _dart_code_and_literals(encoder, mark_strings=True)
@@ -1213,10 +1234,17 @@ def _check_field_methods(
             pattern = rf"\b{map_type}\s+{helper}\s*\(\s*\)\s*(?==>|{{)"
             if match := re.search(pattern, code):
                 body = extract_method_body(class_block[match.start():], pattern)
-                helper_code, literals = _dart_code_and_literals(body)
-                methods["toJson"] += helper_code + " " + " ".join(
-                    value for _, value in literals if re.fullmatch(r"\w+", value)
-                )
+                helper_code, literals = _dart_code_and_literals(body, mark_strings=True)
+                if re.match(r"\s*=>\s*\{", helper_code):
+                    delegated_keys = set()
+                    # Count only literal keys of the outer map. A reference
+                    # in a value or a nested map cannot prove the wire key.
+                    depth = 0
+                    values = dict(literals)
+                    for index, char in enumerate(helper_code):
+                        depth += (char in "{[(") - (char in "}])")
+                        if depth == 1 and index in values and helper_code[index + 1:].lstrip().startswith(":"):
+                            delegated_keys.add(values[index])
     effective_fields = fields - constant_fields
     if not effective_fields:
         # Const singleton sealed variant — no data fields means no fromJson/copyWith needed.
@@ -1239,7 +1267,12 @@ def _check_field_methods(
                     )
                 )
             continue
-        if method_name in {"copyWith", "operator ==", "hashCode", "toString"}:
+        if method_name == "toJson" and delegated_keys is not None:
+            missing = {
+                field for field in effective_fields
+                if (wire_names or {}).get(field, snake_case(field)) not in delegated_keys
+            }
+        elif method_name in {"copyWith", "operator ==", "hashCode", "toString"}:
             # These methods reference Dart field names directly (always camelCase)
             missing = contains_all_names(body, effective_fields)
         else:
@@ -1509,7 +1542,7 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
     inherited_fields = _inherited_member_fields(class_block)
     known_concrete = _known_concrete_types(config)
     issues: list[dict[str, Any]] = []
-    expected_field_names: set[str] = set()
+    wire_names: dict[str, str] = {}
     for name, prop in props.items():
         if name in excluded:
             continue
@@ -1518,7 +1551,7 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
             flattened = camel_case(name.replace(".", "_"))
             if initializers.get(flattened) == name and flattened in fields:
                 field_name = flattened
-        expected_field_names.add(field_name)
+        wire_names[field_name] = name
         if field_name not in fields and field_name not in constant_fields and field_name not in inherited_fields:
             issues.append(_type_issue("error", entry.key, f"Missing property '{name}'", file=entry.file))
             continue
@@ -1541,7 +1574,7 @@ def _verify_object_entry(config: ToolkitConfig, spec_payload: dict[str, Any], en
         if key in props and camel_case(key.replace(".", "_")) == field
     }
     issues.extend(_check_field_methods(
-        entry, file_path, expected_field_names, constant_fields, initializers=initialized,
+        entry, file_path, set(wire_names), constant_fields, initializers=initialized, wire_names=wire_names,
     ))
 
     # Check open-object handling: schemas with additionalProperties: true

@@ -5,6 +5,80 @@ import 'package:openai_dart/openai_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('typed function history omits unknown optional status', () {
+    for (final status in ['future', 'completed', 'in_progress', 'incomplete']) {
+      final call = <String, dynamic>{
+        'type': 'function_call',
+        'id': 'i',
+        'call_id': 'c',
+        'name': 'f',
+        'arguments': '{}',
+      };
+      final raw = {...call, 'status': status, 'created_by': 'agent'};
+      final item = Item.fromResourceJson(raw) as FunctionCallItem;
+      expect(item.status, ItemStatus.fromJson(status));
+      final expected = {...call, if (status != 'future') 'status': status};
+      expect(item.toInputJson(), expected);
+      expect(ItemsCreateRequest(items: [item]).toJson(), {
+        'items': [expected],
+      });
+      expect(ResponseInput.fromOutputItems([raw]).toJson(), [raw]);
+    }
+  });
+
+  test(
+    'MCP descriptor snapshots allow provider JSON, typed inputs require objects',
+    () {
+      for (final beta in [true, false]) {
+        final record = <String, dynamic>{
+          'type': 'mcp_list_tools',
+          'id': 'mcp',
+          'server_label': 'x',
+          if (beta) 'agent': {'agent_name': 'worker'},
+        };
+        const valid = {
+          'name': 'f',
+          'input_schema': {'type': 'object'},
+          'annotations': null,
+        };
+        for (final bad in [
+          {...valid, 'input_schema': null},
+          {...valid, 'input_schema': false},
+          {
+            ...valid,
+            'input_schema': ['private'],
+          },
+          {...valid, 'annotations': 1},
+        ]) {
+          final raw = {
+            ...record,
+            'tools': [valid, bad],
+          };
+          final item = Item.fromResourceJson(raw);
+          expect(item.toJson(), raw);
+          expect(ResponseInput.fromOutputItems([raw]).toJson(), [raw]);
+          expect(ResponseInput.items([item]).toJson, throwsFormatException);
+          expect(
+            ItemsCreateRequest(items: [item]).toJson,
+            throwsFormatException,
+          );
+          expect(item.toJson(), raw);
+        }
+        final raw = {
+          ...record,
+          'tools': [
+            valid,
+            {
+              ...valid,
+              'annotations': {'readOnlyHint': true},
+            },
+          ],
+        };
+        expect(Item.fromJson(raw).toInputJson(), raw);
+      }
+    },
+  );
+
   test(
     'computer output replays metadata and projects only writable checks',
     () {

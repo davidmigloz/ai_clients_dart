@@ -153,6 +153,25 @@ void main() {
       'status': 'completed',
       'operation': {'type': 'delete_file', 'path': 'x'},
     };
+    for (final missing in [
+      {...patch}..remove('operation'),
+      {...patch, 'operation': null},
+    ]) {
+      expect(() => Item.fromJson(missing), throwsFormatException);
+      expect(() => Item.fromResourceJson(missing), throwsFormatException);
+    }
+    final result = ApplyPatchItem.fromJson({
+      ...patch,
+      'type': 'apply_patch_call_output',
+      'operation': 'future metadata',
+    });
+    expect(result.operation, isNull);
+    expect(result.toJson()['operation'], 'future metadata');
+    expect(result.toInputJson(), isNot(contains('operation')));
+    final call = ApplyPatchItem.fromJson({...patch, 'output': 42});
+    expect(call.output, isNull);
+    expect(call.toJson()['output'], 42);
+    expect(call.toInputJson(), patch);
     final long = {...patch, 'call_id': 'x' * 65};
     expect(OutputItem.fromJson(long).toJson(), long);
     expect(

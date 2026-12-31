@@ -58,6 +58,30 @@ See [model tests](../../test/unit/models/responses/web_search_input_and_choice_t
 [HTTP and stream tests](../../test/unit/resources/responses_web_search_test.dart)
 and [migration](../../MIGRATION.md). No public signature changes.
 
+## Other replay contracts
+
+- The GA and Beta MCP list descriptors require an object input_schema.
+  Optional annotations can be an object or null. The pinned
+  [Python input](https://github.com/openai/openai-python/blob/81c165b9793f72bc6d5f1d55ba318b2adde8a27f/src/openai/types/responses/response_input_item_param.py#L651)
+  and [Node declaration](https://github.com/openai/openai-node/blob/bad04b40315e0c387335a8749224e4f3243eeaa7/src/resources/responses/responses.ts#L8154)
+  expose broader values. Preserve received JSON and apply the canonical
+  constraints at typed submission, including nested descriptors.
+- FunctionToolCall allows an optional in_progress, completed or incomplete
+  status. Omit an unknown status during typed replay so the fallback
+  sentinel cannot become a request value. See the [history tests](../../test/unit/models/history_replay_test.dart).
+- Apply Patch calls require an operation. Results may carry output.
+  Ignore metadata from the other variant in getters and typed projection.
+  Keep it in stored JSON. See the [tool tests](../../test/unit/resources/responses_tool_changes_test.dart).
+
+## Scope and evidence
+
+Changed scope includes directly modified constants, requirements and
+nested constraints. Nested documentation edits can also select a schema.
+Use full scope to recheck transitive dependencies and Dart-only edits.
+For delegated snapshot builders the verifier checks outer literal keys.
+It cannot prove the expression assigned to each key. The suite includes
+negative controls for renamed keys and nested keys with the right spelling.
+
 ## Reproduction
 
 Run from the root with the shared toolkit environment active.

@@ -147,7 +147,25 @@ class ModelReviewTests(unittest.TestCase):
 class Other { Map<String, Object?> _wire() => {'id': id}; }"""
             for source, expected in [(body, False), (body.replace("{'id': id}", "{}", 1), True),
                                      (body.replace("{'id': id}", "{/* id */}", 1), True),
+                                     (body.replace("'id': id", "'other': id", 1), True),
+                                     (body.replace("'id': id", "'other': {'id': id}", 1), True),
                                      (body.replace("this, _wire", "this, _other"), True)]:
                 path.write_text(source)
                 issues = operations._check_field_methods(entry, path, {"id"}, set())
                 self.assertEqual(any("toJson" in item["message"] for item in issues), expected)
+
+    def test_changed_selection_keeps_nested_constraints_required_and_constants(self):
+        def spec(node):
+            return {"components": {"schemas": {"Value": node}}}
+
+        for before, after in [
+            ({"const": "a"}, {"const": "b"}),
+            ({"required": ["old"]}, {"required": []}),
+            ({"properties": {"a": {"type": "integer"}}}, {"properties": {"a": {"type": "string"}}}),
+            ({"anyOf": [{"type": "object"}]}, {"anyOf": [{"type": "object", "required": ["name"]}]}),
+        ]:
+            with self.subTest(before=before):
+                diff = operations._compare_openapi(spec(before), spec(after))
+                self.assertEqual(operations._changed_type_names(self.config, diff), ["Value"])
+        empty = operations._compare_openapi(spec({}), spec({"description": "help"}))
+        self.assertFalse(operations._changed_type_names(self.config, empty))
