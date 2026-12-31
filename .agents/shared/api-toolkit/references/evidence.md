@@ -225,3 +225,36 @@ keeps integer, named reference and incompatible primitive checks.
 Field extraction handles simple named records. Display inspection looks
 for the String toString declaration. The scanner remains lexical and
 cannot prove redaction or value equivalence.
+
+## Reviewed schema and reference audits
+
+A managed OpenAPI skill may opt in with `coverage.evidence.<spec>.reviewed_audits`
+containing independent schema and reference fingerprints. Read the adjacent
+`config/audit_reviews.json` with these rules.
+
+- `files` lists package-relative audit evidence including offline unit tests.
+  Each schema row starts with the digest of the original issue and the
+  complete observed schema entry, followed by its explanation. Inspect the
+  binding or reference chain and verify the codec before changing a row.
+- `methods` and `types` cover individual normalized gaps, including every
+  method on a missing resource. The grouped report retains missing_resources,
+  missing_methods and missing_types as raw name comparisons. Extraction
+  warnings remain visible. Missing method counts now include unmatched groups.
+- Inspect `reviewed_issues`, `method_reviews`, `type_reviews` and
+  `evidence_files` alongside `issues`. A reviewed difference may be a
+  language-specific helper, historical scope or a separately named codec.
+  Name and fingerprint checks cannot establish runtime compatibility.
+- The fingerprints include paths and contents under lib, evidence files,
+  spec and bindings. Schema review also binds aliases and exclusion settings.
+  Grouped comparison additionally binds the adapter, full commit, normalized
+  upstream inventory and exact comparison findings. The reference check uses
+  the canonical spec. Schema checks prefer the fetched candidate. Explicit
+  selectors validate the selected rows. Full scope with exclusions enabled
+  detects disappeared rows. Entire library changes require renewed review
+  because unbound models, barrel exports and helpers can affect the audit.
+- Use `audit_reviews.fingerprint` with the reviewed inputs after checking
+  changes. For reference inventory pass the normalized resource to sorted
+  method lists map, sorted exported types and ordered comparison issues as
+  a three-element list. Never accept refreshed hashes without reviewing the
+  differences. New schema warnings are advisory. Changed evidence and
+  unavailable pinned references fail the opted-in audit.

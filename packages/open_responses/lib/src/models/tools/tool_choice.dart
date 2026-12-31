@@ -202,20 +202,26 @@ class ToolChoiceFunction extends ToolChoice {
   /// The name of the function to call.
   final String name;
 
+  /// False for a returned choice that did not specify a name.
+  final bool hasName;
+
   /// Creates a [ToolChoiceFunction].
-  const ToolChoiceFunction({required this.name});
+  const ToolChoiceFunction({required this.name}) : hasName = true;
+
+  const ToolChoiceFunction._unnamed() : name = '', hasName = false;
 
   /// Creates a [ToolChoiceFunction] from JSON.
   factory ToolChoiceFunction.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('name')) return const ToolChoiceFunction._unnamed();
     return ToolChoiceFunction(name: json['name'] as String);
   }
 
   @override
-  Object toJson() => {'type': 'function', 'name': name};
+  Object toJson() => {'type': 'function', if (hasName) 'name': name};
 
   /// Creates a copy with replaced values.
   ToolChoiceFunction copyWith({String? name}) {
-    return ToolChoiceFunction(name: name ?? this.name);
+    return name == null ? this : ToolChoiceFunction(name: name);
   }
 
   @override
@@ -223,10 +229,11 @@ class ToolChoiceFunction extends ToolChoice {
       identical(this, other) ||
       other is ToolChoiceFunction &&
           runtimeType == other.runtimeType &&
+          hasName == other.hasName &&
           name == other.name;
 
   @override
-  int get hashCode => name.hashCode;
+  int get hashCode => Object.hash(hasName, name);
 
   @override
   String toString() => 'ToolChoiceFunction(name: $name)';

@@ -23,7 +23,7 @@ def settings(config, spec):
         raise ToolkitError("coverage.evidence must be keyed by configured spec")
     result = scopes.get(spec, {})
     if not isinstance(result, dict) or set(result) - {
-        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums", "contract_suites", "reviewed_models", "reviewed_advisories",
+        "resources", "operations", "alternatives", "fields", "global_methods", "dispatch", "value_branches", "scalar_enums", "contract_suites", "reviewed_models", "reviewed_advisories", "reviewed_audits",
     }:
         raise ToolkitError("Unknown coverage.evidence section")
     return result
@@ -336,6 +336,29 @@ def global_checks(config, spec, methods, direct):
         "mapped": mapped, "direct": matched, "superseded": superseded,
         "stale": sorted(rules.keys() - methods),
     }, sorted(missing)
+
+
+def emits_tag(source, name, prop):
+    """Only accept the first literal entry of an unconditional returned map."""
+    values = prop.get("enum")
+    expected = prop.get("const")
+    if expected is None and "const" not in prop and isinstance(values, list) and len(values) == 1:
+        expected = values[0]
+    if (not isinstance(expected, str) or values not in (None, [expected])
+            or prop.get("type", "string") != "string"):
+        return False
+    body = Declaration(source, name).method("toJson")
+    code, literals = _dart_code_and_literals(body, mark_strings=True)
+    match = re.match(r"=>\s*(?:<String,\s*dynamic>\s*)?\{\s*(@)\s*:\s*(@)\s*[,}]", code)
+    if not match:
+        return False
+    end = _end(code, code.index("{"))
+    if not end or code[end:].strip() != ";":
+        return False
+    tokens = dict(literals)
+    # Spreads and later duplicate keys can override a literal.
+    return (tokens.get(match.start(1)) == "type" and tokens.get(match.start(2)) == expected
+            and "..." not in code and list(tokens.values()).count("type") == 1)
 
 
 def codec_keys(declaration, direction):

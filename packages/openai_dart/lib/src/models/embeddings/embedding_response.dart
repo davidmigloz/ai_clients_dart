@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:meta/meta.dart';
 
 import '../common/copy_with_sentinel.dart';
@@ -118,10 +121,38 @@ class Embedding {
     required this.object,
     required this.embedding,
     required this.index,
-  });
+  }) : _encoded = null;
+
+  const Embedding._encoded(
+    this.object,
+    this.index,
+    this.embedding,
+    this._encoded,
+  );
+  final String? _encoded;
 
   /// Creates an [Embedding] from JSON.
   factory Embedding.fromJson(Map<String, dynamic> json) {
+    if (json['embedding'] case final String encoded) {
+      final bytes = base64Decode(encoded);
+      if (bytes.isEmpty || bytes.length % 4 != 0) {
+        throw const FormatException('Expected a non-empty float32 vector');
+      }
+      final data = ByteData.sublistView(bytes);
+      final vector = List<double>.generate(
+        bytes.length ~/ 4,
+        (i) => data.getFloat32(i * 4, Endian.little),
+      );
+      if (vector.any((value) => !value.isFinite)) {
+        throw const FormatException('Expected finite embedding values');
+      }
+      return Embedding._encoded(
+        json['object'] as String,
+        json['index'] as int,
+        List<double>.unmodifiable(vector),
+        encoded,
+      );
+    }
     return Embedding(
       object: json['object'] as String,
       embedding: (json['embedding'] as List<dynamic>)
@@ -137,6 +168,8 @@ class Embedding {
   /// The embedding vector.
   ///
   /// A list of floats representing the semantic meaning of the input.
+  /// Base64 responses expose a read-only list decoded from little-endian
+  /// float32 bytes. Serialization preserves the encoded value.
   /// The length depends on the model and any dimensions parameter.
   final List<double> embedding;
 
@@ -149,7 +182,7 @@ class Embedding {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     'object': object,
-    'embedding': embedding,
+    'embedding': _encoded ?? embedding,
     'index': index,
   };
 
@@ -159,10 +192,12 @@ class Embedding {
       other is Embedding &&
           runtimeType == other.runtimeType &&
           object == other.object &&
-          index == other.index;
+          index == other.index &&
+          listsEqual(embedding, other.embedding) &&
+          _encoded == other._encoded;
 
   @override
-  int get hashCode => Object.hash(object, index);
+  int get hashCode => Object.hash(object, index, listHash(embedding), _encoded);
 
   @override
   String toString() => 'Embedding(index: $index, dimensions: $dimensions)';

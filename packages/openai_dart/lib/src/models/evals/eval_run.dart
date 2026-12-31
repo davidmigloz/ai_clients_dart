@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+
 import 'run_data_source.dart';
 
 /// An evaluation run executing tests against model outputs.
@@ -261,10 +263,12 @@ class CreateEvalRunRequest {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CreateEvalRunRequest && runtimeType == other.runtimeType;
+      other is CreateEvalRunRequest &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => dataSource.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'CreateEvalRunRequest(name: $name)';

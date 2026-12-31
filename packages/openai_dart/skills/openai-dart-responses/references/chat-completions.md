@@ -173,3 +173,9 @@ call, check `call.custom` before reading `call.function`. Custom inputs are
 raw strings. Validate the tool name and input against your own allowed
 operations. Never execute arbitrary model text. ChatStreamAccumulator
 combines fragments by call index when the provider supports custom deltas.
+
+## Prediction and allowed tools
+
+Use `Prediction.content(text)` for a string or `Prediction.parts(parts)`
+for a nonempty iterable of TextContentPart values. ToolChoice.allowedTools
+accepts auto or required. To disable tools choose ToolChoice.none() instead.

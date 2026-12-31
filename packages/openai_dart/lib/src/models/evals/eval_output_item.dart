@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+
 /// An output item from an evaluation run.
 ///
 /// Each output item represents one evaluation data point with its
@@ -334,10 +336,12 @@ class EvalOutputItemSample {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EvalOutputItemSample && runtimeType == other.runtimeType;
+      other is EvalOutputItemSample &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(model, finishReason);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() =>

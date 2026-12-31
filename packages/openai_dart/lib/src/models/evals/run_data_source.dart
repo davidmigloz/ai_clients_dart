@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+
 /// Data source configuration for an evaluation run.
 ///
 /// Defines where the evaluation data comes from for a specific run.
@@ -94,10 +96,12 @@ class JsonlRunDataSource extends EvalRunDataSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is JsonlRunDataSource && runtimeType == other.runtimeType;
+      other is JsonlRunDataSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => source.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'JsonlRunDataSource(source: $source)';
@@ -193,10 +197,12 @@ class JsonlContentSource extends JsonlSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is JsonlContentSource && runtimeType == other.runtimeType;
+      other is JsonlContentSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => content.length.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'JsonlContentSource(${content.length} items)';
@@ -263,10 +269,12 @@ class CompletionsRunDataSource extends EvalRunDataSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CompletionsRunDataSource && runtimeType == other.runtimeType;
+      other is CompletionsRunDataSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(source, model);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'CompletionsRunDataSource(model: $model)';
@@ -356,10 +364,12 @@ class CompletionsContentSource extends CompletionsSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CompletionsContentSource && runtimeType == other.runtimeType;
+      other is CompletionsContentSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => content.length.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'CompletionsContentSource(${content.length} items)';
@@ -393,10 +403,12 @@ class StoredCompletionsSource extends CompletionsSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is StoredCompletionsSource && runtimeType == other.runtimeType;
+      other is StoredCompletionsSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => metadata.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'StoredCompletionsSource(metadata: $metadata)';
@@ -464,10 +476,12 @@ class ResponsesRunDataSource extends EvalRunDataSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ResponsesRunDataSource && runtimeType == other.runtimeType;
+      other is ResponsesRunDataSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(source, model);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'ResponsesRunDataSource(model: $model)';
@@ -557,10 +571,12 @@ class ResponsesContentSource extends ResponsesSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ResponsesContentSource && runtimeType == other.runtimeType;
+      other is ResponsesContentSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => content.length.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'ResponsesContentSource(${content.length} items)';
@@ -594,10 +610,12 @@ class StoredResponsesSource extends ResponsesSource {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is StoredResponsesSource && runtimeType == other.runtimeType;
+      other is StoredResponsesSource &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => metadata.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'StoredResponsesSource(metadata: $metadata)';
@@ -719,10 +737,12 @@ class InputMessagesTemplate extends InputMessages {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is InputMessagesTemplate && runtimeType == other.runtimeType;
+      other is InputMessagesTemplate &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => template.length.hashCode;
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'InputMessagesTemplate(${template.length} messages)';
@@ -836,10 +856,12 @@ class EvalSamplingParams {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EvalSamplingParams && runtimeType == other.runtimeType;
+      other is EvalSamplingParams &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(maxCompletionsTokens, temperature);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() =>

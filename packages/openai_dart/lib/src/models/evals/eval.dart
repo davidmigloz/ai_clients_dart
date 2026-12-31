@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../common/equality_helpers.dart';
+
 import 'data_source_config.dart';
 import 'eval_grader.dart';
 
@@ -198,10 +200,12 @@ class CreateEvalRequest {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CreateEvalRequest && runtimeType == other.runtimeType;
+      other is CreateEvalRequest &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(dataSourceConfig, testingCriteria.length);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() =>
@@ -237,10 +241,12 @@ class UpdateEvalRequest {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UpdateEvalRequest && runtimeType == other.runtimeType;
+      other is UpdateEvalRequest &&
+          runtimeType == other.runtimeType &&
+          mapsDeepEqual(toJson(), other.toJson());
 
   @override
-  int get hashCode => Object.hash(name, metadata);
+  int get hashCode => mapDeepHashCode(toJson());
 
   @override
   String toString() => 'UpdateEvalRequest(name: $name)';

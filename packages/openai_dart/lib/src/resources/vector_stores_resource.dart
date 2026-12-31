@@ -4,11 +4,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../errors/exceptions.dart';
+import '../models/assistants/tool_resources.dart';
+import '../models/files/files.dart';
 import '../models/vector_stores/vector_stores.dart';
 import '../utils/file_segment.dart';
 import '../utils/private_beta_headers.dart';
 import '../utils/vector_contract.dart';
 import 'base_resource.dart';
+import 'files_resource.dart';
 
 String _store(String id) => '/vector_stores/${fileSegment(id)}';
 
@@ -67,6 +70,24 @@ Future<T> _send<T>(
   }
 }
 
+FilesResource _uploads(ResourceBase resource) => FilesResource(
+  config: resource.config,
+  httpClient: resource.httpClient,
+  interceptorChain: resource.interceptorChain,
+  requestBuilder: resource.requestBuilder,
+  ensureNotClosed: resource.ensureNotClosed,
+);
+
+void _validatePolling(Duration? interval, Duration? maxWait) {
+  if (interval != null &&
+      (interval.isNegative || interval.inMilliseconds > 2147483647)) {
+    throw ArgumentError.value(interval, 'pollInterval');
+  }
+  if (maxWait != null && maxWait.isNegative) {
+    throw ArgumentError.value(maxWait, 'maxWait');
+  }
+}
+
 Future<T> _poll<T>(
   ResourceBase resource,
   String path,
@@ -74,11 +95,19 @@ Future<T> _poll<T>(
   VectorStoreFileStatus Function(T) status,
   Duration? interval,
   Future<void>? abortTrigger,
+  Duration? maxWait,
 ) async {
-  if (interval != null &&
-      (interval.isNegative || interval.inMilliseconds > 2147483647)) {
-    throw ArgumentError.value(interval, 'pollInterval');
+  _validatePolling(interval, maxWait);
+  final elapsed = Stopwatch()..start();
+  Duration? remaining() {
+    if (maxWait == null) return null;
+    final left = maxWait - elapsed.elapsed;
+    if (left <= Duration.zero) {
+      throw TimeoutException('Vector store polling expired', maxWait);
+    }
+    return left;
   }
+
   var cancelled = false;
   void Function()? interrupt;
   void stop() {
@@ -89,6 +118,7 @@ Future<T> _poll<T>(
   abortTrigger?.then((_) => stop(), onError: (Object _) => stop()).ignore();
   await Future<void>.value();
   while (!cancelled) {
+    remaining();
     var wait = interval ?? const Duration(seconds: 5);
     final value = await _send(
       resource,
@@ -107,6 +137,8 @@ Future<T> _poll<T>(
     );
     if (status(value) != VectorStoreFileStatus.inProgress) return value;
     if (cancelled) break;
+    final left = remaining();
+    if (left != null && wait > left) wait = left;
     final next = Completer<void>();
     final timer = Timer(wait, next.complete);
     interrupt = () {
@@ -282,16 +314,96 @@ class VectorStoreFilesResource extends ResourceBase {
   /// Creates a vector store file.
   Future<VectorStoreFile> create(
     String vectorStoreId,
-    CreateVectorStoreFileRequest request,
-  ) => Future.sync(() {
+    CreateVectorStoreFileRequest request, {
+    Future<void>? abortTrigger,
+  }) => Future.sync(() {
     return _send(
       this,
       'POST',
       _endpoint(vectorStoreId),
       VectorStoreFile.fromJson,
+      abortTrigger: abortTrigger,
       body: request.toJson(),
     );
   });
+
+  /// Attaches a file, then polls the returned ID. [maxWait] starts after attachment.
+  Future<VectorStoreFile> createAndPoll(
+    String vectorStoreId,
+    CreateVectorStoreFileRequest request, {
+    Duration? pollInterval,
+    Duration? maxWait,
+    Future<void>? abortTrigger,
+  }) async {
+    _validatePolling(pollInterval, maxWait);
+    final file = await create(
+      vectorStoreId,
+      request,
+      abortTrigger: abortTrigger,
+    );
+    return poll(
+      vectorStoreId,
+      file.id,
+      pollInterval: pollInterval,
+      maxWait: maxWait,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Uploads bytes and attaches the resulting file. An attachment failure
+  /// leaves the uploaded file available for recovery or explicit deletion.
+  Future<VectorStoreFile> upload(
+    String vectorStoreId, {
+    required List<int> bytes,
+    required String filename,
+    ChunkingStrategy? chunkingStrategy,
+    Future<void>? abortTrigger,
+  }) async {
+    _store(vectorStoreId);
+    if (chunkingStrategy != null) vectorChunking(chunkingStrategy);
+    final file = await _uploads(this).upload(
+      bytes: bytes,
+      filename: filename,
+      purpose: FilePurpose.assistants,
+      abortTrigger: abortTrigger,
+    );
+    return create(
+      vectorStoreId,
+      CreateVectorStoreFileRequest(
+        fileId: file.id,
+        chunkingStrategy: chunkingStrategy,
+      ),
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Uploads and attaches a file, then waits for a terminal status.
+  /// [maxWait] limits polling only. Processing continues after a timeout.
+  Future<VectorStoreFile> uploadAndPoll(
+    String vectorStoreId, {
+    required List<int> bytes,
+    required String filename,
+    ChunkingStrategy? chunkingStrategy,
+    Duration? pollInterval,
+    Duration? maxWait,
+    Future<void>? abortTrigger,
+  }) async {
+    _validatePolling(pollInterval, maxWait);
+    final file = await upload(
+      vectorStoreId,
+      bytes: bytes,
+      filename: filename,
+      chunkingStrategy: chunkingStrategy,
+      abortTrigger: abortTrigger,
+    );
+    return poll(
+      vectorStoreId,
+      file.id,
+      pollInterval: pollInterval,
+      maxWait: maxWait,
+      abortTrigger: abortTrigger,
+    );
+  }
 
   /// Lists files in a vector store.
   Future<VectorStoreFileList> list(
@@ -373,10 +485,13 @@ class VectorStoreFilesResource extends ResourceBase {
 
   /// Waits for any terminal file status. Inspect the result for failures.
   /// [pollInterval] overrides server hints and the five-second fallback.
+  /// A zero [maxWait] skips all reads. A pending read can finish after the
+  /// deadline. Expiry raises [TimeoutException] without cancelling ingestion.
   Future<VectorStoreFile> poll(
     String vectorStoreId,
     String fileId, {
     Duration? pollInterval,
+    Duration? maxWait,
     Future<void>? abortTrigger,
   }) => _poll(
     this,
@@ -385,6 +500,7 @@ class VectorStoreFilesResource extends ResourceBase {
     (file) => file.status,
     pollInterval,
     abortTrigger,
+    maxWait,
   );
 
   /// Deletes a vector store file.
@@ -428,6 +544,96 @@ class VectorStoreFileBatchesResource extends ResourceBase {
     body: request.toJson(),
     abortTrigger: abortTrigger,
   );
+
+  /// Starts a batch and polls for completion. Check the returned file counts.
+  Future<VectorStoreFileBatch> createAndPoll(
+    String vectorStoreId,
+    CreateVectorStoreFileBatchRequest request, {
+    Duration? pollInterval,
+    Duration? maxWait,
+    Future<void>? abortTrigger,
+  }) async {
+    _validatePolling(pollInterval, maxWait);
+    final batch = await create(
+      vectorStoreId,
+      request,
+      abortTrigger: abortTrigger,
+    );
+    return poll(
+      vectorStoreId,
+      batch.id,
+      pollInterval: pollInterval,
+      maxWait: maxWait,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Uploads with bounded concurrency, then attaches existing IDs followed
+  /// by uploaded IDs in input order. A failed upload stops scheduling work.
+  /// Keep byte buffers unchanged until the future completes.
+  /// Files already uploaded remain on the server. [maxWait] limits polling only.
+  Future<VectorStoreFileBatch> uploadAndPoll(
+    String vectorStoreId, {
+    required List<({String filename, List<int> bytes})> files,
+    List<String> fileIds = const [],
+    int maxConcurrency = 5,
+    ChunkingStrategy? chunkingStrategy,
+    Duration? pollInterval,
+    Duration? maxWait,
+    Future<void>? abortTrigger,
+  }) async {
+    _store(vectorStoreId);
+    _validatePolling(pollInterval, maxWait);
+    if (maxConcurrency < 1) {
+      throw ArgumentError.value(maxConcurrency, 'maxConcurrency');
+    }
+    if (files.length + fileIds.length > 2000 ||
+        files.isEmpty && fileIds.isEmpty ||
+        fileIds.any((id) => id.isEmpty) ||
+        files.any((f) => f.filename.isEmpty)) {
+      throw const FormatException('Expected 1 to 2000 files with names or IDs');
+    }
+    if (chunkingStrategy != null) vectorChunking(chunkingStrategy);
+    // Keep references to caller-owned bytes and avoid duplicating a whole batch.
+    final pending = files.toList(growable: false);
+    final ids = [...fileIds, ...List.filled(pending.length, '')];
+    final offset = fileIds.length;
+    final resource = _uploads(this);
+    var next = 0;
+    var stopped = false;
+    Future<void> worker() async {
+      while (!stopped && next < pending.length) {
+        final i = next++;
+        final file = pending[i];
+        try {
+          final result = await resource.upload(
+            bytes: file.bytes,
+            filename: file.filename,
+            purpose: FilePurpose.assistants,
+            abortTrigger: abortTrigger,
+          );
+          ids[offset + i] = result.id;
+        } catch (_) {
+          stopped = true;
+          rethrow;
+        }
+      }
+    }
+
+    await Future.wait([
+      for (var i = 0; i < maxConcurrency && i < pending.length; i++) worker(),
+    ]);
+    return createAndPoll(
+      vectorStoreId,
+      CreateVectorStoreFileBatchRequest(
+        fileIds: ids,
+        chunkingStrategy: chunkingStrategy,
+      ),
+      pollInterval: pollInterval,
+      maxWait: maxWait,
+      abortTrigger: abortTrigger,
+    );
+  }
 
   /// Retrieves the batch and its file status counts.
   Future<VectorStoreFileBatch> retrieve(
@@ -493,10 +699,13 @@ class VectorStoreFileBatchesResource extends ResourceBase {
 
   /// Waits for any terminal batch status. Inspect counts for partial failures.
   /// [pollInterval] overrides server hints and the five-second fallback.
+  /// A zero [maxWait] skips all reads. A pending read can finish after the
+  /// deadline. Expiry raises [TimeoutException] without cancelling ingestion.
   Future<VectorStoreFileBatch> poll(
     String vectorStoreId,
     String batchId, {
     Duration? pollInterval,
+    Duration? maxWait,
     Future<void>? abortTrigger,
   }) => _poll(
     this,
@@ -505,5 +714,6 @@ class VectorStoreFileBatchesResource extends ResourceBase {
     (batch) => batch.status,
     pollInterval,
     abortTrigger,
+    maxWait,
   );
 }

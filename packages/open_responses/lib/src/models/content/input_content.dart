@@ -113,13 +113,9 @@ class InputImageContent extends InputContent {
   /// Optional detail level.
   final ImageDetail? detail;
 
-  /// Creates an [InputImageContent] with URL.
+  /// Creates an image part. The provider may supply the source separately.
   const InputImageContent({this.imageUrl, this.fileId, this.detail})
-    : _nullUrl = false,
-      assert(
-        imageUrl != null || fileId != null,
-        'Either imageUrl or fileId must be provided',
-      );
+    : _nullUrl = false;
 
   /// Creates an [InputImageContent] from a URL.
   const InputImageContent.url(String url, {this.detail})
@@ -177,7 +173,7 @@ class InputImageContent extends InputContent {
     final level = detail == unsetCopyWithValue
         ? this.detail
         : detail as ImageDetail?;
-    if (url == null && (id == null || _nullUrl)) {
+    if (url == null && (imageUrl != unsetCopyWithValue || _nullUrl)) {
       return InputImageContent._nullUrl(level, id);
     }
     return InputImageContent(imageUrl: url, fileId: id, detail: level);
