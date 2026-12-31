@@ -321,6 +321,97 @@ void main() {
     });
 
     group('dataLoader integration', () {
+      test('query keeps empty and missing URI rows aligned', () async {
+        final collection = ChromaCollection(
+          records: mockRecords,
+          collections: mockCollections,
+          metadata: testMetadata,
+          dataLoader: mockDataLoader,
+        );
+        const embeddings = [
+          [1.0],
+          [2.0],
+          [3.0],
+          [4.0],
+        ];
+        when(
+          () => mockRecords.query(
+            queryEmbeddings: embeddings,
+            include: [Include.data],
+          ),
+        ).thenAnswer(
+          (_) async => const QueryResponse(
+            ids: [
+              ['a'],
+              [],
+              ['b'],
+              ['c', 'd'],
+            ],
+            uris: [
+              ['file:a'],
+              [],
+              [null],
+              ['file:c', 'file:d'],
+            ],
+            include: [Include.uris],
+          ),
+        );
+        when(
+          () => mockDataLoader.call(['file:a']),
+        ).thenAnswer((_) async => ['A']);
+        when(
+          () => mockDataLoader.call(['file:c', 'file:d']),
+        ).thenAnswer((_) async => ['C', 'D']);
+
+        final response = await collection.query(
+          queryEmbeddings: embeddings,
+          include: [Include.data],
+        );
+
+        expect(response.data, [
+          ['A'],
+          <String>[],
+          [''],
+          ['C', 'D'],
+        ]);
+        expect(response.uris, isNull);
+        expect(response.include, [Include.data]);
+      });
+
+      for (final values in [
+        <String>[],
+        ['A', 'B'],
+      ]) {
+        test(
+          'get rejects ${values.length} loader results for one URI',
+          () async {
+            final collection = ChromaCollection(
+              records: mockRecords,
+              collections: mockCollections,
+              metadata: testMetadata,
+              dataLoader: mockDataLoader,
+            );
+            when(
+              () => mockRecords.getRecords(include: [Include.data]),
+            ).thenAnswer(
+              (_) async => const GetResponse(
+                ids: ['a', 'b'],
+                uris: ['file:a', null],
+                include: [Include.uris],
+              ),
+            );
+            when(
+              () => mockDataLoader.call(['file:a']),
+            ).thenAnswer((_) async => values);
+
+            await expectLater(
+              collection.get(include: [Include.data]),
+              throwsStateError,
+            );
+          },
+        );
+      }
+
       test('throws StateError when dataLoader null but uris provided', () {
         final collection = ChromaCollection(
           records: mockRecords,
