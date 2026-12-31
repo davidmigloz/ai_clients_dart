@@ -87,14 +87,17 @@ void main() {
       expect(bodies.single['include'], ['uris']);
     });
 
-    test('get loads data from the returned uris', () async {
+    test('get uses the fields requested before the first await', () async {
       final loader = _FakeDataLoader();
       final collection = await client.getCollection(
         name: 'test-collection',
         dataLoader: loader,
       );
 
-      final response = await collection.get(include: [Include.data]);
+      final include = [Include.data];
+      final pending = collection.get(include: include);
+      include.clear();
+      final response = await pending;
 
       expect(loader.calls, [
         ['file:a', 'file:c'],
@@ -102,6 +105,39 @@ void main() {
       expect(response.data, ['data:file:a', '', 'data:file:c']);
       expect(response.uris, isNull);
       expect(response.include, [Include.data]);
+      expect(GetResponse.fromJson(response.toJson()), response);
+    });
+
+    test('peek loads data and forwards the limit', () async {
+      final collection = await client.getCollection(
+        name: 'test-collection',
+        dataLoader: _FakeDataLoader(),
+      );
+
+      final response = await collection.peek(limit: 3, include: [Include.data]);
+
+      expect(bodies.single, {
+        'limit': 3,
+        'include': ['uris'],
+      });
+      expect(response.data, ['data:file:a', '', 'data:file:c']);
+      expect(response.uris, isNull);
+      expect(response.include, [Include.data]);
+    });
+
+    test('requesting only uris skips data loading', () async {
+      final loader = _FakeDataLoader();
+      final collection = await client.getCollection(
+        name: 'test-collection',
+        dataLoader: loader,
+      );
+
+      final response = await collection.get(include: [Include.uris]);
+
+      expect(loader.calls, isEmpty);
+      expect(response.data, isNull);
+      expect(response.uris, ['file:a', null, 'file:c']);
+      expect(response.include, [Include.uris]);
     });
 
     test('query loads data and keeps requested uris', () async {
@@ -110,26 +146,36 @@ void main() {
         dataLoader: _FakeDataLoader(),
       );
 
-      final response = await collection.query(
+      final include = [Include.uris, Include.data];
+      final pending = collection.query(
         queryEmbeddings: [
           [1.0],
         ],
-        include: [Include.uris, Include.data],
+        include: include,
       );
+      include.clear();
+      final response = await pending;
 
+      expect(bodies.single['include'], ['uris']);
+      expect(response.include, [Include.uris, Include.data]);
       expect(response.data, [
         ['data:file:a', '', 'data:file:c'],
       ]);
       expect(response.uris, [
         ['file:a', null, 'file:c'],
       ]);
+      expect(QueryResponse.fromJson(response.toJson()), response);
     });
 
-    test('get and query throw without a data loader', () async {
+    test('get, peek and query throw without a data loader', () async {
       final collection = await client.getCollection(name: 'test-collection');
 
       await expectLater(
         collection.get(include: [Include.data]),
+        throwsStateError,
+      );
+      await expectLater(
+        collection.peek(include: [Include.data]),
         throwsStateError,
       );
       await expectLater(

@@ -259,6 +259,16 @@ Future<void> main() async {
 }
 ```
 
+To load content from stored URIs, pass a `dataLoader` to `getCollection` and
+request `Include.data` in `get`, `peek`, or `query`. The loader receives
+non-null URIs from the server and must return one string per URI in order.
+Validate the URIs before accessing files or making network requests.
+
+Records with a missing URI have an empty string in `data`. Request
+`Include.uris` alongside `Include.data` to distinguish them from empty content.
+The low-level records API returns URIs for `Include.data` and leaves loading
+to the caller.
+
 → [Full example](example/query_example.dart)
 
 </details>

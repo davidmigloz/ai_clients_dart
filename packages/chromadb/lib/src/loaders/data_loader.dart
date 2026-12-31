@@ -1,9 +1,9 @@
 /// Interface for loading data from URIs.
 ///
 /// Implement this interface to load data (e.g., images, documents) from
-/// URIs for embedding. This is useful for multimodal scenarios where
-/// you want to store URIs in ChromaDB but load the actual content
-/// dynamically for embedding.
+/// URIs for embedding or when a collection requests `Include.data`.
+/// Validate server-provided URIs against the sources your app trusts
+/// before opening files or making network requests.
 ///
 /// Example:
 /// ```dart
@@ -28,7 +28,7 @@ abstract interface class DataLoader<T> {
   ///
   /// [uris] - List of URIs to load data from.
   ///
-  /// Returns the loaded data.
+  /// Return one value per URI in input order when using [Loadable].
   Future<T> call(List<String> uris);
 }
 
