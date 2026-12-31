@@ -13,6 +13,10 @@ class ReasoningConfig {
   /// The reasoning effort level.
   final ReasoningEffort? effort;
 
+  /// Legacy `generate_summary` value. Prefer [summary] for new requests.
+  /// This field stays independent so replay preserves either spelling.
+  final ReasoningSummary? generateSummary;
+
   /// How to summarize the reasoning.
   final ReasoningSummary? summary;
 
@@ -33,6 +37,7 @@ class ReasoningConfig {
   const ReasoningConfig({
     this.effort,
     this.summary,
+    this.generateSummary,
     this.context,
     this.mode,
     this.experimental,
@@ -43,6 +48,9 @@ class ReasoningConfig {
     return ReasoningConfig(
       effort: json['effort'] != null
           ? ReasoningEffort.fromJson(json['effort'] as String)
+          : null,
+      generateSummary: json['generate_summary'] != null
+          ? ReasoningSummary.fromJson(json['generate_summary'] as String)
           : null,
       summary: json['summary'] != null
           ? ReasoningSummary.fromJson(json['summary'] as String)
@@ -67,6 +75,7 @@ class ReasoningConfig {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     if (effort != null) 'effort': effort!.toJson(),
+    if (generateSummary != null) 'generate_summary': generateSummary!.toJson(),
     if (summary != null) 'summary': summary!.toJson(),
     if (context != null) 'context': context!.toJson(),
     if (mode != null) 'mode': mode!.toJson(),
@@ -80,14 +89,22 @@ class ReasoningConfig {
           runtimeType == other.runtimeType &&
           effort == other.effort &&
           summary == other.summary &&
+          generateSummary == other.generateSummary &&
           context == other.context &&
           mode == other.mode &&
           experimental == other.experimental;
 
   @override
-  int get hashCode => Object.hash(effort, summary, context, mode, experimental);
+  int get hashCode => Object.hash(
+    effort,
+    summary,
+    generateSummary,
+    context,
+    mode,
+    experimental,
+  );
 
   @override
   String toString() =>
-      'ReasoningConfig(effort: $effort, summary: $summary, context: $context, mode: $mode, experimental: ${experimental != null})';
+      'ReasoningConfig(effort: $effort, summary: $summary, generateSummary: $generateSummary, context: $context, mode: $mode, experimental: ${experimental != null})';
 }
