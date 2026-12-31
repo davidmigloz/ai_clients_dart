@@ -95,6 +95,60 @@ void main() {
     );
   }
 
+  // Track native cancellation separately from the SDK's local abort handling.
+  // Revisit #408 if the adapter starts honoring AbortableRequest.
+  for (final phase in ['pre-dispatch', 'before headers', 'after headers']) {
+    test('raw h2 ignores an abort trigger $phase', () async {
+      final transport = candidate();
+      final trigger = Completer<void>();
+      final request =
+          http.AbortableRequest(
+              'GET',
+              Uri.parse('${peer.baseUrl}/probe'),
+              abortTrigger: trigger.future,
+            )
+            ..headers['x-fixture-mode'] = phase == 'after headers'
+                ? 'body-hold'
+                : 'json-hold';
+      if (phase == 'pre-dispatch') {
+        trigger.complete();
+        await trigger.future;
+      }
+      final headers = _HeadersProbe(transport);
+      final received = headers.send(request).then(http.Response.fromStream);
+      await _records(peer, (records) => records.isNotEmpty);
+      if (phase == 'after headers') await headers.headers.future;
+      expect(headers.headers.isCompleted, phase == 'after headers');
+      if (!trigger.isCompleted) trigger.complete();
+      await trigger.future;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final record = requestRecords(await peer.command('stats')).single;
+      expect(record['reset'], isFalse);
+      expect(record['endCalled'], isFalse);
+      await peer.command('release');
+      final response = await received.timeout(const Duration(seconds: 2));
+      expect(response.statusCode, 200);
+      expect(response.body, contains('resp_fixture'));
+    });
+  }
+
+  test('a server reset leaves the h2 connection available for reuse', () async {
+    final transport = candidate();
+    final url = Uri.parse('${peer.baseUrl}/probe');
+    await expectLater(
+      transport.get(url, headers: {'x-fixture-mode': 'reset-stream'}),
+      throwsA(isA<http.ClientException>()),
+    );
+    expect((await transport.get(url)).statusCode, 200);
+    final stats = await _records(
+      peer,
+      (records) => records.first['reset'] == true,
+    );
+    expect(stats['requests'], 2);
+    expect(stats['h2Sessions'], 1);
+    expect(stats['connections'], 1);
+  });
+
   test('already completed abort prevents candidate dispatch', () async {
     final api = peer.openai(candidate());
     await expectLater(

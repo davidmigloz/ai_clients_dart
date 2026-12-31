@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -22,6 +23,18 @@ Future<void> main(List<String> arguments) async {
   } finally {
     deadline.cancel();
   }
+}
+
+// Record the actual libraries loaded by the VM, even with a dependency override.
+Future<String> _versionOf(String library) async {
+  final uri = await Isolate.resolvePackageUri(Uri.parse(library));
+  if (uri == null) throw StateError('Cannot resolve $library');
+  final manifest = File.fromUri(uri.resolve('../pubspec.yaml'));
+  final lines = await manifest.readAsLines();
+  return lines
+      .singleWhere((line) => line.startsWith('version:'))
+      .substring('version:'.length)
+      .trim();
 }
 
 Future<void> _run(List<String> arguments) async {
@@ -211,8 +224,8 @@ Future<void> _run(List<String> arguments) async {
       'openssl': (await Process.run('openssl', [
         'version',
       ])).stdout.toString().trim(),
-      'http': '1.6.0',
-      'http2': '3.2.0',
+      'http': await _versionOf('package:http/http.dart'),
+      'http2': await _versionOf('package:http2/client.dart'),
       'samples_per_cell': samples,
       'limits': {
         'requests_per_batch': 8,
