@@ -47,7 +47,13 @@ def _decode_dart_literal(value: str, raw: bool) -> str | None:
             return None
         escaped = value[index]
         index += 1
-        if escaped == "u":
+        if escaped == "x":
+            digits = value[index:index + 2]
+            if not re.fullmatch(r"[a-fA-F0-9]{2}", digits):
+                return None
+            result.append(chr(int(digits, 16)))
+            index += 2
+        elif escaped == "u":
             if index < len(value) and value[index] == "{":
                 end = value.find("}", index + 1)
                 if end == -1:

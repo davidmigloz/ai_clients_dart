@@ -55,26 +55,38 @@ class SpecificFunctionChoice extends SpecificToolChoice {
   /// The name of the function.
   final String name;
 
+  /// False for a returned choice without a name.
+  final bool hasName;
+
   /// Creates a [SpecificFunctionChoice].
-  const SpecificFunctionChoice({required this.name});
+  const SpecificFunctionChoice({required this.name}) : hasName = true;
+
+  const SpecificFunctionChoice._unnamed() : name = '', hasName = false;
 
   /// Creates a [SpecificFunctionChoice] from JSON.
   factory SpecificFunctionChoice.fromJson(Map<String, dynamic> json) {
+    if (!json.containsKey('name')) {
+      return const SpecificFunctionChoice._unnamed();
+    }
     return SpecificFunctionChoice(name: json['name'] as String);
   }
 
   @override
-  Map<String, dynamic> toJson() => {'type': 'function', 'name': name};
+  Map<String, dynamic> toJson() => {
+    'type': 'function',
+    if (hasName) 'name': name,
+  };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SpecificFunctionChoice &&
           runtimeType == other.runtimeType &&
+          hasName == other.hasName &&
           name == other.name;
 
   @override
-  int get hashCode => name.hashCode;
+  int get hashCode => Object.hash(hasName, name);
 
   @override
   String toString() => 'SpecificFunctionChoice(name: $name)';

@@ -1169,7 +1169,7 @@ For a recording-based voice, keep using `CustomVoiceCreateRequest` with a consen
 
 ### Files, batches, and model evaluation
 
-<a id="how-do-i-search-vector-stores"></a>
+<a id="how-do-i-upload-and-wait-for-vector-store-files"></a>
 <details>
 <summary><b>How do I upload and wait for vector store files?</b></summary>
 
@@ -1196,6 +1196,7 @@ if another upload fails. Use `createAndPoll` for existing file IDs.
 
 </details>
 
+<a id="how-do-i-search-vector-stores"></a>
 <details>
 <summary><b>How do I search vector stores?</b></summary>
 

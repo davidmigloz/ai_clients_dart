@@ -355,10 +355,31 @@ def emits_tag(source, name, prop):
     end = _end(code, code.index("{"))
     if not end or code[end:].strip() != ";":
         return False
+    # Every later entry must have a single known, non-overriding key.
+    # Mask nested expressions before considering collection-level commas.
     tokens = dict(literals)
-    # Spreads and later duplicate keys can override a literal.
-    return (tokens.get(match.start(1)) == "type" and tokens.get(match.start(2)) == expected
-            and "..." not in code and list(tokens.values()).count("type") == 1)
+    if tokens.get(match.start(1)) != "type" or tokens.get(match.start(2)) != expected:
+        return False
+    start = match.end()
+    depth = 0
+    for pos in range(start, end):
+        ch = code[pos]
+        if not depth and ch in ",}":
+            if not code[start:pos].strip():
+                return ch == "}"
+            condition = re.compile(r"\s*if\s*\(").match(code, start)
+            if condition:
+                start = _end(code, condition.end() - 1)
+                if start is None:
+                    return False
+            key = re.compile(r"\s*(@)\s*:").match(code, start)
+            if (not key or tokens.get(key.start(1)) in (None, "type")
+                    or re.search(r"\belse\b|\.\.\.", code[start:pos])):
+                return False
+            start = pos + 1
+        else:
+            depth += (ch in "({[") - (ch in ")}]")
+    return depth == 0
 
 
 def codec_keys(declaration, direction):

@@ -109,7 +109,7 @@
     "excluded_resources": [],
     "evidence": {
       "main": {
-        "reviewed_audits": {"schema": "185682c52369bf5071313405499e89ac23c0762804eda38f600b06f8983fba03", "reference": "10d7f5bd9eec162967ad2abf25cf114f04d1fd81108a45d1a9123f94e50b3221"},
+        "reviewed_audits": {"schema": "186c9ce7b57f8a71c029930d8b0e57cae3bec5f30cf5f51954b5890800b75792", "reference": "0fb604914198cd293bf4d11facc01442235fd35b8341cd101f27cfb31b544785"},
         "reviewed_models": {
           "reasons": {
             "error-type": "Compatible providers return explicit null. Preserve it separately from omitted type and reject malformed non-strings."
@@ -152,21 +152,21 @@
             "lib/src/models/tools/tool_choice.dart": ["test/unit/models/alternative_codecs_test.dart", "test/unit/models/audit_contracts_test.dart", "test/unit/models/provider_fields_test.dart", "test/unit/models/response_contracts_test.dart"]
           },
           "implementation": {
-            "AllowedToolsParam": {"sha256": "86f21e529a6ab771b524cb024ef84fecba8816ea378f6e94bb64dcfe45ce1b68", "rules": {"type:tools": "sequence"}},
+            "AllowedToolsParam": {"sha256": "e48645f218bb3941b12974218878c759022dd2eb714726af1f596bb394fc3941", "rules": {"type:tools": "sequence"}},
             "AssistantMessageItemParam": {"sha256": "142d078caf829f142687fb8b4692bd583e206e3161b3114a8ceee8d3c813e401", "rules": {"type:phase": "string-choice", "type:role": "string-choice", "type:status": "open-status"}},
-            "CreateResponseBody": {"sha256": "884eeb98fcfb0328b5876a4c0faa3ce7dcfd2e297a944b590da24c972b0d4382", "rules": {"optional:input": "request-required", "optional:model": "request-required", "type:include": "sequence", "type:tools": "sequence"}},
+            "CreateResponseBody": {"sha256": "6f88604024218bfdc3a47831f7b391f3cd53ecfc618f35d0011123cd87b42bcb", "rules": {"optional:input": "request-required", "optional:model": "request-required", "type:include": "sequence", "type:tools": "sequence"}},
             "DeveloperMessageItemParam": {"sha256": "446176d904fe87bf3adbec72231123fe9da78bf10dd7d2a00b4758ce72278a10", "rules": {"type:status": "open-status"}},
             "FunctionToolParam": {"sha256": "55b5132a2f2af022b2132142033884e12ae495391d3efa33afe2816765ef1ba0", "rules": {"type:parameters": "json-map"}},
-            "InputFileContentParam": {"sha256": "f6559c1596a67fe908a1757123b7664717141d72a43769484f8919e722d4cbe7", "rules": {"toString": "summary"}},
-            "InputVideoContent": {"sha256": "d64aa4ee26b725821f6c166abf3e09906ff57c0169a526624fc02fdf62f59dce", "rules": {"toString": "summary"}},
+            "InputFileContentParam": {"sha256": "2f80889b248a874f9ff39a6b1a8b11a59dc16941ee1074c0698d6b65d154b34b", "rules": {"toString": "summary"}},
+            "InputVideoContent": {"sha256": "e0a259c3f2df29818fdb5d23f9d6f43c60170b8b5a23a433b8b258e3f98fd4ca", "rules": {"toString": "summary"}},
             "Message": {"sha256": "652b05a63da18c1f90e81531954460a078c37aa2363bba72d86847bb9db6591e", "rules": {"type:phase": "string-choice"}},
             "ReasoningItemParam": {"sha256": "67df8d32a9fc06b2bdb05211cefe90f5edd9469fd279e4858702c118cb5c60fd", "rules": {"type:summary": "sequence"}},
             "ReasoningParam": {"sha256": "f0a63c1be25a2a78a82f5aea0e361cc99feaf388b24fc785805db4d0e557d17f", "rules": {"type:effort": "representation"}},
-            "ResponseOutputTextDeltaStreamingEvent": {"sha256": "f19fa7d8ff902d7c7b7acc837d30df91d7bcaf0673b776df7cdf42ba62247fa3", "rules": {"optional:logprobs": "logprobs"}},
-            "ResponseOutputTextDoneStreamingEvent": {"sha256": "cebb5c3395322c1cfb82fa4bb1acd9acb51ebbde37511fd69f57330dc305c8a8", "rules": {"optional:logprobs": "logprobs"}},
-            "ResponseResource": {"sha256": "2654744ef9cda765d8939c7b76c2cbd9393d132cb094a0cbb315694e3dc6fca6", "rules": {"type:service_tier": "provider-tier", "type:status": "open-status"}},
+            "ResponseOutputTextDeltaStreamingEvent": {"sha256": "bb1df99b9eb6d77fb6db576d2b224f9262e0f1129714d136a65725c836c971b9", "rules": {"optional:logprobs": "logprobs"}},
+            "ResponseOutputTextDoneStreamingEvent": {"sha256": "6dfec69711937091e4729d24679b319c28f829a9da3553c250d8099309143f6b", "rules": {"optional:logprobs": "logprobs"}},
+            "ResponseResource": {"sha256": "590b908df2801c7f41f7054591a73ccdab678efbbc31533fe601bd8933b52b83", "rules": {"type:service_tier": "provider-tier", "type:status": "open-status"}},
             "SystemMessageItemParam": {"sha256": "2182a1fa16763ef9c46480334307b7bfc3e4abccda888da5be356f4765acda38", "rules": {"type:status": "open-status"}},
-            "TextParam": {"sha256": "c049f6feca1e1b4471333e83a892de057cd8261b41ee97f9a834d5209c98cbdf", "rules": {"type:format": "representation"}},
+            "TextParam": {"sha256": "d130190f451b614ab74cca779f80095d54fa09687b9557c02c202f5ae6b45fbf", "rules": {"type:format": "representation"}},
             "UserMessageItemParam": {"sha256": "949382addf2982a3e819e4d4c234f1a4f69b921f3a02fac7bb8c1cd21c8369f7", "rules": {"type:status": "open-status"}}
           },
           "consistency": {

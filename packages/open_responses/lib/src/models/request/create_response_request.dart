@@ -363,6 +363,11 @@ class CreateResponseRequest {
       _validateName(name);
     }
     if (toolChoice case ToolChoiceAllowedTools(:final tools)) {
+      for (final choice in tools) {
+        if (choice case SpecificFunctionChoice(hasName: false)) {
+          throw const FormatException('An allowed function requires a name');
+        }
+      }
       if (tools.isEmpty || tools.length > 128) {
         throw const FormatException('allowed_tools requires 1 to 128 tools');
       }

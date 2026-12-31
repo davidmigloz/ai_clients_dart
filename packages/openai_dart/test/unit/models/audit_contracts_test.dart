@@ -63,6 +63,20 @@ void main() {
           }),
         ),
       );
+      expect(
+        () => Embedding.fromJson(const {
+          'object': 'embedding',
+          'index': 0,
+          'embedding': 'SECRET_INPUT!',
+        }),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.toString(),
+            'diagnostics',
+            isNot(contains('SECRET_INPUT')),
+          ),
+        ),
+      );
       for (final value in ['', 'bad!', 'AA==', 'AACAfw==']) {
         expect(
           () => Embedding.fromJson({...row, 'embedding': value}),
@@ -195,6 +209,10 @@ void main() {
       final result = Eval.fromJson(row);
       expect(result.toJson(), row);
       final value = result.dataSourceConfig;
+      final originalHash = value.hashCode;
+      (config['schema']! as Map).clear();
+      expect(value.toJson()['schema'], {'a': 'SECRET', 'b': 2});
+      expect(value.hashCode, originalHash);
       expect(value.toString(), isNot(contains('SECRET')));
       expect(
         value,

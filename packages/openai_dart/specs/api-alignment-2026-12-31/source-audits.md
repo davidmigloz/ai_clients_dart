@@ -11,7 +11,7 @@ uses its own canonical 2.3.0 contract and pinned Python comparison.
 | --- | ---: | ---: | ---: |
 | OpenAI schema | 853 | 823 | 0 |
 | OpenAI reference | 103 | 103 | 0 |
-| Open Responses schema | 51 | 6 | 0 |
+| Open Responses schema | 51 | 4 | 0 |
 | Open Responses reference | 4 | 4 | 0 |
 
 ## Schema evidence
@@ -59,7 +59,7 @@ a retired route does not imply a missing active endpoint.
   order and bounds parallel uploads. Inspect terminal status and counts.
   The deadline starts after attachment. Server work and in-flight reads
   can outlast it. [HTTP fixtures](../../test/unit/resources/vector_stores_test.dart).
-- Anthropic loses 83 tag-only warnings, seven other field lists shrink and
+- Anthropic loses 89 tag-only warnings, seven other field lists shrink and
   Python future imports leave its type index. Google AI Interactions loses
   two tag warnings. Grouped method counts include unmatched resources in
   every managed client. Other providers retain independent findings.

@@ -232,6 +232,8 @@ class AuditCommandTests(unittest.TestCase):
         self.assertFalse(emitted("{'type':'text'}", enum=["text", "other"]))
         for body in ["{'type':'other'}", "{'nested':{'type':'text'}}",
                      "{if (ok) 'type':'text'}", "{'type':'text', ...extra}",
+                     "{'type':'text', key:'other'}", "{'type':'text','ty' 'pe':'other'}",
+                     r"{'type':'text','ty\x70e':'other'}", "{'type':'text', if(ok) 'x':1 else key:2}",
                      "{'type':'text'}..clear()", "{'type':'text' + suffix}", "{} /*'type':'text'*/"]:
             self.assertFalse(emitted(body, const="text"), body)
 

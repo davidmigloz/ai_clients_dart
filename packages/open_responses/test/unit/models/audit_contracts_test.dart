@@ -7,6 +7,41 @@ void main() {
     input: ResponseInput.text('x'),
   );
   test(
+    'nested response choices may omit names but request choices require them',
+    () {
+      const raw = {
+        'type': 'allowed_tools',
+        'mode': 'auto',
+        'tools': [
+          {'type': 'function'},
+        ],
+      };
+      final response = ResponseResource.fromJson(const {
+        'id': 'r',
+        'status': 'completed',
+        'tool_choice': raw,
+      });
+      expect(response.toJson()['tool_choice'], raw);
+      final choices = response.toolChoice! as ToolChoiceAllowedTools;
+      expect(
+        choices.tools.single,
+        isNot(const SpecificFunctionChoice(name: '')),
+      );
+      expect(
+        request.copyWith(toolChoice: choices).toJson,
+        throwsFormatException,
+      );
+      final named = choices.copyWith(
+        tools: const [SpecificFunctionChoice(name: 'f')],
+      );
+      expect(
+        request.copyWith(toolChoice: named).toJson()['tool_choice'],
+        named.toJson(),
+      );
+    },
+  );
+
+  test(
     'returned nullable schema and function fields survive streamed responses',
     () {
       const format = {

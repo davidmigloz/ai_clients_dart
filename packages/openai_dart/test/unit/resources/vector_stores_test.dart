@@ -199,19 +199,38 @@ void main() {
         httpClient: MockClient((request) async {
           writes++;
           expect(request.url.path, '/v1/files');
-          return http.Response('{"error":{"message":"bad file"}}', 400);
+          return http.Response(
+            '{"error":{"message":"secret_filename.pdf"}}',
+            400,
+          );
         }),
       );
       addTearDown(client.close);
+      final redacted = throwsA(
+        isA<OpenAIException>().having(
+          (e) => e.toString(),
+          'diagnostics',
+          isNot(contains('secret_filename.pdf')),
+        ),
+      );
       await expectLater(
         client.vectorStores.fileBatches.uploadAndPoll(
           's',
           files: List.filled(3, (filename: 'f.txt', bytes: [1])),
           maxConcurrency: 1,
         ),
-        throwsA(isA<OpenAIException>()),
+        redacted,
       );
       expect(writes, 1);
+      await expectLater(
+        client.vectorStores.files.upload(
+          's',
+          filename: 'secret_filename.pdf',
+          bytes: const [1],
+        ),
+        redacted,
+      );
+      expect(writes, 2);
     },
   );
 

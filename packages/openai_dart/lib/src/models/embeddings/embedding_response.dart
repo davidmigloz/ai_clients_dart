@@ -134,7 +134,12 @@ class Embedding {
   /// Creates an [Embedding] from JSON.
   factory Embedding.fromJson(Map<String, dynamic> json) {
     if (json['embedding'] case final String encoded) {
-      final bytes = base64Decode(encoded);
+      final Uint8List bytes;
+      try {
+        bytes = base64Decode(encoded);
+      } on FormatException {
+        throw const FormatException('Invalid base64 embedding');
+      }
       if (bytes.isEmpty || bytes.length % 4 != 0) {
         throw const FormatException('Expected a non-empty float32 vector');
       }

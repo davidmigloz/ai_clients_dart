@@ -365,6 +365,7 @@ class VectorStoreFilesResource extends ResourceBase {
       bytes: bytes,
       filename: filename,
       purpose: FilePurpose.assistants,
+      redactDiagnostics: true,
       abortTrigger: abortTrigger,
     );
     return create(
@@ -610,6 +611,7 @@ class VectorStoreFileBatchesResource extends ResourceBase {
             bytes: file.bytes,
             filename: file.filename,
             purpose: FilePurpose.assistants,
+            redactDiagnostics: true,
             abortTrigger: abortTrigger,
           );
           ids[offset + i] = result.id;

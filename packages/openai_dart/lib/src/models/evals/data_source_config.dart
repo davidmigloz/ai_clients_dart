@@ -1,6 +1,11 @@
 import 'package:meta/meta.dart';
 
 import '../common/equality_helpers.dart';
+import '../common/json_helpers.dart';
+
+Map<String, dynamic>? _snapshot(Object? value) => value == null
+    ? null
+    : freezeJsonObject(requireJsonObject(value, 'Eval data source'));
 
 /// Configuration for the data source used in evaluations.
 ///
@@ -69,8 +74,8 @@ class CustomDataSourceConfig extends EvalDataSourceConfig {
   /// Creates a [CustomDataSourceConfig] from JSON.
   factory CustomDataSourceConfig.fromJson(Map<String, dynamic> json) {
     return CustomDataSourceConfig(
-      schema: json['schema'] as Map<String, dynamic>?,
-      itemSchema: json['item_schema'] as Map<String, dynamic>?,
+      schema: _snapshot(json['schema']),
+      itemSchema: _snapshot(json['item_schema']),
       includeSampleSchema: json['include_sample_schema'] as bool?,
     );
   }
@@ -123,8 +128,8 @@ class LogsDataSourceConfig extends EvalDataSourceConfig {
   /// Creates a [LogsDataSourceConfig] from JSON.
   factory LogsDataSourceConfig.fromJson(Map<String, dynamic> json) {
     return LogsDataSourceConfig(
-      schema: json['schema'] as Map<String, dynamic>?,
-      metadata: json['metadata'] as Map<String, dynamic>?,
+      schema: _snapshot(json['schema']),
+      metadata: _snapshot(json['metadata']),
     );
   }
 
@@ -169,8 +174,8 @@ class StoredCompletionsDataSourceConfig extends LogsDataSourceConfig {
   factory StoredCompletionsDataSourceConfig.fromJson(
     Map<String, dynamic> json,
   ) => StoredCompletionsDataSourceConfig._(
-    schema: json['schema'] as Map<String, dynamic>?,
-    metadata: json['metadata'] as Map<String, dynamic>?,
+    schema: _snapshot(json['schema']),
+    metadata: _snapshot(json['metadata']),
   );
 
   @override
