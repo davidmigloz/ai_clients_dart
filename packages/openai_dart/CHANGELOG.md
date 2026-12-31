@@ -3,6 +3,8 @@
 > [!CAUTION]
 > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
+This release includes [3 coding agent skills](skills/) for setup, error handling, Chat Completions and the Responses API. Run `dart run skills@ get` from your project root to install them.
+
 You can use custom tools in Chat Completions and resume a stored Responses stream from the last event you received. The client preserves unfamiliar model metadata and Chat annotations from compatible providers. Check `call.custom` before reading `call.function`, and point `baseUrl` at the final URL because the client no longer follows redirects.
 
 - **BREAKING** **FEAT**: Decode base64 embeddings and add vector store upload and polling helpers ([#926](https://github.com/davidmigloz/ai_clients_dart/issues/926)). ([f14ed01e](https://github.com/davidmigloz/ai_clients_dart/commit/f14ed01e81fc95fb636d1f17a9cb57a1acf35292))

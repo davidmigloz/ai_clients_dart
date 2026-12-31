@@ -3,6 +3,8 @@
 > [!CAUTION]
 > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
+This release includes [3 coding agent skills](skills/) for setup, error handling, Claude Messages, streaming and tool use. Run `dart run skills@ get` from your project root to install them.
+
 You can resume paused Messages and run Managed Agents on Amazon Bedrock. For [Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide) and [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide), use adaptive thinking and preserve signed thinking blocks between turns. Check the type of `stopDetails` before treating a stop as a refusal.
 
 - **BREAKING** **FIX**: Handle missing GitHub tokens and memory hashes ([#887](https://github.com/davidmigloz/ai_clients_dart/issues/887)). ([1e738137](https://github.com/davidmigloz/ai_clients_dart/commit/1e738137d3be45271d6eb4fd31d08b88353410ca))

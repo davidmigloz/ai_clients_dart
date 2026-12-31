@@ -228,6 +228,14 @@ For each package, review the PR summaries (especially `has_breaking_signals` and
 
 3. **No action needed**: The PR context confirms the commit-derived bump is appropriate.
 
+### Choose release highlights before asking for confirmation
+
+Review the full package diff from its previous tag, the PR summaries and the user's priorities. Look beyond breaking changes and `lib/`. Check README changes, examples and new files that ship to users. For each feature, ask what someone can do after upgrading and whether they need to take an extra step.
+
+Group related changes across packages even when they came from separate PRs. Prioritize user requests, new workflows, major capabilities and changes that affect several clients. A single PR can introduce the main feature. Commit count and semver alone do not measure impact.
+
+Record each selected highlight, the affected packages, its supporting PRs or files and any adoption step in the release plan. Show the highlights with the version recommendations. Keep the list with the release record for Steps 5, 7 and 11. Update it if the user changes scope.
+
 Present any flagged mismatches to the user along with the release plan from Step 4, and **ask the user to confirm** the final version bumps before proceeding to changelog writing. The user decides whether to accept or override. If there are no mismatches, confirm the plan as-is. Example:
 
 ```
@@ -250,6 +258,8 @@ Accept computed bumps, or adjust? [accept / adjust]
 For each released package, **prepend** a new `## {new_version}` section to `packages/{pkg}/CHANGELOG.md`.
 
 Use the PR summaries collected in Step 4b as the **primary source** for the AI-written summary (1–3 sentences of user-facing impact, weaving in any announcement links from the PR `references` field); fall back to commit messages when PR context is unavailable.
+
+Include each selected highlight in the opening prose of every affected package. A commit bullet alone does not count. Use a short separate paragraph for setup instructions when needed.
 
 For the exact section template, formatting rules (8-char display hash, full-40-char commit URL, issue-link extraction, entry ordering, the `> [!CAUTION]` breaking admonition), summary quality guidance, and how to merge into a pre-existing `## {new_version}` section, follow [references/changelog-format.md](references/changelog-format.md).
 
@@ -286,7 +296,11 @@ Review the archive listing and validation output. Warnings can cause exit code 6
 
 On a validation error or at the end of `--dry-run` mode, restore only the changes made by this release. Restore tracked files from the recorded base and remove only files created by this run. Check for intervening edits first. Preserve unrelated and ignored files. Report the result and stop.
 
-In full mode, record the validated release file hashes. Present the results and get approval to publish if the user has not already authorized the upload.
+Before upload, compare the Step 4b list with the final summaries after copyediting. Read only the text above each commit list. Can a reader identify each selected feature and any required action? Check claims about bundled files and counts against the dry-run archives. Fix omissions and rerun the affected dry runs before publishing.
+
+For example, if five clients add `skills/*/SKILL.md`, check the files in each archive. Each affected summary should name the coding agent skills and give the installation command from that version's README. Exclude repository-only `.agents/skills/` and clients that ship no skills.
+
+In full mode, show the highlights alongside the validation results. Record the validated release file hashes. Get approval to publish if the user has not already authorized the upload.
 
 ---
 
@@ -381,10 +395,15 @@ Create one combined GitHub release using the `gh` CLI. Use the **exact `$aggrega
 
 - **Tag**: `$aggregate_tag` (from Step 10)
 - **Title**: the date portion of the tag (e.g., `2026-03-03`)
-- **Body**: summary table of all published packages and their full changelog sections. In the GitHub notes, point relative migration links to the guide at the matching package tag.
+- **Body**: Lead with the main release highlights, then include the package table and full changelog sections. Explain a shared feature once at the top and name the clients that ship it. Include any setup command. Recalculate counts for the verified published set after a partial release. Omit the opening section if there are no highlights.
+- Resolve relative links against the matching package tag. Use `blob` for files such as `MIGRATION.md` and `tree` for directories such as `skills/`.
 
 Body format:
 ```markdown
+## Release highlights
+
+{What users can do, which packages support it and how to get started}
+
 ## Packages released
 
 | Package | Version |
@@ -428,7 +447,7 @@ gh release create "$aggregate_tag" \
   --notes-file "$release_notes_file"
 ```
 
-Verify the GitHub release by its exact tag and report its URL with the versioned pub.dev changelogs.
+Fetch the GitHub release by its exact tag. Verify the published body against the prepared notes, including the opening highlights and links. Report the main highlights, release URL and versioned pub.dev changelogs.
 
 ---
 

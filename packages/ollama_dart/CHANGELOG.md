@@ -3,6 +3,8 @@
 > [!CAUTION]
 > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
+This release includes [5 coding agent skills](skills/) for setup, error handling, chat, embeddings and local model management. Run `dart run skills@ get` from your project root to install them.
+
 You can cancel buffered requests, including during retry delays. Add `MessageRole.developer` to exhaustive switches. If a stream requires a final event and closes without one, the client now throws `StreamException`.
 
 - **BREAKING** **FIX**: Respect rate-limit deadlines and cancel backoff ([#909](https://github.com/davidmigloz/ai_clients_dart/issues/909)) ([#905](https://github.com/davidmigloz/ai_clients_dart/issues/905)). ([4907c0f9](https://github.com/davidmigloz/ai_clients_dart/commit/4907c0f9251be71cedb013138c9b0d6d5ebbb342))

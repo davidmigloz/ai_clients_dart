@@ -13,7 +13,9 @@ commit messages when PR context is unavailable.
 > [!CAUTION]                                                                                                           ← only if breaking
 > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
-{AI-written summary of main changes, 1-3 sentences}
+{Summary of the selected highlights and breaking changes, 1–3 sentences}
+
+{Optional short setup instructions or command}
 
 - **BREAKING** **FEAT**: Description ([#N](https://github.com/davidmigloz/ai_clients_dart/issues/N)). ([abcd1234](https://github.com/davidmigloz/ai_clients_dart/commit/{full_40_char_hash}))
 - **FEAT**: Description. ([abcd1234](https://github.com/davidmigloz/ai_clients_dart/commit/{full_40_char_hash}))
@@ -42,7 +44,7 @@ commit messages when PR context is unavailable.
    > [!CAUTION]
    > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
    ```
-9. **AI summary**: Write 1-3 sentences summarizing the main changes in plain English. Place it between the breaking note (if any) and the entry list.
+9. **Summary**: Cover the Step 4b highlights for this package in 1–3 plain sentences after the breaking note, if any. Include the action users need to take. If a separate setup paragraph or command helps, put it before the commit list. Apply the same check to pre-existing drafts.
 
    **Primary source**: Use the PR summaries collected in Step 4b as the primary source for writing the summary. PR descriptions contain the rationale, scope, and user-facing impact that commit subjects lack. Synthesize across multiple PRs into a coherent narrative — do not simply parrot PR titles or concatenate bullet points.
 

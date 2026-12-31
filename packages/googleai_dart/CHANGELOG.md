@@ -3,6 +3,8 @@
 > [!CAUTION]
 > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
+This release includes [5 coding agent skills](skills/) for setup, error handling, Gemini generation, Live voice sessions and retrieval. Run `dart run skills@ get` from your project root to install them.
+
 Use `client.interactions.live` for [Live Interactions](https://aistudio.google.com/docs/live-api/live-interactions) and [Duplex](https://aistudio.google.com/docs/live-api/duplex) over WebSocket or WebRTC. You can request PNG images and update the context of an active Live session. Add cases for PNG, system input steps and image annotations to exhaustive switches.
 
 - **BREAKING** **FEAT**: Request PNG images and update context during Live sessions ([#884](https://github.com/davidmigloz/ai_clients_dart/issues/884)) ([#796](https://github.com/davidmigloz/ai_clients_dart/issues/796)). ([fde8c483](https://github.com/davidmigloz/ai_clients_dart/commit/fde8c4837ed40a57af1a071843bf680d3d8263f2))
