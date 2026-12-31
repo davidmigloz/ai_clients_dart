@@ -357,7 +357,12 @@ def emits_tag(source, name, prop):
         return False
     # Every later entry must have a single known, non-overriding key.
     # Mask nested expressions before considering collection-level commas.
-    tokens = dict(literals)
+    # Dart elides an initial blank line in triple-quoted strings. Only
+    # single-line literals prove the discriminator or a non-colliding key.
+    tokens = {
+        pos: value for pos, value in literals
+        if not body.startswith(("'''", '"' * 3), pos + int(body[pos] == "r"))
+    }
     if tokens.get(match.start(1)) != "type" or tokens.get(match.start(2)) != expected:
         return False
     start = match.end()

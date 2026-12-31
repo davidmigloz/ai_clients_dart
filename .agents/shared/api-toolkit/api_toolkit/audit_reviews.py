@@ -25,7 +25,7 @@ def _read(config, spec):
     pins = mapping(settings(config, spec), "reviewed_audits")
     if set(pins) != {"schema", "reference"}:
         raise ToolkitError("Expected schema and reference audit pins")
-    path = config.config_dir / "audit_reviews.json"
+    path = config.config_dir.parent / "references/audit_reviews.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
     except (OSError, ValueError) as exc:

@@ -16,7 +16,7 @@ uses its own canonical 2.3.0 contract and pinned Python comparison.
 
 ## Schema evidence
 
-The [OpenAI rows](../../.agents/skills/openapi-openai/config/audit_reviews.json)
+The [OpenAI rows](../../.agents/skills/openapi-openai/references/audit_reviews.json)
 bind individual messages to observed classes, keys and reviewed dispositions.
 The baseline contained 676 unmatched names, seven ambiguous names and 170
 property lists. Of these, 852 match the [earlier ledger](../api-alignment-2026-12-30/820/audit.tsv).

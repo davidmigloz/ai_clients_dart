@@ -230,7 +230,7 @@ cannot prove redaction or value equivalence.
 
 A managed OpenAPI skill may opt in with `coverage.evidence.<spec>.reviewed_audits`
 containing independent schema and reference fingerprints. Read the adjacent
-`config/audit_reviews.json` with these rules.
+`references/audit_reviews.json` with these rules.
 
 - `files` lists package-relative audit evidence including offline unit tests.
   Each schema row starts with the digest of the original issue and the

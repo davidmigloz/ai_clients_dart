@@ -89,7 +89,7 @@ reachable schemas, the standalone check originally reported 22 unmatched
 names, 27 tag-only differences and two other property lists. Explicit
 aliases resolve shared classes, including the FunctionCallOutput envelope
 and its separate value union. Fixed tag detection and aliases remove 47
-warnings. The four [reviewed rows](../../.agents/skills/openapi-open-responses/config/audit_reviews.json)
+warnings. The four [reviewed rows](../../.agents/skills/openapi-open-responses/references/audit_reviews.json)
 cover a nullable reference tag, two maps
 and optional null-only reasoning content. Explicit WebSocket models have
 separate fixtures. Four Python warnings expand to seven method and 342

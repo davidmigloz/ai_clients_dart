@@ -234,6 +234,7 @@ class AuditCommandTests(unittest.TestCase):
                      "{if (ok) 'type':'text'}", "{'type':'text', ...extra}",
                      "{'type':'text', key:'other'}", "{'type':'text','ty' 'pe':'other'}",
                      r"{'type':'text','ty\x70e':'other'}", "{'type':'text', if(ok) 'x':1 else key:2}",
+                     "{'type':'text', '''\ntype''':'other'}", "{'type':'text', r'''\ntype''':'other'}",
                      "{'type':'text'}..clear()", "{'type':'text' + suffix}", "{} /*'type':'text'*/"]:
             self.assertFalse(emitted(body, const="text"), body)
 
@@ -270,7 +271,8 @@ class AuditCommandTests(unittest.TestCase):
             (package / test).write_text("void main() {}")
             data = {"files": [test], "schema": {"Foo": _digest([issue, item]) + " Scalar alias."},
                     "methods": {"widgets.list": "List helper"}, "types": {"Foo": "Scalar alias"}}
-            (cfg / "audit_reviews.json").write_text(json.dumps(data))
+            (cfg.parent / "references").mkdir(exist_ok=True)
+            (cfg.parent / "references/audit_reviews.json").write_text(json.dumps(data))
             pin = audit_reviews.fingerprint(load_toolkit_config(cfg), "main", payload, data, "schema")
             pins = {"schema": pin, "reference": "unused"}
             self._write_config(cfg, payload, coverage={"evidence": {"main": {"reviewed_audits": pins}}})
@@ -283,7 +285,7 @@ class AuditCommandTests(unittest.TestCase):
                 code, report = command_audit(args)
                 self.assertEqual(code, 1)
                 self.assertEqual([x["level"] for x in report["issues"]], ["warning", "error"])
-            for path in [package / test, package / "lib/sample_dart.dart", cfg / "audit_reviews.json"]:
+            for path in [package / test, package / "lib/sample_dart.dart", cfg.parent / "references/audit_reviews.json"]:
                 original = path.read_text()
                 path.write_text(original.replace("Scalar alias.", "Changed.") if path.suffix == ".json" else "// drift")
                 self.assertEqual(command_audit(args)[0], 1)
@@ -316,7 +318,8 @@ class AuditCommandTests(unittest.TestCase):
                 data = {"files": [test], "schema": {"Foo": "Unused"},
                         "methods": {k + "." + v: "Equivalent" for k, values in groups.items() for v in values},
                         "types": {"Gadget": "Alias", "Widget": "Alias"}}
-                (cfg / "audit_reviews.json").write_text(json.dumps(data))
+                (cfg.parent / "references").mkdir(exist_ok=True)
+                (cfg.parent / "references/audit_reviews.json").write_text(json.dumps(data))
                 inventory = [groups, result["missing_types"], result["issues"]]
                 pin = audit_reviews.fingerprint(load_toolkit_config(cfg), "main", payload, data, "reference", inventory)
                 pins = {"reference": pin, "schema": "unused"}
