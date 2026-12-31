@@ -149,6 +149,9 @@ class Other { Map<String, Object?> _wire() => {'id': id}; }"""
                                      (body.replace("{'id': id}", "{/* id */}", 1), True),
                                      (body.replace("'id': id", "'other': id", 1), True),
                                      (body.replace("'id': id", "'other': {'id': id}", 1), True),
+                                     (body.replace("'id': id", "'x' 'id': id", 1), True),
+                                     (body.replace("'id': id", "'x': id == 'a' ? 'id' : id", 1), True),
+                                     (body.replace("'id': id", "if (check(id)) 'id': id", 1), False),
                                      (body.replace("this, _wire", "this, _other"), True)]:
                 path.write_text(source)
                 issues = operations._check_field_methods(entry, path, {"id"}, set())

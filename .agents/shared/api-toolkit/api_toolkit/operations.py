@@ -495,11 +495,16 @@ def _extract_openapi_schemas(spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _schema_constraints(schema: dict[str, Any]) -> str:
+    # Keep the existing order-independent comparison for set-like keywords.
     # Preserve JSON types (in particular, true and 1 compare equal in Python).
-    return json.dumps(
-        {key: value for key, value in schema.items() if key not in {"description", "title", "examples", "example"}},
-        sort_keys=True,
-    )
+    result = {}
+    for key, value in schema.items():
+        if key in {"description", "title", "examples", "example"}:
+            continue
+        if key in {"enum", "required", "type"} and isinstance(value, list):
+            value = sorted(value, key=_openapi_enum_value_key)
+        result[key] = value
+    return json.dumps(result, sort_keys=True)
 
 
 def _compare_openapi(old_spec: dict[str, Any], new_spec: dict[str, Any]) -> dict[str, Any]:
@@ -1199,6 +1204,34 @@ def _decoder_initializers(block: str, name: str) -> dict[str, str]:
     return result
 
 
+def _delegated_map_keys(body: str) -> set[str] | None:
+    """Recognize outer literal keys, including collection-if entries."""
+    code, strings = _dart_code_and_literals(body, mark_strings=True)
+    opening = re.match(r"\s*=>\s*\{", code)
+    if not opening:
+        return None
+    values = dict(strings)
+    keys = set()
+    start = opening.end()
+    condition = False
+    depth = 1
+    for index in range(start, len(code)):
+        char = code[index]
+        if depth == 1:
+            if char == ",":
+                start = index + 1
+            elif index in values and not code[start:index].strip() and code[index + 1:].lstrip().startswith(":"):
+                keys.add(values[index])
+            elif char == "(":
+                condition = code[start:index].strip() == "if"
+        depth += (char in "{[(") - (char in "}])")
+        if depth == 0:
+            break
+        if char == ")" and depth == 1 and condition:
+            start = index + 1
+    return keys
+
+
 def _check_field_methods(
     entry: ManifestEntry, file_path: Path, fields: set[str], constant_fields: set[str],
     *, initializers: dict[str, str] | None = None, wire_names: dict[str, str] | None = None,
@@ -1234,17 +1267,7 @@ def _check_field_methods(
             pattern = rf"\b{map_type}\s+{helper}\s*\(\s*\)\s*(?==>|{{)"
             if match := re.search(pattern, code):
                 body = extract_method_body(class_block[match.start():], pattern)
-                helper_code, literals = _dart_code_and_literals(body, mark_strings=True)
-                if re.match(r"\s*=>\s*\{", helper_code):
-                    delegated_keys = set()
-                    # Count only literal keys of the outer map. A reference
-                    # in a value or a nested map cannot prove the wire key.
-                    depth = 0
-                    values = dict(literals)
-                    for index, char in enumerate(helper_code):
-                        depth += (char in "{[(") - (char in "}])")
-                        if depth == 1 and index in values and helper_code[index + 1:].lstrip().startswith(":"):
-                            delegated_keys.add(values[index])
+                delegated_keys = _delegated_map_keys(body)
     effective_fields = fields - constant_fields
     if not effective_fields:
         # Const singleton sealed variant — no data fields means no fromJson/copyWith needed.
