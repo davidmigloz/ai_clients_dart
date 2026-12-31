@@ -385,7 +385,9 @@ class UserMessageItem extends MessageItem {
   final ItemStatus? status;
 
   /// Creates a [UserMessageItem].
-  const UserMessageItem({
+  const UserMessageItem({this.id, required this.content, this.status});
+
+  const UserMessageItem._({
     this.id,
     required this.content,
     this.status,
@@ -394,7 +396,7 @@ class UserMessageItem extends MessageItem {
 
   /// Creates a [UserMessageItem] from JSON.
   factory UserMessageItem.fromJson(Map<String, dynamic> json) {
-    return UserMessageItem(
+    return UserMessageItem._(
       id: json['id'] as String?,
       content: UserMessageContent.fromJson(json['content']),
       providerStatus: json['status'] as String?,
@@ -419,7 +421,7 @@ class UserMessageItem extends MessageItem {
     UserMessageContent? content,
     Object? status = unsetCopyWithValue,
   }) {
-    return UserMessageItem(
+    return UserMessageItem._(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
       providerStatus: status == unsetCopyWithValue ? statusValue : null,
@@ -466,7 +468,9 @@ class SystemMessageItem extends MessageItem {
   final ItemStatus? status;
 
   /// Creates a [SystemMessageItem].
-  const SystemMessageItem({
+  const SystemMessageItem({this.id, required this.content, this.status});
+
+  const SystemMessageItem._({
     this.id,
     required this.content,
     this.status,
@@ -493,7 +497,7 @@ class SystemMessageItem extends MessageItem {
     } else {
       throw FormatException('Invalid SystemMessageItem content: $content');
     }
-    return SystemMessageItem(
+    return SystemMessageItem._(
       id: json['id'] as String?,
       content: text,
       providerStatus: json['status'] as String?,
@@ -520,7 +524,7 @@ class SystemMessageItem extends MessageItem {
     String? content,
     Object? status = unsetCopyWithValue,
   }) {
-    return SystemMessageItem(
+    return SystemMessageItem._(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
       providerStatus: status == unsetCopyWithValue ? statusValue : null,
@@ -567,7 +571,9 @@ class DeveloperMessageItem extends MessageItem {
   final ItemStatus? status;
 
   /// Creates a [DeveloperMessageItem].
-  const DeveloperMessageItem({
+  const DeveloperMessageItem({this.id, required this.content, this.status});
+
+  const DeveloperMessageItem._({
     this.id,
     required this.content,
     this.status,
@@ -594,7 +600,7 @@ class DeveloperMessageItem extends MessageItem {
     } else {
       throw FormatException('Invalid DeveloperMessageItem content: $content');
     }
-    return DeveloperMessageItem(
+    return DeveloperMessageItem._(
       id: json['id'] as String?,
       content: text,
       providerStatus: json['status'] as String?,
@@ -621,7 +627,7 @@ class DeveloperMessageItem extends MessageItem {
     String? content,
     Object? status = unsetCopyWithValue,
   }) {
-    return DeveloperMessageItem(
+    return DeveloperMessageItem._(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
       providerStatus: status == unsetCopyWithValue ? statusValue : null,
@@ -677,12 +683,19 @@ class AssistantMessageItem extends MessageItem {
     required this.content,
     this.status,
     this.phase,
+  });
+
+  const AssistantMessageItem._({
+    this.id,
+    required this.content,
+    this.status,
+    this.phase,
     super.providerStatus,
   });
 
   /// Creates an [AssistantMessageItem] from JSON.
   factory AssistantMessageItem.fromJson(Map<String, dynamic> json) {
-    return AssistantMessageItem(
+    return AssistantMessageItem._(
       id: json['id'] as String?,
       content: AssistantMessageContent.fromJson(json['content']),
       providerStatus: json['status'] as String?,
@@ -713,7 +726,7 @@ class AssistantMessageItem extends MessageItem {
     Object? status = unsetCopyWithValue,
     Object? phase = unsetCopyWithValue,
   }) {
-    return AssistantMessageItem(
+    return AssistantMessageItem._(
       id: id == unsetCopyWithValue ? this.id : id as String?,
       content: content ?? this.content,
       providerStatus: status == unsetCopyWithValue ? statusValue : null,
@@ -1112,7 +1125,7 @@ class ReasoningInputItem extends Item {
 
   @override
   String toString() =>
-      'ReasoningInputItem(id: $id, summary: $summary, encryptedContent: [${encryptedContent?.length ?? 0} chars])';
+      'ReasoningInputItem(id: $id, summary: ${summary.length} parts, encryptedContent: [${encryptedContent?.length ?? 0} chars])';
 }
 
 /// A compaction item used as input.

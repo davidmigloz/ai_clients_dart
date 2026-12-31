@@ -1208,28 +1208,42 @@ class ChatStreamAccumulator {
             (delta.type == 'custom' || delta.custom != null)) {
       throw const FormatException('Conflicting Chat tool types at one index');
     }
+    String? mergeIdentity(String? current, String? incoming) {
+      if (incoming == null || incoming.isEmpty) return current;
+      if (current != null && current != incoming) {
+        throw const FormatException(
+          'Conflicting Chat tool identity at one index',
+        );
+      }
+      return incoming;
+    }
+
+    final id = mergeIdentity(previous.id, delta.id);
+    final name = mergeIdentity(previous.customName, delta.custom?.name);
+    final functionName = mergeIdentity(
+      previous.functionName,
+      delta.function?.name,
+    );
+    final type = previous.type ?? delta.type;
+    if (delta.custom != null &&
+            (type != null && type != 'custom' || delta.function != null) ||
+        delta.function != null && type == 'custom') {
+      throw const FormatException('Mixed Chat tool deltas');
+    }
     final accumulated = previous
-      ..id ??= delta.id
-      ..type ??= delta.type;
+      ..id = id
+      ..type = type;
 
     if (delta.custom case final c?) {
-      if (accumulated.type != null && accumulated.type != 'custom' ||
-          accumulated.functionName != null ||
-          delta.function != null) {
-        throw const FormatException('Mixed Chat tool deltas');
-      }
       accumulated
         ..type = 'custom'
-        ..customName ??= c.name;
+        ..customName = name;
       if (c.input case final input?) accumulated.customInput.write(input);
     }
     if (delta.function case final fn?) {
-      if (accumulated.type == 'custom') {
-        throw const FormatException('Mixed Chat tool deltas');
-      }
       accumulated
         ..sawFunction = true
-        ..functionName ??= fn.name;
+        ..functionName = functionName;
       if (fn.arguments case final args?) {
         accumulated.arguments.write(args);
       }

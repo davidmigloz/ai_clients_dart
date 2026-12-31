@@ -4,6 +4,28 @@ import 'package:openai_dart/openai_dart_realtime.dart'
 import 'package:test/test.dart';
 
 void main() {
+  test('vector store request identity includes chunk overlap', () {
+    for (final build in <Object Function(ChunkingStrategy)>[
+      (strategy) => CreateVectorStoreRequest(
+        fileIds: const ['file'],
+        chunkingStrategy: strategy,
+      ),
+      (strategy) => CreateVectorStoreFileRequest(
+        fileId: 'file',
+        chunkingStrategy: strategy,
+      ),
+    ]) {
+      Object request(int overlap) => build(
+        StaticChunkingStrategy(
+          maxChunkSizeTokens: 800,
+          chunkOverlapTokens: overlap,
+        ),
+      );
+      expect(request(50), isNot(request(100)));
+      expect({request(50), request(50), request(100)}, hasLength(2));
+    }
+  });
+
   test(
     'fixed removal tags and retained conversation references have value semantics',
     () {

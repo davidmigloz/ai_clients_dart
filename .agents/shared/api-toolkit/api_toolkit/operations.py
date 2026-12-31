@@ -2223,7 +2223,7 @@ def _verify_sibling_consistency(
             relevant_parent_names.update(
                 _parent_reference_names(entries_for_spec, entry.parent)
             )
-        elif entry.kind in ("sealed_parent", "skip"):
+        elif entry.kind in ("sealed_parent", "skip", "extension"):
             relevant_parent_names.update(
                 _parent_reference_names(entries_for_spec, entry.key)
             )

@@ -155,6 +155,49 @@ void main() {
       call,
     );
   });
+  test(
+    'tool streams resolve placeholders and reject conflicting identities',
+    () {
+      final acc = ChatStreamAccumulator();
+      void add(String id, String name, String input) {
+        acc.add(
+          ChatStreamEvent.fromJson({
+            'id': 'r',
+            'created': 1,
+            'object': 'chat.completion.chunk',
+            'model': 'm',
+            'choices': [
+              {
+                'index': 0,
+                'delta': {
+                  'role': 'assistant',
+                  'tool_calls': [
+                    {
+                      'index': 0,
+                      'type': 'custom',
+                      'id': id,
+                      'custom': {'name': name, 'input': input},
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        );
+      }
+
+      add('', '', 'x');
+      add('a', 'foo', 'y');
+      expect(() => add('b', 'foo', 'z'), throwsFormatException);
+      expect(() => add('a', 'bar', 'z'), throwsFormatException);
+      add('a', '', '!');
+      expect(
+        acc.toolCalls.single,
+        const ToolCall.customCall(id: 'a', name: 'foo', input: 'xy!'),
+      );
+    },
+  );
+
   test('malformed custom payloads fail at the variant boundary', () {
     for (final custom in [
       null,

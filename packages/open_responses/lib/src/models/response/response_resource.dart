@@ -125,6 +125,40 @@ class ResponseResource {
     this.completedAt,
     this.model,
     required this.status,
+    this.previousResponseId,
+    this.instructions,
+    this.output,
+    this.usage,
+    this.error,
+    this.incompleteDetails,
+    this.tools,
+    this.toolChoice,
+    this.truncation,
+    this.parallelToolCalls,
+    this.text,
+    this.temperature,
+    this.topP,
+    this.presencePenalty,
+    this.frequencyPenalty,
+    this.topLogprobs,
+    this.reasoning,
+    this.maxOutputTokens,
+    this.maxToolCalls,
+    this.store,
+    this.background,
+    this.serviceTier,
+    this.metadata,
+    this.safetyIdentifier,
+    this.promptCacheKey,
+  }) : _providerStatus = null;
+
+  const ResponseResource._({
+    required this.id,
+    this.object = 'response',
+    this.createdAt,
+    this.completedAt,
+    this.model,
+    required this.status,
     this._providerStatus,
     this.previousResponseId,
     this.instructions,
@@ -155,7 +189,7 @@ class ResponseResource {
 
   /// Creates a [ResponseResource] from JSON.
   factory ResponseResource.fromJson(Map<String, dynamic> json) {
-    return ResponseResource(
+    return ResponseResource._(
       id: json['id'] as String,
       object: json['object'] as String? ?? 'response',
       createdAt: json['created_at'] as int?,
@@ -283,7 +317,7 @@ class ResponseResource {
     Object? safetyIdentifier = unsetCopyWithValue,
     Object? promptCacheKey = unsetCopyWithValue,
   }) {
-    return ResponseResource(
+    return ResponseResource._(
       id: id ?? this.id,
       object: object ?? this.object,
       createdAt: createdAt == unsetCopyWithValue

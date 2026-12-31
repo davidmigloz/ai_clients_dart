@@ -9,8 +9,21 @@ void main() {
       const url = 'https://a/?api_key=SECRET';
       for (final value in <Object>[
         const InputImageContent.url(url),
-        const ReasoningInputItem(summary: [], encryptedContent: secret),
-        const ReasoningItem(id: 'i', summary: [], encryptedContent: secret),
+        const InputVideoContent(videoUrl: url),
+        const InputFileContent(fileUrl: url, fileData: secret),
+        const UrlCitation(startIndex: 0, endIndex: 1, url: url, title: 'link'),
+        const ReasoningInputItem(
+          summary: [ReasoningSummaryContent(text: secret)],
+          encryptedContent: secret,
+        ),
+        const ReasoningItem(
+          id: 'i',
+          content: [
+            {'type': 'input_image', 'image_url': url},
+          ],
+          summary: [ReasoningSummaryContent(text: secret)],
+          encryptedContent: secret,
+        ),
         const FunctionTool(
           name: 'f',
           description: secret,
@@ -30,6 +43,41 @@ void main() {
       }
     },
   );
+
+  test('stream text logprobs omit empty lists and preserve nested values', () {
+    const alternatives = [
+      {
+        'token': 'a',
+        'logprob': -2.0,
+        'bytes': [97],
+      },
+    ];
+    const tokens = [
+      {
+        'token': 'b',
+        'logprob': -1.0,
+        'bytes': [98],
+        'top_logprobs': alternatives,
+      },
+    ];
+    for (final suffix in ['delta', 'done']) {
+      final base = <String, dynamic>{
+        'type': 'response.output_text.$suffix',
+        'sequence_number': 1,
+        'item_id': 'i',
+        'output_index': 2,
+        'content_index': 3,
+        (suffix == 'delta' ? 'delta' : 'text'): 'b',
+      };
+      for (final values in [null, const <Map<String, Object>>[], tokens]) {
+        final parsed = StreamingEvent.fromJson({...base, 'logprobs': ?values});
+        expect(parsed.toJson(), {
+          ...base,
+          if (values == tokens) 'logprobs': tokens,
+        });
+      }
+    }
+  });
 
   test('open message statuses survive edits, equality and request replay', () {
     for (final role in ['user', 'developer', 'system', 'assistant']) {

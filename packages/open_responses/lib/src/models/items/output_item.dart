@@ -299,7 +299,7 @@ class ReasoningItem extends OutputItem {
 
   @override
   String toString() =>
-      'ReasoningItem(id: $id, content: $content, summary: $summary, encryptedContent: [${encryptedContent?.length ?? 0} chars])';
+      'ReasoningItem(id: $id, content: ${content?.length ?? 0} parts, summary: ${summary.length} parts, encryptedContent: [${encryptedContent?.length ?? 0} chars])';
 }
 
 /// A compaction item produced by the `/responses/compact` endpoint.

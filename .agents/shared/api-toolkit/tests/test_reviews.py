@@ -203,6 +203,16 @@ class Other { Map<String, Object?> _wire() => {'id': id}; }"""
                 self.assertEqual(remaining[:-1], changed)
                 self.assertEqual(remaining[-1]["level"], "error")
 
+    def test_scoped_extension_parent_checks_its_reviewed_siblings(self):
+        path = TOOLKIT.parents[2] / "packages/openai_dart/.agents/skills/openapi-openai/config"
+        config = load_toolkit_config(path)
+        for key in ["ResponsesSteerContentPart", "ShellToolEnvironment", "WebhookEvent"]:
+            with self.subTest(key=key):
+                code, result = operations._verify_consistency(config, "main", "type", key, None, None)
+                self.assertEqual(code, 0, result["issues"])
+                self.assertIn(key, result["checked_parent_groups"])
+                self.assertTrue(result["reviewed_advisories"])
+
     def test_sibling_binding_and_scoped_coverage_drift(self):
         c = self.config
         selected = [c.manifest.types["FunctionCallItemParam"]]

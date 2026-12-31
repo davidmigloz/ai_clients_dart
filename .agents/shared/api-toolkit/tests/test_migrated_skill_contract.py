@@ -57,7 +57,7 @@ REVIEWED = {
     "mistralai_dart/openapi-mistral": [2, "34f5bb5cda006e1ea3b4c903b8a37688b68273a44cb88a960de66413c03db48d"],
 }
 ADVISORIES = {
-    ("openai_dart/openapi-openai", "implementation"): (909, "dc0f8058f6c3a5e2f182ab937068da063221e2574a97871f34b1275ed87a9a41"),
+    ("openai_dart/openapi-openai", "implementation"): (909, "d03059e574879bcaac89d17c73927bf01a8fe48868bc41cc9ad6637a2ffdad4c"),
     ("openai_dart/openapi-openai", "consistency"): (138, "35daf8e9564da2a7c386d15e96c4730aef5dc0db46d6ee236324a92b06db1713"),
     ("open_responses/openapi-open-responses", "implementation"): (22, "471d540196c9e09ec36a07fe5df46057bab0957a9dc5336b612e00c234231b0a"),
     ("open_responses/openapi-open-responses", "consistency"): (3, "3ddfce962ce881c764b6f0cba10cdbcca7d36a528a71baf074afe7c99446faef"),

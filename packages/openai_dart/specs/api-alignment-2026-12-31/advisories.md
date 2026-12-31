@@ -38,7 +38,11 @@ base SHA. Inspect both checks and their reviewed_advisories arrays.
   Call, output and message histories have distinct optionality. Compare
   both peer bindings and their own required clauses. Short summaries
   avoid expanding user input, encrypted content, files and signed URLs.
-  Equality often uses the wire snapshot. A matching fingerprint detects
+  Equality often uses the wire snapshot. Resource identities use IDs,
+  including the two vector deletion records. Several Realtime events
+  compare event IDs. The transcription delta compares wire data. Legacy
+  Chat function calls participate through the extra fields map. Static
+  chunking compares both size and overlap. A matching fingerprint detects
   drift, without proving that every nested expression is correct.
 - The three dispatch warnings have distinct owners. TextFormat handles
   the flat Responses schema. Chat keeps the nested response_format
@@ -60,7 +64,8 @@ base SHA. Inspect both checks and their reviewed_advisories arrays.
   and [accumulator](https://github.com/openai/openai-node/blob/bad04b40315e0c387335a8749224e4f3243eeaa7/src/lib/ChatCompletionStream.ts#L2100)
   additionally support custom deltas. The Python and OpenAPI chunk
   declarations cover functions only. Preserve raw input fragments by
-  index. Validate grammar shape independently of Responses formats.
+  index. Accept empty placeholders and reject conflicting identities.
+  Validate grammar shape independently of Responses formats.
   See [custom tests](../../test/unit/models/chat_custom_tools_test.dart),
   [HTTP replay](../../test/unit/resources/chat_custom_replay_test.dart)
   and the [offline example](../../example/chat_custom_tool_example.dart).
