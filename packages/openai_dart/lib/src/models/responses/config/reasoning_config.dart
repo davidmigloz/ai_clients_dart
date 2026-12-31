@@ -13,6 +13,10 @@ class ReasoningConfig {
   /// The reasoning effort level.
   final ReasoningEffort? effort;
 
+  /// Legacy `generate_summary` value. Prefer [summary] for new requests.
+  /// This field stays independent so replay preserves either spelling.
+  final ReasoningSummary? generateSummary;
+
   /// How to summarize the reasoning.
   final ReasoningSummary? summary;
 
@@ -29,18 +33,47 @@ class ReasoningConfig {
   /// Experimental controls including persistent reasoning.
   final ExperimentalReasoning? experimental;
 
+  // Preserve explicit nulls and future spelling without inventing 'unknown'.
+  final String? _originalSummary;
+  final bool _explicitNull;
+
   /// Creates a [ReasoningConfig].
   const ReasoningConfig({
     this.effort,
     this.summary,
+    this.generateSummary,
     this.context,
     this.mode,
     this.experimental,
-  });
+  }) : _originalSummary = null,
+       _explicitNull = false;
+
+  ReasoningConfig._decoded({
+    required this.effort,
+    required this.summary,
+    required String? legacy,
+    required bool present,
+    required this.context,
+    required this.mode,
+    required this.experimental,
+  }) : generateSummary = legacy == null
+           ? null
+           : ReasoningSummary.fromJson(legacy),
+       _originalSummary = legacy,
+       _explicitNull = present && legacy == null;
+
+  String? get _legacy => _originalSummary ?? generateSummary?.toJson();
 
   /// Creates a [ReasoningConfig] from JSON.
   factory ReasoningConfig.fromJson(Map<String, dynamic> json) {
-    return ReasoningConfig(
+    return ReasoningConfig._decoded(
+      present: json.containsKey('generate_summary'),
+      legacy: optionalJsonString(
+        json,
+        'generate_summary',
+        'ReasoningConfig',
+        nullable: true,
+      ),
       effort: json['effort'] != null
           ? ReasoningEffort.fromJson(json['effort'] as String)
           : null,
@@ -67,6 +100,7 @@ class ReasoningConfig {
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
     if (effort != null) 'effort': effort!.toJson(),
+    if (generateSummary != null || _explicitNull) 'generate_summary': _legacy,
     if (summary != null) 'summary': summary!.toJson(),
     if (context != null) 'context': context!.toJson(),
     if (mode != null) 'mode': mode!.toJson(),
@@ -80,14 +114,24 @@ class ReasoningConfig {
           runtimeType == other.runtimeType &&
           effort == other.effort &&
           summary == other.summary &&
+          _legacy == other._legacy &&
+          _explicitNull == other._explicitNull &&
           context == other.context &&
           mode == other.mode &&
           experimental == other.experimental;
 
   @override
-  int get hashCode => Object.hash(effort, summary, context, mode, experimental);
+  int get hashCode => Object.hash(
+    effort,
+    summary,
+    _legacy,
+    _explicitNull,
+    context,
+    mode,
+    experimental,
+  );
 
   @override
   String toString() =>
-      'ReasoningConfig(effort: $effort, summary: $summary, context: $context, mode: $mode, experimental: ${experimental != null})';
+      'ReasoningConfig(effort: $effort, summary: $summary, generateSummary: $generateSummary, context: $context, mode: $mode, experimental: ${experimental != null})';
 }

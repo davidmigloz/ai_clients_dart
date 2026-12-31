@@ -8,6 +8,16 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Unreleased Responses history changes
 
+Stored `additional_tools` records retain their original role. Use
+`item.toJson()` for inspection. Typed replay through `toInputJson()` accepts
+only the developer role. Conversation function tools retain required
+nullable `parameters` and `strict` keys. File search ranking options now
+retain `hybrid_search` with both numeric weights. Supply both weights when
+constructing `HybridSearchOptions`. Prefer `ReasoningConfig.summary` for new
+requests. The legacy `generate_summary` key round-trips independently through
+`generateSummary`. Regenerate mocks implementing these classes to include
+the new getters.
+
 `InputImageContent` and `InputFileContent` preserve unrecognized metadata
 in `rawJson`. Use `toResponseJson()` for the original representation. New
 requests omit unreadable optional metadata and unsupported received cache

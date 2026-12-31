@@ -394,7 +394,7 @@ class Response extends ResponsesWireData with ResponsesWireValue {
           ? Moderation.fromJson(json['moderation'] as Map<String, dynamic>)
           : null,
       reasoning: json['reasoning'] != null
-          ? ReasoningConfig.fromJson(json['reasoning'] as Map<String, dynamic>)
+          ? _returnedReasoning(json['reasoning'])
           : null,
       truncation: json['truncation'] != null
           ? Truncation.fromJson(json['truncation'] as String)
@@ -1002,4 +1002,16 @@ T? _projectSetting<T>(
   } on StateError {
     return null;
   }
+}
+
+// Some providers used the legacy key as a boolean before it was typed.
+// Keep their value in Response.rawJson and project the remaining settings.
+ReasoningConfig _returnedReasoning(Object? value) {
+  final json = requireJsonObject(value, 'Response.reasoning');
+  final legacy = json['generate_summary'];
+  return ReasoningConfig.fromJson(
+    legacy != null && legacy is! String
+        ? (Map.of(json)..remove('generate_summary'))
+        : json,
+  );
 }

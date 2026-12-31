@@ -477,6 +477,23 @@
             },
             "sha256": "f2363478bc31f70d3fdd7122b94b90da6031e428d8d8b0208d4be2bae4d466fd"
           }
+        },
+        "contract_suites": {
+          "skips": {
+            "file": "test/unit/models/response_contracts_test.dart",
+            "cases": {
+              "ItemField": "OutputItem",
+              "WebSocketResponseCreateEvent": "WebSocketResponseCreateEvent"
+            },
+            "dispatch": {
+              "ItemField": [
+                "OutputItem",
+                "fromJson",
+                "type"
+              ]
+            },
+            "sha256": "eacef97df74320c12d262e631e05db4178757aded8a807c92e6c36c9bd5dba51"
+          }
         }
       }
     }

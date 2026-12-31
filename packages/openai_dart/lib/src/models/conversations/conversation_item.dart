@@ -2585,7 +2585,7 @@ class ConversationAdditionalToolsItem extends ConversationItem {
     'type': 'additional_tools',
     'id': id,
     'role': role.toJson(),
-    'tools': tools.map((e) => e.toJson()).toList(),
+    'tools': tools.map((e) => e.toToolSearchOutputJson()).toList(),
   };
 
   @override

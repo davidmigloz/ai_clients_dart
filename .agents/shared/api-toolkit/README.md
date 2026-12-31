@@ -98,3 +98,28 @@ the API and run full verification and the package checks.
 
 - [Core Implementation Patterns](references/implementation-patterns-core.md)
 - [Core Review Checklist](references/REVIEW_CHECKLIST-core.md)
+
+### Contract fixtures
+
+An OpenAPI manifest can register reviewed Dart unit suites under
+`coverage.evidence.<spec>.contract_suites`. Full verification partitions
+acknowledged skips into directional alternatives, linked fixtures, historical
+exceptions and remaining unverified skips. All remain skips. Enum discovery
+separates declarations, fixture carriers and unmatched names.
+
+Use `skips.cases` to map a manifest key to an identifier in a direct
+`test('Key', ...)` with an assertion. Use `enums.cases` for an unmatched
+schema name and its `enumCase('Name', ...)` projection. These calls use the
+standard two-space indentation inside main. Give each suite a unit test
+`file`. Optional `skips.dispatch` entries specify class, factory and wire
+discriminator for literal switch label checks. These do not validate nested
+payloads or prove that each arm constructs the right variant. Historical
+cases use `absent` or `retired` and require separate scope review.
+
+Review the suite, its helpers, schema definitions and manifest bindings on
+each change. Record the verifier's suggested SHA-256 only after checking
+the diff and running the linked Dart suites. The fingerprint covers the
+whole fixture file and each directly associated schema, not transitive
+references or SDK source. Always run the Dart tests separately. The verifier
+never executes package code. See the OpenAI manifest and test_contract_suites.py
+for worked examples and negative controls.

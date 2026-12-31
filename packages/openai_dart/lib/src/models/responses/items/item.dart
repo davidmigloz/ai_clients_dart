@@ -159,6 +159,7 @@ sealed class Item {
     'function_call_output' ||
     'custom_tool_call_output' => Item._storedResult(json),
     'message' => MessageItem._decode(json, returned: true),
+    'additional_tools' => AdditionalToolsItemParam._fromResource(json),
     null => throw const FormatException('Response item.type is required'),
     'video_metadata_call' ||
     'video_metadata_call_output' ||
@@ -3228,7 +3229,7 @@ class ToolSearchOutputResourceItem extends Item {
 /// An additional tools input item.
 ///
 /// Makes a list of additional tool definitions available mid-conversation.
-/// Only the `developer` role is supported.
+/// Only the `developer` role is writable.
 @immutable
 class AdditionalToolsItemParam extends Item {
   /// Unique identifier of this additional tools item.
@@ -3247,7 +3248,38 @@ class AdditionalToolsItemParam extends Item {
   final List<ResponseTool> tools;
 
   /// Creates an [AdditionalToolsItemParam].
-  const AdditionalToolsItemParam({this.id, this.agent, required this.tools});
+  const AdditionalToolsItemParam({this.id, this.agent, required this.tools})
+    : role = 'developer',
+      _storedJson = null;
+
+  /// The original role. Only developer records may be replayed as input.
+  final String role;
+
+  final Map<String, dynamic>? _storedJson;
+
+  const AdditionalToolsItemParam._stored(
+    this._storedJson, {
+    required this.id,
+    required this.role,
+    required this.agent,
+    required this.tools,
+  });
+
+  factory AdditionalToolsItemParam._fromResource(Map<String, dynamic> source) {
+    const context = 'AdditionalTools';
+    final json = snapshotResponsesJson(source, context);
+    return AdditionalToolsItemParam._stored(
+      json,
+      id: requireJsonString(json['id'], '$context.id'),
+      role: requireJsonString(json['role'], '$context.role'),
+      agent: toolSearchJsonAgent(json, context, nullable: true),
+      tools: responseRows(
+        json['tools'],
+        '$context.tools',
+        ResponseTool.fromJson,
+      ),
+    );
+  }
 
   /// Creates an [AdditionalToolsItemParam] from JSON.
   factory AdditionalToolsItemParam.fromJson(Map<String, dynamic> json) {
@@ -3274,26 +3306,36 @@ class AdditionalToolsItemParam extends Item {
   }
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'additional_tools',
-    if (id != null) 'id': id,
-    if (agent != null) 'agent': agent!.toJson(),
-    // Only the `developer` role is supported for this item.
-    'role': 'developer',
-    'tools': tools.map((e) => e.toRequestJson()).toList(),
-  };
+  Map<String, dynamic> toJson() {
+    if (_storedJson case final original?) return original;
+    return {
+      'type': 'additional_tools',
+      if (id != null) 'id': id,
+      if (agent != null) 'agent': agent!.toJson(),
+      'role': role,
+      'tools': tools.map((e) => e.toRequestJson()).toList(),
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdditionalToolsItemParam &&
+          role == other.role &&
+          mapsDeepEqual(_storedJson, other._storedJson) &&
           runtimeType == other.runtimeType &&
           id == other.id &&
           agent == other.agent &&
           listsEqual(tools, other.tools);
 
   @override
-  int get hashCode => Object.hash(id, agent, Object.hashAll(tools));
+  int get hashCode => Object.hash(
+    id,
+    role,
+    agent,
+    Object.hashAll(tools),
+    mapDeepHashCode(_storedJson),
+  );
 
   @override
   String toString() =>
@@ -4612,6 +4654,7 @@ void _projectOutput(Map<String, dynamic> input, FunctionCallOutput output) {
 
 void _checkReplayTools(List<ResponseTool> tools) {
   for (final (index, tool) in tools.indexed) {
+    if (tool is FileSearchTool) tool.toRequestJson();
     if (tool is ClockTool || tool is VideoReadTool) {
       throw FormatException(
         'Response input tools[$index]: clock and video_read require top-level tools',
@@ -4651,7 +4694,17 @@ extension WritableResponseItem on Item {
       case final ToolSearchCallResourceItem r:
         return r.toToolSearchCallItemParam().toJson();
       case final AdditionalToolsItemParam r:
+        if (r.role != 'developer') {
+          throw const FormatException(
+            'AdditionalToolsItemParam.role: expected developer',
+          );
+        }
         _checkReplayTools(r.tools);
+        return AdditionalToolsItemParam(
+          id: r.id,
+          agent: r.agent,
+          tools: r.tools,
+        ).toJson();
       case final ToolSearchOutputItemParam r:
         _checkReplayTools(r.tools);
       case final ToolSearchOutputResourceItem r:

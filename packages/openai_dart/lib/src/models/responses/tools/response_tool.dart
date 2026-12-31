@@ -1128,7 +1128,7 @@ class FileSearchTool extends ResponseTool {
       vectorStoreIds: (json['vector_store_ids'] as List?)?.cast<String>(),
       maxNumResults: json['max_num_results'] as int?,
       rankingOptions: json['ranking_options'] != null
-          ? FileSearchRankingOptions.fromJson(
+          ? FileSearchRankingOptions._fromTool(
               json['ranking_options'] as Map<String, dynamic>,
             )
           : null,
@@ -1146,6 +1146,24 @@ class FileSearchTool extends ResponseTool {
     if (rankingOptions != null) 'ranking_options': rankingOptions!.toJson(),
     if (filters != null) 'filters': filters!.toJson(),
   };
+
+  @override
+  Map<String, dynamic> toRequestJson() {
+    final json = toJson();
+    // Consumers may implement the public ranking interface themselves.
+    // Validate the actual projection, including any preserved provider value.
+    final options = json['ranking_options'];
+    if (options is Map<String, dynamic> &&
+        options.containsKey('hybrid_search')) {
+      HybridSearchOptions.fromJson(
+        requireJsonObject(
+          options['hybrid_search'],
+          'FileSearchRankingOptions.hybrid_search',
+        ),
+      );
+    }
+    return json;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -1170,6 +1188,63 @@ class FileSearchTool extends ResponseTool {
       'FileSearchTool(vectorStoreIds: $vectorStoreIds, maxNumResults: $maxNumResults, rankingOptions: $rankingOptions, filters: $filters)';
 }
 
+/// Weights for reciprocal rank fusion in hybrid file search.
+@immutable
+class HybridSearchOptions {
+  /// Creates weights for the semantic and keyword rankings.
+  const HybridSearchOptions({
+    required this.embeddingWeight,
+    required this.textWeight,
+  });
+
+  /// Weight of the semantic embedding ranking.
+  final num embeddingWeight;
+
+  /// Weight of the keyword ranking.
+  final num textWeight;
+
+  /// Decodes both required numeric weights.
+  factory HybridSearchOptions.fromJson(Map<String, dynamic> json) {
+    final embedding = json['embedding_weight'];
+    final text = json['text_weight'];
+    if (embedding is! num ||
+        !embedding.isFinite ||
+        text is! num ||
+        !text.isFinite) {
+      throw const FormatException('Expected finite hybrid search weights');
+    }
+    return HybridSearchOptions(embeddingWeight: embedding, textWeight: text);
+  }
+
+  /// Converts to JSON.
+  Map<String, dynamic> toJson() {
+    if (!embeddingWeight.isFinite || !textWeight.isFinite) {
+      throw const FormatException('Expected finite hybrid search weights');
+    }
+    return {'embedding_weight': embeddingWeight, 'text_weight': textWeight};
+  }
+
+  /// Creates a copy with replaced weights.
+  HybridSearchOptions copyWith({num? embeddingWeight, num? textWeight}) =>
+      HybridSearchOptions(
+        embeddingWeight: embeddingWeight ?? this.embeddingWeight,
+        textWeight: textWeight ?? this.textWeight,
+      );
+
+  @override
+  String toString() =>
+      'HybridSearchOptions(embeddingWeight: $embeddingWeight, textWeight: $textWeight)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is HybridSearchOptions &&
+      embeddingWeight == other.embeddingWeight &&
+      textWeight == other.textWeight;
+
+  @override
+  int get hashCode => Object.hash(embeddingWeight, textWeight);
+}
+
 /// Ranking options for file search.
 @immutable
 class FileSearchRankingOptions {
@@ -1179,20 +1254,58 @@ class FileSearchRankingOptions {
   /// The score threshold for filtering results.
   final double? scoreThreshold;
 
+  /// Relative weights for semantic and keyword matches.
+  final HybridSearchOptions? hybridSearch;
+
   /// Creates a [FileSearchRankingOptions].
-  const FileSearchRankingOptions({this.ranker, this.scoreThreshold});
+  const FileSearchRankingOptions({
+    this.ranker,
+    this.scoreThreshold,
+    this.hybridSearch,
+  }) : _providerFields = const {};
+
+  final Map<String, dynamic> _providerFields;
+
+  FileSearchRankingOptions._provider(Map<String, dynamic> json)
+    : ranker = json['ranker'] as String?,
+      scoreThreshold = (json['score_threshold'] as num?)?.toDouble(),
+      hybridSearch = null,
+      _providerFields = freezeFiniteJsonObject({
+        'hybrid_search': json['hybrid_search'],
+      }, 'FileSearchRankingOptions');
+
+  // Returned tools may use this new optional key for incompatible data.
+  // Retain it for history, but never project it into a typed request.
+  factory FileSearchRankingOptions._fromTool(Map<String, dynamic> json) {
+    try {
+      return FileSearchRankingOptions.fromJson(json);
+    } on FormatException {
+      if (!json.containsKey('hybrid_search')) rethrow;
+      return FileSearchRankingOptions._provider(json);
+    }
+  }
 
   /// Creates a [FileSearchRankingOptions] from JSON.
   factory FileSearchRankingOptions.fromJson(Map<String, dynamic> json) {
     return FileSearchRankingOptions(
       ranker: json['ranker'] as String?,
+      hybridSearch: json.containsKey('hybrid_search')
+          ? HybridSearchOptions.fromJson(
+              requireJsonObject(
+                json['hybrid_search'],
+                'FileSearchRankingOptions.hybrid_search',
+              ),
+            )
+          : null,
       scoreThreshold: (json['score_threshold'] as num?)?.toDouble(),
     );
   }
 
   /// Converts to JSON.
   Map<String, dynamic> toJson() => {
+    ..._providerFields,
     if (ranker != null) 'ranker': ranker,
+    if (hybridSearch != null) 'hybrid_search': hybridSearch!.toJson(),
     if (scoreThreshold != null) 'score_threshold': scoreThreshold,
   };
 
@@ -1202,14 +1315,21 @@ class FileSearchRankingOptions {
       other is FileSearchRankingOptions &&
           runtimeType == other.runtimeType &&
           ranker == other.ranker &&
+          hybridSearch == other.hybridSearch &&
+          mapsDeepEqual(_providerFields, other._providerFields) &&
           scoreThreshold == other.scoreThreshold;
 
   @override
-  int get hashCode => Object.hash(ranker, scoreThreshold);
+  int get hashCode => Object.hash(
+    ranker,
+    scoreThreshold,
+    hybridSearch,
+    mapDeepHashCode(_providerFields),
+  );
 
   @override
   String toString() =>
-      'FileSearchRankingOptions(ranker: $ranker, scoreThreshold: $scoreThreshold)';
+      'FileSearchRankingOptions(ranker: $ranker, scoreThreshold: $scoreThreshold, hybridSearch: $hybridSearch)';
 }
 
 /// Code interpreter tool for executing code.
@@ -1263,7 +1383,7 @@ class CodeInterpreterTool extends ResponseTool {
 class ComputerUseTool extends ResponseTool {
   /// The environment to use.
   ///
-  /// Can be 'browser', 'mac', 'windows', or 'ubuntu'.
+  /// Can be 'browser', 'mac', 'windows', 'linux', or 'ubuntu'.
   final String environment;
 
   /// The width of the display in pixels.

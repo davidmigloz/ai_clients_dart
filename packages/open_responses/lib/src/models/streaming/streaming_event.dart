@@ -4,7 +4,7 @@ import '../common/copy_with_sentinel.dart';
 import '../common/equality_helpers.dart';
 import '../content/annotation.dart';
 import '../content/logprob.dart';
-import '../content/output_content.dart';
+import '../content/message_content_part.dart';
 import '../content/reasoning_summary_content.dart';
 import '../items/output_item.dart';
 import '../response/error_payload.dart';
@@ -635,7 +635,7 @@ class ContentPartAddedEvent extends StreamingEvent {
   final int contentIndex;
 
   /// The added content part.
-  final OutputContent part;
+  final MessageContentPart part;
 
   /// Creates a [ContentPartAddedEvent].
   const ContentPartAddedEvent({
@@ -653,7 +653,7 @@ class ContentPartAddedEvent extends StreamingEvent {
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int? ?? 0,
       contentIndex: json['content_index'] as int? ?? 0,
-      part: OutputContent.fromJson(json['part'] as Map<String, dynamic>),
+      part: MessageContentPart.fromJson(json['part'] as Map<String, dynamic>),
     );
   }
 
@@ -664,7 +664,7 @@ class ContentPartAddedEvent extends StreamingEvent {
     'item_id': itemId,
     'output_index': outputIndex,
     'content_index': contentIndex,
-    'part': part.toJson(),
+    'part': _eventPartJson(part),
   };
 
   /// Creates a copy with replaced values.
@@ -673,7 +673,7 @@ class ContentPartAddedEvent extends StreamingEvent {
     String? itemId,
     int? outputIndex,
     int? contentIndex,
-    OutputContent? part,
+    MessageContentPart? part,
   }) {
     return ContentPartAddedEvent(
       sequenceNumber: sequenceNumber ?? this.sequenceNumber,
@@ -723,7 +723,7 @@ class ContentPartDoneEvent extends StreamingEvent {
   final int contentIndex;
 
   /// The completed content part.
-  final OutputContent part;
+  final MessageContentPart part;
 
   /// Creates a [ContentPartDoneEvent].
   const ContentPartDoneEvent({
@@ -741,7 +741,7 @@ class ContentPartDoneEvent extends StreamingEvent {
       itemId: json['item_id'] as String,
       outputIndex: json['output_index'] as int? ?? 0,
       contentIndex: json['content_index'] as int? ?? 0,
-      part: OutputContent.fromJson(json['part'] as Map<String, dynamic>),
+      part: MessageContentPart.fromJson(json['part'] as Map<String, dynamic>),
     );
   }
 
@@ -752,7 +752,7 @@ class ContentPartDoneEvent extends StreamingEvent {
     'item_id': itemId,
     'output_index': outputIndex,
     'content_index': contentIndex,
-    'part': part.toJson(),
+    'part': _eventPartJson(part),
   };
 
   /// Creates a copy with replaced values.
@@ -761,7 +761,7 @@ class ContentPartDoneEvent extends StreamingEvent {
     String? itemId,
     int? outputIndex,
     int? contentIndex,
-    OutputContent? part,
+    MessageContentPart? part,
   }) {
     return ContentPartDoneEvent(
       sequenceNumber: sequenceNumber ?? this.sequenceNumber,
@@ -2281,4 +2281,12 @@ class UnknownEvent extends StreamingEvent {
 
   @override
   String toString() => 'UnknownEvent(rawType: $rawType)';
+}
+
+// Messages allow input_video, but part events use the narrower response union.
+// Validate the wire tag as MessageContentPart is an open interface.
+Map<String, dynamic> _eventPartJson(MessageContentPart part) {
+  final json = part.toJson();
+  MessageContentPart.fromJson(json);
+  return json;
 }

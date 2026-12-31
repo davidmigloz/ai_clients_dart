@@ -194,6 +194,13 @@ Decoded events preserve the original spelling, including provider aliases
 without `_text`, through `copyWith` and `toJson`. If a provider requires
 the shorter spelling for a new event, pass `useLegacyType: true`.
 
+For `ContentPartAddedEvent` and `ContentPartDoneEvent`, use
+`MessageContentPart` for the `part` field. Code that expects `OutputContent`
+must narrow the value first. Returned parts can also contain `InputContent`
+or plain `TextContent`. For reasoning summaries, inspect
+`ReasoningSummaryContent.part` to distinguish non-text parts from empty text.
+Only `SummaryTextContent` can be replayed in `ReasoningInputItem.summary`.
+
 ```dart
 import 'dart:io';
 

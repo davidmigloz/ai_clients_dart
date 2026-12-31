@@ -6,6 +6,43 @@ For the complete list of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
+## Unreleased content part changes
+
+ContentPartAddedEvent and ContentPartDoneEvent can carry plain text and
+input parts. Use the common interface and narrow to the type you need.
+
+```dart
+// Before
+OutputContent readPart(ContentPartAddedEvent event) => event.part;
+
+// After
+MessageContentPart readPart(ContentPartAddedEvent event) => event.part;
+
+String? readOutput(ContentPartDoneEvent event) => switch (event.part) {
+  OutputTextContent(:final text) || TextContent(:final text) => text,
+  _ => null,
+};
+```
+
+A returned reasoning summary can contain files, images or refusals.
+Inspect each part before replay. If any part is unsuitable, keep the
+original item for display and decide how to continue the turn.
+
+```dart
+// Before
+ReasoningInputItem replay(ReasoningItem item) =>
+    ReasoningInputItem(summary: item.summary);
+
+// After
+ReasoningInputItem? replay(ReasoningItem item) {
+  if (item.summary.any((s) => s.part is! SummaryTextContent)) return null;
+  return ReasoningInputItem(summary: item.summary);
+}
+```
+
+Regenerate mocks that implement ReasoningSummaryContent. Input video remains
+valid in messages and is excluded from content part events.
+
 ## Migrating from v0.6.x to v0.7.0
 
 v0.7.0 preserves nullable provider error types and the distinction between omitted

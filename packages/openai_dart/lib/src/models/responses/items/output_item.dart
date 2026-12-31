@@ -3932,7 +3932,7 @@ class AdditionalToolsOutputItem extends OutputItem {
     'id': id,
     if (agent != null) 'agent': agent!.toJson(),
     'role': role.toJson(),
-    'tools': tools.map((e) => e.toJson()).toList(),
+    'tools': tools.map((e) => e.toToolSearchOutputJson()).toList(),
   };
 
   @override
