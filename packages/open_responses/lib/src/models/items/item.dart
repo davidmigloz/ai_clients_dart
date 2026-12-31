@@ -1022,9 +1022,7 @@ class ReasoningInputItem extends Item {
     return ReasoningInputItem(
       id: json['id'] as String?,
       summary: (json['summary'] as List)
-          .map(
-            (e) => ReasoningSummaryContent.fromJson(e as Map<String, dynamic>),
-          )
+          .map((e) => _inputSummary(e as Map<String, dynamic>))
           .toList(),
       encryptedContent: json['encrypted_content'] as String?,
     );
@@ -1034,7 +1032,7 @@ class ReasoningInputItem extends Item {
   Map<String, dynamic> toJson() => {
     'type': 'reasoning',
     if (id != null) 'id': id,
-    'summary': summary.map((e) => e.toJson()).toList(),
+    'summary': summary.map(_summaryJson).toList(),
     if (encryptedContent != null) 'encrypted_content': encryptedContent,
   };
 
@@ -1128,4 +1126,20 @@ class CompactionItem extends Item {
   @override
   String toString() =>
       'CompactionItem(id: $id, encryptedContent: [${encryptedContent.length} chars])';
+}
+
+ReasoningSummaryContent _inputSummary(Map<String, dynamic> json) {
+  if (json.containsKey('type') && json['type'] != 'summary_text') {
+    throw const FormatException('Expected summary_text for reasoning input');
+  }
+  return ReasoningSummaryContent.fromJson(json);
+}
+
+Map<String, dynamic> _summaryJson(ReasoningSummaryContent value) {
+  if (value.part is! SummaryTextContent) {
+    throw const FormatException(
+      'Only summary_text can be replayed as reasoning input',
+    );
+  }
+  return value.toJson();
 }

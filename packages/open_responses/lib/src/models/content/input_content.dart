@@ -115,36 +115,50 @@ class InputImageContent extends InputContent {
 
   /// Creates an [InputImageContent] with URL.
   const InputImageContent({this.imageUrl, this.fileId, this.detail})
-    : assert(
+    : _nullUrl = false,
+      assert(
         imageUrl != null || fileId != null,
         'Either imageUrl or fileId must be provided',
       );
 
   /// Creates an [InputImageContent] from a URL.
   const InputImageContent.url(String url, {this.detail})
-    : imageUrl = url,
+    : _nullUrl = false,
+      imageUrl = url,
       fileId = null;
 
   /// Creates an [InputImageContent] from a file ID.
   const InputImageContent.file(String id, {this.detail})
-    : imageUrl = null,
+    : _nullUrl = false,
+      imageUrl = null,
       fileId = id;
+
+  // The response union requires image_url but permits a JSON null.
+  const InputImageContent._nullUrl(this.detail, this.fileId)
+    : imageUrl = null,
+      _nullUrl = true;
+  final bool _nullUrl;
 
   /// Creates an [InputImageContent] from JSON.
   factory InputImageContent.fromJson(Map<String, dynamic> json) {
+    final detail = json['detail'] != null
+        ? ImageDetail.fromJson(json['detail'] as String)
+        : null;
+    final id = json['file_id'] as String?;
+    if (json.containsKey('image_url') && json['image_url'] == null) {
+      return InputImageContent._nullUrl(detail, id);
+    }
     return InputImageContent(
       imageUrl: json['image_url'] as String?,
-      fileId: json['file_id'] as String?,
-      detail: json['detail'] != null
-          ? ImageDetail.fromJson(json['detail'] as String)
-          : null,
+      fileId: id,
+      detail: detail,
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
     'type': 'input_image',
-    if (imageUrl != null) 'image_url': imageUrl,
+    if (imageUrl != null || _nullUrl) 'image_url': imageUrl,
     if (fileId != null) 'file_id': fileId,
     if (detail != null) 'detail': detail!.toJson(),
   };
@@ -155,6 +169,12 @@ class InputImageContent extends InputContent {
     Object? fileId = unsetCopyWithValue,
     Object? detail = unsetCopyWithValue,
   }) {
+    if (_nullUrl && (imageUrl == unsetCopyWithValue || imageUrl == null)) {
+      return InputImageContent._nullUrl(
+        detail == unsetCopyWithValue ? this.detail : detail as ImageDetail?,
+        fileId == unsetCopyWithValue ? this.fileId : fileId as String?,
+      );
+    }
     return InputImageContent(
       imageUrl: imageUrl == unsetCopyWithValue
           ? this.imageUrl
@@ -172,11 +192,12 @@ class InputImageContent extends InputContent {
       other is InputImageContent &&
           runtimeType == other.runtimeType &&
           imageUrl == other.imageUrl &&
+          _nullUrl == other._nullUrl &&
           fileId == other.fileId &&
           detail == other.detail;
 
   @override
-  int get hashCode => Object.hash(imageUrl, fileId, detail);
+  int get hashCode => Object.hash(imageUrl, fileId, detail, _nullUrl);
 
   @override
   String toString() =>
