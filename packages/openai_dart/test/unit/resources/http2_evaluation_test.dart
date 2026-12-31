@@ -95,6 +95,60 @@ void main() {
     );
   }
 
+  // Track native cancellation separately from the SDK's local abort handling.
+  // Revisit #408 if the adapter starts honoring AbortableRequest.
+  for (final phase in ['pre-dispatch', 'before headers', 'after headers']) {
+    test('raw h2 ignores an abort trigger $phase', () async {
+      final transport = candidate();
+      final trigger = Completer<void>();
+      final request =
+          http.AbortableRequest(
+              'GET',
+              Uri.parse('${peer.baseUrl}/probe'),
+              abortTrigger: trigger.future,
+            )
+            ..headers['x-fixture-mode'] = phase == 'after headers'
+                ? 'body-hold'
+                : 'json-hold';
+      if (phase == 'pre-dispatch') {
+        trigger.complete();
+        await trigger.future;
+      }
+      final headers = _HeadersProbe(transport);
+      final received = headers.send(request).then(http.Response.fromStream);
+      await _records(peer, (records) => records.isNotEmpty);
+      if (phase == 'after headers') await headers.headers.future;
+      expect(headers.headers.isCompleted, phase == 'after headers');
+      if (!trigger.isCompleted) trigger.complete();
+      await trigger.future;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final record = requestRecords(await peer.command('stats')).single;
+      expect(record['reset'], isFalse);
+      expect(record['endCalled'], isFalse);
+      await peer.command('release');
+      final response = await received.timeout(const Duration(seconds: 2));
+      expect(response.statusCode, 200);
+      expect(response.body, contains('resp_fixture'));
+    });
+  }
+
+  test('a server reset leaves the h2 connection available for reuse', () async {
+    final transport = candidate();
+    final url = Uri.parse('${peer.baseUrl}/probe');
+    await expectLater(
+      transport.get(url, headers: {'x-fixture-mode': 'reset-stream'}),
+      throwsA(isA<http.ClientException>()),
+    );
+    expect((await transport.get(url)).statusCode, 200);
+    final stats = await _records(
+      peer,
+      (records) => records.first['reset'] == true,
+    );
+    expect(stats['requests'], 2);
+    expect(stats['h2Sessions'], 1);
+    expect(stats['connections'], 1);
+  });
+
   test('already completed abort prevents candidate dispatch', () async {
     final api = peer.openai(candidate());
     await expectLater(
@@ -129,7 +183,7 @@ void main() {
     });
   }
   test(
-    'Responses SSE abort terminates locally despite h2 shutdown ignoring reset',
+    'Responses SSE abort after the first event resets the active h2 stream',
     () async {
       final shared = candidate();
       final dedicated = candidate();
@@ -158,11 +212,14 @@ void main() {
       await done.future.timeout(const Duration(seconds: 2));
       expect(errors, [isA<AbortedException>()]);
       await dedicated.closed.timeout(const Duration(seconds: 2));
-      expect(
-        requestRecords(await peer.command('stats')).single['reset'],
-        isFalse,
+      // Closing locally can finish before the peer observes the reset.
+      // Keep the response open until the cancellation reaches the peer.
+      final stats = await _records(
+        peer,
+        (records) => records.single['reset'] == true,
       );
-      await peer.command('release');
+      expect(requestRecords(stats).single['endCalled'], isFalse);
+      expect(requestRecords(stats).single['rstCode'], 0x8); // HTTP/2 CANCEL
       expect(events, hasLength(1));
       await subscription.cancel();
       await dedicated.closed.timeout(const Duration(seconds: 2));
@@ -358,10 +415,13 @@ void main() {
       await done.future.timeout(const Duration(seconds: 2));
       expect(events, 0);
       expect(errors, [isA<AbortedException>()]);
-      expect(
-        requestRecords(await peer.command('stats')).single['reset'],
-        isFalse,
-      );
+      // Without response headers the SDK has no body subscription to cancel.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final stats = await peer.command('stats');
+      final record = requestRecords(stats).single;
+      expect(record['reset'], isFalse);
+      expect(record['endCalled'], isFalse);
+      expect(stats['openSockets'], 1);
       await peer.command('release');
       expect(events, 0);
       await subscription.cancel();

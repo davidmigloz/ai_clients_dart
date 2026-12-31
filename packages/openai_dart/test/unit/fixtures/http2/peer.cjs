@@ -33,6 +33,7 @@ function handler(req, res) {
   if (req.url === '/v1/target') { json(); return; }
   if (mode === 'redirect') { res.writeHead(302, {location:'/v1/target'}); end(); return; }
   if (mode === 'gzip') { res.writeHead(200, {'content-type':'application/json','content-encoding':'gzip'}); end(zlib.gzipSync(response)); return; }
+  if (mode === 'reset-stream') { req.stream.close(http2.constants.NGHTTP2_CANCEL); return; }
   if (mode === 'json-hold') { hold(json); return; }
   if (mode === 'body-hold') { res.writeHead(200, {'content-type':'application/json'}); write(response.slice(0, 20)); hold(() => end(response.slice(20))); return; }
   if (mode === 'sse-before') {hold(() => {res.writeHead(200, {'content-type':'text/event-stream'});end(frame(0)+'data: [DONE]\n\n');});return;}
