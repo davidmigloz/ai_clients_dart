@@ -640,7 +640,7 @@
                 "type"
               ]
             },
-            "sha256": "5257210f5e8d808e44ad26b33281cbfe6241b2f3dec22931c650ec40e682f84a"
+            "sha256": "57785e0d4e6ea084cd6c17ce4297a37342012b88de4be597bb81d283fbc82061"
           },
           "enums": {
             "file": "test/unit/models/enum_carriers_test.dart",

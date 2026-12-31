@@ -1149,12 +1149,20 @@ class FileSearchTool extends ResponseTool {
 
   @override
   Map<String, dynamic> toRequestJson() {
-    if (rankingOptions?._providerFields.isNotEmpty ?? false) {
-      throw const FormatException(
-        'FileSearchRankingOptions.hybrid_search: expected two numeric weights',
+    final json = toJson();
+    // Consumers may implement the public ranking interface themselves.
+    // Validate the actual projection, including any preserved provider value.
+    final options = json['ranking_options'];
+    if (options is Map<String, dynamic> &&
+        options.containsKey('hybrid_search')) {
+      HybridSearchOptions.fromJson(
+        requireJsonObject(
+          options['hybrid_search'],
+          'FileSearchRankingOptions.hybrid_search',
+        ),
       );
     }
-    return toJson();
+    return json;
   }
 
   @override

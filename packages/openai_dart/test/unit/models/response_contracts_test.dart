@@ -108,6 +108,8 @@ void main() {
       return {
         'object': 'list',
         'data': [_tools, _message],
+        'first_id': 'tool-id',
+        'last_id': 'm',
         'has_more': false,
       };
     });
@@ -129,7 +131,14 @@ void main() {
       'id': 'cmp',
       'created_at': 1,
       'output': [_message, _tools],
-      'usage': {'input_tokens': 2, 'output_tokens': 1, 'total_tokens': 3},
+      'safety_identifier': null,
+      'usage': {
+        'input_tokens': 2,
+        'output_tokens': 1,
+        'total_tokens': 3,
+        'input_tokens_details': {'cached_tokens': 0, 'cache_write_tokens': 0},
+        'output_tokens_details': {'reasoning_tokens': 0},
+      },
     });
     final message = compact.output.first as MessageOutputItem;
     expect((message.content.single as OutputTextContent).text, 'ok');
@@ -221,6 +230,8 @@ void main() {
       final page = InputItemList.fromJson({
         'object': 'list',
         'data': rows,
+        'first_id': 'tool-id',
+        'last_id': 'tool-id',
         'has_more': false,
       });
       expect(page.data.map((item) => item.toJson()), rows);
@@ -231,10 +242,30 @@ void main() {
         expect(tool.rankingOptions!.ranker, 'auto');
         expect(tool.rankingOptions!.hybridSearch, isNull);
         expect(tool.toRequestJson, throwsFormatException);
+        final result = ToolSearchOutputItemParam(tools: [tool]);
+        expect(result.toInputJson, throwsFormatException);
+        final update = ConfigurationToolUpdate.fromJson({
+          'add': [
+            {'definition': tool.toJson()},
+          ],
+        });
+        expect(update.toRequestJson, throwsFormatException);
         expect(stored.toInputJson, throwsFormatException);
         expect(ConversationItem.fromJson(row).toJson(), row);
         expect(OutputItem.fromJson(row).toJson(), row);
       }
+    },
+  );
+
+  test(
+    'ranking validation uses the public projection of external implementations',
+    () {
+      const tool = FileSearchTool(rankingOptions: _ExternalRanker());
+      expect(tool.toRequestJson()['ranking_options'], {'ranker': 'auto'});
+      const invalid = FileSearchTool(
+        rankingOptions: _ExternalRanker(invalid: true),
+      );
+      expect(invalid.toRequestJson, throwsFormatException);
     },
   );
 
@@ -504,4 +535,27 @@ void main() {
     const wire = {'id': 'v', 'name': 'fixture', 'created_at': 1};
     expect(VideoCharacter.fromJson(wire).toJson(), wire);
   });
+}
+
+// Deliberately model a separately implemented interface, like a generated mock.
+// ignore: avoid_implementing_value_types
+class _ExternalRanker implements FileSearchRankingOptions {
+  const _ExternalRanker({this.invalid = false});
+
+  final bool invalid;
+
+  @override
+  String get ranker => 'auto';
+
+  @override
+  double? get scoreThreshold => null;
+
+  @override
+  HybridSearchOptions? get hybridSearch => null;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'ranker': ranker,
+    if (invalid) 'hybrid_search': true,
+  };
 }
