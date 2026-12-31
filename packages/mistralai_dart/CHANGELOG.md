@@ -3,6 +3,8 @@
 > [!CAUTION]
 > This release has breaking changes. See the [Migration Guide](MIGRATION.md) for upgrade instructions.
 
+This release includes [5 coding agent skills](skills/) for setup, error handling, Chat Completions, Responses and OCR. Run `dart run skills@ get` from your project root to install them.
+
 You can use [Voxtral 3.1](https://docs.mistral.ai/resources/release-notes/2026-12-21-voxtral-3-1-audio-family) for audio and [check watermarks](https://docs.mistral.ai/inference/watermarking) on text and media. Send Voice Agent updates through the authenticated backend. Review [connector access](https://docs.mistral.ai/resources/release-notes/2026-12-14-connectors-workspace-scoping-and-marketplace) before workspace restrictions take effect.
 
 - **BREAKING** **FEAT**: Validate Voice requests and expose billing allowances and API error details ([#889](https://github.com/davidmigloz/ai_clients_dart/issues/889)) ([#877](https://github.com/davidmigloz/ai_clients_dart/issues/877)). ([3360895b](https://github.com/davidmigloz/ai_clients_dart/commit/3360895b2d031e0f6e8e77efacb4e97932ac5f60))
