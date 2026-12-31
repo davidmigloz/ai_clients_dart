@@ -22,7 +22,7 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 from . import config as toolkit_config
-from . import branches, evidence
+from . import branches, contracts, evidence
 from .tokens import count_tokens, format_token_count
 from .config import (
     AuthConfig,
@@ -1993,6 +1993,7 @@ def _verify_implementation(
 
     if scope == "all" and config.manifest.surface == "openapi":
         inferred, inference_issues, enum_discovery = _discover_untracked_string_enums(config, spec_name, spec_payload, class_index)
+        issues.extend(contracts.verify(config, spec_name, spec_payload, coverage_summary, enum_discovery))
         issues.extend(inference_issues)
         for entry in inferred:
             issues.extend(_verify_enum_entry(config, spec_payload, entry, schema_records=schema_records, class_index=class_index, declaration_cache=declaration_cache, require_fallback=False))

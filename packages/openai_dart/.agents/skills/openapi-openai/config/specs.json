@@ -46,7 +46,9 @@
           "ServiceTierEnum": "ServiceTier",
           "ToolChoiceOptions": "ToolChoiceMode",
           "TruncationEnum": "Truncation",
-          "_EncodedAudioFormatType": "ResponsesEncodedAudioFormat"
+          "_EncodedAudioFormatType": "ResponsesEncodedAudioFormat",
+          "BetaModerationMode": "ModerationMode",
+          "ImageModeration": "ImageModerationLevel"
         }
       },
       "auth_env_vars": [],

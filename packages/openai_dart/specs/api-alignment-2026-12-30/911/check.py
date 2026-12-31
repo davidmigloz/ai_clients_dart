@@ -11,6 +11,9 @@ def main(report):
     implementation = results["implementation"]
     if implementation["scope"] != "all" or len(implementation["value_codecs"]) != 161:
         raise SystemExit("Expected full verification with 161 value codecs")
+    # #916 corrects the flat Responses schema association. Keep both dated
+    # snapshots reproducible without accepting any other diagnostic changes.
+    contracts = "fixture_skips" in implementation["coverage_summary"]
     actual = Counter(
         (check, issue["level"], issue["name"], issue.get("file", ""), issue["message"])
         for check in ("implementation", "consistency", "docs", "readme", "exports")
@@ -40,9 +43,21 @@ def main(report):
                     if name == "LiveInputAdditionalToolsItemParam":
                         continue
                     message = message.replace("List<ReplayTool>", "List<LiveInputTool>")
+            if contracts and name == "TextResponseFormatJsonSchema" and check == "implementation":
+                file = "lib/src/models/responses/config/text_config.dart"
             expected[check, level, name, file, message] += 1
             bases[basis] += 1
-    if actual != expected or actual.total() != 2745:
+    if contracts:
+        expected["implementation", "info", "Reasoning",
+                 "lib/src/models/responses/config/reasoning_config.dart",
+                 "Property 'generate_summary' is typed as 'ReasoningSummary' but spec suggests 'String'"] += 1
+        expected["implementation", "warning", "ResponseFormat",
+                 "lib/src/models/common/response_format.dart",
+                 "Spec union 'TextResponseFormatConfiguration' has member 'TextResponseFormatJsonSchema' "
+                 "not in 'ResponseFormat' discriminator mapping"] += 1
+        bases["representation"] += 1
+        bases["contextual-union"] += 1
+    if actual != expected or actual.total() != (2747 if contracts else 2745):
         raise SystemExit(f"New {actual - expected}\nRemoved {expected - actual}")
     if results["exports"]["missing_exports"] or len(results["exports"]["internal_models"]) != 12:
         raise SystemExit("Internal model boundary changed")

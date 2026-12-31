@@ -636,9 +636,16 @@ class MigratedSkillContractTests(unittest.TestCase):
         if label == "openai_dart/openapi-openai":
             self.assertEqual(len(implementation["value_codecs"]), 161)
             self.assertEqual(summary["alternative_count"], 6)
-            self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 42)
+            self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 44)
+            self.assertEqual(len(implementation["enum_discovery"]["fixture_enum_carriers"]), 50)
+            self.assertFalse(implementation["enum_discovery"]["unmatched_enum_schemas"])
+            self.assertEqual(len(summary["fixture_skips"]), 26)
+            self.assertEqual(len(summary["historical_skips"]), 7)
+            self.assertFalse(summary["unverified_skips"])
         if label == "open_responses/openapi-open-responses":
             self.assertEqual(summary["alternative_count"], 13)
+            self.assertEqual(len(summary["fixture_skips"]), 2)
+            self.assertFalse(summary["unverified_skips"])
             self.assertFalse(implementation["enum_discovery"]["unmatched_enum_schemas"])
             self.assertEqual(len(implementation["enum_discovery"]["checked_untracked_enums"]), 14)
         keys = summary["skipped_keys"]
@@ -648,7 +655,10 @@ class MigratedSkillContractTests(unittest.TestCase):
             self.assertEqual(keys, EXPECTED_SKIPS[label][spec_name])
         self.assertIs(summary["partial_coverage"], bool(keys))
         self.assertEqual(summary["direct_count"], summary["selected_entry_count"])
-        self.assertCountEqual([*summary["alternatives"], *summary["unverified_skips"]], keys)
+        self.assertCountEqual([
+            *summary["alternatives"], *summary.get("fixture_skips", {}),
+            *summary.get("historical_skips", {}), *summary["unverified_skips"],
+        ], keys)
         self.assertEqual(summary["skipped_entry_count"], len(keys))
         self.assertEqual(summary["acknowledged_skip_count"], len(keys))
         self.assertEqual(summary["unacknowledged_skip_count"], 0)

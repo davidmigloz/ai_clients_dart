@@ -564,7 +564,141 @@
           "LiveInputSearchContextSize",
           "LiveInputToolSearchExecutionType",
           "LiveInputWebSearchCallStatus"
-        ]
+        ],
+        "contract_suites": {
+          "historical": {
+            "cases": {
+              "ChatModel": "absent",
+              "CreateVideoBody": "absent",
+              "CreateVideoCharacterBody": "retired",
+              "CreateVideoEditMultipartBody": "retired",
+              "CreateVideoExtendMultipartBody": "retired",
+              "CreateVideoMultipartBody": "retired",
+              "OAuthErrorCode": "absent"
+            },
+            "sha256": "161caeb456a8d1056ae296580032a8cd51620c07d4b6f1369fe346f91d8b9a7b"
+          },
+          "skips": {
+            "file": "test/unit/models/response_contracts_test.dart",
+            "cases": {
+              "AdditionalTools": "OutputItem",
+              "AuditLogEventType": "auditLogs",
+              "ChatCompletionAllowedToolsChoice": "ToolChoice",
+              "ChatCompletionNamedToolChoice": "ToolChoice",
+              "ChatCompletionNamedToolChoiceCustom": "ToolChoice",
+              "ChatCompletionRequestMessage": "ChatMessage",
+              "ConversationItem": "ConversationItem",
+              "CreateChatCompletionRequest": "ChatCompletionCreateRequest",
+              "CreateTranscriptionRequest": "TranscriptionRequest",
+              "CreateTranslationRequest": "TranslationRequest",
+              "CreateVideoEditJsonBody": "CreateVideoEditRequest",
+              "CreateVideoExtendJsonBody": "CreateVideoExtendRequest",
+              "CreateVideoJsonBody": "CreateVideoRequest",
+              "Item": "Item",
+              "ItemField": "OutputItem",
+              "ItemResource": "inputItems",
+              "Message": "ConversationItem",
+              "OutputItem": "OutputItem",
+              "Reasoning": "ReasoningConfig",
+              "ResponseProperties": "CreateResponseRequest",
+              "RunObject": "Run",
+              "TextResponseFormatJsonSchema": "JsonSchemaFormat",
+              "TokenCountsBody": "inputTokens",
+              "VadConfig": "TranscriptionVadConfig",
+              "VideoCharacterResource": "VideoCharacter",
+              "VideoReferenceInputParam": "CreateVideoEditRequest"
+            },
+            "dispatch": {
+              "ChatCompletionRequestMessage": [
+                "ChatMessage",
+                "fromJson",
+                "role"
+              ],
+              "ConversationItem": [
+                "ConversationItem",
+                "fromJson",
+                "type"
+              ],
+              "Item": [
+                "Item",
+                "fromJson",
+                "type"
+              ],
+              "ItemField": [
+                "OutputItem",
+                "fromJson",
+                "type"
+              ],
+              "ItemResource": [
+                "Item",
+                "fromResourceJson",
+                "type"
+              ],
+              "OutputItem": [
+                "OutputItem",
+                "fromJson",
+                "type"
+              ]
+            },
+            "sha256": "cfab91fbfd64675820a205dde44877ef7f5cf1664a38c2eba40de637221cb5e4"
+          },
+          "enums": {
+            "file": "test/unit/models/enum_carriers_test.dart",
+            "cases": {
+              "ApiKeyExpiryPolicySource": "AdminEffectiveApiKeyExpiryLimit",
+              "ApiKeySpendLimitEnforcementStatus": "AdminApiKeySpendLimitEnforcementBody",
+              "ApplyPatchCallOutputStatus": "result",
+              "ApplyPatchCallStatus": "patch",
+              "AssistantSupportedModels": "CreateAssistantRequest",
+              "AttachmentType": "ChatkitUserMessage",
+              "BetaApplyPatchCallOutputStatus": "result",
+              "BetaApplyPatchCallOutputStatusParam": "result",
+              "BetaApplyPatchCallStatus": "patch",
+              "BetaApplyPatchCallStatusParam": "patch",
+              "BetaComputerEnvironment": "ComputerUseTool",
+              "BetaGrammarSyntax1": "CustomTool",
+              "BetaImageBackground": "ImageGenerationCallOutputItem",
+              "BetaImageGenActionEnum": "ImageGenerationTool",
+              "BetaRankerVersionType": "FileSearchTool",
+              "BetaReasoningDeadlineReason": "deadline",
+              "BetaResponseErrorCode": "error",
+              "BetaSearchContextSize": "WebSearchTool",
+              "Beta_RawAudioFormatType": "audio",
+              "ChatCompletionRole": "ChatMessage",
+              "ClientToolCallStatus": "ChatkitClientToolCall",
+              "ErrorStatusClass": "HealthAlertCondition",
+              "EvaluationStatusResource": "AgentOutcomeEvaluation",
+              "FallbackSourceTier": "HealthAlertMeasurement",
+              "FileSearchRanker": "FileSearchRankingOptions",
+              "HealthAlertObject": "HealthAlert",
+              "LiveDetailEnum": "LiveDecisionInputImageParam",
+              "LiveFunctionCallItemStatus": "LiveDecisionFunctionCallParam",
+              "LiveMessagePhase": "LiveDecisionMessageParam",
+              "MessagePhaseParam-2": "AgentSessionInitialMessage",
+              "ProjectApiKeyStatus": "ProjectApiKey",
+              "ProjectApiKeyStatusFilter": "apiKeys",
+              "ProjectCyberAccessParam": "AdminUpdateProjectAccessProgramsParam",
+              "ProvenanceCheckObject": "ContentProvenanceCheck",
+              "PublicProjectCyberAccess": "AdminProjectAccessPrograms",
+              "PublicProjectResidency": "AdminProjectCreateRequest",
+              "PublicUsageApiSource": "usage",
+              "RateLimitMetric": "HealthAlertMeasurement",
+              "RateLimitMetric1": "HealthAlertCondition",
+              "ReasoningDeadlineReason": "deadline",
+              "ReportedCompletionWindow": "OrganizationCostResult",
+              "ResponseErrorCode": "error",
+              "RuleType": "health",
+              "ServiceTier-2": "HealthAlertFilters",
+              "SourceTier": "HealthAlertCondition",
+              "TaskType": "ChatkitTaskGroup",
+              "TransitionType": "HealthAlert",
+              "VerdictResource": "AgentOutcomeEvaluation",
+              "WebSearchContextSize": "WebSearchOptions",
+              "_RawAudioFormatType": "audio"
+            },
+            "sha256": "c6dcdff192eb61ea6da75ee7d212ec694dfdf9598880853b93b4fd00fe6a9101"
+          }
+        }
       }
     },
     "excluded_paths": [],
@@ -809,7 +943,7 @@
     "ItemField": {
       "spec": "main",
       "kind": "skip",
-      "dart_class": null,
+      "dart_class": "OutputItem",
       "file": "lib/src/models/responses/items/output_item.dart",
       "schema": null,
       "tags": [
@@ -1450,8 +1584,7 @@
         "mapping": {
           "ResponseFormatText": "text",
           "ResponseFormatJsonObject": "json_object",
-          "ResponseFormatJsonSchema": "json_schema",
-          "TextResponseFormatJsonSchema": "json_schema"
+          "ResponseFormatJsonSchema": "json_schema"
         }
       },
       "note": null
@@ -1486,14 +1619,13 @@
     "TextResponseFormatJsonSchema": {
       "spec": "main",
       "kind": "skip",
-      "dart_class": "JsonSchemaResponseFormat",
-      "file": "lib/src/models/common/response_format.dart",
+      "dart_class": "JsonSchemaFormat",
+      "file": "lib/src/models/responses/config/text_config.dart",
       "schema": "TextResponseFormatJsonSchema",
-      "parent": "ResponseFormat",
       "tags": [
         "acknowledged"
       ],
-      "note": "Shares discriminator value 'json_schema' with ResponseFormatJsonSchema. Both handled by JsonSchemaResponseFormat. TextResponseFormatJsonSchema has flat properties while ResponseFormatJsonSchema nests under json_schema key."
+      "note": "Flat Responses JSON schema, also bound by ResponsesTextResponseFormatJsonSchema under TextFormat. Chat nests its schema under json_schema."
     },
     "ResponseProperties": {
       "spec": "main",
@@ -1834,7 +1966,7 @@
       "tags": [
         "acknowledged"
       ],
-      "note": "Package uses String for model IDs, not an enum type."
+      "note": "Historical component absent from this snapshot. ChatCompletionCreateRequest accepts string model identifiers."
     },
     "ClickParam": {
       "spec": "main",
@@ -2052,13 +2184,13 @@
     "ItemResource": {
       "spec": "main",
       "kind": "skip",
-      "dart_class": null,
-      "file": "lib/src/models/responses/items/output_item.dart",
+      "dart_class": "Item",
+      "file": "lib/src/models/responses/items/item.dart",
       "schema": null,
       "tags": [
         "acknowledged"
       ],
-      "note": "Sealed parent union of output items. Custom tool variants added."
+      "note": "Stored input items dispatch through Item.fromResourceJson, which delegates shared branches to Item.fromJson."
     },
     "MoveParam": {
       "spec": "main",
@@ -18656,6 +18788,14 @@
       "dart_class": "SearchContentType",
       "file": "lib/src/models/responses/config/search_content_type.dart",
       "note": "Beta search uses the shared Responses enum. Live input has a distinct scalar adapter."
+    },
+    "BetaMessageStatus": {
+      "spec": "main",
+      "kind": "enum",
+      "dart_class": "ItemStatus",
+      "file": "lib/src/models/responses/config/item_status.dart",
+      "schema": "BetaMessageStatus",
+      "note": "Beta compact message output uses the Responses ItemStatus enum. The Threads MessageStatus is unrelated."
     }
   }
 }

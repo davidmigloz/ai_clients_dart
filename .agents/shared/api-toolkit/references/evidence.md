@@ -7,7 +7,10 @@ offline tests separately.
 - `coverage_summary.partial_coverage` is true for **any** manifest skip.
   Use `unacknowledged_skip_count` for the older acknowledgment test.
   `direct_count` counts selected non-skips, including those with diagnostics.
-  Selected skips split into `alternatives` and `unverified_skips`. A note
+  Selected skips split into `alternatives` and `unverified_skips`. Full
+  runs with [contract suites](../README.md#contract-fixtures) also separate
+  `fixture_skips` and `historical_skips`. The latter track source presence
+  and retirement decisions without asserting implementation. A note
   alone belongs to the latter. A failed alternative returns an error.
   The manifest skip totals always describe the whole named spec.
 - Full OpenAPI runs also partition named schemas into manifest bindings
